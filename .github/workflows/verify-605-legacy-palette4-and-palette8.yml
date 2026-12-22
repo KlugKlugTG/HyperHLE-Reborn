@@ -1,0 +1,261 @@
+name: Linux legacy PALETTE4 and PALETTE8 rendering regression
+on:
+  push:
+    branches: [diagnostic/verify-605-legacy-palette4-and-palette8]
+    paths: [.github/workflows/verify-605-legacy-palette4-and-palette8.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: trunk-before
+            source: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          - label: aggregate-regression
+            source: 2a9f522f3186a063b41830f677b5915b23b5cac7
+          - label: candidate-fix
+            source: 2a9f522f3186a063b41830f677b5915b23b5cac7
+    name: Padded single-level palette (${{ matrix.label }})
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      EXACT_HEAD: ${{ matrix.source }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.EXACT_HEAD }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Inject guest-visible pixel regression in the runner checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXACT_HEAD"
+          cat >> src/gles/gles1_on_gl2.rs <<'RS'
+          // This module is injected only on isolated GitHub Actions runners.
+          #[cfg(test)]
+          mod legacy_padded_palette_605_review {
+              use super::*;
+              use std::sync::atomic::{AtomicU64, Ordering};
+
+              static UPLOADED_PIXEL: AtomicU64 = AtomicU32::new(0);
+
+              unsafe extern "system" fn mock_get_error() -> GLenum {
+                  gl21::NO_ERROR
+              }
+
+              unsafe extern "system" fn mock_get_integer(param: GLenum, out: *mut GLint) {
+                  *out = if param == gl21::MAX_TEXTURE_SIZE { 2048 } else { 4 };
+              }
+
+              unsafe extern "system" fn mock_pixel_store(_: GLenum, _: GLint) {}
+
+              unsafe extern "system" fn mock_upload(
+                  target: GLenum,
+                  level: GLint,
+                  internal: GLint,
+                  width: GLsizei,
+                  height: GLsizei,
+                  border: GLint,
+                  format: GLenum,
+                  ty: GLenum,
+                  data: *const GLvoid,
+              ) {
+                  if target == gl21::TEXTURE_2D && level == 0 && internal == gl21::RGBA as GLint
+                      && width == 1 && (height == 1 || height == 2) && border == 0 && format == gl21::RGBA
+                      && ty == gl21::UNSIGNED_BYTE && !data.is_null()
+                  {
+                      let mut pixels = [0u8; 8];
+                      let len = height as usize * 4;
+                      pixels[..len].copy_from_slice(std::slice::from_raw_parts(data.cast::<u8>(), len));
+                      UPLOADED_PIXEL.store(u64::from_ne_bytes(pixels), Ordering::Relaxed);
+                  }
+              }
+
+              fn probe(backend: &mut GLES1OnGL2<'_>, format: GLenum, height: GLsizei, data: &[u8])
+                  -> (GLenum, [u8; 8])
+              {
+                  UPLOADED_PIXEL.store(0, Ordering::Relaxed);
+                  unsafe {
+                      backend.CompressedTexImage2D(gl21::TEXTURE_2D, 0, format, 1, height, 0,
+                          data.len() as GLsizei, data.as_ptr().cast());
+                      (backend.GetError(), UPLOADED_PIXEL.load(Ordering::Relaxed).to_ne_bytes())
+                  }
+              }
+
+              #[test]
+              fn previously_rendered_padded_palette8_and_flat_palette4_keep_their_pixels() {
+                  gl21::load_with(|name| match name {
+                      "glGetError" => mock_get_error as *const () as *const _,
+                      "glGetIntegerv" => mock_get_integer as *const () as *const _,
+                      "glPixelStorei" => mock_pixel_store as *const () as *const _,
+                      "glTexImage2D" => mock_upload as *const () as *const _,
+                      _ => std::ptr::null(),
+                  });
+                  let mut state = new_gles1_on_gl2_state();
+                  let mut backend = GLES1OnGL2 { state: &mut state };
+                  let f8 = gles11::PALETTE8_RGBA8_OES;
+                  let f4 = gles11::PALETTE4_RGBA8_OES;
+                  let mut palette8 = [0u8; 1028];
+                  palette8[28..32].copy_from_slice(&[0x12, 0x8b, 0x23, 0xff]);
+                  palette8[1024..].copy_from_slice(&[7, 0xab, 0xcd, 0xef]);
+                  let mut palette4 = [0u8; 67];
+                  palette4[4..12].copy_from_slice(&[0xa1, 0xa2, 0xa3, 0xff, 0xb1, 0xb2, 0xb3, 0xff]);
+                  palette4[64..].copy_from_slice(&[0x12, 0x2b, 0xce]);
+                  let expected8 = (0, [0x12, 0x8b, 0x23, 0xff, 0, 0, 0, 0]);
+                  let expected4 = (0, [0xa1, 0xa2, 0xa3, 0xff, 0xb1, 0xb2, 0xb3, 0xff]);
+                  let legacy8 = probe(&mut backend, f8, 1, &palette8);
+                  let legacy4 = probe(&mut backend, f4, 2, &palette4[..65]);
+                  for (label, (error, pixels)) in [("legacy8", legacy8), ("legacy4", legacy4)] {
+                      println!("{label} error={error:#x} pixels={pixels:02x?}");
+                  }
+                  if std::env::var("EXPECTED").as_deref() != Ok("trunk-before") {
+                      // Both current aggregate and candidate must keep the canonical
+                      // layouts and must reject short or arbitrarily excessive payloads.
+                      let canonical8 = probe(&mut backend, f8, 1, &palette8[..1025]);
+                      let canonical4 = probe(&mut backend, f4, 2, &palette4[..66]);
+                      let malformed4 = probe(&mut backend, f4, 1, &palette4[..64]);
+                      let extra4 = probe(&mut backend, f4, 2, &palette4);
+                      let extra8 = probe(&mut backend, f8, 1, &palette8[..1027]);
+                      for (label, (error, pixels)) in [("canonical8", canonical8), ("canonical4", canonical4),
+                          ("malformed4", malformed4), ("extra4", extra4), ("extra8", extra8)] {
+                          println!("{label} error={error:#x} pixels={pixels:02x?}");
+                      }
+                      assert_eq!(canonical8, expected8);
+                      assert_eq!(canonical4, expected4);
+                      for malformed in [malformed4, extra4, extra8] {
+                          assert_eq!(malformed, (gl21::INVALID_VALUE, [0; 8]));
+                      }
+                  }
+                  assert_eq!([legacy8, legacy4], [expected8, expected4]);
+              }
+          }
+          RS
+      - name: Apply ambiguity-free single-level compatibility candidate in the runner checkout
+        if: matrix.label == 'candidate-fix'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/gles/gles1_on_gl2.rs")
+          s = p.read_text()
+          def replace(before, after):
+              global s
+              assert s.count(before) == 1, before
+              s = s.replace(before, after)
+          replace(
+              "    row_bytes: usize,\n    indices:",
+              "    row_bytes: usize,\n    flat_nibbles: bool,\n    indices:",
+          )
+          replace(
+              "            row_bytes,\n            indices:",
+              "            row_bytes,\n            flat_nibbles: false,\n            indices:",
+          )
+          replace(
+              "    if offset != image_size {\n        return Err(gl21::INVALID_VALUE);\n    }",
+              """    if offset != image_size {
+                  // Some payloads that the desktop translator used to accept before
+                  // canonical row packing supplied flat PALETTE4 index bits or
+                  // word-rounded PALETTE8 indices. Size disambiguates a single level.
+                  if level != 0 || width == 0 || height == 0 {
+                      return Err(gl21::INVALID_VALUE);
+                  }
+                  let texels = (width as usize)
+                      .checked_mul(height as usize)
+                      .ok_or(gl21::INVALID_VALUE)?;
+                  let legacy_bytes = if format.index_is_nibble {
+                      texels.div_ceil(2)
+                  } else {
+                      texels.checked_add((4 - texels % 4) % 4).ok_or(gl21::INVALID_VALUE)?
+                  };
+                  if palette_size.checked_add(legacy_bytes) != Some(image_size) {
+                      return Err(gl21::INVALID_VALUE);
+                  }
+                  if format.index_is_nibble {
+                      levels[0].flat_nibbles = true;
+                      levels[0].indices = palette_size..image_size;
+                  }
+              }""",
+          )
+          replace(
+              "                (indices[row + x / 2] >> ((1 - x % 2) * 4)) & 0xf",
+              """                let (byte, component) = if mip.flat_nibbles {
+                              let texel = y * mip.width as usize + x;
+                              (texel / 2, texel % 2)
+                          } else {
+                              (row + x / 2, x % 2)
+                          };
+                          (indices[byte] >> ((1 - component) * 4)) & 0xf""",
+          )
+          replace(
+              "fn palette8_single_texel_needs_one_byte_and_no_word_padding()",
+              "fn palette8_single_texel_accepts_tight_and_legacy_word_padded_data()",
+          )
+          replace(
+              """        assert!(matches!(
+                      paletted_upload_layout(&format, 1, 1, 0, 1028),
+                      Err(gl21::INVALID_VALUE)
+                  ));""",
+              """        let (_, _, padded) = paletted_upload_layout(&format, 1, 1, 0, 1028).unwrap();
+                  assert_eq!(padded[0].indices, 1024..1025);
+                  assert!(matches!(
+                      paletted_upload_layout(&format, 1, 1, 0, 1027),
+                      Err(gl21::INVALID_VALUE)
+                  ));""",
+          )
+          p.write_text(s)
+          PY
+      - name: Assert canonical and legacy pixels and malformed reject results
+        env:
+          EXPECTED: ${{ matrix.label }}
+        run: |
+          set -euo pipefail
+          TEST=gles::gles1_on_gl2::legacy_padded_palette_605_review::previously_rendered_padded_palette8_and_flat_palette4_keep_their_pixels
+          STATUS=0
+          cargo test --locked --lib "$TEST" -- --exact --nocapture > "$RUNNER_TEMP/padded.log" 2>&1 || STATUS=$?
+          tail -n 65 "$RUNNER_TEMP/padded.log"
+          if [[ "$EXPECTED" != trunk-before ]]; then
+            grep -aFx 'canonical4 error=0x0 pixels=[a1, a2, a3, ff, b1, b2, b3, ff]' "$RUNNER_TEMP/padded.log"
+            grep -aFx 'canonical8 error=0x0 pixels=[12, 8b, 23, ff, 00, 00, 00, 00]' "$RUNNER_TEMP/padded.log"
+            for kind in malformed4 extra4 extra8; do
+              grep -aFx "$kind error=0x501 pixels=[00, 00, 00, 00, 00, 00, 00, 00]" "$RUNNER_TEMP/padded.log"
+            done
+          fi
+          if [[ "$EXPECTED" = aggregate-regression ]]; then
+            test "$STATUS" -ne 0
+            grep -aFx 'legacy4 error=0x501 pixels=[00, 00, 00, 00, 00, 00, 00, 00]' "$RUNNER_TEMP/padded.log"
+            grep -aFx 'legacy8 error=0x501 pixels=[00, 00, 00, 00, 00, 00, 00, 00]' "$RUNNER_TEMP/padded.log"
+            grep -aF 'test result: FAILED. 0 passed; 1 failed' "$RUNNER_TEMP/padded.log"
+          else
+            test "$STATUS" -eq 0
+            grep -aFx 'legacy4 error=0x0 pixels=[a1, a2, a3, ff, b1, b2, b3, ff]' "$RUNNER_TEMP/padded.log"
+            grep -aFx 'legacy8 error=0x0 pixels=[12, 8b, 23, ff, 00, 00, 00, 00]' "$RUNNER_TEMP/padded.log"
+            grep -aF 'test result: ok. 1 passed; 0 failed' "$RUNNER_TEMP/padded.log"
+          fi
+      - name: Confirm existing palette decoder tests still pass
+        if: matrix.label == 'candidate-fix'
+        run: cargo test --locked --lib gles::gles1_on_gl2::paletted_texture_upload_tests
