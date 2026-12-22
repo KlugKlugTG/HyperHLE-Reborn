@@ -23,6 +23,7 @@ The repository does not distribute commercial apps or iOS firmware. Put an app b
 The titles below have been tested with HyperHLE-Reborn and are known to run. Compatibility may still vary with the app version, virtual device profile, host GPU/driver, and settings; this list does not guarantee that every feature or a full playthrough works. Also any update can break these games in list, report if it doesn't work
 
 - N.O.V.A. 3 (Playable)
+- N.0.V.A. 2 (Playable)
 - Gangstar Vegas (Ingame)
 - Geometry Dash (Playable)
 - Modern Combat 3 (Playable)
@@ -50,6 +51,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Infinity Blade (Playable)
 - Earn To Die (Playable)
 - Standoff 2 (Playable, also offline mod)
+- Drive Ahead! 1.19 (Playable, not tested)
 - And more more games
 
 ## Build and documentation
