@@ -1,0 +1,73 @@
+name: Linux lifecycle and dictionary regression checks
+on:
+  push:
+    branches: [diagnostics/verify-432-dictionary-441]
+    paths: [.github/workflows/verify-432-dictionary-441.yml]
+permissions:
+  contents: read
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      LIFECYCLE_SHA: 98c55ecb090e353e973a56c11f6e32caba4b1a44
+      DICTIONARY_SHA: 77410b5c4cbc80a53c33c1aa50ffcc468f499b9b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.LIFECYCLE_SHA }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Verify return-to-picker plist persistence on exact PR head
+        id: lifecycle
+        run: |
+          test "$(git rev-parse HEAD)" = "$LIFECYCLE_SHA"
+          cargo test --locked --lib environment::shutdown_tests::return_to_picker_delivers_main_thread_lifecycle_and_waits_for_save_worker -- --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/lifecycle.log"
+          grep -F 'test result: ok. 1 passed' "$RUNNER_TEMP/lifecycle.log"
+      - name: Switch to exact dictionary PR head
+        if: ${{ !cancelled() && (steps.lifecycle.outcome == 'success' || steps.lifecycle.outcome == 'failure') }}
+        id: dictionary_checkout
+        run: |
+          git fetch --no-tags origin "$DICTIONARY_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$DICTIONARY_SHA"
+          git submodule update --init --recursive
+      - uses: actions/cache@v6
+        if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' && steps.llvm.outputs.cache-hit != 'true' }}
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Verify dictionary API with full suite and guest TestApp
+        if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
+        run: |
+          xvfb-run -a cargo test --locked 2>&1 | tee "$RUNNER_TEMP/testapp.log"
+          grep -F 'test_dictionary_copy_items' "$RUNNER_TEMP/testapp.log" | grep -Ei 'OK|PASS'
