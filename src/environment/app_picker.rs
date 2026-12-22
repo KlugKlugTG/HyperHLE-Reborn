@@ -640,6 +640,7 @@ struct AppPickerDelegateHostObject {
     language_toggle: bool,
     ui_language: Option<LanguagePreference>,
     ui_language_toggle: bool,
+    ui_language_scroll_to: Option<CGFloat>,
     language_scroll_to: Option<CGFloat>,
     /// Set when a finger goes down on an app icon (`UIControlEventTouchDown`).
     icon_touch_down: id,
@@ -1404,6 +1405,11 @@ const CLASSES: ClassExports = objc_classes! {
 - (())uiLanguageToggle {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).ui_language_toggle = true;
 }
+- (())uiLanguageScroll:(id)sender forEvent:(id)event {
+    if let Some(position) = dropdown_scroll_position(env, sender, event) {
+        env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).ui_language_scroll_to = Some(position);
+    }
+}
 - (())iconTouchDown:(id)sender { // UIButton*
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).icon_touch_down = sender;
 }
@@ -1492,10 +1498,11 @@ fn app_picker_inner(
     let mut picker_settings = PickerSettings::load(&env.options, angle_backend_available);
     let arabic_available = localization::prepare_arabic_fonts(env);
     let resolve_language = |preference: LanguagePreference| {
-        if arabic_available {
-            preference.resolve(localization::system_is_arabic())
-        } else {
+        let language = preference.resolve(localization::system_language());
+        if language == Language::Arabic && !arabic_available {
             Language::English
+        } else {
+            language
         }
     };
     let mut ui_language = resolve_language(picker_settings.ui_language);
@@ -2356,9 +2363,22 @@ fn app_picker_inner(
             refresh_ui_language_dropdown(env, &settings, ui_language, preference, &ui_language_state);
         } else if std::mem::take(&mut host_obj.ui_language_toggle) {
             ui_language_state.open = !ui_language_state.open;
+            if ui_language_state.open {
+                if let Some(dropdown) = &settings.ui_language_dropdown {
+                    ui_language_state.scroll = (picker_settings.ui_language as isize)
+                        .clamp(0, dropdown_max_scroll(dropdown.items.len()));
+                }
+            }
             refresh_ui_language_dropdown(
                 env, &settings, ui_language, picker_settings.ui_language, &ui_language_state,
             );
+        } else if let Some(position) = std::mem::take(&mut host_obj.ui_language_scroll_to) {
+            if let Some(dropdown) = &settings.ui_language_dropdown {
+                ui_language_state.scroll = dropdown_scroll_at(position, dropdown.items.len());
+                refresh_ui_language_dropdown(
+                    env, &settings, ui_language, picker_settings.ui_language, &ui_language_state,
+                );
+            }
         } else if host_obj.delete_cancel || host_obj.delete_confirm {
             let confirm = host_obj.delete_confirm && !host_obj.delete_cancel;
             host_obj.delete_cancel = false;
@@ -2482,7 +2502,15 @@ fn app_picker_inner(
         }
 
         let wheel = PENDING_MOUSE_WHEEL.swap(0, Ordering::Relaxed);
-        if wheel != 0 && !ui_language_state.open {
+        if wheel != 0 && ui_language_state.open {
+            if let Some(dropdown) = &settings.ui_language_dropdown {
+                ui_language_state.scroll = (ui_language_state.scroll - wheel as isize)
+                    .clamp(0, dropdown_max_scroll(dropdown.items.len()));
+                refresh_ui_language_dropdown(
+                    env, &settings, ui_language, picker_settings.ui_language, &ui_language_state,
+                );
+            }
+        } else if wheel != 0 {
             let language_open = language_state.open;
             let memory_limit_open = memory_limit_state.open;
             let dropdown = if language_open {
@@ -6107,7 +6135,7 @@ fn ui_language_dropdown_spec(language: Language) -> DropdownSpec {
             .collect(),
         toggle_selector: "uiLanguageToggle",
         item_selector: "uiLanguage:",
-        scroll_selector: None,
+        scroll_selector: Some("uiLanguageScroll:forEvent:"),
     }
 }
 
