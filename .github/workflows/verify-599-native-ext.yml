@@ -61,5 +61,5 @@ jobs:
           for test in null_is_not_client_storage_even_with_no_null_segment invalid_instancing_keeps_prior_guest_errors_and_rejects_before_dispatch native_ext_requires_advertisement_native_vao_uint_and_all_exact_procedures native_ext_forwards_instance_counts_divisor_and_element_offset; do
             grep -F "::$test ... ok" "$RUNNER_TEMP/native-ext.log"
           done
-          grep -E '^test test_app \.\.\. ok "$RUNNER_TEMP/native-ext.log"
+          grep -Fx 'test test_app ... ok' "$RUNNER_TEMP/native-ext.log"
           grep '^test result:' "$RUNNER_TEMP/native-ext.log"
