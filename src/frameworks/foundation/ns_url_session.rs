@@ -73,6 +73,7 @@ struct NSURLSessionConfigurationHostObject {
     http_additional_headers: id,
     /// `NSURLCache *`, retained when explicitly supplied by the guest.
     url_cache: id,
+    http_cookie_storage: id,
     /// NSURLRequestCachePolicy / NSUInteger.
     request_cache_policy: NSUInteger,
     network_service_type: NSUInteger,
@@ -541,6 +542,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, old);
 }
 
+- (id)HTTPCookieStorage {
+    env.objc.borrow::<NSURLSessionConfigurationHostObject>(this).http_cookie_storage
+}
+- (())setHTTPCookieStorage:(id)storage {
+    retain(env, storage);
+    let old = env.objc.borrow::<NSURLSessionConfigurationHostObject>(this).http_cookie_storage;
+    env.objc.borrow_mut::<NSURLSessionConfigurationHostObject>(this).http_cookie_storage = storage;
+    release(env, old);
+}
 - (NSUInteger)requestCachePolicy {
     env.objc
         .borrow::<NSURLSessionConfigurationHostObject>(this)
@@ -592,6 +602,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         allows_cellular_access,
         http_additional_headers,
         url_cache,
+        http_cookie_storage,
         request_cache_policy,
         network_service_type,
         timeout_interval_for_request,
@@ -612,6 +623,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         msg![env; http_additional_headers copy]
     };
     retain(env, url_cache);
+    retain(env, http_cookie_storage);
     {
         let host = env
             .objc
@@ -620,6 +632,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.allows_cellular_access = allows_cellular_access;
         host.http_additional_headers = copied_headers;
         host.url_cache = url_cache;
+        host.http_cookie_storage = http_cookie_storage;
         host.request_cache_policy = request_cache_policy;
         host.network_service_type = network_service_type;
         host.timeout_interval_for_request = timeout_interval_for_request;
@@ -633,6 +646,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         identifier,
         http_additional_headers,
         url_cache,
+        http_cookie_storage,
         ..
     } = env
         .objc
@@ -640,6 +654,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, identifier);
     release(env, http_additional_headers);
     release(env, url_cache);
+    release(env, http_cookie_storage);
     env.objc.dealloc_object(this, &mut env.mem);
 }
 

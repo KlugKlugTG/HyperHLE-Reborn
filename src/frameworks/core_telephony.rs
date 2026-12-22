@@ -71,6 +71,10 @@ impl HostObject for CTTelephonyNetworkInfoHostObject {}
 // MARK: - Constants
 
 pub const CONSTANTS: ConstantExports = &[
+    ("_CTCallStateIncoming", HostConstant::NSString("CTCallStateIncoming")),
+    ("_CTCallStateDialing", HostConstant::NSString("CTCallStateDialing")),
+    ("_CTCallStateConnected", HostConstant::NSString("CTCallStateConnected")),
+    ("_CTCallStateDisconnected", HostConstant::NSString("CTCallStateDisconnected")),
     (
         "_CTRadioAccessTechnologyDidChangeNotification",
         HostConstant::NSString("CTRadioAccessTechnologyDidChange"),
@@ -254,6 +258,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<CTTelephonyNetworkInfoHostObject>(this).update_notifier_block = block;
 }
 
+@end
+
+@implementation CTCallCenter: NSObject
+- (id)currentCalls { msg_class![env; NSSet set] }
+- (id)callEventHandler { nil }
+- (())setCallEventHandler:(id)_handler { /* No cellular calls in emulation. */ }
 @end
 
 };

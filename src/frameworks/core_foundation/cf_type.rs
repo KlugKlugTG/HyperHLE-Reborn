@@ -159,7 +159,12 @@ pub fn CFCopyDescription(env: &mut Environment, cf: CFTypeRef) -> CFTypeRef {
     objc::retain(env, desc)
 }
 
+fn CFAutorelease(env: &mut Environment, object: CFTypeRef) -> CFTypeRef {
+    if object.is_null() { object } else { objc::autorelease(env, object) }
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFAutorelease(_)),
     export_c_func!(CFRetain(_)),
     export_c_func!(CFRelease(_)),
     export_c_func!(CFGetRetainCount(_)),

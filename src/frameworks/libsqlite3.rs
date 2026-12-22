@@ -894,7 +894,27 @@ pub fn sqlite3_errcode(_env: &mut Environment, _p_db: u32) -> u32 {
 }
 
 // Export all functions
+fn sqlite3_wal_checkpoint_v2(env: &mut Environment, db: u32, name: u32, mode: i32,
+    log_frames: MutPtr<i32>, checkpointed: MutPtr<i32>) -> i32 {
+    let db_name = if name == 0 { None } else {
+        std::ffi::CString::new(read_cstring(env, name)).ok()
+    };
+    let mut log_count = -1;
+    let mut ckpt_count = -1;
+    let rc = {
+        let connections = SQLITE_CONNECTIONS.lock().unwrap();
+        let Some(conn) = connections.get(&db) else { return SQLITE_MISUSE as i32; };
+        unsafe { rusqlite::ffi::sqlite3_wal_checkpoint_v2(conn.handle(),
+            db_name.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
+            mode, &mut log_count, &mut ckpt_count) }
+    };
+    if !log_frames.is_null() { env.mem.write(log_frames, log_count); }
+    if !checkpointed.is_null() { env.mem.write(checkpointed, ckpt_count); }
+    rc
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(sqlite3_wal_checkpoint_v2(_, _, _, _, _)),
     export_c_func!(sqlite3_open(_, _)),
     export_c_func!(sqlite3_open_v2(_, _, _, _)),
     export_c_func!(sqlite3_close(_)),

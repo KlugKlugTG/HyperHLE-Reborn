@@ -53,7 +53,34 @@ fn UIAccessibilityPostNotification(
 ) {
 }
 
+fn UIAccessibilityDarkerSystemColorsEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsAssistiveTouchRunning(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsBoldTextEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsClosedCaptioningEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsGrayscaleEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsInvertColorsEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsMonoAudioEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsReduceMotionEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsReduceTransparencyEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsShakeToUndoEnabled(_env: &mut Environment) -> bool { true }
+fn UIAccessibilityIsSpeakScreenEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsSpeakSelectionEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsSwitchControlRunning(_env: &mut Environment) -> bool { false }
+
 const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UIAccessibilityDarkerSystemColorsEnabled()),
+    export_c_func!(UIAccessibilityIsAssistiveTouchRunning()),
+    export_c_func!(UIAccessibilityIsBoldTextEnabled()),
+    export_c_func!(UIAccessibilityIsClosedCaptioningEnabled()),
+    export_c_func!(UIAccessibilityIsGrayscaleEnabled()),
+    export_c_func!(UIAccessibilityIsInvertColorsEnabled()),
+    export_c_func!(UIAccessibilityIsMonoAudioEnabled()),
+    export_c_func!(UIAccessibilityIsReduceMotionEnabled()),
+    export_c_func!(UIAccessibilityIsReduceTransparencyEnabled()),
+    export_c_func!(UIAccessibilityIsShakeToUndoEnabled()),
+    export_c_func!(UIAccessibilityIsSpeakScreenEnabled()),
+    export_c_func!(UIAccessibilityIsSpeakSelectionEnabled()),
+    export_c_func!(UIAccessibilityIsSwitchControlRunning()),
     export_c_func!(UIAccessibilityIsGuidedAccessEnabled()),
     export_c_func!(UIAccessibilityIsVoiceOverRunning()),
     export_c_func!(UIAccessibilityPostNotification(_, _)),
