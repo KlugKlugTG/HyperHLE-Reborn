@@ -63,7 +63,7 @@ jobs:
               use super::*;
               use std::sync::atomic::{AtomicU64, Ordering};
 
-              static UPLOADED_PIXEL: AtomicU64 = AtomicU32::new(0);
+              static UPLOADED_PIXEL: AtomicU64 = AtomicU64::new(0);
 
               unsafe extern "system" fn mock_get_error() -> GLenum {
                   gl21::NO_ERROR
@@ -237,6 +237,7 @@ jobs:
           TEST=gles::gles1_on_gl2::legacy_padded_palette_605_review::previously_rendered_padded_palette8_and_flat_palette4_keep_their_pixels
           STATUS=0
           cargo test --locked --lib "$TEST" -- --exact --nocapture > "$RUNNER_TEMP/padded.log" 2>&1 || STATUS=$?
+          grep -aE -A 12 "^error\[|^error:" "$RUNNER_TEMP/padded.log" || true
           tail -n 65 "$RUNNER_TEMP/padded.log"
           if [[ "$EXPECTED" != trunk-before ]]; then
             grep -aFx 'canonical4 error=0x0 pixels=[a1, a2, a3, ff, b1, b2, b3, ff]' "$RUNNER_TEMP/padded.log"
