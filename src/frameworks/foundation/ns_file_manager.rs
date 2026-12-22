@@ -1182,6 +1182,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; this attributesOfItemAtPath:path error:error]
 }
 
+- (id)fileSystemAttributesAtPath:(id)path {
+    // The legacy API has no NSError output. Use the same attributes as its
+    // replacement.
+    // https://developer.apple.com/documentation/foundation/filemanager/filesystemattributes(atpath:)?language=objc
+    let error: MutPtr<id> = Ptr::null();
+    msg![env; this attributesOfFileSystemForPath:path error:error]
+}
+
 - (id)attributesOfFileSystemForPath:(id)path
                               error:(MutPtr<id>)error {
     if path.is_null() {
