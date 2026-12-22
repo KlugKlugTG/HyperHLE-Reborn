@@ -186,6 +186,13 @@ jobs:
           ls -la HyperHLE-emulator.apk
           unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
 
+      - name: Preserve the exact x86_64 debug APK for a boot-only retry
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperhle-2k-drive-587-x86_64-debug
+          path: HyperHLE-emulator.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Stage the public issue fixture on the runner only
         env:
           FIXTURE: ${{ runner.temp }}/2k-drive.ipa
@@ -207,21 +214,40 @@ jobs:
       - name: Provision and boot the x86_64 Android 16 emulator
         run: |
           set -euo pipefail
-          mkdir -p "$RESULT_DIR"
+          # Give avdmanager and emulator the same explicit configuration roots.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP"
+          mkdir -p "$RESULT_DIR" "$ANDROID_AVD_HOME"
           # Check sdkmanager status, not the SIGPIPE from yes closing early.
           (set +o pipefail; yes | sdkmanager --licenses) > "$RESULT_DIR/sdk-licenses.txt" 2>&1
           sdkmanager --install platform-tools emulator "$ANDROID_IMAGE" > "$RESULT_DIR/sdk-install.txt" 2>&1 || { cat "$RESULT_DIR/sdk-install.txt"; exit 1; }
           test -x "$ANDROID_SDK_ROOT/emulator/emulator"
           test -f "$ANDROID_SDK_ROOT/system-images/android-36/google_apis/x86_64/source.properties"
-          printf "%s\n" no | avdmanager create avd --force -n hyperhle_2k -k "$ANDROID_IMAGE" --device pixel_2
+          printf "%s\n" no | avdmanager create avd --force -n hyperhle_2k -k "$ANDROID_IMAGE" \
+            --device pixel_2 --path "$ANDROID_AVD_HOME/hyperhle_2k.avd"
+          ls -la "$ANDROID_AVD_HOME" | tee "$RESULT_DIR/avd-path.txt"
+          test -f "$ANDROID_AVD_HOME/hyperhle_2k.ini"
+          "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds | tee "$RESULT_DIR/avd-list.txt"
+          grep -Fx hyperhle_2k "$RESULT_DIR/avd-list.txt"
           "$ANDROID_SDK_ROOT/emulator/emulator" -avd hyperhle_2k -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
-          for _ in $(seq 1 72); do
-            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
-            sleep 5
+          emulator_pid=$!
+          adb start-server
+          ready=0
+          for _ in $(seq 1 90); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              cat "$RESULT_DIR/emulator.log"
+              exit 1
+            fi
+            if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+              ready=1
+              break
+            fi
+            sleep 4
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          if [[ "$ready" != 1 ]]; then tail -100 "$RESULT_DIR/emulator.log"; exit 1; fi
           { adb shell getprop ro.build.version.sdk; adb shell getprop ro.product.cpu.abi; adb shell wm size; } > "$RESULT_DIR/device.txt"
           cat "$RESULT_DIR/device.txt"
       - name: Import the pinned fixture and capture the transition
