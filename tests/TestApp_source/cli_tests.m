@@ -1256,7 +1256,11 @@ static int test_movie_view_ownership(void) {
 
 static int movie_finish_count;
 
-@interface MovieFinishProbe : NSObject
+@interface MovieFinishProbe : NSObject {
+@public
+  int expectedFinishReason;
+  BOOL unexpectedFinishReason;
+}
 - (void)finished:(NSNotification *)notification;
 @end
 
@@ -1265,7 +1269,8 @@ static int movie_finish_count;
   MPMoviePlayerController *player = [notification object];
   id reason = [[notification userInfo]
       objectForKey:@"MPMoviePlayerPlaybackDidFinishReasonUserInfoKey"];
-  if ([player playbackState] != 0 || ![reason isEqual:[NSNumber numberWithInt:0]])
+  unexpectedFinishReason = ![reason isEqual:[NSNumber numberWithInt:expectedFinishReason]];
+  if ([player playbackState] != 0 || unexpectedFinishReason)
     movie_finish_count = -100;
   if (++movie_finish_count == 1) [player stop];
 }
@@ -1325,6 +1330,37 @@ static int test_movie_prepare_without_autoplay(void) {
   [player release];
   [pool drain];
   unlink(path);
+  return result;
+}
+
+// https://developer.apple.com/documentation/mediaplayer/mpmovieplayerplaybackdidfinishnotification
+static int test_movie_play_preserves_missing_file_error(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "movie-missing.wav");
+  if (result) return result;
+  if (unlink(path) != 0) return -6;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  probe->expectedFinishReason = 1; // MPMovieFinishReasonPlaybackError.
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  [player setShouldAutoplay:NO];
+  [player setContentURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
+  [player prepareToPlay];
+  [player play];
+  BOOL stayedStopped = [player playbackState] == 0;
+  [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+  if (probe->unexpectedFinishReason)
+    result = -4;
+  else if (movie_finish_count != 1 || !stayedStopped || [player playbackState] != 0)
+    result = -5;
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
   return result;
 }
 
@@ -9395,6 +9431,7 @@ struct {
     FUNC_DEF(test_movie_view_ownership),
     FUNC_DEF(test_movie_stop_notification),
     FUNC_DEF(test_movie_prepare_without_autoplay),
+    FUNC_DEF(test_movie_play_preserves_missing_file_error),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),
