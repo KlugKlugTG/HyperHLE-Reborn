@@ -532,6 +532,12 @@ fn glClientActiveTexture(env: &mut Environment, texture: GLenum) {
 }
 fn glEnableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state
@@ -541,6 +547,12 @@ fn glEnableClientState(env: &mut Environment, array: GLenum) {
 }
 fn glDisableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state

@@ -75,6 +75,7 @@ struct NSURLSessionConfigurationHostObject {
     url_cache: id,
     /// NSURLRequestCachePolicy / NSUInteger.
     request_cache_policy: NSUInteger,
+    network_service_type: NSUInteger,
     timeout_interval_for_request: f64,
     timeout_interval_for_resource: f64,
 }
@@ -551,6 +552,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         .request_cache_policy = policy;
 }
 
+// The value is a transport hint; host networking has no iOS QoS classes.
+- (NSUInteger)networkServiceType {
+    env.objc
+        .borrow::<NSURLSessionConfigurationHostObject>(this)
+        .network_service_type
+}
+- (())setNetworkServiceType:(NSUInteger)value {
+    env.objc
+        .borrow_mut::<NSURLSessionConfigurationHostObject>(this)
+        .network_service_type = value;
+}
+
 - (f64)timeoutIntervalForRequest {
     env.objc
         .borrow::<NSURLSessionConfigurationHostObject>(this)
@@ -580,6 +593,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         http_additional_headers,
         url_cache,
         request_cache_policy,
+        network_service_type,
         timeout_interval_for_request,
         timeout_interval_for_resource,
     } = env
@@ -607,6 +621,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.http_additional_headers = copied_headers;
         host.url_cache = url_cache;
         host.request_cache_policy = request_cache_policy;
+        host.network_service_type = network_service_type;
         host.timeout_interval_for_request = timeout_interval_for_request;
         host.timeout_interval_for_resource = timeout_interval_for_resource;
     }

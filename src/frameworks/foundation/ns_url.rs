@@ -438,6 +438,41 @@ pub const CLASSES: ClassExports = objc_classes! {
     matches!(env.objc.borrow(this), NSURLHostObject::FileURL { .. })
 }
 
+// https://developer.apple.com/documentation/foundation/nsurl/checkresourceisreachableandreturnerror(_:)
+- (bool)checkResourceIsReachableAndReturnError:(MutPtr<id>)error {
+    // Foundation only defines this operation for file URLs.
+    let file_url = match env.objc.borrow::<NSURLHostObject>(this) {
+        NSURLHostObject::FileURL { ns_string, working_directory } => {
+            Some((*ns_string, working_directory.clone()))
+        }
+        NSURLHostObject::OtherURL { .. } => None,
+    };
+    let (domain, code) = if let Some((path, working_directory)) = file_url {
+        if path != nil {
+            let path = to_rust_string(env, path);
+            if !path.is_empty() {
+                let absolute = if path.starts_with('/') {
+                    GuestPathBuf::from(path.into_owned())
+                } else {
+                    working_directory.join(path.as_ref())
+                };
+                if env.fs.exists(&absolute) {
+                    return true;
+                }
+            }
+        }
+        ("NSCocoaErrorDomain", 260i32) // NSFileReadNoSuchFileError
+    } else {
+        ("NSURLErrorDomain", -1002i32) // NSURLErrorUnsupportedURL
+    };
+    if !error.is_null() {
+        let domain = get_static_str(env, domain);
+        let failure: id = msg_class![env; NSError errorWithDomain:domain code:code userInfo:nil];
+        env.mem.write(error, failure);
+    }
+    false
+}
+
 // MARK: - String representations
 
 - (id)description {

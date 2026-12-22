@@ -155,6 +155,7 @@ struct GKLocalPlayerHostObject {
     /// `authenticateWithCompletionHandler:`, retained until it has been
     /// delivered on the next run-loop iteration, then released and cleared.
     pending_completion_handler: id,
+    pending_saved_games_handlers: std::collections::VecDeque<id>,
 }
 impl HostObject for GKLocalPlayerHostObject {}
 
@@ -262,6 +263,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, friends);
     release_block(env, authenticate_handler);
     release_block(env, pending);
+    let saved_games = std::mem::take(&mut env.objc
+        .borrow_mut::<GKLocalPlayerHostObject>(this).pending_saved_games_handlers);
+    for handler in saved_games {
+        release_block(env, handler);
+    }
     env.objc.dealloc_object(this, &mut env.mem)
 }
 
@@ -460,6 +466,35 @@ pub const CLASSES: ClassExports = objc_classes! {
     <GuestFunction as CallFromHost<(), (ConstVoidPtr, id, id)>>::call_from_host(
         &invoke, env, (block_arg, friends, error),
     );
+}
+
+// Saved games require iCloud Drive. Never report an empty successful
+// list when no cloud container is available (which could erase saves).
+- (())fetchSavedGamesWithCompletionHandler:(id)handler {
+    if handler == nil {
+        return;
+    }
+    let handler = copy_block(env, handler);
+    env.objc.borrow_mut::<GKLocalPlayerHostObject>(this)
+        .pending_saved_games_handlers.push_back(handler);
+    let sel = env.objc.register_host_selector(
+        "_touchHLE_deliverSavedGamesCompletion".to_string(), &mut env.mem);
+    () = msg![env; this performSelector:sel withObject:nil afterDelay:0.0_f64];
+}
+
+- (())_touchHLE_deliverSavedGamesCompletion {
+    let handler = env.objc.borrow_mut::<GKLocalPlayerHostObject>(this)
+        .pending_saved_games_handlers.pop_front();
+    let Some(handler) = handler else { return; };
+    let error = if env.options.game_center_authenticated {
+        let domain = ns_string::get_static_str(env, "GKErrorDomain");
+        // GKErrorUbiquityContainerUnavailable (iOS 8+).
+        msg_class![env; NSError errorWithDomain:domain code:27i32 userInfo:nil]
+    } else {
+        make_not_authenticated_error(env)
+    };
+    invoke_vc_error_block(env, handler, nil, error);
+    release_block(env, handler);
 }
 
 - (id)description {

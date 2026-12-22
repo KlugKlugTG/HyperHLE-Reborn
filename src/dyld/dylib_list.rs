@@ -219,6 +219,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::avfoundation::DYLIB,
     &frameworks::assets_library::DYLIB,
     &frameworks::calculate::DYLIB,
+    &frameworks::cloud_kit::DYLIB,
     &frameworks::core_animation::DYLIB,
     &frameworks::core_foundation::DYLIB,
     &frameworks::core_graphics::DYLIB,

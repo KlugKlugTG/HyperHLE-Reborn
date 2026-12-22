@@ -34,6 +34,7 @@ pub mod captive_network;
 pub mod carbon_core;
 pub mod cf_http_message;
 pub mod cf_network;
+pub mod cloud_kit;
 pub mod common_crypto;
 pub mod core_animation;
 pub mod core_audio;
