@@ -873,6 +873,54 @@ static int test_NSNetServices_error_keys(void) {
 - (void)setObject:(id)object forKey:(id)key;
 @end
 
+@interface NSDictionary (DictionaryCopyItemsTest)
+- (instancetype)initWithDictionary:(NSDictionary *)other copyItems:(BOOL)flag;
+@end
+
+// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
+static int test_dictionary_copy_items(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  [nested addObject:@"initial"];
+  NSMutableArray *value = [[NSMutableArray alloc] init];
+  [value addObject:nested];
+  NSMutableDictionary *source = [[NSMutableDictionary alloc] init];
+  [source setObject:value forKey:@"value"];
+
+  NSDictionary *shallow =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:NO];
+  NSDictionary *copied =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:YES];
+  NSMutableDictionary *mutable =
+      [[NSMutableDictionary alloc] initWithDictionary:source copyItems:YES];
+  [source release];
+  [value addObject:@"added"];
+  [nested addObject:@"still shared"];
+
+  NSArray *shallowValue = [shallow objectForKey:@"value"];
+  NSArray *copiedValue = [copied objectForKey:@"value"];
+  NSArray *mutableValue = [mutable objectForKey:@"value"];
+  [mutable setObject:@"added to result" forKey:@"extra"];
+
+  int result = 0;
+  if (!shallow || shallowValue != value || [shallowValue count] != 2)
+    result = -1;
+  else if (!copied || copiedValue == value || [copiedValue count] != 1 ||
+           [copiedValue objectAtIndex:0] != nested || [nested count] != 2)
+    result = -2;
+  else if (!mutable || mutableValue == value || [mutableValue count] != 1 ||
+           [mutableValue objectAtIndex:0] != nested ||
+           ![[mutable objectForKey:@"extra"] isEqual:@"added to result"] ||
+           [copied objectForKey:@"extra"] != nil)
+    result = -3;
+
+  [mutable release];
+  [copied release];
+  [shallow release];
+  [value release];
+  [nested release];
+  return result;
+}
+
 // https://github.com/apple-oss-distributions/objc4/blob/fb265098298302243cd7eeaa1f63f0ba7786dd9a/runtime/NSObject.mm
 static int test_dictionary_class_keys(void) {
   Class key = [NetServiceErrorProbe class];
@@ -9297,6 +9345,7 @@ struct {
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
+    FUNC_DEF(test_dictionary_copy_items),
     FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),

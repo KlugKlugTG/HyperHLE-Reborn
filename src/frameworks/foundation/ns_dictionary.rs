@@ -362,6 +362,46 @@ fn init_with_dictionary_common(env: &mut Environment, this: id, other_dict: id) 
     this
 }
 
+// Copy only the values immediately in the source dictionary. Existing key
+// insertion semantics still copy keys in either mode.
+// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
+fn init_with_dictionary_copy_items(
+    env: &mut Environment,
+    this: id,
+    source: id,
+    copy_items: bool,
+) -> id {
+    let enumerator: id = msg![env; source keyEnumerator];
+    let mut result = DictionaryHostObject::default();
+    loop {
+        let key: id = msg![env; enumerator nextObject];
+        if key == nil {
+            break;
+        }
+        let value: id = msg![env; source objectForKey:key];
+        if value == nil {
+            continue;
+        }
+        let item: id = if copy_items {
+            msg![env; value copy]
+        } else {
+            value
+        };
+        if item == nil {
+            result.release(env);
+            release(env, this);
+            return nil;
+        }
+        result.insert(env, key, item, /* copy_key: */ true);
+        if copy_items {
+            release(env, item);
+        }
+    }
+    let mut previous = std::mem::replace(env.objc.borrow_mut(this), result);
+    previous.release(env);
+    this
+}
+
 /// Helper function so share `initWithObjects:ForKeys:` implementations
 fn init_with_objects_for_keys_common(env: &mut Environment, this: id, objects: id, keys: id) -> id {
     let keys_size: NSUInteger = msg![env; keys count];
@@ -1110,6 +1150,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithDictionary:(id)dictionary {
     init_with_dictionary_common(env, this, dictionary)
 }
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
+}
 // Category method used by some ad/analytics SDKs (Burstly-era
 // "NSDictionary+JSON"): serialize the receiver to a JSON string, dropping
 // the keys listed in `exclude_keys` and renaming keys per `translations`
@@ -1375,6 +1419,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)initWithDictionary:(id)dictionary {
     init_with_dictionary_common(env, this, dictionary)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
 }
 
 - (id)init {
