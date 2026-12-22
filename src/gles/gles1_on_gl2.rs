@@ -538,6 +538,7 @@ struct PalettedMip {
     width: GLsizei,
     height: GLsizei,
     row_bytes: usize,
+    flat_nibbles: bool,
     indices: std::ops::Range<usize>,
 }
 
@@ -588,12 +589,35 @@ fn paletted_upload_layout(
             width: mip_width,
             height: mip_height,
             row_bytes,
+            flat_nibbles: false,
             indices: offset..next_offset,
         });
         offset = next_offset;
     }
     if offset != image_size {
-        return Err(gl21::INVALID_VALUE);
+        // Some payloads that the desktop translator used to accept before
+        // canonical row packing supplied flat PALETTE4 index bits or
+        // word-rounded PALETTE8 indices. Size disambiguates a single level.
+        if level != 0 || width == 0 || height == 0 {
+            return Err(gl21::INVALID_VALUE);
+        }
+        let texels = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or(gl21::INVALID_VALUE)?;
+        let legacy_bytes = if format.index_is_nibble {
+            texels.div_ceil(2)
+        } else {
+            texels
+                .checked_add((4 - texels % 4) % 4)
+                .ok_or(gl21::INVALID_VALUE)?
+        };
+        if palette_size.checked_add(legacy_bytes) != Some(image_size) {
+            return Err(gl21::INVALID_VALUE);
+        }
+        if format.index_is_nibble {
+            levels[0].flat_nibbles = true;
+            levels[0].indices = palette_size..image_size;
+        }
     }
     Ok((palette_size, entry_size, levels))
 }
@@ -632,7 +656,13 @@ fn expand_paletted_level(
         let row = y * mip.row_bytes;
         for x in 0..mip.width as usize {
             let index = if format.index_is_nibble {
-                (indices[row + x / 2] >> ((1 - x % 2) * 4)) & 0xf
+                let (byte, component) = if mip.flat_nibbles {
+                    let texel = y * mip.width as usize + x;
+                    (texel / 2, texel % 2)
+                } else {
+                    (row + x / 2, x % 2)
+                };
+                (indices[byte] >> ((1 - component) * 4)) & 0xf
             } else {
                 indices[row + x]
             };
@@ -715,14 +745,38 @@ mod paletted_texture_upload_tests {
     }
 
     #[test]
-    fn palette8_single_texel_needs_one_byte_and_no_word_padding() {
+    fn palette4_flat_legacy_rows_match_canonical_pixels() {
+        let format = PalettedTextureFormat::get_info(gles11::PALETTE4_RGBA8_OES).unwrap();
+        let mut palette = [0u8; 64];
+        let expected = [0xa1, 0xa2, 0xa3, 0xff, 0xb1, 0xb2, 0xb3, 0xff];
+        palette[4..12].copy_from_slice(&expected);
+        for (indices, flat) in [(&[0x12][..], true), (&[0x1a, 0x2b][..], false)] {
+            let (_, entry_size, levels) =
+                paletted_upload_layout(&format, 1, 2, 0, palette.len() + indices.len()).unwrap();
+            assert_eq!(levels[0].flat_nibbles, flat);
+            let pixels =
+                expand_paletted_level(&format, entry_size, &palette, indices, &levels[0]).unwrap();
+            assert_eq!(pixels, expected);
+        }
+        for (height, level, image_size) in [(1, 0, 64), (2, 0, 67), (2, -1, 66)] {
+            assert!(matches!(
+                paletted_upload_layout(&format, 1, height, level, image_size),
+                Err(gl21::INVALID_VALUE)
+            ));
+        }
+    }
+
+    #[test]
+    fn palette8_single_texel_accepts_tight_and_legacy_word_padded_data() {
         let format = PalettedTextureFormat::get_info(gles11::PALETTE8_RGBA8_OES).unwrap();
         let (palette_size, _, levels) =
             paletted_upload_layout(&format, 1, 1, 0, 1025).unwrap();
         assert_eq!(palette_size, 1024);
         assert_eq!(levels[0].indices, 1024..1025);
+        let (_, _, padded) = paletted_upload_layout(&format, 1, 1, 0, 1028).unwrap();
+        assert_eq!(padded[0].indices, 1024..1025);
         assert!(matches!(
-            paletted_upload_layout(&format, 1, 1, 0, 1028),
+            paletted_upload_layout(&format, 1, 1, 0, 1027),
             Err(gl21::INVALID_VALUE)
         ));
     }
