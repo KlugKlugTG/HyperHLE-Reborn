@@ -933,6 +933,23 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
 }
 
 fn schedule_playback(env: &mut Environment, this: id, start_at: Instant) {
+    // An immediate play request must not turn a queued preload error into
+    // successful playback of a missing file.
+    let playback_error_pending = State::get(env)
+        .pending_notifications
+        .iter()
+        .any(|(notification, _)| {
+            matches!(
+                *notification,
+                PendingNotification::PlaybackDidFinish {
+                    player,
+                    reason: MPMovieFinishReasonPlaybackError,
+                } if player == this
+            )
+        });
+    if playback_error_pending {
+        return;
+    }
     cancel_pending_playback_finish(env, this);
     if env.options.skip_movie_player {
         log_dbg!("MPMoviePlayerController: skipping movie after normal playback notifications");
