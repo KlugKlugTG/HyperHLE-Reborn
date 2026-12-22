@@ -1209,6 +1209,7 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
 
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
+        checkpoint_lifecycle_defaults(env);
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc
@@ -1222,7 +1223,6 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
     };
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
-        checkpoint_lifecycle_defaults(env);
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc
@@ -1242,7 +1242,10 @@ fn checkpoint_lifecycle_defaults(env: &mut Environment) {
     // checkpoint before entering them so ordinary gameplay saves survive.
     if !env.is_app_picker {
         let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-        let _: bool = msg![env; user_defaults synchronize];
+        let saved: bool = msg![env; user_defaults synchronize];
+        if !saved {
+            log!("Could not checkpoint guest user defaults before app lifecycle callbacks");
+        }
     }
 }
 

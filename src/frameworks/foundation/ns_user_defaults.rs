@@ -66,12 +66,43 @@ pub(crate) fn synchronize_if_disk_differs(env: &mut Environment) -> bool {
             crate::property_list::read(&saved),
             ns_property_list_serialization::binary_plist_value(env, dict),
         ) {
-            if on_disk == current {
+            if same_plist_value(&on_disk, &current) {
                 return true;
             }
         }
     }
     msg![env; defaults synchronize]
+}
+
+fn same_plist_value(left: &plist::Value, right: &plist::Value) -> bool {
+    use plist::Value;
+    match (left, right) {
+        // Signed zero is observable, and an unchanged NaN is still unchanged.
+        (Value::Real(a), Value::Real(b)) => a.to_bits() == b.to_bits(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_plist_value(a, b))
+        }
+        (Value::Dictionary(a), Value::Dictionary(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, a)| b.get(key).is_some_and(|b| same_plist_value(a, b)))
+        }
+        _ => left == right,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn lifecycle_comparison_handles_nested_real_values_by_bits() {
+        use plist::Value;
+        let nested = |x| {
+            let mut dict = plist::Dictionary::new();
+            dict.insert("nested".to_string(), Value::Array(vec![Value::Real(x)]));
+            Value::Dictionary(dict)
+        };
+        assert!(!super::same_plist_value(&nested(-0.0), &nested(0.0)));
+        assert!(super::same_plist_value(&nested(f64::NAN), &nested(f64::NAN)));
+    }
 }
 
 pub const CLASSES: ClassExports = objc_classes! {

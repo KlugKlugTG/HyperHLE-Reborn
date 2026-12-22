@@ -189,7 +189,7 @@ jobs:
           MODE: checkpoint
         run: |
           $env:PATH = "$env:HH432_MESA_BIN;$env:PATH"
-          foreach ($scenario in @('normal','stall')) {
+          foreach ($scenario in @('normal','stall','stall-resign')) {
             $target = "$env:RUNNER_TEMP/hh432-$scenario"
             Copy-Item -Recurse "$env:RUNNER_TEMP/hh432-bundle" $target
             $env:SDL_VIDEO_GL_DRIVER = "$target/opengl32.dll"

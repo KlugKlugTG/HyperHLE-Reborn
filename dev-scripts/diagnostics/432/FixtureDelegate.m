@@ -6,9 +6,14 @@
 #include <stdio.h>
 #include <unistd.h>
 
-static BOOL stalled(void) {
-  return [[[NSBundle mainBundle] bundleIdentifier]
-      isEqualToString:@"com.hyperhle.lifecycle.fixture.stall"];
+static BOOL stalls(NSString *name) {
+  return [[[NSBundle mainBundle] bundleIdentifier] isEqualToString:name];
+}
+
+static void stall(void) {
+  puts("HH432: CONTROLLED STALL");
+  fflush(stdout);
+  for (;;) { sleep(1); }
 }
 
 static UIWindow *testWindow;
@@ -33,6 +38,10 @@ static UIWindow *testWindow;
   [testWindow makeKeyAndVisible];
   if (fresh) {
     [defaults setObject:@"first" forKey:@"HH432Early"];
+    NSMutableDictionary *dict = [NSMutableDictionary new];
+    [dict setObject:@"first" forKey:@"value"];
+    [defaults setObject:dict forKey:@"HH432Nested"];
+    [dict release];
     puts("HH432: READY");
   } else if (restored) {
     puts("HH432: RESTORED");
@@ -43,13 +52,19 @@ static UIWindow *testWindow;
   fflush(stdout);
 }
 
+- (void)applicationWillResignActive:(id)unused {
+  if (stalls(@"com.hyperhle.lifecycle.fixture.stall-resign")) { stall(); }
+}
+
 - (void)applicationWillTerminate:(id)unused {
-  if (stalled()) {
-    puts("HH432: CONTROLLED STALL");
-    fflush(stdout);
-    for (;;) { sleep(1); }
+  if (stalls(@"com.hyperhle.lifecycle.fixture.stall")) { stall(); }
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  [defaults setObject:@"on-terminate" forKey:@"HH432Late"];
+  // Defaults retains nested values. Mutate without calling its setter.
+  NSMutableDictionary *dict = [defaults objectForKey:@"HH432Nested"];
+  if ([(NSString *)[dict objectForKey:@"value"] isEqualToString:@"first"]) {
+    [dict setObject:@"on-terminate" forKey:@"value"];
   }
-  [[NSUserDefaults standardUserDefaults] setObject:@"on-terminate" forKey:@"HH432Late"];
   puts("HH432: TERMINATION WRITE");
   fflush(stdout);
 }

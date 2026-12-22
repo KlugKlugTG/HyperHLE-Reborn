@@ -20,13 +20,13 @@ ROOT, BUNDLE, OUT = map(lambda x: Path(x).resolve(), sys.argv[1:4])
 EXPECTED = sys.argv[4]
 SCENARIO = sys.argv[5]
 assert EXPECTED in ("trunk", "aggregate", "checkpoint")
-assert SCENARIO in ("normal", "stall")
+assert SCENARIO in ("normal", "stall", "stall-resign")
 OUT.mkdir(parents=True, exist_ok=True)
 APP = BUNDLE / "HyperHLE_apps" / "TestApp.app"
 info_path = APP / "Info.plist"
 info = plistlib.loads(info_path.read_bytes())
-if SCENARIO == "stall":
-    info["CFBundleIdentifier"] = "com.hyperhle.lifecycle.fixture.stall"
+if SCENARIO != "normal":
+    info["CFBundleIdentifier"] = "com.hyperhle.lifecycle.fixture." + SCENARIO
     info_path.write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
 APP_ID = info["CFBundleIdentifier"]
 PLIST = BUNDLE / "HyperHLE_sandbox" / APP_ID / "Library" / "Preferences" / (APP_ID + ".plist")
@@ -63,7 +63,7 @@ def start(phase):
     fh = (OUT / (phase + ".log")).open("wb", buffering=0)
     handles.append(fh)
     p = subprocess.Popen(
-        [str(BUNDLE / "HyperHLE.exe"), str(APP)], cwd=BUNDLE, env=env,
+        [str(BUNDLE / "HyperHLE.exe"), str(APP), "--debug-log"], cwd=BUNDLE, env=env,
         stdout=fh, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW,
     )
     children.append(p)
@@ -129,6 +129,12 @@ def finish_session(p, phase, hwnd):
     close_owned(p, picker)
     code = p.wait(timeout=35)
     if code: raise RuntimeError(f"Picker close exited {code} (expected 0)")
+    if EXPECTED == "checkpoint":
+        writes = [line for line in log(phase).splitlines()
+                  if "[(NSDictionary *)" in line and "writeToFile:" in line
+                  and (APP_ID + ".plist") in line]
+        assert len(writes) == (2 if phase == "first" else 1), writes
+        print(f"HH432: {phase} wrote the defaults plist {len(writes)} time(s)")
 
 
 def check_prefs(phase, values):
@@ -142,6 +148,8 @@ def check_prefs(phase, values):
     records.append({"phase":phase+"-persisted", "sha256":digest,
                     "values":actual, "expected":values})
     assert actual == values, (EXPECTED, SCENARIO, phase, actual, values)
+    marker = prefs.get("HH432Nested", {}).get("value")
+    assert marker == (values[1] or values[0]), (marker, values)
 
 
 try:
