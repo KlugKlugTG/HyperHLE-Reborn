@@ -62,6 +62,7 @@ english! {
     CheatEngine = "Cheat Engine",
     QuickMenu = "Quick menu",
     ImplementDladdr = "Implement dladdr",
+    DebugLog = "Debug log",
     NetworkAccess = "Network access",
     GameCenter = "Local Game Center sign-in",
     TiltControls = "Use analog sticks for tilt controls",

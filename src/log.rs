@@ -6,6 +6,7 @@
 //! Logging and terminal output macros.
 
 use std::fs::File;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 /// Get a handle to the log file. This is only for use by logging macros!
@@ -53,12 +54,24 @@ macro_rules! log_no_panic {
     }
 }
 
-/// Like [log], but prints the message only if debugging is enabled for the
-/// module where it is used. This can be used for verbose things only needed
-/// when debugging.
+// Global runtime switch. Logging can happen on host worker threads, so
+// publish the setting atomically without depending on an Environment.
+static DEBUG_LOG_ENABLED: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn set_debug_log_enabled(enabled: bool) {
+    DEBUG_LOG_ENABLED.store(enabled, Ordering::Relaxed);
+}
+
+#[inline]
+pub(crate) fn debug_log_enabled(module: &str) -> bool {
+    DEBUG_LOG_ENABLED.load(Ordering::Relaxed) || ENABLED_MODULES.contains(&module)
+}
+
+/// Like [log], but prints only when global debug logging or debugging for
+/// the current module is enabled. Arguments are not evaluated otherwise.
 macro_rules! log_dbg {
     ($($arg:tt)+) => {
-        if $crate::log::ENABLED_MODULES.contains(&module_path!()) {
+        if $crate::log::debug_log_enabled(module_path!()) {
             log!($($arg)*);
         }
     }

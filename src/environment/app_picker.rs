@@ -600,6 +600,7 @@ struct AppPickerDelegateHostObject {
     /// "Bind buttons" (Settings > Display): the BlueStacks-style overlay.
     bind_buttons: Option<bool>,
     dladdr: Option<bool>,
+    debug_log: Option<bool>,
     /// `Some(..)` only when the user just flipped the switch: `None` means no
     /// change is pending. The saved state is tri-state (see `PickerSettings`).
     rotation_fix: Option<bool>,
@@ -803,6 +804,7 @@ struct PickerSettings {
     /// `--dladdr`: use the real dyld image list for `dladdr()`. Off by
     /// default because the bare stub keeps many legacy apps bootable.
     dladdr: bool,
+    debug_log: Option<bool>,
     overlay_mode: PerformanceOverlayMode,
     overlay_corner: PerformanceOverlayCorner,
     /// `None` leaves these compatibility fixes to the command line and the
@@ -860,6 +862,7 @@ impl PickerSettings {
             force_composition: options.force_composition,
             show_fps: options.performance_overlay_enabled,
             dladdr: options.dladdr,
+            debug_log: options.debug_log.then_some(true),
             overlay_mode: options.performance_overlay_mode.for_current_platform(),
             overlay_corner: options.performance_overlay_corner,
             // A flag passed on the command line is already an explicit choice;
@@ -917,6 +920,7 @@ impl PickerSettings {
                 "force_composition" => set_bool(value, &mut settings.force_composition),
                 "show_fps" => set_bool(value, &mut settings.show_fps),
                 "dladdr" => set_bool(value, &mut settings.dladdr),
+                "debug_log" => set_bool_override(value, &mut settings.debug_log),
                 "overlay_mode" => {
                     if let Some(mode) = PerformanceOverlayMode::from_short_name(value) {
                         settings.overlay_mode = mode;
@@ -983,6 +987,7 @@ impl PickerSettings {
              force_composition={}\n\
              show_fps={}\n\
              dladdr={}\n\
+             debug_log={}\n\
              overlay_mode={}\n\
              overlay_corner={}\n\
              rotation_fix={}\n\
@@ -1010,6 +1015,7 @@ impl PickerSettings {
             self.force_composition,
             self.show_fps,
             self.dladdr,
+            optional_bool(self.debug_log),
             self.overlay_mode.short_name(),
             self.overlay_corner.short_name(),
             optional_bool(self.rotation_fix),
@@ -1357,6 +1363,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())dladdr:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).dladdr = Some(switch_state);
+}
+- (())debugLog:(id)switch {
+    let switch_state: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).debug_log = Some(switch_state);
 }
 - (())fullscreen:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -2407,6 +2417,8 @@ fn app_picker_inner(
             quick_options_bind_buttons = enabled;
         } else if let Some(enabled) = std::mem::take(&mut host_obj.dladdr) {
             quick_options_dladdr = enabled;
+        } else if let Some(enabled) = std::mem::take(&mut host_obj.debug_log) {
+            picker_settings.debug_log = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.cheat_engine) {
             quick_options_cheat_engine = enabled;
         } else if let Some(enabled) = std::mem::take(&mut host_obj.show_fps) {
@@ -2743,6 +2755,13 @@ fn app_picker_inner(
 
     if let Some(arg) = language_argument(language_state.selected) {
         option_args.push(arg);
+    }
+
+    if let Some(enabled) = picker_settings.debug_log {
+        option_args.push(if enabled { "--debug-log" } else { "--no-debug-log" }.to_string());
+        // Start logging before the selected bundle is opened, not just
+        // after the guest environment has been constructed.
+        crate::log::set_debug_log_enabled(enabled);
     }
 
     // Return the environment so some parts of it can be salvaged.
@@ -5729,6 +5748,12 @@ fn setup_settings(
             SettingsRow::Toggle(Text::CheatEngine, "cheatEngine:", picker_settings.cheat_engine, true),
             SettingsRow::Toggle(Text::QuickMenu, "quickMenu:", picker_settings.quick_menu, true),
             SettingsRow::Toggle(Text::ImplementDladdr, "dladdr:", picker_settings.dladdr, true),
+            SettingsRow::Toggle(
+                Text::DebugLog,
+                "debugLog:",
+                picker_settings.debug_log.unwrap_or(false),
+                true,
+            ),
             SettingsRow::Toggle(Text::NetworkAccess, "network:", picker_settings.network, true),
             SettingsRow::Toggle(
                 Text::GameCenter,

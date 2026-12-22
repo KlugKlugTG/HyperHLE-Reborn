@@ -334,6 +334,8 @@ pub struct Options {
     pub preserve_dyld_stubs: bool,
     /// Resolve mapped image addresses for dladdr().
     pub dladdr: bool,
+    /// Enable all log_dbg! messages, including in release builds.
+    pub debug_log: bool,
     /// Use Linux ARM numbering for dynamically resolved libSystem syscall().
     pub linux_arm_syscalls: bool,
     /// CPU affinity policy for the emulator thread on Android
@@ -598,6 +600,7 @@ impl Default for Options {
             direct_memory_access: true,
             preserve_dyld_stubs: true,
             dladdr: true,
+            debug_log: false,
             linux_arm_syscalls: false,
             affinity: None,
             gdb_listen_addrs: None,
@@ -879,6 +882,10 @@ impl Options {
             self.dladdr = true;
         } else if arg == "--no-dladdr" {
             self.dladdr = false;
+        } else if arg == "--debug-log" {
+            self.debug_log = true;
+        } else if arg == "--no-debug-log" {
+            self.debug_log = false;
         } else if arg == "--linux-arm-syscalls" {
             self.linux_arm_syscalls = true;
         } else if arg == "--no-linux-arm-syscalls" {
@@ -1171,6 +1178,16 @@ mod option_parsing_tests {
         assert!(!options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn debug_logging_is_opt_in_and_can_be_disabled() {
+        let mut options = Options::default();
+        assert!(!options.debug_log);
+        assert!(options.parse_argument("--debug-log").unwrap());
+        assert!(options.debug_log);
+        assert!(options.parse_argument("--no-debug-log").unwrap());
+        assert!(!options.debug_log);
     }
 
     #[test]

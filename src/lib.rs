@@ -422,6 +422,9 @@ fn run_session<T: Iterator<Item = String>>(
         }
     }
 
+    // Reset on every invocation, including a return to the app picker.
+    crate::log::set_debug_log_enabled(options.debug_log);
+
     if options.dumping_options.symbols {
         let mut file = std::fs::File::create(&options.dumping_file).map_err(|e| e.to_string())?;
         dyld::Dyld::dump_host_symbols(&mut file).unwrap();
@@ -684,6 +687,9 @@ fn run_session<T: Iterator<Item = String>>(
         let parse_result = options.parse_argument(&option_arg);
         assert!(parse_result == Ok(true));
     }
+    // File options and picker choices can override the initial CLI setting.
+    // Publish before dyld and the guest environment initialise.
+    crate::log::set_debug_log_enabled(options.debug_log);
     // Discard any compatibility flags cached by the app picker.
     crate::env_flags::invalidate_caches();
     // The GLES buffer layer has no `Options` access of its own, so publish

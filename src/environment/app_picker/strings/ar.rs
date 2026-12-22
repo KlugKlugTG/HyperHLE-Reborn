@@ -53,6 +53,7 @@ arabic! {
     CheatEngine = "محرك الغش",
     QuickMenu = "القائمة السريعة",
     ImplementDladdr = "تفعيل dladdr",
+    DebugLog = "سجل التصحيح",
     NetworkAccess = "الوصول إلى الشبكة",
     GameCenter = "تسجيل دخول محلي إلى Game Center",
     TiltControls = "التحكم بالإمالة بعصي التحكم",
