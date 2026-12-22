@@ -1,0 +1,116 @@
+name: Revalidated compatibility regressions and TestApp
+on:
+  push:
+    branches: [diagnostic/revalidated-combined-testapp-20261222]
+    paths: [.github/workflows/verify-revalidated-emulator-testapp.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      CHECK_SHA: 685d9097edce3fb8e93975363d7f558b660d9f2d
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CHECK_SHA }}
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify exact consolidated draft source
+        run: |
+          test "$(git rev-parse HEAD)" = "$CHECK_SHA"
+          git diff HEAD^ HEAD --check
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Run full Linux suite and require the combined regression tests
+        run: |
+          set -o pipefail
+          xvfb-run -a cargo test --locked -- --nocapture 2>&1 | tee "$RUNNER_TEMP/testapp.log"
+          grep -aE 'test .*embedded_audio_fallback_uses_the_rate_it_can_play \.\.\. ok' "$RUNNER_TEMP/testapp.log"
+          grep -aE 'test .*video_clock_keeps_valid_rates_and_defers_unrepresentably_slow_finish \.\.\. ok' "$RUNNER_TEMP/testapp.log"
+          grep -aE 'test .*skip_and_unplayable_media_keep_the_short_finish_deadline \.\.\. ok' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_movie_prepare_without_autoplay: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_movie_stop_notification: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles1_on_gl2::paletted_texture_upload_tests::oversized_paletted_base_leaves_all_mip_levels_unchanged ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles1_on_gl2::paletted_texture_upload_tests::palette4_missing_index_reports_error_without_calling_desktop_gl ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles1_on_gl2::paletted_texture_upload_tests::palette4_odd_rows_and_mips_use_high_nibbles_and_one_palette ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles1_on_gl2::paletted_texture_upload_tests::palette4_flat_legacy_rows_match_canonical_pixels ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles1_on_gl2::paletted_texture_upload_tests::palette8_single_texel_accepts_tight_and_legacy_word_padded_data ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test quick_menu::tests::focus_loss_swallows_the_release_but_cancels_the_menu_action ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test quick_menu::tests::quick_menu_press_does_not_consume_another_pointers_release ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test quick_menu::tests::modal_secondary_pointer_stays_captured_after_the_menu_closes ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test frameworks::opengles::gles_guest::instanced_ext_guest_tests::null_is_not_client_storage_even_with_no_null_segment ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test frameworks::opengles::gles_guest::instanced_ext_guest_tests::invalid_instancing_keeps_prior_guest_errors_and_rejects_before_dispatch ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles2_native::instanced_arrays_ext_tests::native_ext_requires_advertisement_native_vao_uint_and_all_exact_procedures ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test gles::gles2_native::instanced_arrays_ext_tests::native_ext_forwards_instance_counts_divisor_and_element_offset ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test environment::shutdown_tests::return_to_picker_delivers_main_thread_lifecycle_and_waits_for_save_worker ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test frameworks::foundation::ns_user_defaults::tests::lifecycle_comparison_handles_nested_real_values_by_bits ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'DICT_AUDIT class_identity reader=1 writer=1' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'DICT_AUDIT failures=0' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'DICT_ALIAS self_noop=1 aliased=1 held_source=1' "$RUNNER_TEMP/testapp.log"
+          grep -aFx 'test test_app ... ok' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_NSFileManager_legacy_file_system_attributes: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_dictionary_copy_items: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_dictionary_subclass_allocation: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_dictionary_subclass_inherited_initializers: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_dictionary_subclass_convenience_methods: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_dictionary_subclass_as_copied_value: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_CTFont_registration_names_descriptors: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_UITableViewCell_legacy_text: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_CGFunctionCreate_lifetime: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_movie_prepare_without_autoplay: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_movie_stop_notification: OK' "$RUNNER_TEMP/testapp.log"
+          grep -aF 'test_movie_play_preserves_missing_file_error: OK' "$RUNNER_TEMP/testapp.log"
+  utility-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 685d9097edce3fb8e93975363d7f558b660d9f2d
+          persist-credentials: false
+      - name: Verify and exercise the pinned tools without external fixtures
+        run: |
+          test "$(git rev-parse HEAD)" = "685d9097edce3fb8e93975363d7f558b660d9f2d"
+          if ! /usr/bin/python3 -c 'import PIL'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3-pil
+          fi
+          for test_file in test_select_fixtures.py test_summarize_selection.py test_probe_evidence.py test_fixture_identity.py test_playable_release_gate.py; do
+            /usr/bin/python3 -m unittest discover -s dev-scripts/compatibility -p "$test_file" -v
+          done
