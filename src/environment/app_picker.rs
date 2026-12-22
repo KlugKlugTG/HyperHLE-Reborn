@@ -5850,6 +5850,7 @@ fn setup_settings(
                 picker_settings.debug_log.unwrap_or(false),
                 true,
             ),
+            SettingsRow::LogFilterDropdown,
             SettingsRow::Toggle(Text::NetworkAccess, "network:", picker_settings.network, true),
             SettingsRow::Toggle(
                 Text::GameCenter,
@@ -5875,11 +5876,8 @@ fn setup_settings(
                     "softwareUpdateShow",
                 ),
                 SettingsRow::UiLanguageDropdown,
-                SettingsRow::LogFilterDropdown,
             ],
         ));
-    } else {
-        sections.push((Text::General, vec![SettingsRow::LogFilterDropdown]));
     }
 
     let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
@@ -6135,7 +6133,7 @@ fn setup_settings(
         language_dropdown: language_dropdown
             .expect("the settings screen always has a language row"),
         ui_language_dropdown,
-        log_filter_dropdown: log_filter_dropdown.expect("General has a Select log row"),
+        log_filter_dropdown: log_filter_dropdown.expect("Emulation has a Select log row"),
         memory_limit_dropdown: memory_limit_dropdown
             .expect("the settings screen always has a RAM limiter row"),
     }

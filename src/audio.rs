@@ -194,6 +194,8 @@ impl AudioFile {
                 })?
             }
         };
+        let file_size = bytes.len();
+        let header = bytes[..bytes.len().min(24)].to_vec();
         match Self::read_from_vec(bytes) {
             Ok(file) => {
                 log_once!("Audio: first decoded file {:?}: {:?}", path.as_ref(), file.audio_description());
@@ -201,7 +203,8 @@ impl AudioFile {
                 Ok(file)
             }
             Err(error) => {
-                log!("Audio: failed to decode file {:?}: {:?}", path.as_ref(), error);
+                log!("Audio: failed to decode file {:?}: {:?}; {} bytes, header={:02x?}",
+                    path.as_ref(), error, file_size, header);
                 Err(error)
             }
         }

@@ -391,16 +391,17 @@ fn decode_ima4_to_pcm(src: &[u8], source_format: &AudioStreamBasicDescription) -
 /// Core Audio's non-interleaved ASBD describes one channel per buffer.
 /// Internally convert via tightly packed interleaved samples.
 #[derive(Clone, Copy)]
-struct PcmLayout {
-    shape: PcmShape,
+pub(super) struct PcmLayout {
+    pub(super) shape: PcmShape,
     planar: bool,
+    inferred_planar: bool,
     stride: u32,
     fraction_bits: u32,
 }
 
 impl PcmLayout {
-    fn from_asbd(asbd: &AudioStreamBasicDescription) -> Option<Self> {
-        let planar = asbd.format_flags & kAudioFormatFlagIsNonInterleaved != 0;
+    pub(super) fn from_asbd(asbd: &AudioStreamBasicDescription) -> Option<Self> {
+        let explicit_planar = asbd.format_flags & kAudioFormatFlagIsNonInterleaved != 0;
         let mut packed = *asbd;
         let channels = packed.channels_per_frame;
         let bits = packed.bits_per_channel;
@@ -411,6 +412,13 @@ impl PcmLayout {
         if !rate.is_finite() || !(1.0..=384000.0).contains(&rate) {
             return None;
         }
+        // Some legacy clients (including PvZ) omit IsNonInterleaved while
+        // specifying one sample per frame/packet for a multi-channel stream.
+        // Infer planes from the stride; validate the real ABL at each call.
+        let inferred_planar = !explicit_planar && channels > 1
+            && packed.bytes_per_frame == bits / 8
+            && packed.bytes_per_packet == bits / 8;
+        let planar = explicit_planar || inferred_planar;
         let minimum = bits / 8 * if planar { 1 } else { channels };
         let stride = if packed.bytes_per_frame == 0 { minimum } else { packed.bytes_per_frame };
         if stride != minimum || packed.frames_per_packet > 1 {
@@ -428,7 +436,24 @@ impl PcmLayout {
             packed.format_flags |= kAudioFormatFlagIsFloat;
         }
         let shape = pcm_shape_from_asbd(&packed)?;
-        Some(Self { shape, planar, stride, fraction_bits })
+        Some(Self { shape, planar, inferred_planar, stride, fraction_bits })
+    }
+
+    fn for_buffer_count(mut self, count: u32) -> Option<Self> {
+        if self.inferred_planar && count == 1 {
+            // A single interleaved buffer is also used by legacy clients.
+            // Use the full frame stride so no partial frames are written.
+            self.planar = false;
+            self.stride = self.shape.bytes_per_frame;
+        }
+        (count == self.buffers()).then_some(self)
+    }
+
+    fn flat_shape(self) -> Option<PcmShape> {
+        if self.fraction_bits != 0 || (self.planar && !self.inferred_planar && self.shape.channels > 1) {
+            return None;
+        }
+        Some(self.shape)
     }
 
     fn buffers(self) -> u32 {
@@ -448,14 +473,13 @@ fn abl_buffer<const MUT: bool>(
     env.mem.read((abl.cast::<u8>() + 4 + index * guest_size_of::<AudioBuffer>()).cast())
 }
 
-fn abl_frames<const MUT: bool>(
+pub(super) fn abl_frames<const MUT: bool>(
     env: &Environment,
     abl: crate::mem::Ptr<AudioBufferList, MUT>,
     layout: PcmLayout,
 ) -> Option<u32> {
-    if abl.is_null() || env.mem.read(abl.cast::<u32>()) != layout.buffers() {
-        return None;
-    }
+    if abl.is_null() { return None; }
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
     let mut frames = u32::MAX;
     for index in 0..layout.buffers() {
         let buffer = abl_buffer(env, abl, index);
@@ -475,6 +499,7 @@ fn read_pcm_abl(
     frames: u32,
 ) -> Option<Vec<u8>> {
     let frames = frames.min(abl_frames(env, abl, layout)?);
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
     let bytes = frames.checked_mul(layout.shape.bytes_per_frame)?;
     let mut pcm = vec![0; bytes as usize];
     let sample_bytes = (layout.shape.bits / 8) as usize;
@@ -511,7 +536,7 @@ fn read_pcm_abl(
 }
 
 /// Writes only complete frames, and updates every plane's byte count.
-fn write_pcm_abl(
+pub(super) fn write_pcm_abl(
     env: &mut Environment,
     abl: MutPtr<AudioBufferList>,
     layout: PcmLayout,
@@ -519,6 +544,7 @@ fn write_pcm_abl(
 ) -> Option<u32> {
     let frames = (pcm.len() / layout.shape.bytes_per_frame as usize)
         .min(abl_frames(env, abl, layout)? as usize) as u32;
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
     let sample_bytes = (layout.shape.bits / 8) as usize;
     let size = frames * layout.stride;
     for index in 0..layout.buffers() {
@@ -846,7 +872,7 @@ fn AudioConverterConvertBuffer(
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
     let src_fmt = converter.source_format;
     let dst_fmt = converter.dest_format;
-    let Some(dst_shape) = pcm_shape_from_asbd(&dst_fmt) else {
+    let Some(dst_shape) = PcmLayout::from_asbd(&dst_fmt).and_then(PcmLayout::flat_shape) else {
         log_once!(
             "AudioConverterConvertBuffer: unsupported destination format {:#?}",
             dst_fmt
@@ -858,7 +884,7 @@ fn AudioConverterConvertBuffer(
         .mem
         .bytes_at(input_data.cast(), input_data_size)
         .to_vec();
-    let converted = if let Some(src_shape) = pcm_shape_from_asbd(&src_fmt) {
+    let converted = if let Some(src_shape) = PcmLayout::from_asbd(&src_fmt).and_then(PcmLayout::flat_shape) {
         convert_pcm(&raw_src, &src_shape, &dst_shape)
     } else if let Some((ima_pcm, ima_shape)) = decode_ima4_to_pcm(&raw_src, &src_fmt) {
         convert_pcm(&ima_pcm, &ima_shape, &dst_shape)
@@ -1484,6 +1510,21 @@ mod tests {
     use crate::frameworks::core_audio_types::{
         kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
     };
+
+    #[test]
+    fn recognizes_pvz_stereo_float_description_without_planar_flag() {
+        let asbd = AudioStreamBasicDescription {
+            sample_rate: 44100.0, format_id: kAudioFormatLinearPCM,
+            format_flags: 0x1d, bytes_per_packet: 4, frames_per_packet: 1,
+            bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 32, _reserved: 0,
+        };
+        let layout = PcmLayout::from_asbd(&asbd).unwrap();
+        assert!(layout.shape.is_float);
+        assert!(layout.inferred_planar);
+        assert_eq!(layout.for_buffer_count(2).unwrap().stride, 4);
+        assert_eq!(layout.for_buffer_count(1).unwrap().stride, 8);
+        assert!(layout.for_buffer_count(3).is_none());
+    }
 
     #[test]
     fn mono_22050_to_planar_stereo_44100() {
