@@ -1380,10 +1380,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setDictionary:(id)other {
-    if other != this {
-        () = msg![env; this removeAllObjects];
-        () = msg![env; this addEntriesFromDictionary:other];
+    if other == this {
+        return;
     }
+    // Clearing the receiver can release the source or empty shared storage.
+    // Retain a snapshot of the pairs before mutating either dictionary.
+    let entries = snapshot_dictionary_entries(env, other, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    () = msg![env; this removeAllObjects];
+    for &(key, value) in &entries {
+        () = msg![env; this setObject:value forKey:key];
+    }
+    release_dictionary_entries(env, entries);
 }
 
 // РЕАЛИЗАЦИЯ УДАЛЕНИЯ ПО МАССИВУ КЛЮЧЕЙ

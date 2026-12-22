@@ -115,26 +115,40 @@ jobs:
           lines = log.splitlines()
           evidence = [line[line.index("DICT_AUDIT "):] for line in lines if "DICT_AUDIT " in line]
           print("\n".join(evidence))
-          records = {name: (int(responds), int(raises), int(ok)) for name, responds, raises, ok in
-                     re.findall(r"DICT_AUDIT (\w+) responds=(\d) raised=(\d) ok=(\d)", log)}
-          configured = {"allValues", "objectEnumerator", "allKeysForObject", "keyedGet",
-                        "keyedSet", "addEntries", "removeAll", "setDictionary", "kvcSet", "capacity"}
-          if records.keys() != configured or "fixture-invalid" in log:
-              raise SystemExit("fixture setup or guest execution failed, not a proof of regression")
-          if os.environ["LANE"] == "aggregate":
+          names = ("allValues", "objectEnumerator", "allKeysForObject", "keyedGet",
+                   "keyedSet", "addEntries", "removeAll", "setDictionary", "kvcSet", "capacity")
+          rows = re.findall(r"DICT_AUDIT (\w+) responds=([01]) raised=([01]) ok=([01])", log)
+          records = {name: (int(responds), int(raises), int(ok)) for name, responds, raises, ok in rows}
+          if len(rows) != len(names) or records.keys() != set(names) or "fixture-invalid" in log:
+              raise SystemExit("fixture setup or unique guest evidence records missing")
+          mask = sum(1 << index for index, name in enumerate(names) if not records[name][2])
+          reported = re.findall(r"^DICT_AUDIT failures=(\d+)$", log, re.M)
+          if len(reported) != 1 or int(reported[0]) != mask:
+              raise SystemExit(f"guest result does not match its case results: {reported=}, {mask=}")
+          totals = re.findall(r"^Passed (\d+) out of (\d+) tests(?: \((\d+) expected failures\))?$", log, re.M)
+          if len(totals) != 1:
+              raise SystemExit("missing unique authoritative TestApp totals")
+          passed, total, expected = (int(value or 0) for value in totals[0])
+          unexpected = total - passed - expected
+          lane = os.environ["LANE"]
+          actual = re.findall(r"DICT_AUDIT class_identity reader=([01]) writer=([01])$", log, re.M)
+          identity = ("0", "0") if lane == "baseline" else ("1", "1")
+          if actual != [identity]:
+              raise SystemExit(f"receiver class identity mismatch: expected {identity}, got {actual}")
+          outcome = int(os.environ["LANE_STATUS"])
+          if lane == "aggregate":
               required = {"allValues", "objectEnumerator", "keyedGet", "addEntries", "removeAll", "setDictionary"}
-              if any(records[n][2] for n in required):
+              if any(records[name][2] for name in required):
                   raise SystemExit(f"expected regressions not reproduced: {records}")
-              failures = [line for line in lines if re.match(r"[a-zA-Z0-9_]+: FAIL ", line)]
-              if (int(os.environ["LANE_STATUS"]) == 0 or len(failures) != 1 or
-                      not failures[0].startswith("test_dictionary_public_subclass_conveniences:")):
-                  # The guest's prefix may be on the line with the first evidence case
-                  # because the standard runner prints it without a newline.
-                  if (int(os.environ["LANE_STATUS"]) == 0 or failures or
-                          not re.search(r"DICT_AUDIT failures=[1-9]\d*\nFAIL \(-[1-9]\d*\)", log)):
-                      raise SystemExit("aggregate failed outside the expected guest probe")
-          elif int(os.environ["LANE_STATUS"]) or any(not row[2] for row in records.values()):
-              raise SystemExit(f"{os.environ['LANE']} must pass: {records}")
+              if (outcome == 0 or unexpected != 1 or
+                      not re.search(rf"^DICT_AUDIT failures={mask}\nFAIL \(-{mask}\)$", log, re.M)):
+                  raise SystemExit(f"aggregate must fail only the audited guest test: {unexpected=}, {outcome=}")
+          elif outcome or unexpected != 0 or mask:
+              raise SystemExit(f"{lane} must pass: {unexpected=}, {outcome=}, {mask=}, {records=}")
+          if lane == "correction":
+              alias = re.findall(r"DICT_ALIAS self_noop=([01]) aliased=([01]) held_source=([01])", log)
+              if alias != [("1", "1", "1")]:
+                  raise SystemExit(f"correction must pass all held and aliased source cases: {alias=}")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
