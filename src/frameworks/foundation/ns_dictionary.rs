@@ -439,6 +439,21 @@ fn all_keys_common(env: &mut Environment, this: id) -> id {
     autorelease(env, res)
 }
 
+// Only allocation through the public cluster classes selects a concrete
+// class. A subclass owns its own primitives and guest instance variables.
+// https://developer.apple.com/documentation/foundation/nsdictionary
+// https://developer.apple.com/documentation/foundation/nsmutabledictionary
+fn alloc_dictionary_subclass(env: &mut Environment, class: Class) -> id {
+    // Preserve host storage for the superclass init path without replacing
+    // the guest class or losing its ivars and Objective-C++ constructors.
+    let object = env.objc.alloc_object(
+        class,
+        Box::<DictionaryHostObject>::default(),
+        &mut env.mem,
+    );
+    super::ns_object::invoke_cxx_constructors(env, object)
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -449,21 +464,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 // - (id)objectForKey:(id)
 // - (NSEnumerator*)keyEnumerator
 // We can pick whichever subclass we want for the various alloc methods.
-// For the time being, that will always be _touchHLE_NSDictionary.
+// For direct allocations that will be _touchHLE_NSDictionary.
 
 @implementation NSDictionary: NSObject
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSDictionary might be subclassed by something which needs allocWithZone:
-    // to have the normal behaviour. We don't currently support that; warn and
-    // fall back to the bridged subclass instead of crashing the host.
     let ns_dict_class = env.objc.get_known_class("NSDictionary", &mut env.mem);
     if this != ns_dict_class {
-        log!(
-            "Warning: +[NSDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSDictionary.",
-            this
-        );
+        return alloc_dictionary_subclass(env, this);
     }
     msg_class![env; _touchHLE_NSDictionary allocWithZone:zone]
 }
@@ -1020,14 +1028,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSMutableDictionary: NSDictionary
 
 + (id)allocWithZone:(NSZonePtr)zone {
-    // NSMutableDictionary might be subclassed; warn but don't crash.
     let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
     if this != mutable_class {
-        log!(
-            "Warning: +[NSMutableDictionary allocWithZone:] called on subclass {:?}; \
-             treating as NSMutableDictionary.",
-            this
-        );
+        return alloc_dictionary_subclass(env, this);
     }
     msg_class![env; _touchHLE_NSMutableDictionary allocWithZone:zone]
 }
