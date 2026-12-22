@@ -1,0 +1,151 @@
+name: Windows 605 lifecycle checkpoint A-B
+on:
+  push:
+    branches: [diagnostics/605-lifecycle-checkpoint-ab]
+
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  compile-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 12
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/download/v0.3.7/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Build the source-controlled synthetic guest only on the runner
+        run: |
+          set -euo pipefail
+          cp dev-scripts/diagnostics/432/FixtureDelegate.m tests/TestApp_source/GUITestsAppDelegate.m
+          xvfb-run -a cargo test --locked --test integration test_app -- --exact
+          test -s tests/TestApp.app/TestApp
+          tar czf fixture.tgz -C tests TestApp.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-432
+          path: fixture.tgz
+          retention-days: 2
+  native-reopen:
+    needs: compile-fixture
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: trunk
+            run: 51158702852
+            sha: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          - label: aggregate
+            run: 51172468090
+            sha: 2a9f522f3186a063b41830f677b5915b23b5cac7
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pywin32 Pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Windows_x86_64
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hh432-bundle
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-432
+          path: ${{ runner.temp }}/hh432-fixture
+      - name: Validate source and prepare fixture
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ matrix.run }}
+          SOURCE_SHA: ${{ matrix.sha }}
+        run: |
+          $details = gh api repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN | ConvertFrom-Json
+          if ($details.head_sha -ne $env:SOURCE_SHA) { throw 'Unexpected source SHA' }
+          if ($env:SOURCE_RUN -eq '51172468090') {
+            $merge = gh api repos/$env:GITHUB_REPOSITORY/git/commits/c1a02657c3e6b6237822f56a2fa028fb23b3cfaa | ConvertFrom-Json
+            $head = gh api repos/$env:GITHUB_REPOSITORY/git/commits/$env:SOURCE_SHA | ConvertFrom-Json
+            if ($merge.tree.sha -ne $head.tree.sha) { throw 'PR merge differs from head' }
+          }
+          $bundle = Join-Path $env:RUNNER_TEMP hh432-bundle
+          $apps = Join-Path $bundle HyperHLE_apps
+          New-Item -ItemType Directory $apps -Force | Out-Null
+          tar -xzf "$env:RUNNER_TEMP/hh432-fixture/fixture.tgz" -C $apps
+          if ($LASTEXITCODE) { throw 'Guest archive failed' }
+      - name: Install a software OpenGL provider on this disposable runner only
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-mesa
+      - name: Select Mesa instead of the host's missing OpenGL 2.1 ICD
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          base="$(cygpath -u "$RUNNER_TEMP")/hh432-bundle"
+          cp /ucrt64/bin/opengl32.dll "$base"
+          if test -f /ucrt64/bin/libgallium_wgl.dll; then cp /ucrt64/bin/libgallium_wgl.dll "$base"; fi
+          pacman -Q mingw-w64-ucrt-x86_64-mesa
+          printf 'HH432_MESA_BIN=%s\n' "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_ENV"
+          printf 'GALLIUM_DRIVER=llvmpipe\nLIBGL_ALWAYS_SOFTWARE=1\n' >> "$GITHUB_ENV"
+      - name: Observe normal and interrupted callbacks in separate scratch copies
+        shell: pwsh
+        env:
+          MODE: ${{ matrix.label }}
+        run: |
+          $env:PATH = "$env:HH432_MESA_BIN;$env:PATH"
+          foreach ($scenario in @('normal','stall')) {
+            $target = "$env:RUNNER_TEMP/hh432-$scenario"
+            Copy-Item -Recurse "$env:RUNNER_TEMP/hh432-bundle" $target
+            $env:SDL_VIDEO_GL_DRIVER = "$target/opengl32.dll"
+            python dev-scripts/diagnostics/432/reopen.py . $target "$env:RUNNER_TEMP/proof-$scenario" $env:MODE $scenario
+            if ($LASTEXITCODE) { throw "$env:MODE / $scenario failed" }
+          }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-lifecycle-${{ matrix.label }}
+          path: ${{ runner.temp }}/proof-*
+          retention-days: 7
