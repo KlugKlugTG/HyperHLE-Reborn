@@ -1,0 +1,24 @@
+name: Visual probe evidence tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/visual-probe-evidence.yml'
+      - 'dev-scripts/ai-tap-sequence.py'
+      - 'dev-scripts/compatibility/run-game.py'
+      - 'dev-scripts/compatibility/summarize.py'
+      - 'dev-scripts/compatibility/test_probe_evidence.py'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install summary image dependency
+        run: sudo apt-get install -y -qq python3-pil
+      - name: Exercise timeout, exit and black-frame reporting
+        run: /usr/bin/python3 dev-scripts/compatibility/test_probe_evidence.py -v
