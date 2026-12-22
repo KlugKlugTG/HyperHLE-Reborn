@@ -1,10 +1,13 @@
-name: Linux lifecycle and dictionary regression checks
+name: Linux lifecycle regression checks
 on:
   push:
     branches: [diagnostics/verify-432-dictionary-441]
     paths: [.github/workflows/verify-432-dictionary-441.yml]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   test-app:
     runs-on: ubuntu-24.04
@@ -13,8 +16,7 @@ jobs:
       CFLAGS: -std=gnu17
       ALSOFT_DRIVERS: "null"
       RUSTFLAGS: "-C link-arg=-latomic"
-      LIFECYCLE_SHA: 98c55ecb090e353e973a56c11f6e32caba4b1a44
-      DICTIONARY_SHA: 77410b5c4cbc80a53c33c1aa50ffcc468f499b9b
+      LIFECYCLE_SHA: 581b922ca32f171e17a32b692f10933c7b8abbba
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,28 +48,15 @@ jobs:
           test "$(git rev-parse HEAD)" = "$LIFECYCLE_SHA"
           cargo test --locked --lib environment::shutdown_tests::return_to_picker_delivers_main_thread_lifecycle_and_waits_for_save_worker -- --exact --nocapture 2>&1 | tee "$RUNNER_TEMP/lifecycle.log"
           grep -F 'test result: ok. 1 passed' "$RUNNER_TEMP/lifecycle.log"
-      - name: Switch to exact dictionary PR head
-        if: ${{ !cancelled() && (steps.lifecycle.outcome == 'success' || steps.lifecycle.outcome == 'failure') }}
-        id: dictionary_checkout
-        run: |
-          git fetch --no-tags origin "$DICTIONARY_SHA"
-          git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$DICTIONARY_SHA"
-          git submodule update --init --recursive
       - uses: actions/cache@v6
-        if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
         id: llvm
         with:
           path: tests/llvm
           key: llvm_12_0_0_linux_x64
-      - if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' && steps.llvm.outputs.cache-hit != 'true' }}
+      - if: steps.llvm.outputs.cache-hit != 'true'
         run: |
           mkdir -p tests/llvm
           curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
-      - if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
-        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
-      - name: Verify dictionary API with full suite and guest TestApp
-        if: ${{ !cancelled() && steps.dictionary_checkout.outcome == 'success' }}
-        run: |
-          xvfb-run -a cargo test --locked 2>&1 | tee "$RUNNER_TEMP/testapp.log"
-          grep -F 'test_dictionary_copy_items' "$RUNNER_TEMP/testapp.log" | grep -Ei 'OK|PASS'
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Verify full suite and guest TestApp on exact lifecycle head
+        run: xvfb-run -a cargo test --locked
