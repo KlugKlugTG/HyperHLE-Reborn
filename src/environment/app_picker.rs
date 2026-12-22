@@ -5549,7 +5549,8 @@ fn refresh_log_filter_dropdown(
     state: &DropdownState,
 ) {
     refresh_dropdown(env, &settings.log_filter_dropdown, log_filter_title(language, mode), state);
-    let label: id = msg![env; settings.log_filter_dropdown.button titleLabel];
+    let button = settings.log_filter_dropdown.button;
+    let label: id = msg![env; button titleLabel];
     if mode == crate::log::LogFilter::UndefinedInstruction {
         let font: id = msg_class![env; UIFont systemFontOfSize:(11.0 as CGFloat)];
         () = msg![env; label setFont:font];
