@@ -324,6 +324,8 @@ struct MPMoviePlayerControllerHostObject {
     background_view: id,
     audio_player: id,
     audio_synced_state: MPMoviePlaybackState,
+    /// An audio-only fallback which actually started playback at 1×.
+    audio_only_timing: bool,
 
     scaling_mode: MPMovieScalingMode,
     fullscreen: bool,
@@ -369,6 +371,7 @@ struct MPMoviePlayerControllerHostObject {
     /// `true` once a `PlaybackDidFinish` notification has been queued for
     /// the current content URL, to prevent duplicates when both autoplay
     /// and an explicit `play` happen.
+    /// Natural completion was requested; its deadline may be unrepresentable.
     finish_scheduled: bool,
 }
 impl HostObject for MPMoviePlayerControllerHostObject {}
@@ -478,16 +481,24 @@ fn effective_end_time(host: &MPMoviePlayerControllerHostObject) -> f64 {
     explicit_end_time(host).unwrap_or(host.duration)
 }
 
+fn effective_movie_playback_rate(requested: f64, audio_only_timing: bool) -> f64 {
+    // The embedded AVAudioPlayer uses normal output speed; pitch-preserving
+    // rate adjustment is not implemented. Keep the fallback clock in sync.
+    if audio_only_timing {
+        1.0
+    } else {
+        requested
+    }
+}
+
 /// Current position of the player's playback clock, in seconds. Wraps around
 /// for `MPMovieRepeatModeOne`, otherwise stops at the end of the movie (or at
 /// `endPlaybackTime`, if set).
 fn playback_position(host: &MPMoviePlayerControllerHostObject) -> f64 {
-    // The clock runs at `currentPlaybackRate`, so a 2.0 rate makes
-    // `currentPlaybackTime` advance twice as fast.
     let elapsed = host
         .clock_started
         .map_or(0.0, |started| started.elapsed().as_secs_f64())
-        * host.playback_rate;
+        * effective_movie_playback_rate(host.playback_rate, host.audio_only_timing);
     let position = host.clock_offset + elapsed;
     if host.duration <= 0.0 && explicit_end_time(host).is_none() {
         position
@@ -747,11 +758,11 @@ fn movie_finish_delay(
     position: f64,
     rate: f64,
     force_short_finish: bool,
-) -> Duration {
+) -> Option<Duration> {
     let Some(end) = playable_end.filter(|end| {
         !force_short_finish && end.is_finite() && *end > 0.0
     }) else {
-        return Duration::from_millis(150);
+        return Some(Duration::from_millis(150));
     };
     let remaining = (end - position).clamp(0.0, 31_536_000.0);
     // Movie seconds advance at currentPlaybackRate.
@@ -760,7 +771,7 @@ fn movie_finish_delay(
     } else {
         1.0
     };
-    Duration::from_secs_f64(remaining / rate)
+    Duration::try_from_secs_f64(remaining / rate).ok()
 }
 
 fn schedule_playback_finish(
@@ -789,25 +800,30 @@ fn schedule_playback_finish(
             host.duration_known.then_some(host.duration),
             audio_playing,
         );
-        start_at
-            + movie_finish_delay(
-                playable_end,
-                playback_position(host),
-                host.playback_rate,
-                force_short_finish,
-            )
+        let rate = effective_movie_playback_rate(host.playback_rate, host.audio_only_timing);
+        movie_finish_delay(
+            playable_end,
+            playback_position(host),
+            rate,
+            force_short_finish,
+        )
+        .and_then(|delay| start_at.checked_add(delay))
     };
     env.objc
         .borrow_mut::<MPMoviePlayerControllerHostObject>(player)
         .finish_scheduled = true;
-    enqueue(
-        env,
-        PendingNotification::PlaybackDidFinish {
-            player,
-            reason: MPMovieFinishReasonPlaybackEnded,
-        },
-        finish_at,
-    );
+    // A tiny rate may put the natural end beyond Duration or Instant.
+    // Leave it pending so a subsequent rate change can schedule it again.
+    if let Some(finish_at) = finish_at {
+        enqueue(
+            env,
+            PendingNotification::PlaybackDidFinish {
+                player,
+                reason: MPMovieFinishReasonPlaybackEnded,
+            },
+            finish_at,
+        );
+    }
 }
 
 /// Schedule the asynchronous lifecycle of a newly-prepared movie. This is the
@@ -1026,6 +1042,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         background_view: nil,
         audio_player: nil,
         audio_synced_state: MPMoviePlaybackStateStopped,
+        audio_only_timing: false,
 
         scaling_mode: MPMovieScalingModeAspectFit,
         fullscreen: false,
@@ -1321,14 +1338,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         .objc
         .borrow::<MPMoviePlayerControllerHostObject>(this);
     if host.playback_state == MPMoviePlaybackStatePlaying {
-        host.playback_rate as f32
+        effective_movie_playback_rate(host.playback_rate, host.audio_only_timing) as f32
     } else {
         0.0
     }
 }
 - (())setCurrentPlaybackRate:(f32)rate {
-    // Negative and non-finite rates are meaningless for playback; iOS
-    // clamps to 0.0 (paused) rather than storing garbage in the clock.
+    // Reverse playback is not implemented; pause for negative or non-finite
+    // requests rather than storing them in the forward-only clock.
     let rate = if rate.is_finite() {
         rate.max(0.0) as f64
     } else {
@@ -1395,7 +1412,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; audio_player stop];
         () = msg![env; audio_player setCurrentTime:current_time];
         if playing {
-            let _started: bool = msg![env; audio_player play];
+            let started: bool = msg![env; audio_player play];
+            let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
+            host.audio_only_timing = started && host.video_info.is_none() && host.duration_known;
         }
     }
     if playing {
@@ -1661,6 +1680,7 @@ fn stop_movie_audio(env: &mut Environment, player: id) {
         let audio_player = host.audio_player;
         host.audio_player = nil;
         host.audio_synced_state = MPMoviePlaybackStateStopped;
+        host.audio_only_timing = false;
         audio_player
     };
     if audio_player != nil {
@@ -1724,12 +1744,13 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
                 }
             }
 
+            let mut audio_started = false;
             if audio_player != nil {
                 let loops: NSInteger = if looping { -1 } else { 0 };
                 () = msg![env; audio_player setNumberOfLoops:loops];
                 // Resume a paused queue as-is. Do not rewind queued PCM.
-                let started: bool = msg![env; audio_player play];
-                if !started {
+                audio_started = msg![env; audio_player play];
+                if !audio_started {
                     log!("Warning: MPMoviePlayerController: embedded audio output could not start");
                 } else {
                     log_dbg!("MPMoviePlayerController: audio started/resumed at {:.3}s", playback_time);
@@ -1741,6 +1762,8 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
             if previous_state != MPMoviePlaybackStatePlaying {
                 let now = Instant::now();
                 let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player);
+                host.audio_only_timing =
+                    audio_started && host.video_info.is_none() && host.duration_known;
                 host.clock_offset = playback_time;
                 host.clock_started = Some(now);
                 cancel_pending_playback_finish(env, player);
@@ -2151,22 +2174,38 @@ mod movie_player_tests {
     use std::f32::consts::FRAC_PI_2;
 
     #[test]
-    fn playing_embedded_audio_uses_movie_duration_without_decodable_video() {
+    fn embedded_audio_fallback_uses_the_rate_it_can_play() {
         let end = playable_movie_end(None, None, Some(35.0), true);
-        assert_eq!(
-            movie_finish_delay(end, 5.0, 2.0, false),
-            Duration::from_secs(15)
-        );
+        for request in [0.5, 2.0] {
+            let rate = effective_movie_playback_rate(request, true);
+            assert_eq!(rate, 1.0);
+            assert_eq!(
+                movie_finish_delay(end, 5.0, rate, false),
+                Some(Duration::from_secs(30))
+            );
+        }
         let bounded_end = playable_movie_end(Some(12.0), None, Some(35.0), true);
         assert_eq!(
             movie_finish_delay(bounded_end, 5.0, 1.0, false),
-            Duration::from_secs(7)
+            Some(Duration::from_secs(7))
         );
     }
 
     #[test]
+    fn video_clock_keeps_valid_rates_and_defers_unrepresentably_slow_finish() {
+        let end = playable_movie_end(None, Some(35.0), None, false);
+        let fast = effective_movie_playback_rate(2.0, false);
+        let tiny = effective_movie_playback_rate(f64::from(f32::MIN_POSITIVE), false);
+        assert_eq!(
+            movie_finish_delay(end, 5.0, fast, false),
+            Some(Duration::from_secs(15))
+        );
+        assert_eq!(movie_finish_delay(end, 5.0, tiny, false), None);
+    }
+
+    #[test]
     fn skip_and_unplayable_media_keep_the_short_finish_deadline() {
-        let fallback = Duration::from_millis(150);
+        let fallback = Some(Duration::from_millis(150));
         let no_audio = playable_movie_end(None, None, Some(35.0), false);
         let unknown_duration = playable_movie_end(None, None, None, true);
         let playable = playable_movie_end(None, None, Some(35.0), true);
