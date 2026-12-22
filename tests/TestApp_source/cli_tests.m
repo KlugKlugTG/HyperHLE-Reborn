@@ -894,6 +894,83 @@ static int test_dictionary_class_keys(void) {
   return found ? 0 : -2;
 }
 
+@interface DictionarySubclassProbe : NSDictionary {
+  NSDictionary *backing;
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary;
+@end
+
+@implementation DictionarySubclassProbe
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary {
+  self = [super init];
+  if (self)
+    backing = [dictionary retain];
+  return self;
+}
+- (NSUInteger)count { return [backing count]; }
+- (id)objectForKey:(id)key { return [backing objectForKey:key]; }
+- (id)keyEnumerator { return [backing keyEnumerator]; }
+- (void)dealloc {
+  [backing release];
+  [super dealloc];
+}
+@end
+
+@interface NSMutableDictionary (SubclassAllocationTest)
+- (void)removeObjectForKey:(id)key;
+@end
+
+@interface MutableDictionarySubclassProbe : NSMutableDictionary {
+  NSMutableDictionary *backing;
+}
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary;
+@end
+
+@implementation MutableDictionarySubclassProbe
+- (id)initWithBackingDictionary:(NSDictionary *)dictionary {
+  self = [super init];
+  if (self)
+    backing = [dictionary mutableCopy];
+  return self;
+}
+- (NSUInteger)count { return [backing count]; }
+- (id)objectForKey:(id)key { return [backing objectForKey:key]; }
+- (id)keyEnumerator { return [backing keyEnumerator]; }
+- (void)setObject:(id)object forKey:(id)key {
+  [backing setObject:object forKey:key];
+}
+- (void)removeObjectForKey:(id)key { [backing removeObjectForKey:key]; }
+- (void)dealloc {
+  [backing release];
+  [super dealloc];
+}
+@end
+
+static int test_dictionary_subclass_allocation(void) {
+  DictionarySubclassProbe *reader = [DictionarySubclassProbe alloc];
+  MutableDictionarySubclassProbe *writer = [MutableDictionarySubclassProbe alloc];
+  if ([reader class] != [DictionarySubclassProbe class] ||
+      [writer class] != [MutableDictionarySubclassProbe class]) {
+    [reader release];
+    [writer release];
+    return -1;
+  }
+
+  NSDictionary *source =
+      [NSDictionary dictionaryWithObjectsAndKeys:@"initial", @"key", nil];
+  reader = [reader initWithBackingDictionary:source];
+  writer = [writer initWithBackingDictionary:source];
+  [writer setObject:@"added" forKey:@"extra"];
+  [writer removeObjectForKey:@"key"];
+  BOOL ok = [reader count] == 1 &&
+            [[reader objectForKey:@"key"] isEqual:@"initial"] &&
+            [writer count] == 1 && [writer objectForKey:@"key"] == nil &&
+            [[writer objectForKey:@"extra"] isEqual:@"added"];
+  [reader release];
+  [writer release];
+  return ok ? 0 : -2;
+}
+
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
 @interface HyperHLETestEAGLView : UIView
 @end
@@ -9295,6 +9372,7 @@ struct {
     FUNC_DEF(test_CFBitVector_operations),
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
+    FUNC_DEF(test_dictionary_subclass_allocation),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
     FUNC_DEF(test_cxa_finalize_callbacks),
