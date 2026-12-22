@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CFLAGS: -std=gnu17
@@ -15,14 +16,8 @@ env:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-          persist-credentials: false
-
       - name: Enable the KVM device
         run: |
           set -euo pipefail
@@ -34,37 +29,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
-            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
-            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
-            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
-            android-tools-adb imagemagick unzip
-
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-
-      - name: Download Boost
-        if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-
-      - name: Install the x86_64 Android Rust target
-        run: |
-          rustup target add x86_64-linux-android
-          cargo install cargo-ndk@3.5.4 --locked
 
       - name: Put the SDK command-line tools on PATH
         run: |
@@ -78,121 +42,12 @@ jobs:
           echo "$tools" >> "$GITHUB_PATH"
           echo "$sdk/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Provide the pinned Android NDK
-        run: |
-          set -euo pipefail
-          # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
-          # whatever NDK it ships (r27/r30 at the time of writing), and its
-          # ndk/<version> trees share toolchains, so a clang reached through
-          # the pinned path picks up the newer sysroot. r30 there no longer has
-          # ALooper_pollAll, which the bundled SDL2 still calls. So make the
-          # pinned path hold a real r25c, and decide that by compiling, not by
-          # looking at the directory listing.
-          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
-          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
-          looper_compiles() {
-            ( set -e
-              "$1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
-                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
-                -o "$RUNNER_TEMP/looper.o" ) >/dev/null 2>&1
-          }
-
-          if ! looper_compiles "$wanted"; then
-            echo "The pinned NDK path does not provide ALooper_pollAll; installing r25c"
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
-              "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
-            rm -rf "$RUNNER_TEMP/ndk-unpacked"
-            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk-unpacked"
-            sudo rm -rf "$wanted"
-            sudo mkdir -p "$(dirname "$wanted")"
-            # Move once rather than copy: two NDK trees plus the built SDL
-            # tree filled the runner's disk, and an unrelated copy step then
-            # failed with a bare "Failed to copy SDL2 dynamic library".
-            sudo cp -a "$RUNNER_TEMP/ndk-unpacked/android-ndk-r25c" "$wanted"
-            rm -rf "$RUNNER_TEMP/ndk-unpacked" "$RUNNER_TEMP/ndk.zip"
-          fi
-
-          test -f "$wanted/source.properties"
-          if ! looper_compiles "$wanted"; then
-            echo "::error::$wanted still cannot compile ALooper_pollAll"
-            ls -la "$(dirname "$wanted")" || true
-            exit 1
-          fi
-          grep Pkg.Revision "$wanted/source.properties" || true
-          df -h "$RUNNER_TEMP" /home/runner || true
-
-          mkdir -p "$RESULT_DIR"
-          {
-            echo "NDK used by Gradle: $(readlink -f "$wanted")"
-            grep Pkg.Revision "$wanted/source.properties" || true
-            ls -la "$(dirname "$wanted")" || true
-            df -h /home/runner || true
-          } > "$RESULT_DIR/ndk.txt" 2>&1 || true
-
-          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$wanted" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
-
-      - name: Install Gradle
-        run: |
-          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
-          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
-          echo "GRADLE=$RUNNER_TEMP/gradle-8.11.1/bin/gradle" >> "$GITHUB_ENV"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
+      - uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Regenerate the legacy SDL Gradle wrapper
-        run: |
-          set -euo pipefail
-          wrapper_project=$(mktemp -d)
-          touch "$wrapper_project/settings.gradle"
-          "$GRADLE" -p "$wrapper_project" wrapper --gradle-version 7.3 \
-            --distribution-type bin --no-daemon
-          cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" \
-             vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
-
-      - name: Build the x86_64 APK
-        run: |
-          set -uo pipefail
-          mkdir -p "$RESULT_DIR"
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
-          (
-            cd android
-            HYPERHLE_ANDROID_ABIS=x86_64 \
-              "$GRADLE" assembleDebug --no-daemon
-          ) > gradle-build.log 2>&1
-          status=$?
-          # A Gradle failure used to lose its own output: the log stayed on the
-          # runner and only the exit code reached the branch.
-          {
-            echo "### gradle exit status: $status"
-            echo "### errors"
-            grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed' \
-              gradle-build.log | head -60 | cut -c 1-500 || true
-            echo "### tail"
-            tail -80 gradle-build.log | cut -c 1-500 || true
-          } > "$RESULT_DIR/build.txt"
-          cat "$RESULT_DIR/build.txt"
-          if [ "$status" -ne 0 ]; then
-            exit "$status"
-          fi
-          apk=$(find android/app/build/outputs/apk -name '*.apk' -print -quit)
-          test -n "$apk"
-          cp "$apk" HyperHLE-emulator.apk
-          ls -la HyperHLE-emulator.apk
-          unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
-
-      - name: Preserve the exact x86_64 debug APK for a boot-only retry
-        uses: actions/upload-artifact@v4
-        with:
+          github-token: ${{ github.token }}
+          run-id: 51154845800
           name: hyperhle-2k-drive-587-x86_64-debug
-          path: HyperHLE-emulator.apk
-          if-no-files-found: error
-          retention-days: 7
+          path: .
       - name: Stage the public issue fixture on the runner only
         env:
           FIXTURE: ${{ runner.temp }}/2k-drive.ipa
@@ -261,6 +116,11 @@ jobs:
           package=$("$aapt" dump badging HyperHLE-emulator.apk | sed -n "s/^package: name=\x27\([^\x27]*\)\x27.*/\1/p")
           test -n "$package"
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+          # Confirm only Android SystemUI's first-run full-screen tutorial
+          # on this disposable AVD. No in-game dialog is accepted.
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          test "$(adb shell settings get secure immersive_mode_confirmations | tr -d '\r')" = confirmed
+          sha256sum HyperHLE-emulator.apk | tee "$RESULT_DIR/apk-sha256.txt"
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
           adb shell am start -W -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/picker.log"
           adb shell am force-stop "$package"
@@ -278,6 +138,7 @@ jobs:
             adb exec-out screencap -p > "$RESULT_DIR/step-$(printf "%02d" "$target").png"
             elapsed=$target
           done
+          adb shell dumpsys window windows > "$RESULT_DIR/windows-final.txt"
           adb logcat -d -v threadtime > "$RESULT_DIR/logcat.txt"
           adb pull "$root/HyperHLE_log.txt" "$RESULT_DIR/HyperHLE_log.txt" 2>/dev/null || true
           grep -aE "Auto-launching:.*2k-drive.ipa|App bundle info|CPU emulation begins|Movie orientation|first video frame|User Creation|FATAL|SIGSEGV" "$RESULT_DIR/logcat.txt" | tail -100 || true
@@ -286,7 +147,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-2k-drive-587-transition
+          name: android-2k-drive-587-clear-frames
           path: ${{ env.RESULT_DIR }}/
           if-no-files-found: warn
           retention-days: 7
