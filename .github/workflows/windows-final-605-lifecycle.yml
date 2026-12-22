@@ -1,0 +1,169 @@
+name: Windows native lifecycle on exact final PR 605 head
+on:
+  push:
+    branches: [diagnostics/605-final-native-lifecycle]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build-win:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_RELEASE_LTO: thin
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+    - name: Checkout HyperHLE
+      uses: actions/checkout@main
+      with:
+        ref: 685d9097edce3fb8e93975363d7f558b660d9f2d
+        submodules: recursive
+        
+    - name: Enforce exact full source commit and tree
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "685d9097edce3fb8e93975363d7f558b660d9f2d"
+        test "$(git rev-parse HEAD^{tree})" = "079ac3e0b7e816976b31d7e78cf93c524548156f"
+        git log -1 --format='%H %T'
+    - name: Install the Rust toolchain
+      # Runner images ship different Rust and C compiler versions, and the
+      # caches only match a build made by the same compiler. Installing the
+      # current stable Rust makes the Rust caches match on every image; the C
+      # compiler's version goes into the sccache key so that each image
+      # restores the objects its own compiler made.
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install stable --profile minimal --no-self-update
+        rustup default stable
+        rustc -vV
+        cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+        echo "C compiler: $cc_version"
+        echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Rust build artifacts
+      uses: Swatinem/rust-cache@master
+      with:
+        # Only trunk saves; branches and pull requests restore trunk's cache.
+        save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
+
+    - name: Try to get cached copy of Boost  
+      id: cache-boost  
+      uses: actions/cache@main
+      with:  
+        path: vendor\boost  
+        key: boost_1_81_0  
+        
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
+      name: Download Boost  
+      run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -o boost_1_81_0.7z "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.7z"  
+      
+    - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
+      name: Extract Boost  
+      run: 7z -ovendor x boost_1_81_0.7z && ren vendor\boost_1_81_0 boost  
+
+    - name: Setup CMake
+      uses: lukka/get-cmake@latest
+      with:
+        cmakeVersion: "~3.29.0"
+
+    - name: Build  
+      shell: bash
+      run: |  
+        set -o pipefail  
+        cargo build --release --locked 2>&1 | tee build.log || {  
+          bash dev-scripts/ci-annotate-build.sh build.log || true  
+          exit 1  
+        }  
+
+    - name: Create bundle  
+      shell: bash  
+      run: cd dev-scripts && ./make-windows-bundle.sh ../target/release/HyperHLE.exe && mv HyperHLE_windows_bundle/ ..  
+      
+    - name: Record binary and source provenance
+      shell: bash
+      run: |
+        set -euo pipefail
+        git log -1 --format='%H %T' > HyperHLE_windows_bundle/source.txt
+        cd HyperHLE_windows_bundle && sha256sum HyperHLE.exe > HyperHLE.exe.sha256
+    - uses: actions/upload-artifact@v4
+      with:
+        name: HyperHLE_Windows_x86_64
+        path: HyperHLE_windows_bundle/
+        retention-days: 7
+
+  native-reopen:
+    needs: build-win
+    runs-on: windows-2022
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pywin32 Pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Windows_x86_64
+          path: ${{ runner.temp }}/hh432-bundle
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 17598183476
+          run-id: 51178164932
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/hh432-fixture
+      - name: Verify full source tree, binary provenance and fixture
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $env:RUNNER_TEMP hh432-bundle
+          $source = (Get-Content "$bundle/source.txt" -Raw).Trim()
+          if ($source -ne '685d9097edce3fb8e93975363d7f558b660d9f2d 079ac3e0b7e816976b31d7e78cf93c524548156f') { throw "Unverified binary source: $source" }
+          $expected = ((Get-Content "$bundle/HyperHLE.exe.sha256" -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash "$bundle/HyperHLE.exe" -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "Binary hash mismatch: $actual" }
+          if ((git hash-object dev-scripts/diagnostics/432/reopen.py) -ne '44d4fab4b106ca468431ec002781dfcdc58b3477') { throw 'Harness changed' }
+          Write-Host "Exact commit/tree: $source. Binary sha256: $actual. Fixture artifact: 17598183476."
+          $apps = Join-Path $bundle HyperHLE_apps
+          New-Item -ItemType Directory $apps -Force | Out-Null
+          tar -xzf "$env:RUNNER_TEMP/hh432-fixture/fixture.tgz" -C $apps
+          if ($LASTEXITCODE) { throw 'Guest archive failed' }
+      - name: Install a software OpenGL provider on this disposable runner only
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-mesa
+      - name: Select Mesa instead of the host's missing OpenGL 2.1 ICD
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          base="$(cygpath -u "$RUNNER_TEMP")/hh432-bundle"
+          cp /ucrt64/bin/opengl32.dll "$base"
+          if test -f /ucrt64/bin/libgallium_wgl.dll; then cp /ucrt64/bin/libgallium_wgl.dll "$base"; fi
+          pacman -Q mingw-w64-ucrt-x86_64-mesa
+          printf 'HH432_MESA_BIN=%s\n' "$(cygpath -w /ucrt64/bin)" >> "$GITHUB_ENV"
+          printf 'GALLIUM_DRIVER=llvmpipe\nLIBGL_ALWAYS_SOFTWARE=1\n' >> "$GITHUB_ENV"
+      - name: Observe normal and interrupted callbacks in separate scratch copies
+        shell: pwsh
+        env:
+          MODE: checkpoint
+        run: |
+          $env:PATH = "$env:HH432_MESA_BIN;$env:PATH"
+          foreach ($scenario in @('normal','stall','stall-resign')) {
+            $target = "$env:RUNNER_TEMP/hh432-$scenario"
+            Copy-Item -Recurse "$env:RUNNER_TEMP/hh432-bundle" $target
+            $env:SDL_VIDEO_GL_DRIVER = "$target/opengl32.dll"
+            python dev-scripts/diagnostics/432/reopen.py . $target "$env:RUNNER_TEMP/proof-$scenario" $env:MODE $scenario
+            if ($LASTEXITCODE) { throw "$env:MODE / $scenario failed" }
+          }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-lifecycle-checkpoint
+          path: ${{ runner.temp }}/proof-*
+          retention-days: 7
