@@ -8942,6 +8942,7 @@ int test_CFRunLoopContainsTimer(void);
 int test_CFURLCreatePropertyFromResource(void);
 int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
+int test_NSFileManager_legacy_file_system_attributes(void);
 int test_random_device_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
 int test_NSString_longLongValue(void);
@@ -9394,6 +9395,7 @@ struct {
     FUNC_DEF(test_stdio_descriptor_redirection),
     FUNC_DEF(test_pipe_blocking_read),
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
+    FUNC_DEF(test_NSFileManager_legacy_file_system_attributes),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
     FUNC_DEF(test_NSString_longLongValue),
@@ -9683,6 +9685,39 @@ static BOOL predicate_test_invoke(const struct PredicateTestBlock *block,
                                   id object, id bindings) {
   predicate_test_last_bindings = bindings;
   return object == block->expected;
+}
+
+// Both selectors describe the volume containing the supplied path, rather
+// than the attributes of the file or directory itself.
+@interface NSFileManager : NSObject
++ (instancetype)defaultManager;
+- (NSDictionary *)fileSystemAttributesAtPath:(NSString *)path;
+- (NSDictionary *)attributesOfFileSystemForPath:(NSString *)path
+                                          error:(id *)error;
+@end
+
+int test_NSFileManager_legacy_file_system_attributes(void) {
+  NSFileManager *manager = [NSFileManager defaultManager];
+  NSDictionary *legacy = [manager fileSystemAttributesAtPath:@"/"];
+  NSDictionary *modern = [manager attributesOfFileSystemForPath:@"/"
+                                                         error:NULL];
+  if (!legacy || !modern || ![legacy isEqualToDictionary:modern])
+    return -1;
+
+  CFNumberRef total_number =
+      (CFNumberRef)[legacy objectForKey:@"NSFileSystemSize"];
+  CFNumberRef free_number =
+      (CFNumberRef)[legacy objectForKey:@"NSFileSystemFreeSize"];
+  int64_t total = 0, free_bytes = 0;
+  if (!total_number || !free_number ||
+      !CFNumberGetValue(total_number, kCFNumberSInt64Type, &total) ||
+      !CFNumberGetValue(free_number, kCFNumberSInt64Type, &free_bytes) ||
+      total <= 0 || free_bytes < 0 || free_bytes > total)
+    return -2;
+
+  if ([manager fileSystemAttributesAtPath:nil] != nil)
+    return -3;
+  return 0;
 }
 
 int test_random_device_filesystem(void) {
