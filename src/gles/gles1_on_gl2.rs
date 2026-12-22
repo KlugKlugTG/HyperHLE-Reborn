@@ -561,7 +561,7 @@ fn paletted_upload_layout(
         return Err(gl21::INVALID_VALUE);
     }
 
-    let entry_size = match format.palette_entry_type {
+    let entry_size: usize = match format.palette_entry_type {
         gl21::UNSIGNED_BYTE if format.palette_entry_format == gl21::RGB => 3,
         gl21::UNSIGNED_BYTE => 4,
         gl21::UNSIGNED_SHORT_5_6_5
