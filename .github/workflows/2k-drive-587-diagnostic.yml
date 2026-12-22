@@ -1,0 +1,84 @@
+name: 2K Drive transition diagnostic
+on:
+  push:
+    branches: [diagnostic/2k-drive-587]
+    paths: [.github/workflows/2k-drive-587-diagnostic.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  transition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      DISPLAY: ":99"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      ALSOFT_DRIVERS: "null"
+      LP_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install runtime and capture tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xdotool x11-utils imagemagick python3-pil libgl1 libegl1 libgles1 libgles2 libvulkan1 mesa-vulkan-drivers libsndio7.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50856435225
+          name: HyperHLE_Linux_x86_64
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51147465756
+          name: HyperHLE_Linux_x86_64
+          path: current
+      - name: Stage the public issue fixture on the runner only
+        env:
+          FIXTURE: ${{ runner.temp }}/2k-drive.ipa
+        run: |
+          curl -fsSL --retry 2 --max-time 60 --max-filesize 2000000 https://cloud.mail.ru/public/FknE/moCVo34iN -o "$RUNNER_TEMP/share.html"
+          url=$(python3 - <<'PY'
+          import os, pathlib, re
+          page = (pathlib.Path(os.environ["RUNNER_TEMP"]) / "share.html").read_text()
+          match = re.search(r'"weblink_get"\s*:\s*\{[^}]*"url"\s*:\s*"(https://[a-z0-9-]+\.cloud\.mail\.ru/public/[^" ]+)"', page)
+          if not match:
+              raise SystemExit("Public download endpoint not found")
+          print(match[1].rstrip("/") + "/FknE/moCVo34iN")
+          PY
+          )
+          curl -fsSL --retry 2 --connect-timeout 20 --max-time 480 --max-filesize 650000000 --proto '=https' --proto-redir '=https' "$url" -o "$FIXTURE"
+          test "$(stat -c %s "$FIXTURE")" -eq 566198460
+          unzip -Z1 "$FIXTURE" | grep -E '^Payload/[^/]+\.app/Info\.plist$'
+          sha256sum "$FIXTURE"
+      - name: Compare natural video-to-gameplay transition
+        env:
+          FIXTURE: ${{ runner.temp }}/2k-drive.ipa
+        run: |
+          mkdir -p results
+          Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
+          for try in {1..20}; do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 1; done
+          failed=0
+          for label in baseline current; do
+            exe=$(find "$GITHUB_WORKSPACE/$label" -type f \( -name HyperHLE -o -name touchHLE \) -print -quit)
+            test -n "$exe"
+            chmod +x "$exe"
+            python3 dev-scripts/ai-tap-sequence.py "$FIXTURE" --exe "$exe" --cwd "$(dirname "$exe")" \
+              --out "results/$label" --step '2:-' --step '5:-' --step '8:-' --step '15:-' \
+              --step '25:-' --step '20:-' --final-wait 5 --require-frame-content -- \
+              --overlay=off --trace-gl-errors || failed=1
+            log="$(dirname "$exe")/HyperHLE_log.txt"
+            if [ -f "$log" ]; then tail -n 1200 "$log" > "results/$label-transition.log"; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 2k-drive-587-transition
+          path: results/
+          if-no-files-found: ignore
+          retention-days: 7
