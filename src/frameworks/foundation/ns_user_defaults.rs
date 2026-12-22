@@ -8,8 +8,9 @@
 //! References:
 //! - Apple's [Preferences and Settings Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html).
 
-use super::{ns_string, NSInteger, NSUInteger};
+use super::{ns_property_list_serialization, ns_string, NSInteger, NSUInteger};
 use crate::frameworks::foundation::ns_string::to_rust_string;
+use crate::fs::GuestPathBuf;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, Class, ClassExports, HostObject,
     NSZonePtr,
@@ -44,6 +45,65 @@ struct NSUserDefaultsHostObject {
     registration_domain_dict: id,
 }
 impl HostObject for NSUserDefaultsHostObject {}
+
+fn application_defaults_path(env: &Environment) -> GuestPathBuf {
+    env.fs
+        .home_directory()
+        .join("Library")
+        .join("Preferences")
+        .join(format!("{}.plist", env.bundle.bundle_identifier()))
+}
+
+/// Avoid a second disk write unless a returning lifecycle callback changed
+/// the persistent domain. Compare the serialized property list, not setter
+/// counts: a retained mutable value can be modified without a defaults call.
+pub(crate) fn synchronize_if_disk_differs(env: &mut Environment) -> bool {
+    let defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
+    let dict = env.objc.borrow::<NSUserDefaultsHostObject>(defaults).app_domain_dict;
+    let path = application_defaults_path(env);
+    if let Ok(saved) = env.fs.read(&path) {
+        if let (Ok(on_disk), Ok(current)) = (
+            crate::property_list::read(&saved),
+            ns_property_list_serialization::binary_plist_value(env, dict),
+        ) {
+            if same_plist_value(&on_disk, &current) {
+                return true;
+            }
+        }
+    }
+    msg![env; defaults synchronize]
+}
+
+fn same_plist_value(left: &plist::Value, right: &plist::Value) -> bool {
+    use plist::Value;
+    match (left, right) {
+        // Signed zero is observable, and an unchanged NaN is still unchanged.
+        (Value::Real(a), Value::Real(b)) => a.to_bits() == b.to_bits(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_plist_value(a, b))
+        }
+        (Value::Dictionary(a), Value::Dictionary(b)) => {
+            a.len() == b.len()
+                && a.iter().all(|(key, a)| b.get(key).is_some_and(|b| same_plist_value(a, b)))
+        }
+        _ => left == right,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn lifecycle_comparison_handles_nested_real_values_by_bits() {
+        use plist::Value;
+        let nested = |x| {
+            let mut dict = plist::Dictionary::new();
+            dict.insert("nested".to_string(), Value::Array(vec![Value::Real(x)]));
+            Value::Dictionary(dict)
+        };
+        assert!(!super::same_plist_value(&nested(-0.0), &nested(0.0)));
+        assert!(super::same_plist_value(&nested(f64::NAN), &nested(f64::NAN)));
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -107,11 +167,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).global_domain_dict = dict;
 
     // Now, load from disk and init app's own preferences.
-    let plist_file_name = format!("{}.plist", env.bundle.bundle_identifier());
-    let plist_file_path_buf = env.fs.home_directory()
-        .join("Library")
-        .join("Preferences")
-        .join(plist_file_name);
+    let plist_file_path_buf = application_defaults_path(env);
     let plist_file_path = ns_string::from_rust_string(env, plist_file_path_buf.as_str().to_string());
     let dict: id = msg_class![env; NSDictionary dictionaryWithContentsOfFile:plist_file_path];
 
@@ -496,8 +552,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         .join("Library")
         .join("Preferences");
     _ = env.fs.create_dir_all(plist_file_path_dir.clone());
-    let plist_file_name = format!("{}.plist", env.bundle.bundle_identifier());
-    let plist_file_path_buf = plist_file_path_dir.join(plist_file_name);
+    let plist_file_path_buf = application_defaults_path(env);
     let plist_file_path = ns_string::from_rust_string(env, plist_file_path_buf.as_str().to_string());
     let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     msg![env; dict writeToFile:plist_file_path atomically:true]

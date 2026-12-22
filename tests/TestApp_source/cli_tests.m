@@ -9594,6 +9594,9 @@ int test_CTTypesetter_ranges_utf16_metrics(void);
 // audio work in that PR made Talking Tom Gold Run hang. They are still run and
 // reported as XFAIL, but they don't fail the suite; switch them back to
 // FUNC_DEF once the non-audio parts of PR #259 are re-applied.
+int test_dictionary_public_subclass_conveniences(void);
+int test_dictionary_subclass_set_dictionary_alias(void);
+
 #define FUNC_DEF(func)                                                         \
   { &func, #func, 0 }
 #define XFUNC_DEF(func)                                                        \
@@ -9725,6 +9728,8 @@ struct {
     FUNC_DEF(test_dictionary_subclass_as_copied_value),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
+    FUNC_DEF(test_dictionary_public_subclass_conveniences),
+    FUNC_DEF(test_dictionary_subclass_set_dictionary_alias),
     FUNC_DEF(test_dictionary_copy_items),
     FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),

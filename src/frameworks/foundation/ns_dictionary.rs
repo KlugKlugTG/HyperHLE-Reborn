@@ -784,6 +784,39 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, keys)
 }
 
+// These conveniences must use the primitives of the actual subclass.
+// https://developer.apple.com/documentation/foundation/nsdictionary
+- (id)objectForKeyedSubscript:(id)key {
+    msg![env; this objectForKey:key]
+}
+
+- (id)allValues {
+    let entries = snapshot_dictionary_entries(env, this, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    let values = entries.into_iter().map(|(key, value)| {
+        release(env, key);
+        value // Transfer snapshot ownership to the array.
+    }).collect();
+    let array = ns_array::from_vec(env, values);
+    autorelease(env, array)
+}
+
+- (id)allKeysForObject:(id)object {
+    let entries = snapshot_dictionary_entries(env, this, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    let mut keys = Vec::new();
+    for (key, value) in entries {
+        if value == object || msg![env; object isEqual:value] {
+            keys.push(key); // Transfer snapshot ownership to the array.
+        } else {
+            release(env, key);
+        }
+        release(env, value);
+    }
+    let array = ns_array::from_vec(env, keys);
+    autorelease(env, array)
+}
+
 // Copying a custom dictionary uses its public primitives, not its storage.
 // Concrete dictionaries retain their specialized implementations.
 - (id)copyWithZone:(NSZonePtr)zone {
@@ -1295,6 +1328,70 @@ pub const CLASSES: ClassExports = objc_classes! {
     let res = msg![env; res initWithDictionary:tmp];
     release(env, tmp);
     res
+}
+
+// Mutable subclasses supply setObject:forKey: and removeObjectForKey:.
+// Keep the concrete implementations; these are the primitive-based fallbacks.
+// https://developer.apple.com/documentation/foundation/nsmutabledictionary
+- (id)initWithCapacity:(NSUInteger)_capacity {
+    let empty: ConstPtr<id> = Ptr::null();
+    msg![env; this initWithObjects:empty forKeys:empty count:0u32]
+}
+
+- (())setObject:(id)object forKeyedSubscript:(id)key {
+    if object == nil {
+        () = msg![env; this removeObjectForKey:key];
+    } else {
+        () = msg![env; this setObject:object forKey:key];
+    }
+}
+
+- (())setValue:(id)value forKey:(id)key {
+    if value == nil {
+        () = msg![env; this removeObjectForKey:key];
+    } else {
+        () = msg![env; this setObject:value forKey:key];
+    }
+}
+
+- (())addEntriesFromDictionary:(id)other {
+    if other == this {
+        return;
+    }
+    let entries = snapshot_dictionary_entries(env, other, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    for &(key, value) in &entries {
+        () = msg![env; this setObject:value forKey:key];
+    }
+    release_dictionary_entries(env, entries);
+}
+
+- (())removeAllObjects {
+    // Remove only after collecting the keys: mutation can invalidate the
+    // subclass's enumerator.
+    let keys: id = msg![env; this allKeys];
+    retain(env, keys);
+    let count: NSUInteger = msg![env; keys count];
+    for i in 0..count {
+        let key: id = msg![env; keys objectAtIndex:i];
+        () = msg![env; this removeObjectForKey:key];
+    }
+    release(env, keys);
+}
+
+- (())setDictionary:(id)other {
+    if other == this {
+        return;
+    }
+    // Clearing the receiver can release the source or empty shared storage.
+    // Retain a snapshot of the pairs before mutating either dictionary.
+    let entries = snapshot_dictionary_entries(env, other, false)
+        .expect("a shallow dictionary snapshot never copies values");
+    () = msg![env; this removeAllObjects];
+    for &(key, value) in &entries {
+        () = msg![env; this setObject:value forKey:key];
+    }
+    release_dictionary_entries(env, entries);
 }
 
 // РЕАЛИЗАЦИЯ УДАЛЕНИЯ ПО МАССИВУ КЛЮЧЕЙ

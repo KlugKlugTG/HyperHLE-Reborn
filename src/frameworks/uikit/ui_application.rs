@@ -11,7 +11,7 @@ use super::{ui_device::*, ui_orientation};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::CGRect;
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
-use crate::frameworks::foundation::{ns_array, ns_string, NSInteger, NSUInteger};
+use crate::frameworks::foundation::{ns_array, ns_string, ns_user_defaults, NSInteger, NSUInteger};
 use crate::mem::MutPtr;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
@@ -1129,6 +1129,7 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
     let pool: id = msg_class![env; NSAutoreleasePool new];
+    checkpoint_lifecycle_defaults(env);
     let delegate: id = msg![env; ui_application delegate];
     if env
         .objc
@@ -1208,6 +1209,7 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
 
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
+        checkpoint_lifecycle_defaults(env);
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc
@@ -1235,16 +1237,24 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
     };
 }
 
-fn flush_lifecycle_defaults(env: &mut Environment) {
-    // Apps can save from lifecycle delegates or notification observers.
-    // Flush the final domain before suspending or dropping the environment.
-    // https://developer.apple.com/documentation/foundation/userdefaults
+fn checkpoint_lifecycle_defaults(env: &mut Environment) {
+    // Guest callbacks may stall or terminate the process. Keep the existing
+    // checkpoint before entering them so ordinary gameplay saves survive.
     if !env.is_app_picker {
         let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
         let saved: bool = msg![env; user_defaults synchronize];
         if !saved {
-            log!("Could not save guest user defaults during app lifecycle transition");
+            log!("Could not checkpoint guest user defaults before app lifecycle callbacks");
         }
+    }
+}
+
+fn flush_lifecycle_defaults(env: &mut Environment) {
+    // Apps can save from lifecycle delegates or notification observers.
+    // Flush the final domain before suspending or dropping the environment.
+    // https://developer.apple.com/documentation/foundation/userdefaults
+    if !env.is_app_picker && !ns_user_defaults::synchronize_if_disk_differs(env) {
+        log!("Could not save guest user defaults during app lifecycle transition");
     }
 }
 
