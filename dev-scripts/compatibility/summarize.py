@@ -101,6 +101,27 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def visual_outcome(result, flags):
+    metrics = result.get("metrics", {})
+    if "fatal" in flags:
+        return "Fatal logged"
+    if "exit" in flags:
+        return "Guest exit call logged"
+    exit_code = metrics.get("emulator_exit_before_cleanup")
+    if exit_code is not None:
+        return f"Emulator exited ({exit_code})"
+    if metrics.get("window_found") is False:
+        return "No window; probe stopped emulator"
+    if result["tap_exit"] == 124:
+        return "Probe time limit"
+    if "guest_exit" in result:
+        # Legacy artifacts used the post-cleanup process return code.
+        return f"Legacy exit code {result['guest_exit']} (origin unknown)"
+    if result["tap_exit"] != 0:
+        return f"Probe failed ({result['tap_exit']})"
+    return "Probe completed"
+
+
 def write_contact_sheets(captures, output):
     # Keep the overview small. The individual game artifacts have every capture.
     width, height = 220, 172
@@ -128,7 +149,7 @@ def summarize(root, out):
     diagnostics = defaultdict(lambda: {"visual": {}, "headless": {}})
     profiles = []
     rows = [
-        "| Game | Startup | Menu | Gameplay | Exit/crash | Frame stall | Final screen | Sound | Frame p95 |",
+        "| Game | Startup | Menu | Gameplay | Visual probe | Frame stall | Final screen | Sound | Frame p95 |",
         "|---|---|---|---|---|---|---|---|---:|",
     ]
     complete = True
@@ -163,17 +184,11 @@ def summarize(root, out):
         if frames:
             indices = sorted({0, len(frames) // 3, 2 * len(frames) // 3, len(frames) - 1})
             captures.append((name, [(folder / "shots", frames[i]) for i in indices]))
-        if "fatal" in flags:
-            exit_reason = "Fatal logged"
-        elif "guest_exit" in result:
-            exit_reason = f"Exit {result['guest_exit']}"
-        elif result["tap_exit"] == 124:
-            exit_reason = "Probe time limit"
-        else:
-            exit_reason = "—"
+        exit_reason = visual_outcome(result, flags)
+        reviewed[game["id"]]["visual_outcome"] = exit_reason
         reviewed[game["id"]]["visual_signals"] = sorted(flags)
         rows.append("| " + " | ".join(map(cell, (
-            name, "Guest CPU" if "launched" in flags else "Early failure",
+            name, "Guest CPU" if "launched" in flags else "No CPU launch marker",
             "Review", "Review", exit_reason, "Logged" if "stall" in flags else "—",
             final, result["audio"]["status"], f"{p95:.1f} ms" if p95 is not None else "—",
         ))) + " |")
