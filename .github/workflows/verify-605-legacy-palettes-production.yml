@@ -1,0 +1,53 @@
+name: Exact production palette compatibility tests
+on:
+  push:
+    branches: [diagnostic/verify-605-legacy-palettes-production]
+    paths: [.github/workflows/verify-605-legacy-palettes-production.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    name: Exact legacy palette production blob
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      EXACT_HEAD: 29a9d81d5324dfacebc8d1cec787fb2d8d41bc5b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.EXACT_HEAD }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Verify exact source-only candidate and all palette checks
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXACT_HEAD"
+          cargo test --locked --lib gles::gles1_on_gl2::paletted_texture_upload_tests -- --nocapture 2>&1 | tee "$RUNNER_TEMP/test.log"
+          for name in palette4_flat_legacy_rows_match_canonical_pixels palette8_single_texel_accepts_tight_and_legacy_word_padded_data oversized_paletted_base_leaves_all_mip_levels_unchanged palette4_missing_index_reports_error_without_calling_desktop_gl palette4_odd_rows_and_mips_use_high_nibbles_and_one_palette; do
+            grep -aFx "test gles::gles1_on_gl2::paletted_texture_upload_tests::$name ... ok" "$RUNNER_TEMP/test.log"
+          done
