@@ -35,7 +35,7 @@ mod imp {
     /// pointers, hence every index is `4 + <ordinal in jni.h>`.
     mod slots {
         pub const FIND_CLASS: usize = 6;
-        pub const EXCEPTION_OCCURRED: usize = 15;
+        pub const EXCEPTION_CHECK: usize = 228;
         pub const EXCEPTION_CLEAR: usize = 17;
         pub const NEW_GLOBAL_REF: usize = 21;
         pub const DELETE_LOCAL_REF: usize = 23;
@@ -97,12 +97,12 @@ mod imp {
         }
 
         fn exception_pending(&self) -> bool {
-            let Some(f): Option<unsafe extern "C" fn(*mut c_void) -> *mut c_void> =
-                self.slot(slots::EXCEPTION_OCCURRED)
+            let Some(f): Option<unsafe extern "C" fn(*mut c_void) -> u8> =
+                self.slot(slots::EXCEPTION_CHECK)
             else {
                 return false;
             };
-            !unsafe { f(self.env) }.is_null()
+            unsafe { f(self.env) != 0 }
         }
 
         fn clear_exception(&self) {
@@ -295,6 +295,7 @@ mod imp {
         start_mic: *mut c_void,
         stop_mic: *mut c_void,
         read_mic_chunk: *mut c_void,
+        mic_diagnostics: *mut c_void,
     }
 
     // SAFETY: the class is held as a global reference, which is valid from
@@ -353,6 +354,7 @@ mod imp {
                 start_mic: method(jni, class, "startMic", "()Z")?,
                 stop_mic: method(jni, class, "stopMic", "()V")?,
                 read_mic_chunk: method(jni, class, "readMicChunk", "()[S")?,
+                mic_diagnostics: method(jni, class, "micDiagnostics", "()Ljava/lang/String;")?,
             })
         }
         let Some(jni) = Jni::attach() else {
@@ -464,12 +466,9 @@ mod imp {
         let Some(jni) = Jni::attach() else {
             return false;
         };
-        let started = jni.call_static_bool(c.class, c.start_mic, &[]);
-        if !started {
-            // Once per capture session, so this cannot flood the log.
-            log!("android_media: the host refused to start microphone capture");
-        }
-        started
+        let accepted = jni.call_static_bool(c.class, c.start_mic, &[]);
+        log!("Android microphone: capture request accepted={}", accepted);
+        accepted
     }
 
     pub fn stop_mic() {
@@ -482,7 +481,16 @@ mod imp {
         jni.call_static_void(c.class, c.stop_mic, &[]);
     }
 
-    /// The most recent mic chunk: mono 16-bit LE PCM samples.
+    pub fn mic_diagnostics() -> Option<String> {
+        let c = cached()?;
+        let jni = Jni::attach()?;
+        let obj = jni.call_static_object(c.class, c.mic_diagnostics, &[]);
+        let result = jni.jstring_to_rust(obj);
+        jni.delete_local_ref(obj);
+        result
+    }
+
+    /// Drain new mic samples: mono 16-bit PCM.
     pub fn read_mic_chunk() -> Vec<i16> {
         let Some(c) = cached() else {
             return Vec::new();
@@ -490,6 +498,24 @@ mod imp {
         let Some(jni) = Jni::attach() else {
             return Vec::new();
         };
+        // This is the Android-only capture worker's regular polling path.
+        // Log counters, not PCM content, to distinguish a true zero signal
+        // from permission/initialization problems without flooding the log.
+        static LAST_REPORT: std::sync::Mutex<Option<std::time::Instant>> =
+            std::sync::Mutex::new(None);
+        let report = {
+            let mut last = LAST_REPORT.lock().unwrap_or_else(|e| e.into_inner());
+            if last.as_ref().map_or(true, |t| t.elapsed() >= std::time::Duration::from_secs(3)) {
+                *last = Some(std::time::Instant::now());
+                true
+            } else { false }
+        };
+        if report {
+            if let Some(line) = mic_diagnostics() {
+                let (rms, peak) = crate::audio::mic::levels_db();
+                log!("Android microphone: {}; guest ring rms={:.1} dBFS peak={:.1} dBFS", line, rms, peak);
+            }
+        }
         let bytes = jni.call_static_object(c.class, c.read_mic_chunk, &[]);
         if bytes.is_null() {
             return Vec::new();
@@ -516,7 +542,12 @@ mod imp {
         if len > 0 {
             let mut samples = vec![0i16; len as usize];
             unsafe { region_f(jni.env, bytes, 0, len, samples.as_mut_ptr()) };
-            out = samples;
+            if jni.exception_pending() {
+                jni.clear_exception();
+                log_once!("Android microphone: JNI GetShortArrayRegion failed");
+            } else {
+                out = samples;
+            }
         }
         jni.delete_local_ref(bytes);
         out
