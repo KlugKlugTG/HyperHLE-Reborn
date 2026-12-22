@@ -6,6 +6,11 @@
 #include <stdio.h>
 #include <unistd.h>
 
+@interface NSMutableDictionary : NSDictionary
+- (void)setObject:(id)value forKey:(id)key;
+- (id)objectForKey:(id)key;
+@end
+
 static BOOL stalls(NSString *name) {
   return [[[NSBundle mainBundle] bundleIdentifier] isEqualToString:name];
 }
