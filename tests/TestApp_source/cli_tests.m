@@ -361,6 +361,87 @@ int test_UITextField_return_in_alert(void) {
   return result;
 }
 
+@interface UILabel : UIView
+- (NSString *)text;
+- (void)setText:(NSString *)text;
+@end
+
+@interface UITableViewCell : UIView
+- (id)initWithStyle:(NSInteger)style reuseIdentifier:(NSString *)identifier;
+- (NSString *)text;
+- (void)setText:(NSString *)text;
+- (UILabel *)textLabel;
+@end
+
+// Cover the deprecated UITableViewCell selector reported missing in #427.
+static int test_UITableViewCell_legacy_text(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UITableViewCell *cell =
+      [[UITableViewCell alloc] initWithStyle:0 reuseIdentifier:nil];
+  [cell setText:@"Legacy text"];
+  UILabel *label = [cell textLabel];
+  int result = 0;
+  if (![[cell text] isEqualToString:@"Legacy text"] ||
+      ![[label text] isEqualToString:@"Legacy text"])
+    result = -1;
+  [label setText:@"Label text"];
+  if (result == 0 && ![[cell text] isEqualToString:@"Label text"])
+    result = -2;
+  [cell release];
+  [pool drain];
+  return result;
+}
+
+typedef struct CGFunction *CGFunctionRef;
+typedef struct {
+  unsigned int version;
+  void (*evaluate)(void *, const CGFloat *, CGFloat *);
+  void (*releaseInfo)(void *);
+} CGFunctionCallbacks;
+
+extern CGFunctionRef CGFunctionCreate(void *info, size_t domainDimension,
+                                      const CGFloat *domain,
+                                      size_t rangeDimension,
+                                      const CGFloat *range,
+                                      const CGFunctionCallbacks *callbacks);
+extern CGFunctionRef CGFunctionRetain(CGFunctionRef function);
+extern void CGFunctionRelease(CGFunctionRef function);
+
+// The constructor requires an evaluator. This test has no shading consumer,
+// so it only exercises the constructor and the lifetime of its context.
+static void cg_function_test_evaluate(void *info, const CGFloat *in,
+                                      CGFloat *out) {
+  (void)info;
+  out[0] = in[0];
+}
+
+static void cg_function_test_release(void *info) {
+  ++*(int *)info;
+}
+
+// https://developer.apple.com/documentation/coregraphics/cgfunction
+static int test_CGFunctionCreate_lifetime(void) {
+  int released = 0;
+  const CGFloat domain[] = {0, 1};
+  const CGFloat range[] = {0, 1};
+  const CGFunctionCallbacks callbacks = {
+      0, cg_function_test_evaluate, cg_function_test_release};
+  CGFunctionRef function =
+      CGFunctionCreate(&released, 1, domain, 1, range, &callbacks);
+  if (!function)
+    return -1;
+  CGFunctionRef retained = CGFunctionRetain(function);
+  if (retained != function || released != 0) {
+    CGFunctionRelease(function);
+    return -2;
+  }
+  CGFunctionRelease(retained);
+  if (released != 0)
+    return -3;
+  CGFunctionRelease(function);
+  return released == 1 ? 0 : -4;
+}
+
 @interface NibTopLevelProbe : NSObject
 - (id)initWithCoder:(id)coder;
 @end
@@ -9248,6 +9329,8 @@ struct {
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
+    FUNC_DEF(test_UITableViewCell_legacy_text),
+    FUNC_DEF(test_CGFunctionCreate_lifetime),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),
