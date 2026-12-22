@@ -420,6 +420,10 @@ fn write_plist(
     Ok(msg_class![env; NSData dataWithBytesNoCopy:buffer length:length])
 }
 
+pub(super) fn binary_plist_value(env: &mut Environment, value: id) -> Result<Value, &'static str> {
+    serialize_plist(env, value, NSPropertyListBinaryFormat_v1_0, &mut HashSet::new())
+}
+
 // Validation follows CFPropertyList's recursive container and type rules.
 // https://github.com/apple-oss-distributions/CF/blob/main/CFPropertyList.c#L208-L248
 fn serialize_plist(
