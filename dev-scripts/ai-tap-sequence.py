@@ -303,7 +303,16 @@ def has_frame_content(path):
     return float(result.stdout) > 1.0 / 255.0
 
 
-def write_metrics(out, fps_samples, frame_intervals, startup):
+def stop_probe_process(proc):
+    """Only report an emulator exit that was observed before probe cleanup."""
+    exit_code = proc.poll()
+    if exit_code is None:
+        proc.kill()
+    proc.wait()
+    return exit_code
+
+
+def write_metrics(out, fps_samples, frame_intervals, startup, *, window_found, emulator_exit):
     with (out / "fps.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["elapsed_seconds", "source", "fps"])
@@ -323,6 +332,8 @@ def write_metrics(out, fps_samples, frame_intervals, startup):
 
         metrics.update(mean_ms=statistics.mean(values), p50_ms=percentile(0.5),
                        p95_ms=percentile(0.95), p99_ms=percentile(0.99), max_ms=max(values))
+    metrics["window_found"] = window_found
+    metrics["emulator_exit_before_cleanup"] = emulator_exit
     metrics["startup_elapsed_seconds"] = startup
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     return metrics
@@ -456,16 +467,13 @@ def main():
             break
         time.sleep(0.5)
     if not hwnd:
-        if proc.poll() is None:
-            proc.kill()
-        proc.wait()
+        exit_code = stop_probe_process(proc)
         reader_thread.join()
         log.close()
-        write_metrics(out, fps_rows, frame_intervals, startup)
-        print(
-            f"FAIL: emulator window never appeared (exit code {proc.returncode}); "
-            f"log: {log_path}"
-        )
+        write_metrics(out, fps_rows, frame_intervals, startup,
+                      window_found=False, emulator_exit=exit_code)
+        why = "probe stopped emulator" if exit_code is None else f"emulator exited with code {exit_code}"
+        print(f"FAIL: emulator window never appeared ({why}); log: {log_path}")
         for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]:
             print(line)
         return 1
@@ -551,12 +559,11 @@ def main():
                         ok = False
                     else:
                         print("Visual progress: final frame differs from the first screenshot")
-    if proc.poll() is None:
-        proc.kill()
-    proc.wait()
+    exit_code = stop_probe_process(proc)
     reader_thread.join()
     log.close()
-    metrics = write_metrics(out, fps_rows, frame_intervals, startup)
+    metrics = write_metrics(out, fps_rows, frame_intervals, startup,
+                            window_found=True, emulator_exit=exit_code)
     if frame_intervals:
         print(f"Game frame intervals (ms): {metrics}")
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
