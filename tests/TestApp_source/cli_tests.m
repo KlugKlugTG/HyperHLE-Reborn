@@ -74,6 +74,7 @@ int test_CFBitVector_operations(void);
 @interface NSRunLoop : NSObject
 + (instancetype)mainRunLoop;
 - (BOOL)runMode:(id)mode beforeDate:(id)limitDate;
+- (void)runUntilDate:(id)limitDate;
 @end
 
 @interface NSDate : NSObject
@@ -121,8 +122,7 @@ extern NSString *const NSDefaultRunLoopMode;
 }
 @end
 
-// https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
-int test_AVPlayerItem_preparation(void) {
+static int write_test_pcm_wave(char *path, size_t capacity, const char *name) {
   // Two mono 16-bit PCM frames at 8 kHz.
   static const uint8_t wav[] = {
       'R', 'I', 'F', 'F', 40, 0, 0, 0, 'W', 'A', 'V', 'E',
@@ -130,12 +130,11 @@ int test_AVPlayerItem_preparation(void) {
       0x40, 0x1f, 0, 0, 0x80, 0x3e, 0, 0, 2, 0, 16, 0,
       'd', 'a', 't', 'a', 4, 0, 0, 0, 0, 0, 0, 0,
   };
-  char path[1024];
   const char *tmpdir = getenv("TMPDIR");
   if (!tmpdir)
     return -1;
-  const int length = snprintf(path, sizeof(path), "%s/player-item-status.wav", tmpdir);
-  if (length < 0 || (size_t)length >= sizeof(path))
+  const int length = snprintf(path, capacity, "%s/%s", tmpdir, name);
+  if (length < 0 || (size_t)length >= capacity)
     return -1;
   FILE *file = fopen(path, "wb");
   if (!file)
@@ -147,6 +146,14 @@ int test_AVPlayerItem_preparation(void) {
     return -3;
   }
 
+  return 0;
+}
+
+// https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
+int test_AVPlayerItem_preparation(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "player-item-status.wav");
+  if (result) return result;
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *filename = [NSString stringWithUTF8String:path];
   NSURL *url = [NSURL fileURLWithPath:filename];
@@ -155,7 +162,6 @@ int test_AVPlayerItem_preparation(void) {
   const NSUInteger initialAndNew = (1 << 2) | (1 << 0);
   [item addObserver:observer forKeyPath:@"status" options:initialAndNew context:NULL];
   AVPlayer *player = [[AVPlayer alloc] initWithPlayerItem:item];
-  int result = 0;
   if ([item status] != 0 || observer->changes != 1 ||
       observer->lastStatus != 0 || !observer->matchingChangeValue)
     result = -4;
@@ -1224,6 +1230,11 @@ static int perform_selector_on_main_thread_calls;
 @interface MPMoviePlayerController : NSObject
 - (instancetype)initWithContentURL:(NSURL *)url;
 - (NSInteger)playbackState;
+- (void)setShouldAutoplay:(BOOL)value;
+- (void)setContentURL:(NSURL *)url;
+- (void)prepareToPlay;
+- (BOOL)isPreparedToPlay;
+- (void)play;
 - (void)stop;
 - (UIView *)view;
 - (UIView *)backgroundView;
@@ -1280,6 +1291,41 @@ static int test_movie_stop_notification(void) {
   [player release];
   [pool drain];
   return movie_finish_count == 1 ? 0 : -1;
+}
+
+// Preparing audio-only content must not report that playback already ended.
+// https://developer.apple.com/documentation/mediaplayer/mpmediaplayback/preparetoplay()
+static int test_movie_prepare_without_autoplay(void) {
+  char path[1024];
+  int result = write_test_pcm_wave(path, sizeof(path), "movie-prepare.wav");
+  if (result) return result;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  // Configure before assigning the URL: legacy mode starts loading on assignment.
+  [player setShouldAutoplay:NO];
+  [player setContentURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:path]]];
+  [player prepareToPlay];
+  NSRunLoop *loop = [NSRunLoop mainRunLoop];
+  [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+  if (![player isPreparedToPlay] || [player playbackState] != 0 || movie_finish_count != 0)
+    result = -4;
+  if (!result) {
+    [player play];
+    [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];
+    if (movie_finish_count != 1 || [player playbackState] != 0)
+      result = -5;
+  }
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
+  unlink(path);
+  return result;
 }
 
 static pthread_t playback_thread;
@@ -9348,6 +9394,7 @@ struct {
     FUNC_DEF(test_main_thread_playback),
     FUNC_DEF(test_movie_view_ownership),
     FUNC_DEF(test_movie_stop_notification),
+    FUNC_DEF(test_movie_prepare_without_autoplay),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),
