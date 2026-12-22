@@ -44,6 +44,9 @@ CFArrayRef CTFontDescriptorCreateMatchingFontDescriptors(CTFontDescriptorRef,
                                                          CFTypeRef);
 CGFontRef CTFontCopyGraphicsFont(CTFontRef, CTFontDescriptorRef *);
 CGFloat CTFontGetSize(CTFontRef);
+CGFloat CTFontGetCapHeight(CTFontRef);
+CGFloat CTFontGetXHeight(CTFontRef);
+CGFloat CTFontGetUnderlinePosition(CTFontRef);
 CGAffineTransform CTFontGetMatrix(CTFontRef);
 uint32_t CTFontGetSymbolicTraits(CTFontRef);
 bool CTFontGetGlyphsForCharacters(CTFontRef, const UniChar *, CGGlyph *,
@@ -111,6 +114,30 @@ static CGFontRef text_test_font(void) {
   return text_test_font_resource(@"LiberationMono-Regular", @"ttf");
 }
 
+static BOOL text_font_vertical_metrics_match(CGFontRef graphics,
+                                            CTFontRef font) {
+  CGFloat cap = CTFontGetCapHeight(font);
+  CGFloat x = CTFontGetXHeight(font);
+  CGFloat underline = CTFontGetUnderlinePosition(font);
+  if (!(cap > x && x > 0 && cap < CTFontGetSize(font) && underline < 0))
+    return NO;
+
+  CGAffineTransform matrix = CGAffineTransformMakeScale(1, 2);
+  matrix.ty = 30;
+  CTFontRef taller = CTFontCreateWithGraphicsFont(graphics, 24, &matrix, NULL);
+  CTFontRef larger = CTFontCreateWithGraphicsFont(graphics, 36, NULL, NULL);
+  BOOL matches =
+      fabs(CTFontGetCapHeight(taller) - 2 * cap) < 0.01 &&
+      fabs(CTFontGetXHeight(taller) - 2 * x) < 0.01 &&
+      fabs(CTFontGetUnderlinePosition(taller) - 2 * underline) < 0.01 &&
+      fabs(CTFontGetCapHeight(larger) - 1.5 * cap) < 0.01 &&
+      fabs(CTFontGetXHeight(larger) - 1.5 * x) < 0.01 &&
+      fabs(CTFontGetUnderlinePosition(larger) - 1.5 * underline) < 0.01;
+  CFRelease(larger);
+  CFRelease(taller);
+  return matches;
+}
+
 // Registration must make a font discoverable without losing the original
 // typeface when a descriptor is copied or the registration is later removed.
 // https://developer.apple.com/documentation/coretext/ctfontmanagerregistergraphicsfont(_:_:)
@@ -119,7 +146,7 @@ int test_CTFont_registration_names_descriptors(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
   CGFontRef graphics = text_test_font();
   CTFontRef font = CTFontCreateWithGraphicsFont(graphics, 24, NULL, NULL);
-  int result = 0;
+  int result = text_font_vertical_metrics_match(graphics, font) ? 0 : -11;
   CFStringRef family = CTFontCopyFamilyName(font);
   CFStringRef full = CTFontCopyFullName(font);
   CFStringRef ps = CTFontCopyPostScriptName(font);
