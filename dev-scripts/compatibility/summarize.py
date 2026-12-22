@@ -4,11 +4,10 @@
 from collections import Counter, defaultdict
 import csv
 import json
+import os
 from pathlib import Path
 import re
 import sys
-
-from PIL import Image, ImageDraw
 
 DIAGNOSTIC = re.compile(
     r"\b(?:error|warn(?:ing)?|unimplemented|unsupported|stub(?:bed)?|todo|panic(?:ked)?|"
@@ -102,6 +101,10 @@ def cell(text):
 
 
 def write_contact_sheets(captures, output):
+    if not captures:
+        return
+    from PIL import Image, ImageDraw
+
     # Keep the overview small. The individual game artifacts have every capture.
     width, height = 220, 172
     games_per_page = 8
@@ -121,8 +124,19 @@ def write_contact_sheets(captures, output):
         sheet.save(output / f"screens-{offset // games_per_page + 1:02d}.jpg", quality=77)
 
 
-def summarize(root, out):
+def summarize(root, out, selection_json=None):
     games = json.loads(Path("dev-scripts/compatibility/games.json").read_text())
+    if selection_json is not None:
+        selected_ids = json.loads(selection_json)
+        by_id = {game["id"]: game for game in games}
+        if (
+            not isinstance(selected_ids, list)
+            or not selected_ids
+            or any(not isinstance(key, str) or key not in by_id for key in selected_ids)
+            or len(set(selected_ids)) != len(selected_ids)
+        ):
+            raise ValueError("expected a nonempty JSON array of unique known fixture IDs")
+        games = [by_id[key] for key in selected_ids]
     paths = {path.parent.name.removeprefix("compatibility-game-"): path
              for path in root.rglob("result.json")}
     diagnostics = defaultdict(lambda: {"visual": {}, "headless": {}})
@@ -206,4 +220,11 @@ def summarize(root, out):
 
 
 if __name__ == "__main__":
-    raise SystemExit(summarize(Path(sys.argv[1]), Path(sys.argv[2])))
+    try:
+        status = summarize(
+            Path(sys.argv[1]), Path(sys.argv[2]), os.environ.get("SELECTED_FIXTURE_IDS")
+        )
+    except ValueError as exc:
+        print(f"Could not summarize compatibility fixtures: {exc}", file=sys.stderr)
+        status = 1
+    raise SystemExit(status)
