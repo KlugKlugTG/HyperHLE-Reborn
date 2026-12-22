@@ -1,0 +1,65 @@
+name: Linux native EXT synthetic regression and TestApp
+on:
+  push:
+    branches: [diagnostic/verify-599-native-ext]
+    paths: [.github/workflows/verify-599-native-ext.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      EXACT_HEAD: 37354f4a0ca39478fc8c232c331b1ceb116d6ca9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.EXACT_HEAD }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Verify payload commit
+        run: test "$(git rev-parse HEAD)" = "$EXACT_HEAD"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Verify guest classification, native gates and project TestApp (no games)
+        run: |
+          set -euo pipefail
+          xvfb-run -a cargo test --locked -- --nocapture > "$RUNNER_TEMP/native-ext.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/native-ext.log"; exit 1; }
+          for test in null_is_not_client_storage_even_with_no_null_segment invalid_instancing_keeps_prior_guest_errors_and_rejects_before_dispatch native_ext_requires_advertisement_native_vao_uint_and_all_exact_procedures native_ext_forwards_instance_counts_divisor_and_element_offset; do
+            grep -F "::$test ... ok" "$RUNNER_TEMP/native-ext.log"
+          done
+          grep -E '^test test_app \.\.\. ok "$RUNNER_TEMP/native-ext.log"
+          grep '^test result:' "$RUNNER_TEMP/native-ext.log"
