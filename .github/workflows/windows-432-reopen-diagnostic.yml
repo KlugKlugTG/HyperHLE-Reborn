@@ -1,0 +1,116 @@
+name: Windows synthetic guest relaunch on exact PR 589 binary
+on:
+  push:
+    branches: [diagnostics/windows-432-native-reopen]
+
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  compile-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      LIFECYCLE_SHA: 581b922ca32f171e17a32b692f10933c7b8abbba
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 12
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/download/v0.3.7/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Build the source-controlled synthetic guest only on the runner
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$LIFECYCLE_SHA" HEAD -- src tests Cargo.lock
+          cp dev-scripts/diagnostics/432/FixtureDelegate.m tests/TestApp_source/GUITestsAppDelegate.m
+          xvfb-run -a cargo test --locked --test integration test_app -- --exact
+          test -s tests/TestApp.app/TestApp
+          tar czf fixture.tgz -C tests TestApp.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-432
+          path: fixture.tgz
+          retention-days: 2
+  native-reopen:
+    needs: compile-fixture
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pywin32 Pillow
+      - name: Retrieve Windows bundle from exact PR 589 head (581b922c)
+        uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Windows_x86_64
+          run-id: 51155722789
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/hh432-bundle
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-432
+          path: ${{ runner.temp }}/hh432-fixture
+      - name: Validate artifact provenance and isolate run
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $details = gh api repos/$env:GITHUB_REPOSITORY/actions/runs/51155722789 | ConvertFrom-Json
+          if ($details.head_sha -ne '581b922ca32f171e17a32b692f10933c7b8abbba') { throw 'Unexpected source SHA' }
+          $metadata = gh api repos/$env:GITHUB_REPOSITORY/actions/runs/51155722789/artifacts --paginate | ConvertFrom-Json
+          $entry = @($metadata.artifacts | Where-Object name -eq 'HyperHLE_Windows_x86_64')
+          if ($entry.Count -ne 1 -or $entry[0].id -ne 17588173579) { throw 'Unexpected Windows artifact' }
+          $bundle = Join-Path $env:RUNNER_TEMP hh432-bundle
+          $apps = Join-Path $bundle HyperHLE_apps
+          New-Item -ItemType Directory $apps -Force | Out-Null
+          tar -xzf "$env:RUNNER_TEMP/hh432-fixture/fixture.tgz" -C $apps
+          if ($LASTEXITCODE) { throw 'Guest archive failed' }
+      - name: Native close, rendered picker, clean exit, fresh PID, restored guest
+        shell: pwsh
+        run: |
+          python dev-scripts/diagnostics/432/reopen.py . "$env:RUNNER_TEMP/hh432-bundle" "$env:RUNNER_TEMP/hh432-proof"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-reopen-evidence
+          path: ${{ runner.temp }}/hh432-proof
+          retention-days: 7
