@@ -1110,6 +1110,38 @@ fn CTFontDrawGlyphs(
     }
 }
 
+// These metrics are reported in points in the font's coordinate system.
+fn scaled_vertical_font_metric(
+    env: &mut Environment,
+    font: CTFontRef,
+    metric: impl FnOnce(&Font) -> f32,
+) -> CGFloat {
+    let ui = ui_font_for_ct_font(env, font);
+    let Some(face) = font_from_uifont(env, ui) else {
+        return 0.0;
+    };
+    let size: CGFloat = msg![env; ui pointSize];
+    let height = metric(&face) * size / f32::from(face.units_per_em());
+    CTFontGetMatrix(env, font)
+        .apply_to_size(CGSize { width: 0.0, height })
+        .height
+}
+
+/// https://developer.apple.com/documentation/coretext/ctfontgetcapheight(_:)
+fn CTFontGetCapHeight(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    scaled_vertical_font_metric(env, font, Font::design_cap_height)
+}
+
+/// https://developer.apple.com/documentation/coretext/ctfontgetxheight(_:)
+fn CTFontGetXHeight(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    scaled_vertical_font_metric(env, font, Font::design_x_height)
+}
+
+/// https://developer.apple.com/documentation/coretext/ctfontgetunderlineposition(_:)
+fn CTFontGetUnderlinePosition(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    scaled_vertical_font_metric(env, font, Font::design_underline_position)
+}
+
 fn CTFontGetAscent(env: &mut Environment, font: CTFontRef) -> CGFloat {
     let ui = ui_font_for_ct_font(env, font);
     if !fix_text(env) {
@@ -2737,6 +2769,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CTFontGetSize(_)),
     export_c_func!(CTFontCopyPostScriptName(_)),
     export_c_func!(CTFontCopyName(_, _)),
+    export_c_func!(CTFontGetCapHeight(_)),
+    export_c_func!(CTFontGetXHeight(_)),
+    export_c_func!(CTFontGetUnderlinePosition(_)),
     export_c_func!(CTFontGetUnderlineThickness(_)),
     export_c_func!(CTFontGetAdvancesForGlyphs(_, _, _, _, _)),
     export_c_func!(CTFontGetBoundingRectsForGlyphs(_, _, _, _, _)),
