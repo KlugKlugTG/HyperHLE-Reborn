@@ -1,0 +1,28 @@
+name: Isolated compatibility composition smoke
+
+on:
+  push:
+    branches: [ci/isolated-toolchain-smoke-20261222]
+    paths:
+      - '.github/workflows/compatibility-composition-smoke.yml'
+      - 'dev-scripts/compatibility/release-composition-smoke.py'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Ensure repository-standard Pillow for the visual evidence suite
+        run: |
+          if ! /usr/bin/python3 -c 'import PIL'; then
+            sudo apt-get install -y -qq python3-pil
+          fi
+      - name: Compose pinned source and exercise the synthetic entry points
+        run: /usr/bin/python3 dev-scripts/compatibility/release-composition-smoke.py
