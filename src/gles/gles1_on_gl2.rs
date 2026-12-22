@@ -598,6 +598,21 @@ fn paletted_upload_layout(
     Ok((palette_size, entry_size, levels))
 }
 
+// A single compressed command must not change a smaller mip when its
+// base image exceeds the texture limit that the guest sees.
+// https://registry.khronos.org/OpenGL/specs/es/1.1/es_full_spec_1.1.pdf
+fn with_supported_paletted_size(
+    width: GLsizei,
+    height: GLsizei,
+    max_size: GLint,
+    upload: impl FnOnce() -> Result<(), GLenum>,
+) -> Result<(), GLenum> {
+    if width > max_size || height > max_size {
+        return Err(gl21::INVALID_VALUE);
+    }
+    upload()
+}
+
 fn expand_paletted_level(
     format: &PalettedTextureFormat,
     entry_size: usize,
@@ -651,6 +666,29 @@ mod paletted_texture_upload_tests {
             assert_eq!(backend.GetError(), gles11::INVALID_VALUE);
         }
         assert!(backend.state.compressed_texture_error.is_none());
+    }
+
+    #[test]
+    fn oversized_paletted_base_leaves_all_mip_levels_unchanged() {
+        let format = PalettedTextureFormat::get_info(gles11::PALETTE4_RGB8_OES).unwrap();
+        let max = 4;
+        for (width, height, image_size) in [(5, 1, 52), (1, 5, 55)] {
+            let (_, _, levels) =
+                paletted_upload_layout(&format, width, height, -1, image_size).unwrap();
+            assert!(levels[1].width <= max && levels[1].height <= max);
+            let mut calls = 0;
+            let mut texture_levels = [(1, 1), (1, 1)];
+            let result = with_supported_paletted_size(width, height, max, || {
+                for (index, mip) in levels.iter().enumerate() {
+                    calls += 1;
+                    texture_levels[index] = (mip.width, mip.height);
+                }
+                Ok(())
+            });
+            assert_eq!(result, Err(gl21::INVALID_VALUE));
+            assert_eq!(calls, 0);
+            assert_eq!(texture_levels, [(1, 1), (1, 1)]);
+        }
     }
 
     #[test]
@@ -2827,45 +2865,49 @@ impl GLES for GLES1OnGL2<'_> {
                 let image_size = usize::try_from(image_size).map_err(|_| gl21::INVALID_VALUE)?;
                 let (palette_size, entry_size, levels) =
                     paletted_upload_layout(&format, width, height, level, image_size)?;
-                // Paletted data is tightly packed, irrespective of the guest's
-                // unpack alignment. Preserve that setting for its next upload.
-                let data = if data.is_null() {
-                    None
-                } else {
-                    Some(std::slice::from_raw_parts(data.cast::<u8>(), image_size))
-                };
-                let mut old_alignment = 4;
-                gl21::GetIntegerv(gl21::UNPACK_ALIGNMENT, &mut old_alignment);
-                gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, 1);
-                let result = (|| -> Result<(), GLenum> {
-                    for (gl_level, mip) in levels.iter().enumerate() {
-                        let pixels = data
-                            .map(|data| {
-                                expand_paletted_level(
-                                    &format,
-                                    entry_size,
-                                    &data[..palette_size],
-                                    &data[mip.indices.clone()],
-                                    mip,
-                                )
-                            })
-                            .transpose()?;
-                        gl21::TexImage2D(
-                            target,
-                            gl_level as GLint,
-                            format.palette_entry_format as GLint,
-                            mip.width,
-                            mip.height,
-                            0,
-                            format.palette_entry_format,
-                            format.palette_entry_type,
-                            pixels.as_ref().map_or(std::ptr::null(), |v| v.as_ptr().cast()),
-                        );
-                    }
-                    Ok(())
-                })();
-                gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, old_alignment);
-                result
+                let mut max_size = 0;
+                gl21::GetIntegerv(gl21::MAX_TEXTURE_SIZE, &mut max_size);
+                with_supported_paletted_size(width, height, max_size, || {
+                    // Paletted data is tightly packed, irrespective of the guest's
+                    // unpack alignment. Preserve that setting for its next upload.
+                    let data = if data.is_null() {
+                        None
+                    } else {
+                        Some(std::slice::from_raw_parts(data.cast::<u8>(), image_size))
+                    };
+                    let mut old_alignment = 4;
+                    gl21::GetIntegerv(gl21::UNPACK_ALIGNMENT, &mut old_alignment);
+                    gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, 1);
+                    let result = (|| -> Result<(), GLenum> {
+                        for (gl_level, mip) in levels.iter().enumerate() {
+                            let pixels = data
+                                .map(|data| {
+                                    expand_paletted_level(
+                                        &format,
+                                        entry_size,
+                                        &data[..palette_size],
+                                        &data[mip.indices.clone()],
+                                        mip,
+                                    )
+                                })
+                                .transpose()?;
+                            gl21::TexImage2D(
+                                target,
+                                gl_level as GLint,
+                                format.palette_entry_format as GLint,
+                                mip.width,
+                                mip.height,
+                                0,
+                                format.palette_entry_format,
+                                format.palette_entry_type,
+                                pixels.as_ref().map_or(std::ptr::null(), |v| v.as_ptr().cast()),
+                            );
+                        }
+                        Ok(())
+                    })();
+                    gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, old_alignment);
+                    result
+                })
             })();
             if let Err(error) = upload {
                 self.state.compressed_texture_error.get_or_insert(error);
