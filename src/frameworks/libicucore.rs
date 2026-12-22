@@ -663,7 +663,58 @@ fn u_strToTitle(env: &mut Environment, out: MutPtr<u16>, cap: i32, text: ConstPt
     write_icu_utf16(env, out, cap, &output.encode_utf16().collect::<Vec<_>>(), status)
 }
 
+// Keep host ICU pointers out of the guest ABI. The embedded Unicode data
+// is platform-independent (including Android) and loaded by property/block.
+#[path = "libicucore_data.rs"]
+mod unicode_data;
+
+fn u_getNumericValue(_env: &mut Environment, c: i32) -> f64 {
+    unicode_data::numeric(c as u32)
+}
+fn u_charAge(env: &mut Environment, c: i32, version: MutPtr<u8>) {
+    if version.is_null() { return; }
+    for (i, v) in unicode_data::age(c as u32).into_iter().enumerate() {
+        env.mem.write(version + i as u32, v);
+    }
+}
+fn u_getIntPropertyValue(_env: &mut Environment, c: i32, property: i32) -> i32 {
+    unicode_data::property(c as u32, property)
+}
+fn u_hasBinaryProperty(_env: &mut Environment, c: i32, property: i32) -> u8 {
+    u8::from((0..0x1000).contains(&property) && unicode_data::property(c as u32, property) != 0)
+}
+fn u_charName(env: &mut Environment, c: i32, choice: i32, out: MutPtr<u8>, capacity: i32, status: MutPtr<i32>) -> i32 {
+    if icu_failed(env, status) { return 0; }
+    if !(0..=0x10ffff).contains(&c) || !(0..=3).contains(&choice) || capacity < 0 || (capacity > 0 && out.is_null()) {
+        env.mem.write(status, 1i32);
+        return 0;
+    }
+    let name = match choice {
+        0 | 2 => unicode_data::name(c as u32),
+        // Unicode 1.0 names and name aliases are not included in this data.
+        _ => None,
+    };
+    let name = name.unwrap_or_default();
+    let len = name.len() as i32;
+    for (i, byte) in name.bytes().take(capacity as usize).enumerate() {
+        env.mem.write(out + i as u32, byte);
+    }
+    if capacity > len {
+        env.mem.write(out + len as u32, 0u8);
+    } else if capacity < len {
+        env.mem.write(status, 15i32);
+    } else if len != 0 {
+        env.mem.write(status, -124i32);
+    }
+    len
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(u_getNumericValue(_)),
+    export_c_func!(u_charAge(_, _)),
+    export_c_func!(u_getIntPropertyValue(_, _)),
+    export_c_func!(u_hasBinaryProperty(_, _)),
+    export_c_func!(u_charName(_, _, _, _, _)),
     export_c_func!(ubrk_open(_, _, _, _, _)),
     export_c_func!(ubrk_close(_)),
     export_c_func!(ubrk_following(_, _)),
