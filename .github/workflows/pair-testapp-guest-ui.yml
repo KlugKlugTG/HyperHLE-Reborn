@@ -1,0 +1,129 @@
+name: Paired built-in TestApp UI baseline
+on:
+  push:
+    branches: [diagnostic/paired-testapp-gui-20261222]
+    paths: ['.github/workflows/pair-testapp-guest-ui.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  same-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BASE_REF: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+      CURRENT_REF: 2a9f522f3186a063b41830f677b5915b23b5cac7
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      TOUCHHLE_TRACE_TOUCH_REMAP: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Install established Linux GUI and TestApp toolchain dependencies
+        timeout-minutes: 5
+        run: |
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth xdotool x11-utils imagemagick python3-pil
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Build exact matching debug hosts and the baseline guest once
+        run: |
+          ROOT="$RUNNER_TEMP/pair"
+          mkdir -p "$ROOT/evidence"
+          test "$(git rev-parse HEAD)" = "$BASE_REF"
+          git diff --exit-code "$BASE_REF" "$CURRENT_REF" -- HyperHLE_dylibs HyperHLE_fonts HyperHLE_default_options.txt HyperHLE_default_wallpaper.png .gitmodules Cargo.lock Cargo.toml
+          cargo build --locked --bin HyperHLE
+          xvfb-run -a cargo test --locked --test integration test_app -- --exact --nocapture
+          test -s tests/TestApp.app/TestApp
+          cp -a tests/TestApp.app "$ROOT/TestApp.app"
+          (cd "$ROOT/TestApp.app" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$ROOT/guest-sha.txt"
+          (cd dev-scripts && ./make-linux-bundle.sh ../target/debug/HyperHLE && mv HyperHLE_linux_bundle "$ROOT/baseline")
+          git switch --detach "$CURRENT_REF"
+          test "$(git rev-parse HEAD)" = "$CURRENT_REF"
+          cargo build --locked --bin HyperHLE
+          (cd dev-scripts && ./make-linux-bundle.sh ../target/debug/HyperHLE && mv HyperHLE_linux_bundle "$ROOT/candidate")
+          printf 'Baseline=%s\nCandidate=%s\n' "$BASE_REF" "$CURRENT_REF" | tee "$ROOT/evidence/refs.txt"
+          grep '  ./TestApp$' "$ROOT/guest-sha.txt" | tee "$ROOT/evidence/common-guest-binary-sha.txt"
+      - name: Compare menu to UIKit control and change the segment on both hosts
+        run: |
+          ROOT="$RUNNER_TEMP/pair"
+          for side in baseline candidate; do
+            OUT="$ROOT/evidence/$side"
+            mkdir -p "$OUT"
+            xvfb-run -a -s '-screen 0 1280x960x24' timeout 70 /usr/bin/python3 \
+              dev-scripts/ai-tap-sequence.py "$ROOT/TestApp.app" \
+              --exe "$ROOT/$side/HyperHLE" --cwd "$ROOT/$side" --out "$OUT" \
+              --step '7:0.50,0.508' --step '1:0.75,0.15625' --step '1:-' \
+              --final-wait 1 --require-touch-delivery --require-frame-content --require-frame-change -- \
+              --screen-size=320x480 --device-family=iphone-3gs --scale-hack=1 \
+              --gles1=gles1_on_gl2 --overlay=off --no-bind-buttons --no-error-popup \
+              > "$OUT/probe.log" 2>&1 || { tail -80 "$OUT/probe.log"; exit 1; }
+            tail -12 "$OUT/probe.log"
+            grep -aF 'WIDGETS-TEST: segmented control -> 1' "$OUT/emulator.log"
+            grep -aE 'OpenGL|GL2|Driver info:' "$OUT/emulator.log" | head -20
+            (cd "$ROOT/TestApp.app" && sha256sum --quiet -c "$ROOT/guest-sha.txt")
+          done
+      - name: Verify that the static segment changed visibly and is equivalent between hosts
+        run: |
+          /usr/bin/python3 - "$RUNNER_TEMP/pair/evidence" <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops, ImageStat
+          import sys
+          root = Path(sys.argv[1])
+          # At y=72..78 the two segments are visible whether UIKit adds its
+          # 20-point status offset or not. This excludes the animated spinner.
+          roi = (20, 72, 300, 78)
+          states = {}
+          for side in ("baseline", "candidate"):
+              frames = []
+              for name in ("step01.png", "step02.png"):
+                  with Image.open(root / side / name) as im:
+                      assert im.size == (320, 480), (side, name, im.size)
+                      frames.append(im.convert("RGB").crop(roi))
+              changed = sum(ImageStat.Stat(ImageChops.difference(*frames)).sum)
+              print(side, "segment RGB difference after real guest event:", changed)
+              assert changed > 1500, side
+              states[side] = frames
+          for a, b in zip(states["baseline"], states["candidate"]):
+              mean_abs = max(ImageStat.Stat(ImageChops.difference(a, b)).mean)
+              print("Maximum mean channel difference across hosts:", mean_abs)
+              assert mean_abs <= 2
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: built-in-testapp-paired-frames-and-logs
+          path: ${{ runner.temp }}/pair/evidence/
+          if-no-files-found: ignore
+          retention-days: 7
