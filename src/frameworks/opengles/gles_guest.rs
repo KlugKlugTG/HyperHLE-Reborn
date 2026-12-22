@@ -755,7 +755,11 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
     let matrix_palette = !is_es2
         && name == gles11::EXTENSIONS
         && with_ctx_and_mem(env, |gles, _mem| gles.supports_matrix_palette());
-    let cache_key = (api, name, matrix_palette);
+    let instancing_ext = api == 2
+        && name == gles11::EXTENSIONS
+        && with_ctx_and_mem(env, |gles, _mem| gles.supports_instanced_arrays_ext());
+    // These flags are mutually exclusive (ES1 vs ES2).
+    let cache_key = (api, name, matrix_palette || instancing_ext);
 
     if let Some(&str) = env.framework_state.opengles.strings_cache.get(&cache_key) {
         return str;
@@ -828,9 +832,14 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
     } else {
         b""
     };
+    let instancing_prefix: &[u8] = if instancing_ext {
+        b"GL_EXT_instanced_arrays "
+    } else {
+        b""
+    };
     let new_str = env
         .mem
-        .alloc_and_write_cstr(&[npot_prefix, palette_prefix, s].concat())
+        .alloc_and_write_cstr(&[npot_prefix, palette_prefix, instancing_prefix, s].concat())
         .cast_const();
     env.framework_state
         .opengles
@@ -8148,6 +8157,113 @@ fn glVertexAttribDivisor(env: &mut Environment, index: GLuint, divisor: GLuint) 
     });
 }
 
+// Khronos GL_EXT_instanced_arrays extends GLES2 without requiring ES3.
+// https://registry.khronos.org/OpenGL/extensions/EXT/EXT_instanced_arrays.txt
+fn validate_instanced_ext_draw(
+    supported: bool,
+    mode: GLenum,
+    first: GLint,
+    count: GLsizei,
+    instances: GLsizei,
+) -> Result<(), GLenum> {
+    if !supported {
+        return Err(gles11::INVALID_OPERATION);
+    }
+    if !draw_mode_is_valid(mode) {
+        return Err(gles11::INVALID_ENUM);
+    }
+    if first < 0 || count < 0 || instances < 0 {
+        return Err(gles11::INVALID_VALUE);
+    }
+    Ok(())
+}
+
+fn glDrawArraysInstancedEXT(
+    env: &mut Environment,
+    mode: GLenum,
+    first: GLint,
+    count: GLsizei,
+    instances: GLsizei,
+) {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if let Err(error) = validate_instanced_ext_draw(
+            gles.supports_instanced_arrays_ext(),
+            mode,
+            first,
+            count,
+            instances,
+        ) {
+            shadow.record_error(error);
+            return;
+        }
+        crate::gles::perf_overlay::record_draw();
+        gles.DrawArraysInstancedEXT(mode, first, count, instances);
+    });
+}
+
+fn glDrawElementsInstancedEXT(
+    env: &mut Environment,
+    mode: GLenum,
+    count: GLsizei,
+    ty: GLenum,
+    indices: ConstVoidPtr,
+    instances: GLsizei,
+) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if let Err(error) = validate_instanced_ext_draw(
+            gles.supports_instanced_arrays_ext(),
+            mode,
+            0,
+            count,
+            instances,
+        ) {
+            shadow.record_error(error);
+            return;
+        }
+        let bytes_per_index = match ty {
+            gles11::UNSIGNED_BYTE => 1,
+            gles11::UNSIGNED_SHORT => 2,
+            0x1405 /* GL_UNSIGNED_INT */ => 4,
+            _ => {
+                shadow.record_error(gles11::INVALID_ENUM);
+                return;
+            }
+        };
+        let mut buffer: GLint = 0;
+        gles.GetIntegerv(ELEMENT_ARRAY_BUFFER_BINDING, &mut buffer);
+        let host_indices = if buffer != 0 {
+            // A bound element buffer interprets this value as an offset,
+            // including offset zero.
+            indices.to_bits() as usize as *const GLvoid
+        } else if count == 0 || instances == 0 {
+            std::ptr::null()
+        } else {
+            let Some(bytes) = (count as GuestUSize).checked_mul(bytes_per_index) else {
+                shadow.record_error(gles11::INVALID_VALUE);
+                return;
+            };
+            let address = indices.to_bits();
+            if address < mem.null_segment_size() || address.checked_add(bytes - 1).is_none() {
+                shadow.record_error(gles11::INVALID_OPERATION);
+                return;
+            }
+            mem.bytes_at(indices.cast(), bytes).as_ptr().cast()
+        };
+        crate::gles::perf_overlay::record_draw();
+        gles.DrawElementsInstancedEXT(mode, count, ty, host_indices, instances);
+    });
+}
+
+fn glVertexAttribDivisorEXT(env: &mut Environment, index: GLuint, divisor: GLuint) {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if !gles.supports_instanced_arrays_ext() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
+        gles.VertexAttribDivisorEXT(index, divisor);
+    });
+}
+
 // -- Multiple render targets / draw buffers --
 fn glReadBuffer(env: &mut Environment, src: GLenum) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.ReadBuffer(src) });
@@ -10136,6 +10252,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(glDrawArraysInstanced(_, _, _, _)),
     export_c_func!(glDrawElementsInstanced(_, _, _, _, _)),
     export_c_func!(glVertexAttribDivisor(_, _)),
+    export_c_func!(glDrawArraysInstancedEXT(_, _, _, _)),
+    export_c_func!(glDrawElementsInstancedEXT(_, _, _, _, _)),
+    export_c_func!(glVertexAttribDivisorEXT(_, _)),
     export_c_func!(glReadBuffer(_)),
     export_c_func!(glDrawBuffers(_, _)),
     export_c_func!(glClearBufferiv(_, _, _)),
@@ -10828,5 +10947,35 @@ mod native_client_array_tests {
         let mut host = NativeArrays::default();
         assert!(unsafe { guard_native_client_arrays(&mut host, &shadow) }.is_none());
         assert!(host.disabled.is_empty());
+    }
+}
+
+// These failures are guest errors and must not consume an earlier error or
+// require any GPU/guest memory to be present.
+#[cfg(test)]
+mod instanced_ext_guest_tests {
+    use super::*;
+
+    #[test]
+    fn invalid_instancing_keeps_prior_guest_errors_and_rejects_before_dispatch() {
+        let mut shadow = GLShadowState::default();
+        shadow.record_error(gles11::INVALID_ENUM);
+        for (supported, mode, first, count, instances, expected) in [
+            (false, gles11::TRIANGLES, 0, 3, 2, gles11::INVALID_OPERATION),
+            (true, u32::MAX, 0, 3, 2, gles11::INVALID_ENUM),
+            (true, gles11::TRIANGLES, -1, 3, 2, gles11::INVALID_VALUE),
+            (true, gles11::TRIANGLES, 0, -1, 2, gles11::INVALID_VALUE),
+            (true, gles11::TRIANGLES, 0, 3, -1, gles11::INVALID_VALUE),
+        ] {
+            let error = validate_instanced_ext_draw(supported, mode, first, count, instances)
+                .unwrap_err();
+            assert_eq!(error, expected);
+            shadow.record_error(error);
+        }
+        assert_eq!(
+            shadow.errors.into_iter().collect::<Vec<_>>(),
+            vec![gles11::INVALID_ENUM, gles11::INVALID_OPERATION, gles11::INVALID_VALUE]
+        );
+        assert_eq!(validate_instanced_ext_draw(true, gles11::TRIANGLES, 0, 3, 2), Ok(()));
     }
 }

@@ -34,7 +34,9 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 pub struct State {
     /// Current EAGLContext for each thread
     current_ctxs: std::collections::HashMap<crate::ThreadId, Option<crate::objc::id>>,
-    /// `glGetString()` results cache, keyed by `(is_es2, name)` so that an
+    /// `glGetString()` results cache, keyed by (API, name, backend capability)
+    /// so extension strings are not shared with backends that lack the
+    /// optional extension. The API key also ensures that an
     /// ES 2.0 context does not return the ES 1.1 `OpenGL ES-CM 1.1` version
     /// string (Bad Piggies / Unity 3.5 checks the version string to decide
     /// which renderer code path to use — mismatching the API leaves Unity in
