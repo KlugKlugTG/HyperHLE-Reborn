@@ -1,0 +1,144 @@
+name: Dictionary subclass differential diagnostic
+on:
+  push:
+    branches: ["diag/dictionary-subclass-605"]
+    paths:
+      - ".github/workflows/dictionary-subclass-differential.yml"
+      - "src/frameworks/foundation/ns_dictionary.rs"
+      - "tests/TestApp_source/DictionarySubclassConvenience.m"
+permissions:
+  contents: read
+env:
+  CFLAGS: "-std=gnu17"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  testapp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: baseline
+            ref: "84da01af3a5948e8ce63b450673ff7f83c8474d9"
+          - lane: aggregate
+            ref: "2a9f522f3186a063b41830f677b5915b23b5cac7"
+          - lane: correction
+            ref: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: probe
+          sparse-checkout: tests/TestApp_source/DictionarySubclassConvenience.m
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          ref: ${{ matrix.ref || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source -> target
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: source/vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p vendor
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: source/tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - working-directory: source
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Add the identical source-only probe to prior refs
+        if: matrix.lane != 'correction'
+        working-directory: source
+        run: |
+          cp ../probe/tests/TestApp_source/DictionarySubclassConvenience.m tests/TestApp_source/
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("tests/TestApp_source/cli_tests.m")
+          source = p.read_text()
+          for needle, replacement in [
+              ("#define FUNC_DEF(func)", "int test_dictionary_public_subclass_conveniences(void);\n\n#define FUNC_DEF(func)"),
+              ("    FUNC_DEF(test_dictionary_class_keys),", "    FUNC_DEF(test_dictionary_class_keys),\n    FUNC_DEF(test_dictionary_public_subclass_conveniences),"),
+          ]:
+              if source.count(needle) != 1:
+                  raise SystemExit(f"fixture registration anchor mismatch: {needle}")
+              source = source.replace(needle, replacement, 1)
+          p.write_text(source)
+          PY
+      - name: Run guest audit and require the exact differential outcome
+        working-directory: source
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -eu
+          git rev-parse HEAD
+          sha256sum tests/TestApp_source/DictionarySubclassConvenience.m
+          set +e
+          if [ "$LANE" = correction ]; then
+            cargo test --locked -- --nocapture 2>&1 | tee ../testapp.log
+            status=${PIPESTATUS[0]}
+          else
+            cargo test --locked --test integration test_app -- --nocapture 2>&1 | tee ../testapp.log
+            status=${PIPESTATUS[0]}
+          fi
+          set -e
+          LANE_STATUS="$status" python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          log = Path("../testapp.log").read_text(errors="replace")
+          lines = log.splitlines()
+          evidence = [line[line.index("DICT_AUDIT "):] for line in lines if "DICT_AUDIT " in line]
+          print("\n".join(evidence))
+          records = {name: (int(responds), int(raises), int(ok)) for name, responds, raises, ok in
+                     re.findall(r"DICT_AUDIT (\w+) responds=(\d) raised=(\d) ok=(\d)", log)}
+          configured = {"allValues", "objectEnumerator", "allKeysForObject", "keyedGet",
+                        "keyedSet", "addEntries", "removeAll", "setDictionary", "kvcSet", "capacity"}
+          if records.keys() != configured or "fixture-invalid" in log:
+              raise SystemExit("fixture setup or guest execution failed, not a proof of regression")
+          if os.environ["LANE"] == "aggregate":
+              required = {"allValues", "objectEnumerator", "keyedGet", "addEntries", "removeAll", "setDictionary"}
+              if any(records[n][2] for n in required):
+                  raise SystemExit(f"expected regressions not reproduced: {records}")
+              failures = [line for line in lines if re.match(r"[a-zA-Z0-9_]+: FAIL ", line)]
+              if (int(os.environ["LANE_STATUS"]) == 0 or len(failures) != 1 or
+                      not failures[0].startswith("test_dictionary_public_subclass_conveniences:")):
+                  # The guest's prefix may be on the line with the first evidence case
+                  # because the standard runner prints it without a newline.
+                  if (int(os.environ["LANE_STATUS"]) == 0 or failures or
+                          not re.search(r"DICT_AUDIT failures=[1-9]\d*\nFAIL \(-[1-9]\d*\)", log)):
+                      raise SystemExit("aggregate failed outside the expected guest probe")
+          elif int(os.environ["LANE_STATUS"]) or any(not row[2] for row in records.values()):
+              raise SystemExit(f"{os.environ['LANE']} must pass: {records}")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dictionary-testapp-${{ matrix.lane }}
+          path: testapp.log
+          if-no-files-found: warn
