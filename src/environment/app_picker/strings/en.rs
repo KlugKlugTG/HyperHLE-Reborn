@@ -68,7 +68,7 @@ english! {
     TiltControls = "Use analog sticks for tilt controls",
     General = "General",
     SoftwareUpdate = "Software Update",
-    CheckUpdates = "Check Updates  ›",
+    CheckUpdates = "Check  ›",
     CheckingForUpdate = "Checking for Update...",
     LearnMore = "Learn More",
     UpdateNote = "This update downloads the latest trunk build for Android.",

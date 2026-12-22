@@ -223,6 +223,12 @@ include!("strings/european.rs");
 
 impl Language {
     pub(super) fn text(self, key: Text) -> &'static str {
+        // The interface language row uses the same translated name as
+        // Language, without the old bilingual "Language / Arabic" label.
+        let key = match key {
+            Text::UiLanguage => Text::Language,
+            _ => key,
+        };
         match self {
             Self::English => key.english(),
             Self::Arabic => key.arabic().unwrap_or_else(|| key.english()),
@@ -343,7 +349,8 @@ mod tests {
         for preference in LanguagePreference::ALL.into_iter().skip(3) {
             let language = preference.resolve(Language::English);
             assert_ne!(language.text(Text::Settings), Text::Settings.english());
-            assert_eq!(language.text(Text::UiLanguage), "Language");
+            assert_eq!(language.text(Text::UiLanguage), language.text(Text::Language));
+            assert_ne!(language.text(Text::UiLanguage), "Language");
             for &key in Text::ALL {
                 assert_eq!(
                     key.english().matches("{}").count(),
@@ -365,7 +372,7 @@ mod tests {
         }
         assert_eq!(
             Language::Arabic.text(Text::UiLanguage),
-            Language::English.text(Text::UiLanguage)
+            Language::Arabic.text(Text::Language)
         );
     }
 

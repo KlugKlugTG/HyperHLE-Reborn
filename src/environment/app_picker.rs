@@ -25,7 +25,7 @@ use crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration;
 use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::NSInteger;
 use crate::frameworks::uikit::ui_font::{
-    UILineBreakModeClip, UITextAlignmentCenter, UITextAlignmentLeft,
+    UILineBreakModeClip, UITextAlignmentCenter, UITextAlignmentLeft, UITextAlignmentRight,
 };
 use crate::frameworks::uikit::ui_gesture_recognizer::{
     UISwipeGestureRecognizerDirectionLeft, UISwipeGestureRecognizerDirectionRight,
@@ -5967,27 +5967,41 @@ fn setup_settings(
                     () = msg![env; group addSubview:switch];
                 }
                 SettingsRow::Navigation(label_text, detail_text, selector) => {
+                    // Independent label frames leave a gap even for long
+                    // translations. A transparent full-row button handles
+                    // taps without letting its title overlap the left label.
+                    let split = inner_width * 0.55;
+                    let gap = 8.0;
                     let label_view = localized.label(
                         env,
-                        rect(side, row_y, inner_width * 0.52 - side, SETTINGS_ROW_HEIGHT),
+                        rect(side, row_y, split - side - gap, SETTINGS_ROW_HEIGHT),
                         label_text,
                         17.0,
                         true,
                         black,
                     );
                     () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
+                    () = msg![env; label_view setNumberOfLines:2];
+                    () = msg![env; label_view setClipsToBounds:true];
                     () = msg![env; group addSubview:label_view];
 
-                    let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
                     let blue = classic::rgb(env, classic::VALUE);
-                    () = msg![env; button setContentHorizontalAlignment:2i32];
-                    () = msg![env; button setTitleColor:blue forState:UIControlStateNormal];
-                    () = msg![env; button setFrame:(rect(0.0, row_y, inner_width - side, SETTINGS_ROW_HEIGHT))];
-                    localized.button(button, detail_text);
-                    () = msg![env; button layoutSubviews];
-                    let button_label: id = msg![env; button titleLabel];
-                    let button_font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
-                    () = msg![env; button_label setFont:button_font];
+                    let detail_view = localized.label(
+                        env,
+                        rect(split, row_y, inner_width - split - side, SETTINGS_ROW_HEIGHT),
+                        detail_text,
+                        16.0,
+                        false,
+                        blue,
+                    );
+                    () = msg![env; detail_view setTextAlignment:UITextAlignmentRight];
+                    () = msg![env; detail_view setNumberOfLines:1];
+                    () = msg![env; detail_view setClipsToBounds:true];
+                    () = msg![env; group addSubview:detail_view];
+
+                    let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+                    () = msg![env; button setFrame:(rect(0.0, row_y, inner_width, SETTINGS_ROW_HEIGHT))];
+                    localized.accessibility_label(button, label_text);
                     let action_sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
                     () = msg![env; button addTarget:delegate
                                              action:action_sel
