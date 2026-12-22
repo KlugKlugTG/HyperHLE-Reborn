@@ -7,7 +7,6 @@ import json
 import math
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -192,10 +191,8 @@ def observe(game, ipa, out, temp, result):
     metrics = out / "shots" / "metrics.json"
     if metrics.exists():
         result["metrics"] = json.loads(metrics.read_text())
-    tap_log = (out / "tap.log").read_text(errors="replace")
-    guest_exit = re.search(r"(?:emulator exited[^\n]*code |never appeared \(exit code )(-?\d+)", tap_log)
-    if guest_exit:
-        result["guest_exit"] = int(guest_exit[1])
+    # "observed" means the diagnostic ran; pixels and FPS do not establish gameplay.
+    result["gameplay"] = "not assessed"
     result["status"] = "observed"
 
 
