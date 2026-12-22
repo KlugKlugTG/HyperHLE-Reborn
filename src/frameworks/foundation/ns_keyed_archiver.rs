@@ -41,6 +41,7 @@ struct NSKeyedArchiverHostObject {
     /// archiving process begins, so `encoded_data != nil` alone cannot
     /// distinguish "in progress with external data" from "finished".
     finished: bool,
+    requires_secure_coding: bool,
     /// Scratch dictionary that receives writes attempted after `finishEncoding`
     /// has been called. Apple's docs state that any `encode...` invocation
     /// after `finishEncoding` raises `NSInvalidArgumentException`; rather than
@@ -74,6 +75,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         current_key: None,
         already_archived,
         finished: false,
+        requires_secure_coding: false,
         discarded_scope: Dictionary::new(),
     }), &mut env.mem)
 }
@@ -110,6 +112,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 // NSCoder protocol: NSKeyedArchiver always uses keyed coding.
 // Per Apple docs: "Returns YES if the receiver supports keyed coding
 // of objects, NO otherwise."
+- (bool)requiresSecureCoding {
+    env.objc.borrow::<NSKeyedArchiverHostObject>(this).requires_secure_coding
+}
+- (())setRequiresSecureCoding:(bool)value {
+    env.objc.borrow_mut::<NSKeyedArchiverHostObject>(this).requires_secure_coding = value;
+}
 - (bool)allowsKeyedCoding {
     true
 }
@@ -375,7 +383,17 @@ fn get_value_to_encode_for_current_key(env: &mut Environment, archiver: id) -> &
 }
 
 fn encode_object(env: &mut Environment, archiver: id, object: id) -> Uid {
-    let class = msg![env; object class];
+    if object == nil { return Uid::new(0); }
+    let class: id = msg![env; object class];
+    if object != class && env.objc.borrow::<NSKeyedArchiverHostObject>(archiver).requires_secure_coding {
+        let sel = env.objc.lookup_selector_or_register("supportsSecureCoding", &mut env.mem);
+        let responds: bool = msg![env; class respondsToSelector:sel];
+        let supported: bool = responds && msg![env; class supportsSecureCoding];
+        if !supported {
+            log!("NSKeyedArchiver: secure coding rejected object {:?}", object);
+            return Uid::new(0);
+        }
+    }
     let host_object = env.objc.borrow_mut::<NSKeyedArchiverHostObject>(archiver);
     if let Some(existing_uid) = host_object.already_archived.get(&object).cloned() {
         // Object has already been archived, just insert a UID reference

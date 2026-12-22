@@ -220,6 +220,8 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::assets_library::DYLIB,
     &frameworks::calculate::DYLIB,
     &frameworks::cloud_kit::DYLIB,
+    &frameworks::user_notifications::DYLIB,
+    &frameworks::user_notifications::AUTHENTICATION_DYLIB,
     &frameworks::core_animation::DYLIB,
     &frameworks::core_foundation::DYLIB,
     &frameworks::core_graphics::DYLIB,

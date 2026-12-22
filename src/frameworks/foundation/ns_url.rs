@@ -52,6 +52,7 @@ impl HostObject for NSURLHostObject {}
 // has been the documented way to opt files out of iCloud backup since
 // iOS 5.1.
 pub const CONSTANTS: ConstantExports = &[
+    ("_NSURLVolumeLocalizedNameKey", HostConstant::NSString("NSURLVolumeLocalizedNameKey")),
     ("_NSURLHasHiddenExtensionKey", HostConstant::NSString("NSURLHasHiddenExtensionKey")),
     ("_NSURLIsMountTriggerKey", HostConstant::NSString("NSURLIsMountTriggerKey")),
     ("_NSURLVolumeIsAutomountedKey", HostConstant::NSString("NSURLVolumeIsAutomountedKey")),
@@ -232,9 +233,177 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+#[derive(Default)]
+struct URLComponentsHostObject {
+    scheme: id,
+    user: id,
+    password: id,
+    host: id,
+    port: id,
+    path: id,
+    query: id,
+    fragment: id,
+}
+impl HostObject for URLComponentsHostObject {}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
+
+@implementation NSURLComponents: NSObject
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::<URLComponentsHostObject>::default(), &mut env.mem)
+}
++ (id)componentsWithString:(id)value {
+    let obj: id = msg![env; this alloc];
+    let obj: id = msg![env; obj initWithString:value];
+    autorelease(env, obj)
+}
++ (id)componentsWithURL:(id)url resolvingAgainstBaseURL:(bool)resolve {
+    let obj: id = msg![env; this alloc];
+    let obj: id = msg![env; obj initWithURL:url resolvingAgainstBaseURL:resolve];
+    autorelease(env, obj)
+}
+- (id)initWithString:(id)value {
+    if value == nil { release(env,this); return nil; }
+    let url: id = msg_class![env; NSURL URLWithString:value];
+    msg![env; this initWithURL:url resolvingAgainstBaseURL:false]
+}
+- (id)initWithURL:(id)url resolvingAgainstBaseURL:(bool)_resolve {
+    if url == nil { release(env,this); return nil; }
+    let scheme: id = msg![env; url scheme];
+    () = msg![env; this setScheme:scheme];
+    let user: id = msg![env; url user];
+    () = msg![env; this setUser:user];
+    let password: id = msg![env; url password];
+    () = msg![env; this setPassword:password];
+    let host: id = msg![env; url host];
+    () = msg![env; this setHost:host];
+    let port: id = msg![env; url port];
+    () = msg![env; this setPort:port];
+    let path: id = msg![env; url path];
+    () = msg![env; this setPath:path];
+    let query: id = msg![env; url query];
+    () = msg![env; this setQuery:query];
+    let fragment: id = msg![env; url fragment];
+    () = msg![env; this setFragment:fragment];
+    this
+}
+- (id)scheme { env.objc.borrow::<URLComponentsHostObject>(this).scheme }
+- (())setScheme:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).scheme;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).scheme = value;
+    release(env,old);
+}
+- (id)user { env.objc.borrow::<URLComponentsHostObject>(this).user }
+- (())setUser:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).user;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).user = value;
+    release(env,old);
+}
+- (id)password { env.objc.borrow::<URLComponentsHostObject>(this).password }
+- (())setPassword:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).password;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).password = value;
+    release(env,old);
+}
+- (id)host { env.objc.borrow::<URLComponentsHostObject>(this).host }
+- (())setHost:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).host;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).host = value;
+    release(env,old);
+}
+- (id)port { env.objc.borrow::<URLComponentsHostObject>(this).port }
+- (())setPort:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).port;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).port = value;
+    release(env,old);
+}
+- (id)path { env.objc.borrow::<URLComponentsHostObject>(this).path }
+- (())setPath:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).path;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).path = value;
+    release(env,old);
+}
+- (id)query { env.objc.borrow::<URLComponentsHostObject>(this).query }
+- (())setQuery:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).query;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).query = value;
+    release(env,old);
+}
+- (id)fragment { env.objc.borrow::<URLComponentsHostObject>(this).fragment }
+- (())setFragment:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).fragment;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).fragment = value;
+    release(env,old);
+}
+- (id)string {
+    let &URLComponentsHostObject { scheme,user,password,host,port,path,query,fragment } =
+        env.objc.borrow::<URLComponentsHostObject>(this);
+    let mut result = String::new();
+    if scheme != nil { result.push_str(&to_rust_string(env,scheme)); result.push(':'); }
+    if host != nil {
+        result.push_str("//");
+        if user != nil {
+            result.push_str(&to_rust_string(env,user));
+            if password != nil { result.push(':'); result.push_str(&to_rust_string(env,password)); }
+            result.push('@');
+        }
+        result.push_str(&to_rust_string(env,host));
+        if port != nil {
+            let value: i32 = msg![env; port intValue];
+            if !(0..=65535).contains(&value) { return nil; }
+            result.push(':'); result.push_str(&value.to_string());
+        }
+    }
+    if path != nil {
+        let path = to_rust_string(env,path);
+        if host != nil && !path.is_empty() && !path.starts_with('/') { return nil; }
+        result.push_str(&path);
+    }
+    if query != nil { result.push('?'); result.push_str(&to_rust_string(env,query)); }
+    if fragment != nil { result.push('#'); result.push_str(&to_rust_string(env,fragment)); }
+    let value = from_rust_string(env,result);
+    autorelease(env,value)
+}
+- (id)URL {
+    let value: id = msg![env; this string];
+    if value == nil { nil } else { msg_class![env; NSURL URLWithString:value] }
+}
+- (id)URLRelativeToURL:(id)_base { msg![env; this URL] }
+- (id)percentEncodedPath { msg![env; this path] }
+- (())setPercentEncodedPath:(id)value { () = msg![env; this setPath:value]; }
+- (id)percentEncodedQuery { msg![env; this query] }
+- (())setPercentEncodedQuery:(id)value { () = msg![env; this setQuery:value]; }
+- (id)percentEncodedFragment { msg![env; this fragment] }
+- (())setPercentEncodedFragment:(id)value { () = msg![env; this setFragment:value]; }
+- (id)percentEncodedHost { msg![env; this host] }
+- (())setPercentEncodedHost:(id)value { () = msg![env; this setHost:value]; }
+- (id)percentEncodedUser { msg![env; this user] }
+- (())setPercentEncodedUser:(id)value { () = msg![env; this setUser:value]; }
+- (id)percentEncodedPassword { msg![env; this password] }
+- (())setPercentEncodedPassword:(id)value { () = msg![env; this setPassword:value]; }
+- (())dealloc {
+    let host = std::mem::take(env.objc.borrow_mut::<URLComponentsHostObject>(this));
+    release(env,host.scheme);
+    release(env,host.user);
+    release(env,host.password);
+    release(env,host.host);
+    release(env,host.port);
+    release(env,host.path);
+    release(env,host.query);
+    release(env,host.fragment);
+    env.objc.dealloc_object(this,&mut env.mem);
+}
+@end
 
 @implementation NSURL: NSObject
 
