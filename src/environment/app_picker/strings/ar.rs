@@ -37,6 +37,7 @@ arabic! {
     BottomRight = "أسفل اليمين",
     BottomLeft = "أسفل اليسار",
     MoviePlayerFix = "إصلاح مشغل الفيديو",
+    SkipMoviePlayer = "تخطي تشغيل الفيديو",
     FixText = "إصلاح النص",
     ShowLockScreen = "إظهار شاشة القفل",
     PreserveAspectRatio = "الحفاظ على نسبة الأبعاد عند تغيير الحجم",

@@ -320,6 +320,7 @@ struct MPMoviePlayerControllerHostObject {
     presentation_view_controller: id,
     background_view: id,
     audio_player: id,
+    audio_synced_state: MPMoviePlaybackState,
 
     scaling_mode: MPMovieScalingMode,
     fullscreen: bool,
@@ -734,7 +735,7 @@ fn schedule_playback_finish(
         let end = effective_end_time(host);
         // An explicit `endPlaybackTime` is honoured even when we can't decode
         // the video track: the app asked for playback to stop at that time.
-        if use_media_duration
+        if !env.options.skip_movie_player && use_media_duration
             && (host.video_info.is_some() || explicit_end_time(host).is_some())
             && end.is_finite()
             && end > 0.0
@@ -893,7 +894,7 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
         PendingNotification::DurationAvailable(this),
         metadata_at,
     );
-    if !video_supported && !fix_movie_player_enabled(env) {
+    if env.options.skip_movie_player || (!video_supported && !fix_movie_player_enabled(env)) {
         env.objc
             .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
             .ready_for_display = true;
@@ -919,13 +920,18 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
         .should_autoplay;
     if should_autoplay {
         schedule_playback(env, this, metadata_at + Duration::from_millis(10));
-    } else if !video_supported {
+    } else if !video_supported && !env.options.skip_movie_player {
         schedule_playback_finish(env, this, metadata_at, false);
     }
 }
 
 fn schedule_playback(env: &mut Environment, this: id, start_at: Instant) {
     cancel_pending_playback_finish(env, this);
+    if env.options.skip_movie_player {
+        log_dbg!("MPMoviePlayerController: skipping movie after normal playback notifications");
+        clear_movie_frame(env, this);
+        set_movie_view_hidden(env, this, true);
+    }
     {
         let host = env
             .objc
@@ -978,6 +984,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         presentation_view_controller: nil,
         background_view: nil,
         audio_player: nil,
+        audio_synced_state: MPMoviePlaybackStateStopped,
 
         scaling_mode: MPMovieScalingModeAspectFit,
         fullscreen: false,
@@ -1187,9 +1194,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setRepeatMode:(MPMovieRepeatMode)mode {
     log_dbg!("[(MPMoviePlayerController*){:?} setRepeatMode:{}]", this, mode);
-    env.objc
-        .borrow_mut::<MPMoviePlayerControllerHostObject>(this)
-        .repeat_mode = mode;
+    let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
+    host.repeat_mode = mode;
+    let audio_player = host.audio_player;
+    if audio_player != nil {
+        let loops: NSInteger = if mode == MPMovieRepeatModeOne { -1 } else { 0 };
+        () = msg![env; audio_player setNumberOfLoops:loops];
+    }
 }
 
 // --- Autoplay ---
@@ -1327,23 +1338,35 @@ pub const CLASSES: ClassExports = objc_classes! {
     playback_position(env.objc.borrow::<MPMoviePlayerControllerHostObject>(this))
 }
 - (())setCurrentPlaybackTime:(f64)time {
-    let (audio_player, playing) = {
+    let (audio_player, playing, backwards) = {
         let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
-        host.clock_offset = time.max(0.0);
+        let old_position = playback_position(host);
+        host.clock_offset = if time.is_finite() { time.max(0.0) } else { 0.0 };
+        let backwards = host.clock_offset + 0.01 < old_position;
         if host.clock_started.is_some() {
             host.clock_started = Some(Instant::now());
         }
-        (host.audio_player, host.playback_state == MPMoviePlaybackStatePlaying)
+        (host.audio_player, host.playback_state == MPMoviePlaybackStatePlaying, backwards)
     };
+    if backwards {
+        // The decoder is forward-only. Reopen on a backwards seek rather
+        // than dropping queued frames and continuing from the old position.
+        State::get(env).videos.remove(&this);
+        if playing { start_video_if_playing(env, this); }
+    }
     if audio_player != nil {
-        let current_time = env
-            .objc
-            .borrow::<MPMoviePlayerControllerHostObject>(this)
-            .clock_offset;
+        let current_time = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this).clock_offset;
+        // AVAudioPlayer's seek updates the read cursor, not queued PCM.
+        // Dispose the old queue so the new one starts at the requested time.
+        () = msg![env; audio_player stop];
         () = msg![env; audio_player setCurrentTime:current_time];
+        if playing {
+            let _started: bool = msg![env; audio_player play];
+        }
     }
     if playing {
         let start_at = Instant::now();
+        env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this).clock_started = Some(start_at);
         cancel_pending_playback_finish(env, this);
         schedule_playback_finish(env, this, start_at, true);
     }
@@ -1422,18 +1445,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MPMediaPlayback implementation
 - (())play {
-    let already_playing = {
-        let host = env
-            .objc
-            .borrow::<MPMoviePlayerControllerHostObject>(this);
-        host.playback_state == MPMoviePlaybackStatePlaying
-    };
-
-    // If preload hasn't been scheduled yet (e.g. content was provided via
-    // `setContentURL:` without ever calling `prepareToPlay`), run the
-    // full sequence now.
+    // Preload can itself schedule autoplay. Check the state *after* preload,
+    // otherwise an explicit play on a new controller queues a second start.
     schedule_preload_sequence(env, this);
-
+    let already_playing = env.objc
+        .borrow::<MPMoviePlayerControllerHostObject>(this)
+        .playback_state == MPMoviePlaybackStatePlaying;
     if !already_playing {
         let when = Instant::now() + Duration::from_millis(20);
         schedule_playback(env, this, when);
@@ -1448,6 +1465,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.clock_started = None;
         host.playback_state = MPMoviePlaybackStatePaused;
     }
+    sync_movie_audio(env, this);
     enqueue(env, PendingNotification::PlaybackStateChange(this), Instant::now());
 }
 
@@ -1577,6 +1595,7 @@ fn stop_movie_audio(env: &mut Environment, player: id) {
             .borrow_mut::<MPMoviePlayerControllerHostObject>(player);
         let audio_player = host.audio_player;
         host.audio_player = nil;
+        host.audio_synced_state = MPMoviePlaybackStateStopped;
         audio_player
     };
     if audio_player != nil {
@@ -1586,15 +1605,19 @@ fn stop_movie_audio(env: &mut Environment, player: id) {
 }
 
 fn sync_movie_audio(env: &mut Environment, player: id) {
-    let (playback_state, mut audio_player, url, looping, playback_time) = {
-        let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
-        (
-            host.playback_state,
-            host.audio_player,
-            host.content_url,
-            host.repeat_mode == MPMovieRepeatModeOne,
-            playback_position(host),
-        )
+    if env.options.skip_movie_player { return; }
+    let (playback_state, previous_state, mut audio_player, url, looping, playback_time) = {
+        let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player);
+        let state = host.playback_state;
+        let old = host.audio_synced_state;
+        if old == state {
+            // Notification delivery is not a request to seek/restart audio.
+            // Autoplay and explicit play may both produce a state change.
+            return;
+        }
+        host.audio_synced_state = state;
+        (state, old, host.audio_player, host.content_url,
+         host.repeat_mode == MPMovieRepeatModeOne, host.clock_offset)
     };
 
     match playback_state {
@@ -1607,44 +1630,56 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
         MPMoviePlaybackStatePlaying => {
             if audio_player == nil && url != nil {
                 let path = ns_url::to_rust_path(env, url);
-                let Ok(bytes) = env.fs.read(&path) else {
-                    return;
-                };
-                let Ok(length) = NSUInteger::try_from(bytes.len()) else {
-                    log!("MPMoviePlayerController: embedded audio file is too large to load");
-                    return;
-                };
-                let data_buffer = env.mem.alloc(length);
-                env.mem
-                    .bytes_at_mut(data_buffer.cast(), length as crate::mem::GuestUSize)
-                    .copy_from_slice(&bytes);
-                let bytes_ptr = data_buffer.cast_const().cast_void();
-                let data: id = msg_class![env; NSData dataWithBytes:bytes_ptr length:length];
-                env.mem.free(data_buffer.cast());
-                if data == nil {
-                    return;
+                if let Ok(bytes) = env.fs.read(&path) {
+                    if let Ok(length) = NSUInteger::try_from(bytes.len()) {
+                        let data_buffer = env.mem.alloc(length);
+                        env.mem.bytes_at_mut(data_buffer.cast(), length as crate::mem::GuestUSize)
+                            .copy_from_slice(&bytes);
+                        let bytes_ptr = data_buffer.cast_const().cast_void();
+                        let data: id = msg_class![env; NSData dataWithBytes:bytes_ptr length:length];
+                        env.mem.free(data_buffer.cast());
+                        if data != nil {
+                            audio_player = msg_class![env; AVAudioPlayer alloc];
+                            audio_player = msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())];
+                            if audio_player != nil {
+                                env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player)
+                                    .audio_player = audio_player;
+                                // AVAudioPlayer primes three 0.5s buffers during
+                                // prepareToPlay. Seeking *after* priming rewinds
+                                // the packet cursor without flushing those buffers.
+                                // Set time BEFORE play (which prepares internally).
+                                () = msg![env; audio_player setCurrentTime:playback_time];
+                            } else {
+                                log_once!("MPMoviePlayerController: movie has no decodable audio track");
+                            }
+                        }
+                    } else {
+                        log!("MPMoviePlayerController: embedded audio file is too large to load");
+                    }
                 }
-                audio_player = msg_class![env; AVAudioPlayer alloc];
-                audio_player =
-                    msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())];
-                if audio_player == nil {
-                    log_once!("MPMoviePlayerController: movie has no decodable audio track");
-                    return;
-                }
-                env.objc
-                    .borrow_mut::<MPMoviePlayerControllerHostObject>(player)
-                    .audio_player = audio_player;
             }
 
             if audio_player != nil {
                 let loops: NSInteger = if looping { -1 } else { 0 };
                 () = msg![env; audio_player setNumberOfLoops:loops];
-                () = msg![env; audio_player prepareToPlay];
-                () = msg![env; audio_player setCurrentTime:playback_time];
+                // Resume a paused queue as-is. Do not rewind queued PCM.
                 let started: bool = msg![env; audio_player play];
                 if !started {
                     log!("Warning: MPMoviePlayerController: embedded audio output could not start");
+                } else {
+                    log_dbg!("MPMoviePlayerController: audio started/resumed at {:.3}s", playback_time);
                 }
+            }
+            // Initial audio decoding/queue priming may take appreciable time.
+            // Start the video clock at the same movie position as the audio.
+            // On resume preserve the paused timeline, not load/prepare latency.
+            if previous_state != MPMoviePlaybackStatePlaying {
+                let now = Instant::now();
+                let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player);
+                host.clock_offset = playback_time;
+                host.clock_started = Some(now);
+                cancel_pending_playback_finish(env, player);
+                schedule_playback_finish(env, player, now, true);
             }
         }
         _ => {}
@@ -1652,6 +1687,7 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
 }
 
 fn start_video_if_playing(env: &mut Environment, player: id) {
+    if env.options.skip_movie_player { return; }
     let (playing, looping, supported, url) = {
         let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
         (
@@ -1883,7 +1919,8 @@ pub(super) fn handle_players(env: &mut Environment) {
         } = notif
         {
             let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
-            if host.repeat_mode == MPMovieRepeatModeOne
+            if !env.options.skip_movie_player
+                && host.repeat_mode == MPMovieRepeatModeOne
                 && host.playback_state == MPMoviePlaybackStatePlaying
             {
                 log_dbg!(
@@ -1911,7 +1948,7 @@ pub(super) fn handle_players(env: &mut Environment) {
             host.playback_rate = 1.0;
             host.finish_scheduled = false;
             State::get(env).videos.remove(&player);
-            if use_movie_player_fix {
+            if use_movie_player_fix || env.options.skip_movie_player {
                 clear_movie_frame(env, player);
                 set_movie_view_hidden(env, player, true);
             }

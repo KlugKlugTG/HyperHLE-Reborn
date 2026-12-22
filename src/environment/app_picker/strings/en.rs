@@ -45,6 +45,7 @@ english! {
     BottomRight = "Bottom right",
     BottomLeft = "Bottom left",
     MoviePlayerFix = "Movie player fix",
+    SkipMoviePlayer = "Skip movie player",
     FixText = "Fix text",
     ShowLockScreen = "Show slide to unlock",
     PreserveAspectRatio = "Keep aspect ratio on resize",

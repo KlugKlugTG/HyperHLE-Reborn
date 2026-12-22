@@ -608,6 +608,7 @@ struct AppPickerDelegateHostObject {
     rotation_fix: Option<bool>,
     /// `Some(..)` only when the user just flipped the switch.
     fix_movie_player: Option<bool>,
+    skip_movie_player: Option<bool>,
     /// `Some(..)` only when the user just flipped the "Fix text" switch.
     fix_text: Option<bool>,
     /// `Some(..)` only when the user just flipped the "Legacy GLES buffers"
@@ -817,6 +818,7 @@ struct PickerSettings {
     /// an options file which enables the fix (e.g. GTA III defaults).
     rotation_fix: Option<bool>,
     fix_movie_player: Option<bool>,
+    skip_movie_player: Option<bool>,
     /// `--fix-text`: use the newer Core Text font registration/lookup and
     /// em-based glyph metrics. `None` leaves the legacy text path in charge;
     /// `Some(..)` is an explicit choice from Settings > Graphics.
@@ -875,6 +877,7 @@ impl PickerSettings {
             // app-specific defaults in the options files still apply.
             rotation_fix: options.rotation_fix.then_some(true),
             fix_movie_player: options.fix_movie_player.then_some(true),
+            skip_movie_player: options.skip_movie_player.then_some(true),
             fix_text: options.fix_text.then_some(true),
             no_gles3: options.no_gles3.then_some(true),
             legacy_gles_buffers: options.legacy_gles_buffers.then_some(true),
@@ -939,6 +942,7 @@ impl PickerSettings {
                 }
                 "rotation_fix" => set_bool_override(value, &mut settings.rotation_fix),
                 "fix_movie_player" => set_bool_override(value, &mut settings.fix_movie_player),
+                "skip_movie_player" => set_bool_override(value, &mut settings.skip_movie_player),
                 "fix_text" => set_bool_override(value, &mut settings.fix_text),
                 "no_gles3" => set_bool_override(value, &mut settings.no_gles3),
                 "legacy_gles_buffers" => {
@@ -999,6 +1003,7 @@ impl PickerSettings {
              overlay_corner={}\n\
              rotation_fix={}\n\
              fix_movie_player={}\n\
+             skip_movie_player={}\n\
              fix_text={}\n\
              no_gles3={}\n\
              legacy_gles_buffers={}\n\
@@ -1028,6 +1033,7 @@ impl PickerSettings {
             self.overlay_corner.short_name(),
             optional_bool(self.rotation_fix),
             optional_bool(self.fix_movie_player),
+            optional_bool(self.skip_movie_player),
             optional_bool(self.fix_text),
             optional_bool(self.no_gles3),
             optional_bool(self.legacy_gles_buffers),
@@ -1267,6 +1273,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())moviePlayerFix:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fix_movie_player = Some(switch_state);
+}
+- (())skipMoviePlayer:(id)switch {
+    let switch_state: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).skip_movie_player = Some(switch_state);
 }
 - (())fixText:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -1743,6 +1753,7 @@ fn app_picker_inner(
     let mut quick_options_overlay_corner = picker_settings.overlay_corner;
     let mut quick_options_rotation_fix = picker_settings.rotation_fix;
     let mut quick_options_fix_movie_player = picker_settings.fix_movie_player;
+    let mut quick_options_skip_movie_player = picker_settings.skip_movie_player;
     let mut quick_options_fix_text = picker_settings.fix_text;
     let mut quick_options_fps_limit = picker_settings.fps_limit;
     let mut quick_options_memory_limit_mb = picker_settings.memory_limit_mb;
@@ -2509,6 +2520,8 @@ fn app_picker_inner(
             quick_options_rotation_fix = Some(rotation_fix);
         } else if let Some(fix_movie_player) = std::mem::take(&mut host_obj.fix_movie_player) {
             quick_options_fix_movie_player = Some(fix_movie_player);
+        } else if let Some(skip_movie_player) = std::mem::take(&mut host_obj.skip_movie_player) {
+            quick_options_skip_movie_player = Some(skip_movie_player);
         } else if let Some(fix_text) = std::mem::take(&mut host_obj.fix_text) {
             quick_options_fix_text = Some(fix_text);
         } else if let Some(preserve_aspect_ratio) =
@@ -2591,6 +2604,7 @@ fn app_picker_inner(
         picker_settings.overlay_corner = quick_options_overlay_corner;
         picker_settings.rotation_fix = quick_options_rotation_fix;
         picker_settings.fix_movie_player = quick_options_fix_movie_player;
+        picker_settings.skip_movie_player = quick_options_skip_movie_player;
         picker_settings.fix_text = quick_options_fix_text;
         picker_settings.no_gles3 = quick_options_no_gles3;
         picker_settings.legacy_gles_buffers = quick_options_legacy_gles_buffers;
@@ -2788,6 +2802,9 @@ fn app_picker_inner(
         quick_options_fix_movie_player,
         quick_options_fix_text,
     ));
+    if let Some(enabled) = quick_options_skip_movie_player {
+        option_args.push((if enabled { "--skip-movie-player" } else { "--no-skip-movie-player" }).to_string());
+    }
     // Like the two fixes above, only emitted once the Settings screen made an
     // explicit choice, so an app-specific `--no-gles3` in the options files
     // survives an untouched switch.
@@ -5804,6 +5821,12 @@ fn setup_settings(
             Text::MoviePlayerFix,
             "moviePlayerFix:",
             picker_settings.fix_movie_player.unwrap_or(false),
+            true,
+        ),
+        SettingsRow::Toggle(
+            Text::SkipMoviePlayer,
+            "skipMoviePlayer:",
+            picker_settings.skip_movie_player.unwrap_or(false),
             true,
         ),
         // Opt-in: the newer Core Text handling fixes text in some Unity

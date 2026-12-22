@@ -459,6 +459,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Video herstellen",
             "Videoyu düzelt",
         ],
+        Text::SkipMoviePlayer => [
+            "Пропускать видео",
+            "Пропускати відео",
+            "Pomijaj filmy",
+            "Videos überspringen",
+            "Ignorer les vidéos",
+            "Omitir vídeos",
+            "Salta video",
+            "Ignorar vídeos",
+            "Video's overslaan",
+            "Videoları atla",
+        ],
         Text::FixText => [
             "Исправить текст",
             "Виправити текст",

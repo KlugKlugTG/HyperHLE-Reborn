@@ -544,6 +544,8 @@ pub struct Options {
     /// enable it for GTA III. Off globally because some other games rely on
     /// the legacy eager-load and automatic fullscreen presentation behaviour.
     pub fix_movie_player: bool,
+    /// Skip video playback and deliver normal completion notifications.
+    pub skip_movie_player: bool,
     /// Use the newer Core Text/Core Graphics text stack with `--fix-text`:
     /// process-registered fonts are looked up by name, descriptors are matched,
     /// and glyph metrics are measured in em units like Core Text does. This is
@@ -688,6 +690,7 @@ impl Default for Options {
                 .map(|value| value != "0")
                 .unwrap_or(false),
             fix_movie_player: false,
+            skip_movie_player: false,
             fix_text: false,
             reverse_attrib_locations: false,
         }
@@ -723,6 +726,10 @@ impl Options {
             self.fix_movie_player = true;
         } else if arg == "--no-fix-movie-player" {
             self.fix_movie_player = false;
+        } else if arg == "--skip-movie-player" {
+            self.skip_movie_player = true;
+        } else if arg == "--no-skip-movie-player" {
+            self.skip_movie_player = false;
         } else if arg == "--fix-text" {
             self.fix_text = true;
         } else if arg == "--no-fix-text" {
