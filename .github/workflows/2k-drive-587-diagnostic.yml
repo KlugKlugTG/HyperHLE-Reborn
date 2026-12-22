@@ -1,4 +1,4 @@
-name: 2K Drive framebuffer diagnostic
+name: 2K Drive presentation controls
 on:
   push:
     branches: [diagnostic/2k-drive-587]
@@ -17,7 +17,6 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: "1"
       ALSOFT_DRIVERS: "null"
       LP_NUM_THREADS: "2"
-      TOUCHHLE_TRACE_FBO: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +50,7 @@ jobs:
           unzip -Z1 "$FIXTURE" | grep -E '^Payload/[^/]+\.app/Info\.plist$'
           sha256sum "$FIXTURE"
           unzip -Z1 "$FIXTURE" | grep -Ei "LoadingImage|Legal_Screen|\.(mp4|m4v|mov)$" | head -n 45 || true
-      - name: Trace framebuffer creation and test the existing texture control
+      - name: Compare normal and readback presentation without consuming guest GL errors
         env:
           FIXTURE: ${{ runner.temp }}/2k-drive.ipa
         run: |
@@ -59,16 +58,16 @@ jobs:
           Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
           for try in {1..20}; do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 1; done
           failed=0
-          for label in stock texture-filter-control; do
+          for label in stock readback-control; do
             args=()
-            if [ "$label" = texture-filter-control ]; then args+=(--fix-texture-min-filter); fi
+            if [ "$label" = readback-control ]; then args+=(--present-mode=readback); fi
             exe=$(find "$GITHUB_WORKSPACE/current" -type f \( -name HyperHLE -o -name touchHLE \) -print -quit)
             test -n "$exe"
             chmod +x "$exe"
             python3 dev-scripts/ai-tap-sequence.py "$FIXTURE" --exe "$exe" --cwd "$(dirname "$exe")" \
               --out "results/$label" --step '2:-' --step '3:-' --step '5:-' --step '8:-' --final-wait 5 --require-frame-content -- \
-              --overlay=off --trace-gl-errors "${args[@]}" || failed=1
-            grep -E "FBO-TRACE|reported glGetError|first .*frame|User Creation" "results/$label/emulator.log" | head -n 100 || true
+              --overlay=off "${args[@]}" || failed=1
+            grep -E "presentRenderbuffer|first .*frame|User Creation" "results/$label/emulator.log" | head -n 100 || true
             log="$(dirname "$exe")/HyperHLE_log.txt"
             if [ -f "$log" ]; then tail -n 1200 "$log" > "results/$label-transition.log"; fi
           done
@@ -76,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: 2k-drive-587-framebuffer
+          name: 2k-drive-587-presentation-controls
           path: results/
           if-no-files-found: ignore
           retention-days: 7
