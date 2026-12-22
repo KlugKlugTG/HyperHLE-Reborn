@@ -1,0 +1,270 @@
+name: Movie regression audit (pinned trunk and aggregate)
+on:
+  push:
+    branches: [diagnostic/movie-regression-audit-605]
+    paths: [.github/workflows/verify-movie-regression-audit-605.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  audit:
+    name: TestApp synthetic movies (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: trunk
+            ref: 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          - mode: aggregate
+            ref: 2a9f522f3186a063b41830f677b5915b23b5cac7
+    env:
+      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      RUSTFLAGS: "-C link-arg=-latomic"
+      CHECK_SHA: ${{ matrix.ref }}
+      AUDIT_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.CHECK_SHA }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install existing Linux TestApp build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth ffmpeg
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Create synthetic AVC and AAC samples and inject the guest-only audit entrypoint
+        run: |
+          test "$(git rev-parse HEAD)" = "$CHECK_SHA"
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'color=c=red:s=64x48:r=12' -t 1.50 -c:v libx264 -profile:v baseline -pix_fmt yuv420p -movflags +faststart -an tests/TestApp.app/audit-video.mp4
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'sine=frequency=440:sample_rate=44100' -t 1.55 -c:a aac -b:a 64k -vn -movflags +faststart tests/TestApp.app/audit-audio.m4a
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height -of compact tests/TestApp.app/audit-video.mp4
+          ffprobe -v error -show_entries stream=codec_name,codec_type -of compact tests/TestApp.app/audit-audio.m4a
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("tests/TestApp_source/main.c")
+          text = main.read_text()
+          proto = "int TestApp_cli_tests_main(void);"
+          anchor = '  if (argc == 2 && !strcmp(argv[1], "--trap-probe")) {'
+          assert text.count(proto) == text.count(anchor) == 1
+          text = text.replace(proto, proto + '\nint TestApp_movie_audit_main(int skip);')
+          text = text.replace(anchor, '''  if (argc == 2 && !strcmp(argv[1], "--movie-audit")) {
+              return TestApp_movie_audit_main(0);
+            } else if (argc == 2 && !strcmp(argv[1], "--movie-audit-skip")) {
+              return TestApp_movie_audit_main(1);
+            } else if (argc == 2 && !strcmp(argv[1], "--trap-probe")) {''')
+          main.write_text(text)
+          PY
+          cat >> tests/TestApp_source/cli_tests.m <<'OBJC'
+          
+          @interface NSRunLoop (MovieAudit)
+          - (void)runUntilDate:(id)limitDate;
+          @end
+          @interface MPMoviePlayerController (MovieAudit)
+          - (void)setShouldAutoplay:(BOOL)value;
+          - (void)setContentURL:(NSURL *)url;
+          - (void)prepareToPlay;
+          - (BOOL)isPreparedToPlay;
+          - (BOOL)readyForDisplay;
+          - (void)play;
+          - (void)pause;
+          - (double)duration;
+          - (double)currentPlaybackTime;
+          - (float)currentPlaybackRate;
+          - (void)setCurrentPlaybackRate:(float)rate;
+          - (CGSize)naturalSize;
+          @end
+          
+          @interface MovieAuditProbe : NSObject {
+          @public
+            int count;
+            int reason;
+            BOOL sawRunningOnFinish;
+          }
+          - (void)finished:(NSNotification *)notification;
+          @end
+          
+          @implementation MovieAuditProbe
+          - (void)finished:(NSNotification *)notification {
+            MPMoviePlayerController *player = [notification object];
+            NSDictionary *details = [notification userInfo];
+            id value = [details objectForKey:@"MPMoviePlayerPlaybackDidFinishReasonUserInfoKey"];
+            reason = [value isEqual:[NSNumber numberWithInt:0]] ? 0 :
+                     [value isEqual:[NSNumber numberWithInt:1]] ? 1 : -1;
+            sawRunningOnFinish |= [player playbackState] != 0;
+            if (++count == 1) [player stop];
+          }
+          @end
+          
+          static void movie_audit_wait(double seconds) {
+            [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+          }
+          
+          static MPMoviePlayerController *movie_audit_player(MovieAuditProbe *probe,
+                                                             const char *resource, BOOL autoplay) {
+            MPMoviePlayerController *p = [MPMoviePlayerController new];
+            (void)[p view]; // Ensure headless --fix-movie-player has a layer to populate.
+            [[NSNotificationCenter defaultCenter] addObserver:probe
+                 selector:@selector(finished:) name:@"MPMoviePlayerPlaybackDidFinishNotification" object:p];
+            [p setShouldAutoplay:autoplay];
+            [p setContentURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:resource]]];
+            [p prepareToPlay];
+            return p;
+          }
+          
+          static void movie_audit_clean(MPMoviePlayerController *p, MovieAuditProbe *probe) {
+            [[NSNotificationCenter defaultCenter] removeObserver:probe];
+            [p stop];
+            [p release];
+            [probe release];
+          }
+          
+          int TestApp_movie_audit_main(int skip) {
+            NSAutoreleasePool *pool = [NSAutoreleasePool new];
+            int failure = 0;
+            MovieAuditProbe *probe = [MovieAuditProbe new];
+            MPMoviePlayerController *p = movie_audit_player(probe, "audit-video.mp4", NO);
+            movie_audit_wait(0.31);
+            BOOL manual = [p isPreparedToPlay] && [p playbackState] == 0 && probe->count == 0;
+            CGSize size = [p naturalSize];
+            BOOL metadata = [p duration] > 1.4 && [p duration] < 1.6 &&
+                            size.width == 64 && size.height == 48;
+            [p setCurrentPlaybackRate:2.0f];
+            [p play];
+            movie_audit_wait(0.38);
+            if (skip) {
+              BOOL ended = probe->count == 1 && probe->reason == 0 &&
+                           !probe->sawRunningOnFinish && [p playbackState] == 0;
+              printf("MOVIE-AUDIT skip_supported manual=%d metadata=%d normal_finish=%d\n",
+                     manual, metadata, ended);
+              if (!manual || !metadata || !ended) failure++;
+            } else {
+              BOOL playing = [p playbackState] == 1 && fabsf([p currentPlaybackRate] - 2.0f) < 0.01f;
+              BOOL frame = [p readyForDisplay];
+              [p pause];
+              double atPause = [p currentPlaybackTime];
+              movie_audit_wait(0.85);
+              BOOL paused = [p playbackState] == 2 && [p currentPlaybackRate] == 0.0f &&
+                            fabs([p currentPlaybackTime] - atPause) < 0.02 && probe->count == 0;
+              [p play];
+              movie_audit_wait(1.05);
+              BOOL ended = probe->count == 1 && probe->reason == 0 &&
+                           !probe->sawRunningOnFinish && [p playbackState] == 0;
+              printf("MOVIE-AUDIT supported_video manual=%d metadata=%d playing_2x=%d first_frame=%d paused=%d natural_finish=%d\n",
+                     manual, metadata, playing, frame, paused, ended);
+              if (!manual || !metadata || !playing || !frame || !paused || !ended) failure++;
+            }
+            movie_audit_clean(p, probe);
+          
+            if (!skip) {
+              probe = [MovieAuditProbe new];
+              p = movie_audit_player(probe, "audit-audio.m4a", NO);
+              movie_audit_wait(0.34);
+              printf("MOVIE-AUDIT audio_manual prepared=%d playing=%d finishes=%d reason=%d\n",
+                     [p isPreparedToPlay], [p playbackState] == 1, probe->count,
+                     probe->count ? probe->reason : -1);
+              movie_audit_clean(p, probe);
+          
+              probe = [MovieAuditProbe new];
+              p = movie_audit_player(probe, "audit-audio.m4a", YES);
+              [p setCurrentPlaybackRate:2.0f];
+              movie_audit_wait(0.43);
+              BOOL known = [p duration] > 1.45 && [p duration] < 1.7;
+              printf("MOVIE-AUDIT audio_auto_early duration_known=%d playing=%d rate_is_one=%d finishes=%d\n",
+                     known, [p playbackState] == 1, fabsf([p currentPlaybackRate] - 1.0f) < 0.01f,
+                     probe->count);
+              movie_audit_wait(1.55);
+              printf("MOVIE-AUDIT audio_auto_end stopped=%d finishes=%d reason=%d reentrant_clean=%d\n",
+                     [p playbackState] == 0, probe->count, probe->reason, !probe->sawRunningOnFinish);
+              movie_audit_clean(p, probe);
+            }
+          
+            probe = [MovieAuditProbe new];
+            p = movie_audit_player(probe, "movie-audit-absent.mp4", NO);
+            [p play];
+            movie_audit_wait(0.44);
+            printf("MOVIE-AUDIT missing_immediate skip=%d stopped=%d finishes=%d reason=%d\n",
+                   skip, [p playbackState] == 0, probe->count, probe->reason);
+            movie_audit_clean(p, probe);
+          
+            if (!skip) {
+              probe = [MovieAuditProbe new];
+              p = movie_audit_player(probe, "movie-audit-absent.mp4", NO);
+              movie_audit_wait(0.25);
+              printf("MOVIE-AUDIT missing_preload finishes=%d reason=%d\n", probe->count, probe->reason);
+              [p play];
+              movie_audit_wait(0.44);
+              printf("MOVIE-AUDIT missing_retry finishes=%d reason=%d\n", probe->count, probe->reason);
+              movie_audit_clean(p, probe);
+            }
+            [pool drain];
+            return failure != 0;
+          }
+          OBJC
+      - name: Build and run the existing full guest TestApp integration
+        run: |
+          xvfb-run -a cargo test --locked --test integration test_app -- --exact --nocapture > "$RUNNER_TEMP/testapp-audit.log" 2>&1 || {
+            grep -En 'error:|FAIL \(' "$RUNNER_TEMP/testapp-audit.log" | tail -40 || true
+            tail -40 "$RUNNER_TEMP/testapp-audit.log"
+            exit 1
+          }
+          grep -E 'Passed .* of .* tests|test result:' "$RUNNER_TEMP/testapp-audit.log"
+      - name: Compare actual movie paths and distinguish intended fixes from regressions
+        run: |
+          normal="$RUNNER_TEMP/movie-normal.log"
+          skip="$RUNNER_TEMP/movie-skip.log"
+          timeout 30s xvfb-run -a target/debug/HyperHLE tests/TestApp.app --headless --fix-movie-player --args --movie-audit > "$normal" 2>&1 || {
+            grep -F 'MOVIE-AUDIT' "$normal" || true
+            tail -50 "$normal"
+            exit 1
+          }
+          timeout 30s xvfb-run -a target/debug/HyperHLE tests/TestApp.app --headless --fix-movie-player --skip-movie-player --args --movie-audit-skip > "$skip" 2>&1 || {
+            grep -F 'MOVIE-AUDIT' "$skip" || true
+            tail -50 "$skip"
+            exit 1
+          }
+          grep -F 'MOVIE-AUDIT' "$normal" "$skip"
+          grep -F 'supported_video manual=1 metadata=1 playing_2x=1 first_frame=1 paused=1 natural_finish=1' "$normal"
+          grep -F 'skip_supported manual=1 metadata=1 normal_finish=1' "$skip"
+          grep -F 'missing_immediate skip=1 stopped=1 finishes=1 reason=0' "$skip"
+          grep -F 'audio_auto_end stopped=1 finishes=1 reason=0 reentrant_clean=1' "$normal"
+          grep -F 'missing_preload finishes=1 reason=1' "$normal"
+          grep -F 'missing_retry finishes=2 reason=0' "$normal"
+          if [ "$AUDIT_MODE" = trunk ]; then
+            grep -F 'audio_manual prepared=1 playing=0 finishes=1 reason=0' "$normal"
+            grep -F 'audio_auto_early duration_known=1 playing=0 rate_is_one=0 finishes=1' "$normal"
+            grep -F 'missing_immediate skip=0 stopped=1 finishes=1 reason=0' "$normal"
+          else
+            grep -F 'audio_manual prepared=1 playing=0 finishes=0 reason=-1' "$normal"
+            grep -F 'audio_auto_early duration_known=1 playing=1 rate_is_one=1 finishes=0' "$normal"
+            grep -F 'missing_immediate skip=0 stopped=1 finishes=1 reason=1' "$normal"
+          fi
