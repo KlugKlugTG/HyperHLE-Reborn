@@ -1,6 +1,8 @@
 """Synthetic tests for the actual compatibility fixture identity CLI."""
 
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 from pathlib import Path
 import plistlib
@@ -8,10 +10,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import warnings
 import zipfile
 
-from fixture_identity import MAX_PLIST_BYTES
+import fixture_identity
+from fixture_identity import FixtureError, MAX_PLIST_BYTES
 
 
 SCRIPT = Path(__file__).with_name("fixture_identity.py")
@@ -33,11 +37,11 @@ class FixtureIdentityTest(unittest.TestCase):
         self.directory = Path(temp.name)
         self.ipa = self.directory / "fixture.ipa"
 
-    def make_archive(self, *entries):
+    def make_archive(self, *entries, compression=zipfile.ZIP_DEFLATED):
         with warnings.catch_warnings():
             # Duplicate central directory entries are intentional in one test.
             warnings.filterwarnings("ignore", message="Duplicate name:", category=UserWarning)
-            with zipfile.ZipFile(self.ipa, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            with zipfile.ZipFile(self.ipa, "w", compression=compression) as archive:
                 for path, data in entries:
                     archive.writestr(path, data)
 
@@ -158,6 +162,46 @@ class FixtureIdentityTest(unittest.TestCase):
     def test_oversized_root_plist_is_invalid(self):
         self.make_archive((ROOT_PLIST, b"x" * (MAX_PLIST_BYTES + 1)))
         self.expect_invalid("exceeds size limit")
+
+    def test_stored_plist_under_flagged_utf8_root_is_supported(self):
+        self.make_archive(("Payload/Café.app/Info.plist", ROOT_XML), compression=zipfile.ZIP_STORED)
+        result = self.invoke()
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(json.loads(result.stdout)["identity"]["bundle_id"], METADATA["CFBundleIdentifier"])
+
+    def test_unflagged_nonascii_root_is_ambiguous(self):
+        class Directory:
+            def infolist(self):
+                return [zipfile.ZipInfo("Payload/Café.app/Info.plist")]
+
+        with self.assertRaisesRegex(FixtureError, "not marked UTF-8"):
+            fixture_identity.read_root_plist(Directory())
+
+    def test_nonstandard_root_plist_compression_is_rejected(self):
+        self.make_archive((ROOT_PLIST, ROOT_XML), compression=zipfile.ZIP_BZIP2)
+        self.expect_invalid("unsupported compression method")
+
+    def test_metadata_read_and_member_count_limits(self):
+        files = [(f"Payload/Test App.app/Assets/{index:04}.png", b"") for index in range(24)]
+        self.make_archive((ROOT_PLIST, ROOT_XML), *files)
+        limits = (
+            ("MAX_ZIP_READ_BYTES", 1024, "ZIP metadata exceeds read limit"),
+            ("MAX_ZIP_MEMBERS", 24, "ZIP member count exceeds limit"),
+            ("MAX_COMPRESSED_PLIST_BYTES", 1, "root Info.plist exceeds size limit"),
+        )
+        for constant, limit, message in limits:
+            with (self.subTest(limit=constant), patch.object(fixture_identity, constant, limit),
+                  self.assertRaisesRegex(FixtureError, message)):
+                fixture_identity.inspect_fixture(self.ipa)
+
+    def test_bad_filename_codec_is_invalid_not_mismatch(self):
+        self.make_archive((ROOT_PLIST, ROOT_XML))
+        output = io.StringIO()
+        decode_error = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid name")
+        with (patch.object(fixture_identity.zipfile, "ZipFile", side_effect=decode_error),
+              redirect_stdout(output)):
+            self.assertEqual(fixture_identity.main([str(self.ipa)]), 2)
+        self.assertEqual(json.loads(output.getvalue())["status"], "invalid")
 
     def test_broken_or_missing_archive_is_invalid(self):
         self.expect_invalid("could not read IPA")
