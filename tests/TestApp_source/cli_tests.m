@@ -361,9 +361,8 @@ int test_UITextField_return_in_alert(void) {
   return result;
 }
 
-@interface UILabel : UIView
+@interface UILabel (LegacyTextTest)
 - (NSString *)text;
-- (void)setText:(NSString *)text;
 @end
 
 @interface UITableViewCell : UIView
