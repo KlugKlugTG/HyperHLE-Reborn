@@ -4874,7 +4874,7 @@ mod shutdown_tests {
                 .as_nanos()
         ));
         std::fs::create_dir(&host_home).unwrap();
-        env.fs = fs::Fs::new_writable_test_fs(&host_home);
+        *env.fs = fs::Fs::new_writable_test_fs(&host_home);
         env.is_app_picker = false;
         let plist_path = host_home
             .join("Library")
