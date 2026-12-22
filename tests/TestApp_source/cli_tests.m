@@ -894,6 +894,12 @@ static int test_dictionary_class_keys(void) {
   return found ? 0 : -2;
 }
 
+@interface NSDictionary (SubclassAllocationTest)
+- (instancetype)initWithDictionary:(NSDictionary *)other;
+- (instancetype)initWithDictionary:(NSDictionary *)other copyItems:(BOOL)flag;
+- (id)keyEnumerator;
+@end
+
 @interface DictionarySubclassProbe : NSDictionary {
   NSDictionary *backing;
 }
@@ -901,6 +907,13 @@ static int test_dictionary_class_keys(void) {
 @end
 
 @implementation DictionarySubclassProbe
+- (id)initWithObjects:(const id [])objects
+              forKeys:(const id [])keys
+                count:(NSUInteger)count {
+  NSDictionary *entries =
+      [NSDictionary dictionaryWithObjects:objects forKeys:keys count:count];
+  return [self initWithBackingDictionary:entries];
+}
 - (id)initWithBackingDictionary:(NSDictionary *)dictionary {
   self = [super init];
   if (self)
@@ -927,6 +940,13 @@ static int test_dictionary_class_keys(void) {
 @end
 
 @implementation MutableDictionarySubclassProbe
+- (id)initWithObjects:(const id [])objects
+              forKeys:(const id [])keys
+                count:(NSUInteger)count {
+  NSDictionary *entries =
+      [NSDictionary dictionaryWithObjects:objects forKeys:keys count:count];
+  return [self initWithBackingDictionary:entries];
+}
 - (id)initWithBackingDictionary:(NSDictionary *)dictionary {
   self = [super init];
   if (self)
@@ -969,6 +989,50 @@ static int test_dictionary_subclass_allocation(void) {
   [reader release];
   [writer release];
   return ok ? 0 : -2;
+}
+
+// Exercise the public initializers, not the probe's custom wrapper shortcut.
+static int test_dictionary_subclass_inherited_initializers(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  NSMutableArray *value = [[NSMutableArray alloc] init];
+  [value addObject:nested];
+  NSDictionary *source = @{@"value": value};
+
+  DictionarySubclassProbe *reader =
+      [[DictionarySubclassProbe alloc] initWithDictionary:source];
+  MutableDictionarySubclassProbe *writer =
+      [[MutableDictionarySubclassProbe alloc] initWithDictionary:reader
+                                                        copyItems:YES];
+  NSDictionary *concrete = [[NSDictionary alloc] initWithDictionary:reader];
+  DictionarySubclassProbe *empty =
+      [[DictionarySubclassProbe alloc] initWithDictionary:nil];
+  [value addObject:@"added"];
+  [nested addObject:@"shared one level down"];
+  [writer setObject:@"independent" forKey:@"extra"];
+
+  NSArray *readValue = [reader objectForKey:@"value"];
+  NSArray *writtenValue = [writer objectForKey:@"value"];
+  int result = 0;
+  if ([reader class] != [DictionarySubclassProbe class] ||
+      readValue != value || [readValue count] != 2)
+    result = -1;
+  else if ([writer class] != [MutableDictionarySubclassProbe class] ||
+           !writtenValue || writtenValue == value || [writtenValue count] != 1 ||
+           [writtenValue objectAtIndex:0] != nested ||
+           [reader objectForKey:@"extra"] != nil)
+    result = -2;
+  else if ([concrete objectForKey:@"value"] != value ||
+           [empty class] != [DictionarySubclassProbe class] ||
+           [empty count] != 0)
+    result = -3;
+
+  [empty release];
+  [concrete release];
+  [writer release];
+  [reader release];
+  [value release];
+  [nested release];
+  return result;
 }
 
 // A UIView subclass opts in to EAGL by overriding the backing-layer class.
@@ -9373,6 +9437,7 @@ struct {
     FUNC_DEF(test_UITextField_text_snapshot_and_selection),
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_dictionary_subclass_allocation),
+    FUNC_DEF(test_dictionary_subclass_inherited_initializers),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
     FUNC_DEF(test_cxa_finalize_callbacks),
