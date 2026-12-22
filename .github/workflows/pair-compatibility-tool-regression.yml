@@ -1,0 +1,29 @@
+name: Paired compatibility-tool regression audit
+on:
+  push:
+    branches: [diagnostic/paired-compatibility-tools-20261222]
+    paths:
+      - '.github/workflows/pair-compatibility-tool-regression.yml'
+      - 'dev-scripts/compatibility/paired-tool-audit.py'
+permissions:
+  contents: read
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up X11 and the standard capture tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xdotool xvfb xauth x11-utils imagemagick python3-tk python3-pil
+      - name: Compare exact trunk and aggregate on the same synthetic stimuli
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/trunk-source" 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          git worktree add --detach "$RUNNER_TEMP/pr-source" 2a9f522f3186a063b41830f677b5915b23b5cac7
+          test "$(git -C "$RUNNER_TEMP/trunk-source" rev-parse HEAD)" = 84da01af3a5948e8ce63b450673ff7f83c8474d9
+          test "$(git -C "$RUNNER_TEMP/pr-source" rev-parse HEAD)" = 2a9f522f3186a063b41830f677b5915b23b5cac7
+          /usr/bin/python3 dev-scripts/compatibility/paired-tool-audit.py "$RUNNER_TEMP/trunk-source" "$RUNNER_TEMP/pr-source"
