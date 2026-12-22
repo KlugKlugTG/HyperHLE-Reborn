@@ -490,6 +490,13 @@ extern "C" {
     ) -> *mut xmlNs;
     pub fn xmlSetNs(node: *mut xmlNode, ns: *mut xmlNs);
     pub fn xmlFreeNs(ns: *mut xmlNs);
+    pub fn xmlFreeNsList(ns: *mut xmlNs);
+    pub fn xmlSetTreeDoc(node: *mut xmlNode, doc: *mut xmlDoc);
+    pub fn xmlLineNumbersDefault(value: c_int) -> c_int;
+    pub fn xmlOutputBufferCreateBuffer(buffer: *mut xmlBuffer, encoder: *mut std::ffi::c_void) -> *mut xmlOutputBuffer;
+    pub fn xmlOutputBufferClose(buffer: *mut xmlOutputBuffer) -> c_int;
+    pub fn xmlOutputBufferFlush(buffer: *mut xmlOutputBuffer) -> c_int;
+    pub fn htmlNodeDumpOutput(buffer: *mut xmlOutputBuffer, doc: *mut xmlDoc, node: *mut xmlNode, encoding: *const c_char);
 
     // ------------------------ TextReader (xmlreader.h) ------------------
     pub fn xmlReaderForFile(

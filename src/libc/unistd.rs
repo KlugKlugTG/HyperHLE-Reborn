@@ -136,6 +136,47 @@ fn access_mode_is_valid(mode: i32) -> bool {
     mode & !(R_OK | W_OK | X_OK) == 0
 }
 
+fn faccessat(env: &mut Environment, fd: FileDescriptor, path: ConstPtr<u8>, mode: i32, flags: i32) -> i32 {
+    if path.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    if !access_mode_is_valid(mode) || flags & !0x30 != 0 {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    // Real and effective IDs are identical in the guest. The VFS does not
+    // currently expose symlink permissions without following the link.
+    if flags & 0x20 != 0 {
+        set_errno(env, ENOTSUP);
+        return -1;
+    }
+    let Ok(relative) = env.mem.cstr_at_utf8(path) else {
+        set_errno(env, ENOENT);
+        return -1;
+    };
+    if relative.is_empty() {
+        set_errno(env, ENOENT);
+        return -1;
+    }
+    if fd == -2 || relative.starts_with('/') {
+        return access(env, path, mode);
+    }
+    let Some(base) = env.libc_state.posix_io.path_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    if !env.fs.is_dir(GuestPath::new(base)) {
+        set_errno(env, ENOTDIR);
+        return -1;
+    }
+    let joined = format!("{}/{}", base.trim_end_matches('/'), relative);
+    let guest_path = env.mem.alloc_and_write_cstr(joined.as_bytes());
+    let result = access(env, guest_path.cast_const(), mode);
+    env.mem.free(guest_path.cast());
+    result
+}
+
 fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
     let binding = match env.mem.cstr_at_utf8(path) {
         Ok(s) => s.to_owned(),
@@ -917,6 +958,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getegid()),
     export_c_func!(isatty(_)),
     export_c_func!(access(_, _)),
+    export_c_func!(faccessat(_, _, _, _)),
     export_c_func!(unlink(_)),
     export_c_func!(rmdir(_)),
     export_c_func!(link(_, _)),
