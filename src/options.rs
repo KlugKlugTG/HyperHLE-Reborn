@@ -336,6 +336,7 @@ pub struct Options {
     pub dladdr: bool,
     /// Enable all log_dbg! messages, including in release builds.
     pub debug_log: bool,
+    pub log_filter: crate::log::LogFilter,
     /// Use Linux ARM numbering for dynamically resolved libSystem syscall().
     pub linux_arm_syscalls: bool,
     /// CPU affinity policy for the emulator thread on Android
@@ -601,6 +602,7 @@ impl Default for Options {
             preserve_dyld_stubs: true,
             dladdr: true,
             debug_log: false,
+            log_filter: crate::log::LogFilter::Default,
             linux_arm_syscalls: false,
             affinity: None,
             gdb_listen_addrs: None,
@@ -886,6 +888,9 @@ impl Options {
             self.debug_log = true;
         } else if arg == "--no-debug-log" {
             self.debug_log = false;
+        } else if let Some(value) = arg.strip_prefix("--log-filter=") {
+            self.log_filter = crate::log::LogFilter::from_name(value)
+                .ok_or_else(|| format!("Unknown log filter: {value}"))?;
         } else if arg == "--linux-arm-syscalls" {
             self.linux_arm_syscalls = true;
         } else if arg == "--no-linux-arm-syscalls" {

@@ -67,6 +67,7 @@ english! {
     GameCenter = "Local Game Center sign-in",
     TiltControls = "Use analog sticks for tilt controls",
     General = "General",
+    SelectLog = "Select log",
     SoftwareUpdate = "Software Update",
     CheckUpdates = "Check  ›",
     CheckingForUpdate = "Checking for Update...",

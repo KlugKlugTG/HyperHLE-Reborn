@@ -229,6 +229,22 @@ impl Language {
             Text::UiLanguage => Text::Language,
             _ => key,
         };
+        if matches!(key, Text::SelectLog) {
+            return match self {
+                Self::English => "Select log",
+                Self::Arabic => "اختيار السجل",
+                Self::Russian => "Выбор лога",
+                Self::Ukrainian => "Вибір логу",
+                Self::Polish => "Wybór logu",
+                Self::German => "Log wählen",
+                Self::French => "Choix du log",
+                Self::Spanish => "Elegir registro",
+                Self::Italian => "Scegli log",
+                Self::Portuguese => "Escolher log",
+                Self::Dutch => "Log kiezen",
+                Self::Turkish => "Günlük seç",
+            };
+        }
         match self {
             Self::English => key.english(),
             Self::Arabic => key.arabic().unwrap_or_else(|| key.english()),

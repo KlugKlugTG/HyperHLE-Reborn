@@ -112,9 +112,9 @@ macro_rules! try_get_context {
             .get_mut(&state.current_ctx)
             .map(|ctx| ctx.make_current(&mut $env.openal_manager))
         else {
-            log_dbg!(
-                "Попытка получить контекст, но текущий активный контекст {:?} недействителен, пропускаем!",
-                State::get($env).current_ctx
+            log_once!(
+                "Audio: OpenAL call at {}:{} skipped: no current context ({:?})",
+                file!(), line!(), State::get($env).current_ctx
             );
             State::get($env).last_alc_error = Some(ALC_INVALID_CONTEXT);
             return;
@@ -127,9 +127,9 @@ macro_rules! try_get_context {
             .get_mut(&state.current_ctx)
             .map(|ctx| ctx.make_current(&mut $env.openal_manager))
         else {
-            log_dbg!(
-                "Попытка получить контекст, но текущий активный контекст {:?} недействителен, пропускаем!",
-                State::get($env).current_ctx
+            log_once!(
+                "Audio: OpenAL call at {}:{} skipped: no current context ({:?})",
+                file!(), line!(), State::get($env).current_ctx
             );
             State::get($env).last_alc_error = Some(ALC_INVALID_CONTEXT);
             return $rval;
@@ -500,6 +500,9 @@ fn alcMakeContextCurrent(env: &mut Environment, context: MutPtr<GuestALCcontext>
     } else {
         false
     };
+    if !res {
+        log!("Audio: alcMakeContextCurrent({:?}) failed: unknown context", context);
+    }
     log_dbg!("alcMakeContextCurrent({:?}) => {}", context, res);
     res
 }
@@ -611,7 +614,8 @@ fn alGetError(env: &mut Environment) -> i32 {
     try_get_context!(env, context, al::AL_NO_ERROR);
     let res = unsafe { context.GetError() };
     if res != al::AL_NO_ERROR {
-        log_dbg!("alGetError() => {:#x}", res);
+        log_once!("Audio: guest alGetError() reported error {:#x}; enable Debug log for details", res);
+        log_dbg!("Audio: alGetError() => {:#x}", res);
     }
     res
 }
@@ -975,7 +979,7 @@ fn alGetSourceiv(env: &mut Environment, source: ALuint, param: ALenum, values: M
 
 #[inline]
 fn trace_openal_enabled() -> bool {
-    crate::log::ENABLED_MODULES.contains(&module_path!())
+    crate::log::debug_log_enabled(module_path!())
         || crate::env_flag_cached!("TOUCHHLE_TRACE_AUDIO")
 }
 
@@ -1212,6 +1216,8 @@ fn alBufferData(
             nonzero_bytes
         );
     }
+    log_once!("Audio: first alBufferData(buffer={}, format={:#x}, size={}, rate={})",
+        buffer, format, size, samplerate);
     try_get_context!(env, context);
     unsafe { context.BufferData(buffer, format, data_ptr, size, samplerate) };
 }
@@ -1567,66 +1573,68 @@ fn alcMacOSXGetRenderingQuality(env: &mut Environment) -> ALint {
         q
     }
 }
-fn alGetBufferf(env: &mut Environment, _buffer: ALuint, param: ALenum, value: MutPtr<ALfloat>) {
-    log!(
-        "Warning: alGetBufferf({:#x}) is a stub, returning 0.0",
-        param
-    );
-    if !value.is_null() {
-        env.mem.write(value, 0.0);
+fn alGetBufferf(env: &mut Environment, buffer: ALuint, param: ALenum, value: MutPtr<ALfloat>) {
+    if value.is_null() {
+        return;
     }
+    let value = env.mem.ptr_at_mut(value, 1);
+    try_get_context!(env, context);
+    unsafe { context.GetBufferf(buffer, param, value) };
 }
-fn alDisable(_env: &mut Environment, capability: ALenum) {
-    log!("Warning: alDisable({:#x}) is a stub", capability);
+fn alDisable(env: &mut Environment, capability: ALenum) {
+    try_get_context!(env, context);
+    unsafe { context.Disable(capability) };
 }
-fn alGetBoolean(_env: &mut Environment, param: ALenum) -> ALboolean {
-    log!("Warning: alGetBoolean({:#x}) is a stub, returning 0", param);
-    0
+fn alGetBoolean(env: &mut Environment, param: ALenum) -> ALboolean {
+    try_get_context!(env, context, 0);
+    unsafe { context.GetBoolean(param) }
 }
 fn alGetBooleanv(env: &mut Environment, param: ALenum, values: MutPtr<ALboolean>) {
-    log!("Warning: alGetBooleanv({:#x}) is a stub", param);
+    // All core OpenAL 1.1 global state queries are scalar.
     if !values.is_null() {
-        env.mem.write(values, 0);
+        let value = alGetBoolean(env, param);
+        env.mem.write(values, value);
     }
 }
-fn alGetDouble(_env: &mut Environment, param: ALenum) -> ALdouble {
-    log!(
-        "Warning: alGetDouble({:#x}) is a stub, returning 0.0",
-        param
-    );
-    0.0
+fn alGetDouble(env: &mut Environment, param: ALenum) -> ALdouble {
+    try_get_context!(env, context, 0.0);
+    unsafe { context.GetDouble(param) }
 }
 fn alGetDoublev(env: &mut Environment, param: ALenum, values: MutPtr<ALdouble>) {
-    log!("Warning: alGetDoublev({:#x}) is a stub", param);
+    // All core OpenAL 1.1 global state queries are scalar.
     if !values.is_null() {
-        env.mem.write(values, 0.0);
+        let value = alGetDouble(env, param);
+        env.mem.write(values, value);
     }
 }
-fn alGetFloat(_env: &mut Environment, param: ALenum) -> ALfloat {
-    log!("Warning: alGetFloat({:#x}) is a stub, returning 0.0", param);
-    0.0
+fn alGetFloat(env: &mut Environment, param: ALenum) -> ALfloat {
+    try_get_context!(env, context, 0.0);
+    unsafe { context.GetFloat(param) }
 }
 fn alGetFloatv(env: &mut Environment, param: ALenum, values: MutPtr<ALfloat>) {
-    log!("Warning: alGetFloatv({:#x}) is a stub", param);
+    // All core OpenAL 1.1 global state queries are scalar.
     if !values.is_null() {
-        env.mem.write(values, 0.0);
+        let value = alGetFloat(env, param);
+        env.mem.write(values, value);
     }
 }
-fn alGetInteger(_env: &mut Environment, param: ALenum) -> ALint {
-    log!("Warning: alGetInteger({:#x}) is a stub, returning 0", param);
-    0
+fn alGetInteger(env: &mut Environment, param: ALenum) -> ALint {
+    try_get_context!(env, context, 0);
+    unsafe { context.GetInteger(param) }
 }
 fn alGetIntegerv(env: &mut Environment, param: ALenum, values: MutPtr<ALint>) {
-    log!("Warning: alGetIntegerv({:#x}) is a stub", param);
+    // All core OpenAL 1.1 global state queries are scalar.
     if !values.is_null() {
-        env.mem.write(values, 0);
+        let value = alGetInteger(env, param);
+        env.mem.write(values, value);
     }
 }
 fn alGetProcAddress(env: &mut Environment, funcName: ConstPtr<u8>) -> MutVoidPtr {
     alcGetProcAddress(env, Ptr::null(), funcName)
 }
-fn alIsEnabled(_env: &mut Environment, _capability: ALenum) -> ALboolean {
-    0
+fn alIsEnabled(env: &mut Environment, capability: ALenum) -> ALboolean {
+    try_get_context!(env, context, 0);
+    unsafe { context.IsEnabled(capability) }
 }
 
 pub const FUNCTIONS: FunctionExports = &[

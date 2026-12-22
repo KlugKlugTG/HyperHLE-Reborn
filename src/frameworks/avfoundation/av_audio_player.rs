@@ -256,18 +256,25 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_url = url;
     let tmp_afi_ptr: MutPtr<AudioFileID> = env.mem.alloc(guest_size_of::<AudioFileID>()).cast();
     let status = AudioFileOpenURL(env, url, kAudioFileReadPermission, 0, tmp_afi_ptr) as NSInteger;
-    let audio_file_id = env.mem.read(tmp_afi_ptr);
-    env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_id = Some(audio_file_id);
+    let audio_file_id = if status == 0 {
+        Some(env.mem.read(tmp_afi_ptr))
+    } else {
+        None
+    };
     env.mem.free(tmp_afi_ptr.cast());
     if status != 0 {
+        log!("Audio: AVAudioPlayer initWithContentsOfURL failed with OSStatus {}", status);
         if !outError.is_null() {
             let domain = ns_string::get_static_str(env, NSOSStatusErrorDomain);
             let error = msg_class![env; NSError alloc];
             let error = msg![env; error initWithDomain:domain code:status userInfo:nil];
+            autorelease(env, error);
             env.mem.write(outError, error);
         }
+        release(env, this);
         return nil;
     }
+    env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_id = audio_file_id;
 
     // On success, explicitly clear *outError. Sloppy callers — e.g. old
     // ObjectAL's `-[OALAudioTrack preloadUrl:seekTime:]`, which declares
@@ -308,7 +315,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
             this
         }
-        Err(_) => {
+        Err(error) => {
+            log!("Audio: AVAudioPlayer initWithData failed ({} bytes): {:?}", length, error);
             if !outError.is_null() {
                 let domain = ns_string::get_static_str(env, NSOSStatusErrorDomain);
                 let error = msg_class![env; NSError alloc];
@@ -398,42 +406,51 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-- (())prepareToPlay {
-    // The host object can be missing if the player was already deallocated
-    // (e.g. the game released it but kept a stale pointer around) or if the
-    // initWithContentsOfURL: call earlier failed and never populated
-    // `audio_file_id`. In either case we have nothing to prepare; bail out
-    // with a warning instead of panicking on `unwrap()`.
-    let (audio_queue, audio_file_id_opt) = {
-        let host_object = env.objc.borrow::<AVAudioPlayerHostObject>(this);
-        (host_object.audio_queue, host_object.audio_file_id)
+// Apple declares prepareToPlay as BOOL, not void. A caller may use the
+// result to decide whether it should play or fall back to another decoder.
+- (bool)prepareToPlay {
+    let (audio_queue, audio_file_id) = {
+        let host = env.objc.borrow::<AVAudioPlayerHostObject>(this);
+        (host.audio_queue, host.audio_file_id)
     };
     if audio_queue.is_some() {
-        return;
+        return true;
     }
-    let Some(audio_file_id) = audio_file_id_opt else {
-        log!(
-            "Warning: [(AVAudioPlayer*){:?} prepareToPlay] called with no \
-             audio file ID (the player was never successfully initialized \
-             or it has been deallocated); ignoring.",
-            this
-        );
-        return;
+    let Some(audio_file_id) = audio_file_id else {
+        log!("Audio: AVAudioPlayer {:?} prepareToPlay failed: no audio file", this);
+        return false;
     };
     let callback = env.objc.borrow::<AVAudioPlayerHostObject>(this).output_callback;
 
     let size = guest_size_of::<AudioStreamBasicDescription>();
-    let tmp_size_ptr: MutPtr<GuestUSize> = env.mem.alloc(guest_size_of::<GuestUSize>()).cast();
-    env.mem.write(tmp_size_ptr, size);
+    let tmp_size_ptr = env.mem.alloc_and_write(size);
     let tmp_data_ptr: MutPtr<AudioStreamBasicDescription> = env.mem.alloc(size).cast();
     let status = AudioFileGetProperty(
         env, audio_file_id, kAudioFilePropertyDataFormat, tmp_size_ptr, tmp_data_ptr.cast()
     );
-    assert_eq!(status, 0);
-    assert_eq!(size, env.mem.read(tmp_size_ptr));
+    if status != 0 || env.mem.read(tmp_size_ptr) != size {
+        log!("Audio: AVAudioPlayer prepareToPlay: AudioFileGetProperty format failed ({})", status);
+        env.mem.free(tmp_size_ptr.cast());
+        env.mem.free(tmp_data_ptr.cast());
+        return false;
+    }
     let audio_desc = env.mem.read(tmp_data_ptr);
-    log_dbg!("audio_desc {:?}", audio_desc);
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_desc = Some(audio_desc);
+
+    let size = guest_size_of::<u32>();
+    env.mem.write(tmp_size_ptr, size);
+    let prop_size_ptr: MutPtr<u32> = env.mem.alloc(size).cast();
+    let status = AudioFileGetProperty(
+        env, audio_file_id, kAudioFilePropertyPacketSizeUpperBound, tmp_size_ptr, prop_size_ptr.cast()
+    );
+    let prop_size = if status == 0 && env.mem.read(tmp_size_ptr) == size {
+        env.mem.read(prop_size_ptr)
+    } else {
+        log!("Audio: AVAudioPlayer prepareToPlay: packet size query failed ({})", status);
+        audio_desc.bytes_per_packet
+    };
+    env.mem.free(prop_size_ptr.cast());
+    env.mem.free(tmp_size_ptr.cast());
 
     let aq_ref_ptr: MutPtr<AudioQueueRef> = env.mem.alloc(guest_size_of::<AudioQueueRef>()).cast();
     let common_modes = ns_string::get_static_str(env, kCFRunLoopCommonModes);
@@ -441,8 +458,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         env, tmp_data_ptr.cast_const(), callback, this.cast(),
         Ptr::null(), common_modes, 0, aq_ref_ptr
     );
-    assert_eq!(status, 0);
+    env.mem.free(tmp_data_ptr.cast());
+    if status != 0 {
+        log!("Audio: AVAudioPlayer prepareToPlay: AudioQueueNewOutput failed ({})", status);
+        env.mem.free(aq_ref_ptr.cast());
+        return false;
+    }
     let aq_ref = env.mem.read(aq_ref_ptr);
+    env.mem.free(aq_ref_ptr.cast());
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_queue = Some(aq_ref);
 
     let volume = env.objc.borrow::<AVAudioPlayerHostObject>(this).volume;
@@ -452,33 +475,26 @@ pub const CLASSES: ClassExports = objc_classes! {
     let set_current_time = env.objc.borrow::<AVAudioPlayerHostObject>(this).set_current_time;
     () = msg![env; this setCurrentTime:set_current_time];
 
-    let size = guest_size_of::<u32>();
-    env.mem.write(tmp_size_ptr, size);
-    let prop_size_ptr: MutPtr<u32> = env.mem.alloc(size).cast();
-    let status = AudioFileGetProperty(
-        env, audio_file_id, kAudioFilePropertyPacketSizeUpperBound, tmp_size_ptr, prop_size_ptr.cast()
-    );
-    assert_eq!(status, 0);
-    assert_eq!(size, env.mem.read(tmp_size_ptr));
-    let prop_size = env.mem.read(prop_size_ptr);
-
     let (buffer_byte_size, num_packets_to_read) = derive_buffer_size(audio_desc, prop_size, 0.5);
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).num_packets_to_read = num_packets_to_read;
     let buffers: MutPtr<AudioQueueBufferRef> = env.mem.alloc(kNumberBuffers as GuestUSize * guest_size_of::<AudioQueueBufferRef>()).cast();
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_queue_buffers = Some(buffers);
+    for i in 0..kNumberBuffers {
+        let status = AudioQueueAllocateBuffer(env, aq_ref, buffer_byte_size, buffers + i as u32);
+        if status != 0 {
+            log!("Audio: AVAudioPlayer prepareToPlay: AudioQueueAllocateBuffer failed ({})", status);
+            () = msg![env; this stop];
+            return false;
+        }
+    }
 
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).is_playing = true;
     for i in 0..kNumberBuffers {
-        let status = AudioQueueAllocateBuffer(env, aq_ref, buffer_byte_size, buffers + i as u32);
-        assert_eq!(status, 0);
-
         _touchHLE_AVAudioPlayerOutputBufferHelper(env, this.cast(), aq_ref, env.mem.read(buffers + i as u32));
     }
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).is_playing = false;
-
-    env.mem.free(tmp_size_ptr.cast());
-    env.mem.free(aq_ref_ptr.cast());
-    env.mem.free(tmp_data_ptr.cast());
+    log_dbg!("Audio: AVAudioPlayer {:?} prepared format {:?}, queue {:?}", this, audio_desc, aq_ref);
+    true
 }
 
 - (bool)isPlaying {
@@ -494,7 +510,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if needs_reprepare {
         () = msg![env; this stop];
     }
-    () = msg![env; this prepareToPlay];
+    let prepared: bool = msg![env; this prepareToPlay];
+    if !prepared {
+        return false;
+    }
     // If `prepareToPlay` couldn't set up an audio queue (e.g. because the
     // player was already deallocated and the host object is now missing,
     // making every borrow_mut return a phantom AVAudioPlayerHostObject
@@ -546,7 +565,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
     AudioQueueDispose(env, audio_queue.unwrap(), true);
-    env.mem.free(audio_queue_buffers.unwrap().cast());
+    if let Some(buffers) = audio_queue_buffers {
+        env.mem.free(buffers.cast());
+    }
     let &AVAudioPlayerHostObject {
         audio_file_url,
         output_callback,
@@ -1135,7 +1156,7 @@ fn derive_buffer_size(
     if audio_desc.frames_per_packet != 0 {
         let num_packets_to_time =
             audio_desc.sample_rate / audio_desc.frames_per_packet as f64 * seconds;
-        out_buffer_size = num_packets_to_time as u32 * actual_max_packet_size;
+        out_buffer_size = (num_packets_to_time as u32).saturating_mul(actual_max_packet_size);
     } else {
         out_buffer_size = if max_buffer_size > actual_max_packet_size {
             max_buffer_size

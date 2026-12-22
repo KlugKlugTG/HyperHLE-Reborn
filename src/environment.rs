@@ -3056,6 +3056,19 @@ impl Environment {
             (next_pc, assumed_instruction_len)
         };
 
+        // In the dedicated diagnostic mode include even instructions recovered
+        // by the software fallback. Limit repeated traps at the same location.
+        if is_undefined_instruction
+            && crate::log::log_filter() == crate::log::LogFilter::UndefinedInstruction
+        {
+            static LAST_UDF_PC: std::sync::atomic::AtomicU32 =
+                std::sync::atomic::AtomicU32::new(u32::MAX);
+            if LAST_UDF_PC.swap(fault_pc, std::sync::atomic::Ordering::Relaxed) != fault_pc {
+                log_no_panic!("UndefinedInstruction at {fault_pc:#010x}, LR={:#010x}, Thumb={is_thumb}",
+                    self.cpu.regs()[cpu::Cpu::LR]);
+            }
+        }
+
         if is_recoverable {
             // Rewind the PC so that it's at the instruction where the error
             // occurred, rather than the next instruction. This is necessary for

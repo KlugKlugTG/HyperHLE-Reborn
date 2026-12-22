@@ -601,6 +601,8 @@ struct AppPickerDelegateHostObject {
     bind_buttons: Option<bool>,
     dladdr: Option<bool>,
     debug_log: Option<bool>,
+    log_filter_choice: Option<crate::log::LogFilter>,
+    log_filter_toggle: bool,
     /// `Some(..)` only when the user just flipped the switch: `None` means no
     /// change is pending. The saved state is tri-state (see `PickerSettings`).
     rotation_fix: Option<bool>,
@@ -806,6 +808,7 @@ struct PickerSettings {
     /// default because the bare stub keeps many legacy apps bootable.
     dladdr: bool,
     debug_log: Option<bool>,
+    log_filter: crate::log::LogFilter,
     overlay_mode: PerformanceOverlayMode,
     overlay_corner: PerformanceOverlayCorner,
     /// `None` leaves these compatibility fixes to the command line and the
@@ -864,6 +867,7 @@ impl PickerSettings {
             show_fps: options.performance_overlay_enabled,
             dladdr: options.dladdr,
             debug_log: options.debug_log.then_some(true),
+            log_filter: options.log_filter,
             overlay_mode: options.performance_overlay_mode.for_current_platform(),
             overlay_corner: options.performance_overlay_corner,
             // A flag passed on the command line is already an explicit choice;
@@ -922,6 +926,7 @@ impl PickerSettings {
                 "show_fps" => set_bool(value, &mut settings.show_fps),
                 "dladdr" => set_bool(value, &mut settings.dladdr),
                 "debug_log" => set_bool_override(value, &mut settings.debug_log),
+                "log_filter" => settings.log_filter = crate::log::LogFilter::from_name(value).unwrap_or_default(),
                 "overlay_mode" => {
                     if let Some(mode) = PerformanceOverlayMode::from_short_name(value) {
                         settings.overlay_mode = mode;
@@ -989,6 +994,7 @@ impl PickerSettings {
              show_fps={}\n\
              dladdr={}\n\
              debug_log={}\n\
+             log_filter={}\n\
              overlay_mode={}\n\
              overlay_corner={}\n\
              rotation_fix={}\n\
@@ -1017,6 +1023,7 @@ impl PickerSettings {
             self.show_fps,
             self.dladdr,
             optional_bool(self.debug_log),
+            self.log_filter.name(),
             self.overlay_mode.short_name(),
             self.overlay_corner.short_name(),
             optional_bool(self.rotation_fix),
@@ -1368,6 +1375,14 @@ const CLASSES: ClassExports = objc_classes! {
 - (())debugLog:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).debug_log = Some(switch_state);
+}
+- (())logFilter:(id)sender {
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).log_filter_choice =
+        crate::log::LogFilter::ALL.get(tag as usize).copied();
+}
+- (())logFilterToggle {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).log_filter_toggle = true;
 }
 - (())fullscreen:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -1753,6 +1768,10 @@ fn app_picker_inner(
         selected: Some(memory_limit_tag(picker_settings.memory_limit_mb)),
         ..Default::default()
     };
+    let mut log_filter_state = DropdownState {
+        selected: Some(picker_settings.log_filter as i32),
+        ..Default::default()
+    };
     let mut ui_language_state = DropdownState {
         selected: Some(picker_settings.ui_language as i32),
         ..Default::default()
@@ -1790,6 +1809,8 @@ fn app_picker_inner(
     refresh_ui_language_dropdown(
         env, &settings, ui_language, picker_settings.ui_language, &ui_language_state,
     );
+
+    refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
 
     // Built after the settings screen, so that it is drawn on top of it.
     let delete_dialog = make_delete_dialog(env, delegate, main_view, app_frame.size, &mut localized);
@@ -2154,6 +2175,10 @@ fn app_picker_inner(
                     &language_state,
                 );
             }
+            if log_filter_state.open {
+                log_filter_state.open = false;
+                refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
+            }
             if ui_language_state.open {
                 ui_language_state.open = false;
                 refresh_ui_language_dropdown(
@@ -2356,6 +2381,14 @@ fn app_picker_inner(
                 language_label_for_tag(ui_language, language_state.selected),
                 &language_state,
             );
+        } else if let Some(mode) = host_obj.log_filter_choice.take() {
+            picker_settings.log_filter = mode;
+            log_filter_state.selected = Some(mode as i32);
+            log_filter_state.open = false;
+            refresh_log_filter_dropdown(env, &settings, ui_language, mode, &log_filter_state);
+        } else if std::mem::take(&mut host_obj.log_filter_toggle) {
+            log_filter_state.open = !log_filter_state.open;
+            refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
         } else if let Some(preference) = host_obj.ui_language.take() {
             picker_settings.ui_language = preference;
             ui_language_state.selected = Some(preference as i32);
@@ -2606,6 +2639,8 @@ fn app_picker_inner(
                 &memory_limit_label(language, quick_options_memory_limit_mb),
                 &memory_limit_state,
             );
+            update_dropdown_titles(env, &settings.log_filter_dropdown, log_filter_dropdown_spec(language));
+            refresh_log_filter_dropdown(env, &settings, language, picker_settings.log_filter, &log_filter_state);
             if let Some(dropdown) = &settings.ui_language_dropdown {
                 update_dropdown_titles(env, dropdown, ui_language_dropdown_spec(language));
             }
@@ -2791,6 +2826,9 @@ fn app_picker_inner(
         // after the guest environment has been constructed.
         crate::log::set_debug_log_enabled(enabled);
     }
+
+    option_args.push(format!("--log-filter={}", picker_settings.log_filter.name()));
+    crate::log::start_log_filter(picker_settings.log_filter);
 
     // Return the environment so some parts of it can be salvaged.
     (app_path, option_args)
@@ -5356,6 +5394,7 @@ enum SettingsRow {
     /// The "Language" row (its dropdown is a root-level overlay).
     LanguageDropdown,
     UiLanguageDropdown,
+    LogFilterDropdown,
     /// The "RAM Limiter" row (its dropdown is a root-level overlay).
     MemoryLimitDropdown,
     /// Label and switch: (label, selector, initial state, enabled).
@@ -5407,6 +5446,7 @@ struct SettingsStuff {
     /// The "Language" dropdown.
     language_dropdown: SettingsDropdown,
     ui_language_dropdown: Option<SettingsDropdown>,
+    log_filter_dropdown: SettingsDropdown,
     /// The "RAM Limiter" dropdown.
     memory_limit_dropdown: SettingsDropdown,
 }
@@ -5490,6 +5530,33 @@ fn refresh_ui_language_dropdown(
 ) {
     if let Some(dropdown) = &settings.ui_language_dropdown {
         refresh_dropdown(env, dropdown, language.text(preference.title()), state);
+    }
+}
+
+fn log_filter_title(language: Language, mode: crate::log::LogFilter) -> &'static str {
+    if mode == crate::log::LogFilter::Default {
+        language.text(Text::Default)
+    } else {
+        mode.title()
+    }
+}
+
+fn refresh_log_filter_dropdown(
+    env: &mut Environment,
+    settings: &SettingsStuff,
+    language: Language,
+    mode: crate::log::LogFilter,
+    state: &DropdownState,
+) {
+    refresh_dropdown(env, &settings.log_filter_dropdown, log_filter_title(language, mode), state);
+    let label: id = msg![env; settings.log_filter_dropdown.button titleLabel];
+    if mode == crate::log::LogFilter::UndefinedInstruction {
+        let font: id = msg_class![env; UIFont systemFontOfSize:(11.0 as CGFloat)];
+        () = msg![env; label setFont:font];
+    } else {
+        let font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
+        () = msg![env; label setFont:font];
+        localization::fit_arabic_label(env, label, log_filter_title(language, mode));
     }
 }
 
@@ -5807,8 +5874,11 @@ fn setup_settings(
                     "softwareUpdateShow",
                 ),
                 SettingsRow::UiLanguageDropdown,
+                SettingsRow::LogFilterDropdown,
             ],
         ));
+    } else {
+        sections.push((Text::General, vec![SettingsRow::LogFilterDropdown]));
     }
 
     let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
@@ -5819,6 +5889,7 @@ fn setup_settings(
     let mut device_dropdown: Option<SettingsDropdown> = None;
     let mut language_dropdown: Option<SettingsDropdown> = None;
     let mut ui_language_dropdown = None;
+    let mut log_filter_dropdown = None;
     let mut memory_limit_dropdown: Option<SettingsDropdown> = None;
     let mut overlay_mode_buttons = Vec::new();
     let mut overlay_corner_buttons = Vec::new();
@@ -5895,7 +5966,8 @@ fn setup_settings(
                 SettingsRow::DeviceDropdown
                 | SettingsRow::LanguageDropdown
                 | SettingsRow::MemoryLimitDropdown
-                | SettingsRow::UiLanguageDropdown => {
+                | SettingsRow::UiLanguageDropdown
+                | SettingsRow::LogFilterDropdown => {
                     let (key, spec, dropdown) = match *row {
                         SettingsRow::DeviceDropdown => (
                             Text::DeviceModel,
@@ -5911,6 +5983,11 @@ fn setup_settings(
                             Text::RamLimiter,
                             memory_limit_dropdown_spec(language),
                             &mut memory_limit_dropdown,
+                        ),
+                        SettingsRow::LogFilterDropdown => (
+                            Text::SelectLog,
+                            log_filter_dropdown_spec(language),
+                            &mut log_filter_dropdown,
                         ),
                         SettingsRow::UiLanguageDropdown => (
                             Text::UiLanguage,
@@ -6057,6 +6134,7 @@ fn setup_settings(
         language_dropdown: language_dropdown
             .expect("the settings screen always has a language row"),
         ui_language_dropdown,
+        log_filter_dropdown: log_filter_dropdown.expect("General has a Select log row"),
         memory_limit_dropdown: memory_limit_dropdown
             .expect("the settings screen always has a RAM limiter row"),
     }
@@ -6138,6 +6216,18 @@ fn language_dropdown_spec(language: Language) -> DropdownSpec {
         toggle_selector: "languageToggle",
         item_selector: "language:",
         scroll_selector: Some("languageScroll:forEvent:"),
+    }
+}
+
+fn log_filter_dropdown_spec(language: Language) -> DropdownSpec {
+    DropdownSpec {
+        entries: crate::log::LogFilter::ALL
+            .iter()
+            .map(|&mode| (log_filter_title(language, mode).to_owned(), mode as NSInteger))
+            .collect(),
+        toggle_selector: "logFilterToggle",
+        item_selector: "logFilter:",
+        scroll_selector: None,
     }
 }
 

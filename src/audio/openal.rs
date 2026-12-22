@@ -321,6 +321,27 @@ impl OpenAL<'_> {
     pub unsafe fn Enable(&self, capability: ALenum) {
         al_sys::alEnable(capability)
     }
+    pub unsafe fn Disable(&self, capability: ALenum) {
+        al_sys::alDisable(capability)
+    }
+    pub unsafe fn IsEnabled(&self, capability: ALenum) -> ALboolean {
+        al_sys::alIsEnabled(capability)
+    }
+    pub unsafe fn GetBoolean(&self, param: ALenum) -> ALboolean {
+        al_sys::alGetBoolean(param)
+    }
+    pub unsafe fn GetDouble(&self, param: ALenum) -> ALdouble {
+        al_sys::alGetDouble(param)
+    }
+    pub unsafe fn GetFloat(&self, param: ALenum) -> ALfloat {
+        al_sys::alGetFloat(param)
+    }
+    pub unsafe fn GetInteger(&self, param: ALenum) -> ALint {
+        al_sys::alGetInteger(param)
+    }
+    pub unsafe fn GetBufferf(&self, buffer: ALuint, param: ALenum, value: *mut ALfloat) {
+        al_sys::alGetBufferf(buffer, param, value)
+    }
 
     // FIX: value изменён с *const ALint на *mut ALint —
     // alGetBufferi записывает значение по этому указателю.
