@@ -245,6 +245,10 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
     let (nal_length_size, parameter_sets) = avcc_to_annex_b(&config.data)?;
 
     let transform = read_track_transform(movie_bytes, track.id);
+    log!(
+        "Movie video track: encoded {width}x{height}, display {:?}, tkhd {transform:?}",
+        transform.dimensions(width, height)
+    );
     Ok(VideoTrackInfo {
         track_id: track.id,
         time_base,

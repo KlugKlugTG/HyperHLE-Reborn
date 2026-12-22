@@ -44,7 +44,10 @@ use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_animation::ca_layer::{
     kCAGravityCenter, kCAGravityResize, kCAGravityResizeAspect, kCAGravityResizeAspectFill,
 };
-use crate::frameworks::core_graphics::{CGRect, CGSize};
+use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
+use crate::frameworks::uikit::ui_application::UIInterfaceOrientation;
+use crate::window::DeviceOrientation;
 use crate::frameworks::foundation::{ns_string, ns_url, NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_device::UIDeviceOrientation;
 use crate::mem::MutPtr;
@@ -324,7 +327,9 @@ struct MPMoviePlayerControllerHostObject {
 
     scaling_mode: MPMovieScalingMode,
     fullscreen: bool,
-    fullscreen_original_frame: Option<CGRect>,
+    fullscreen_original_geometry: Option<(CGRect, CGPoint, CGAffineTransform)>,
+    requested_orientation: Option<DeviceOrientation>,
+    last_movie_layout: Option<(CGRect, CGPoint, CGAffineTransform)>,
     control_style: MPMovieControlStyle,
     source_type: MPMovieSourceType,
     repeat_mode: MPMovieRepeatMode,
@@ -608,9 +613,10 @@ fn present_unparented_movie_view(env: &mut Environment, player: id, view: id) {
     if bounds.size.width <= 0.0 || bounds.size.height <= 0.0 {
         return;
     }
-    let controller_alloc: id = msg_class![env; UIViewController alloc];
+    let controller_alloc: id = msg_class![env; _HyperHLE_MoviePresentationController alloc];
     let controller: id = msg![env; controller_alloc init];
     () = msg![env; controller setView:view];
+    () = msg![env; controller setWantsFullScreenLayout:true];
     () = msg![env; view setFrame:bounds];
     let resize_mask: NSUInteger = (1 << 1) | (1 << 4);
     () = msg![env; view setAutoresizingMask:resize_mask];
@@ -652,6 +658,7 @@ fn dismiss_unparented_movie_view(env: &mut Environment, player: id) {
         return;
     }
 
+    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player).last_movie_layout = None;
     let presenter: id = msg![env; controller presentingViewController];
     let presented: id = if presenter != nil {
         msg![env; presenter presentedViewController]
@@ -988,7 +995,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
         scaling_mode: MPMovieScalingModeAspectFit,
         fullscreen: false,
-        fullscreen_original_frame: None,
+        fullscreen_original_geometry: None,
+        requested_orientation: None,
+        last_movie_layout: None,
         control_style: 0,
         source_type: 0,
         repeat_mode: 0,
@@ -1066,6 +1075,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let old = host.content_url;
         host.content_url = url;
         host.video_info = None;
+        host.last_movie_layout = None;
         host.natural_size = PLACEHOLDER_NATURAL_SIZE;
         host.duration = PLACEHOLDER_DURATION;
         host.duration_known = false;
@@ -1223,26 +1233,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isFullscreen {
-    if fix_movie_player_enabled(env) {
-        env.objc
-            .borrow::<MPMoviePlayerControllerHostObject>(this)
-            .fullscreen
-    } else {
-        // The legacy implementation had no explicit fullscreen state.
-        false
-    }
+    let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this);
+    host.fullscreen || host.presentation_view_controller != nil
 }
 
 - (())setFullscreen:(bool)fullscreen {
-    if fix_movie_player_enabled(env) {
-        set_movie_fullscreen(env, this, fullscreen);
-    }
+    set_movie_fullscreen(env, this, fullscreen);
 }
 
 - (())setFullscreen:(bool)fullscreen animated:(bool)_animated {
-    if fix_movie_player_enabled(env) {
-        set_movie_fullscreen(env, this, fullscreen);
-    }
+    set_movie_fullscreen(env, this, fullscreen);
 }
 
 // --- View ---
@@ -1440,7 +1440,23 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // Another undocumented one! But some apps may still use it :/
 // https://stackoverflow.com/a/1390079/2241008
-- (())setOrientation:(UIDeviceOrientation)_orientation animated:(bool)_animated {
+- (())setOrientation:(UIDeviceOrientation)orientation animated:(bool)_animated {
+    let pose = match orientation {
+        1 => Some(DeviceOrientation::Portrait),
+        2 => Some(DeviceOrientation::PortraitUpsideDown),
+        3 => Some(DeviceOrientation::LandscapeLeft),
+        4 => Some(DeviceOrientation::LandscapeRight),
+        _ => None,
+    };
+    if let Some(pose) = pose {
+        let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
+        host.requested_orientation = Some(pose);
+        host.last_movie_layout = None;
+        let view = host.view;
+        if view != nil {
+            update_fullscreen_movie_view_frame(env, this, view);
+        }
+    }
 }
 
 // MPMediaPlayback implementation
@@ -1510,7 +1526,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
+// The generic UIViewController only accepts portrait on legacy iOS.
+// A movie presenter must accept the game's existing landscape orientation.
+@implementation _HyperHLE_MoviePresentationController: UIViewController
+
+- (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    (1..=4).contains(&orientation)
+}
+
+@end
+
 @implementation MPMoviePlayerViewController: UIViewController
+
+- (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    (1..=4).contains(&orientation)
+}
 
 - (id)initWithContentURL:(id)url {
     log_dbg!(
@@ -1573,6 +1603,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if movie_view == nil {
         return;
     }
+    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(movie_player).fullscreen = true;
     let bounds: CGRect = msg![env; parent_view bounds];
     let resize_mask: NSUInteger = (1 << 1) | (1 << 4);
     () = msg![env; movie_view setFrame:bounds];
@@ -1709,6 +1740,33 @@ fn start_video_if_playing(env: &mut Environment, player: id) {
     }
 }
 
+fn movie_view_geometry(env: &mut Environment, view: id) -> (CGRect, CGPoint, CGAffineTransform) {
+    let bounds: CGRect = msg![env; view bounds];
+    let center: CGPoint = msg![env; view center];
+    let transform: CGAffineTransform = msg![env; view transform];
+    (bounds, center, transform)
+}
+
+fn set_movie_view_geometry(
+    env: &mut Environment,
+    view: id,
+    geometry: (CGRect, CGPoint, CGAffineTransform),
+) {
+    let (bounds, center, transform) = geometry;
+    let (old_bounds, old_center, old_transform) = movie_view_geometry(env, view);
+    // setFrame: is undefined for a rotated UIView. Set the three independent
+    // geometry properties instead, avoiding a width/height swap every frame.
+    if old_transform != transform {
+        () = msg![env; view setTransform:transform];
+    }
+    if old_bounds != bounds {
+        () = msg![env; view setBounds:bounds];
+    }
+    if old_center != center {
+        () = msg![env; view setCenter:center];
+    }
+}
+
 fn set_movie_fullscreen(env: &mut Environment, player: id, fullscreen: bool) {
     let (was_fullscreen, mut view) = {
         let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
@@ -1717,86 +1775,154 @@ fn set_movie_fullscreen(env: &mut Environment, player: id, fullscreen: bool) {
     if fullscreen && view == nil {
         view = ensure_view(env, player);
     }
-    if was_fullscreen == fullscreen {
-        if fullscreen && view != nil {
-            update_fullscreen_movie_view_frame(env, player, view);
-        }
-        return;
-    }
-
-    let original_frame = if fullscreen && view != nil {
-        let parent: id = msg![env; view superview];
-        if parent != nil {
-            Some(msg![env; view frame])
+    if was_fullscreen != fullscreen {
+        let original = if fullscreen && view != nil {
+            let parent: id = msg![env; view superview];
+            (parent != nil).then(|| movie_view_geometry(env, view))
         } else {
             None
-        }
-    } else {
-        None
-    };
-    let frame_to_restore = {
-        let host = env
-            .objc
-            .borrow_mut::<MPMoviePlayerControllerHostObject>(player);
+        };
+        let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player);
         host.fullscreen = fullscreen;
+        host.last_movie_layout = None;
         if fullscreen {
-            host.fullscreen_original_frame = original_frame;
-            None
+            host.fullscreen_original_geometry = original;
         } else {
-            host.fullscreen_original_frame.take()
+            let restore = host.fullscreen_original_geometry.take();
+            if let Some(geometry) = restore {
+                if view != nil {
+                    set_movie_view_geometry(env, view, geometry);
+                }
+            }
         }
-    };
-
-    if fullscreen {
-        if view != nil {
-            update_fullscreen_movie_view_frame(env, player, view);
-        }
-    } else if view != nil {
-        if let Some(frame) = frame_to_restore {
-            () = msg![env; view setFrame:frame];
-        }
+    }
+    if fullscreen && view != nil {
+        update_fullscreen_movie_view_frame(env, player, view);
     }
 }
 
-fn set_view_frame_if_needed(env: &mut Environment, view: id, frame: CGRect) {
-    let old_frame: CGRect = msg![env; view frame];
-    if (old_frame.origin.x - frame.origin.x).abs() > 0.01
-        || (old_frame.origin.y - frame.origin.y).abs() > 0.01
-        || (old_frame.size.width - frame.size.width).abs() > 0.01
-        || (old_frame.size.height - frame.size.height).abs() > 0.01
-    {
-        () = msg![env; view setFrame:frame];
+fn rects_nearly_equal(a: CGRect, b: CGRect) -> bool {
+    (a.origin.x - b.origin.x).abs() < 1.0
+        && (a.origin.y - b.origin.y).abs() < 1.0
+        && (a.size.width - b.size.width).abs() < 1.0
+        && (a.size.height - b.size.height).abs() < 1.0
+}
+
+// In fixed legacy screen coordinates, the window rotates the finished canvas.
+// In an interface-oriented canvas it doesn't. Cancel that rotation and the
+// parent view's existing rotation exactly once for a fullscreen movie.
+fn movie_geometry_in_parent(
+    parent: CGRect,
+    parent_angle: f32,
+    screen_angle: f32,
+    requested_delta: f32,
+) -> (CGRect, CGPoint, CGAffineTransform) {
+    use std::f32::consts::FRAC_PI_2;
+    let quarter_turns = ((requested_delta - screen_angle - parent_angle) / FRAC_PI_2).round() as i32;
+    let angle = (quarter_turns.rem_euclid(4) as f32) * FRAC_PI_2;
+    let mut size = parent.size;
+    if quarter_turns.rem_euclid(2) != 0 {
+        size = CGSize { width: size.height, height: size.width };
     }
+    (
+        CGRect { origin: CGPoint::default(), size },
+        CGPoint {
+            x: parent.origin.x + parent.size.width * 0.5,
+            y: parent.origin.y + parent.size.height * 0.5,
+        },
+        CGAffineTransform::make_rotation(angle),
+    )
 }
 
 fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: id) {
-    let use_movie_player_fix = fix_movie_player_enabled(env);
-    let (fullscreen, has_original_frame) = {
+    let (fullscreen, automatic, requested, last_layout) = {
         let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
-        (
-            if use_movie_player_fix {
-                host.fullscreen
-            } else {
-                host.presentation_view_controller != nil && host.video_info.is_some()
-            },
-            use_movie_player_fix && host.fullscreen_original_frame.is_some(),
-        )
+        (host.fullscreen, host.presentation_view_controller != nil,
+         host.requested_orientation, host.last_movie_layout)
     };
-    if !fullscreen {
-        return;
-    }
     let parent: id = msg![env; view superview];
     if parent == nil {
         return;
     }
-    let bounds: CGRect = msg![env; parent bounds];
-    if use_movie_player_fix && !has_original_frame {
-        let original_frame: CGRect = msg![env; view frame];
-        env.objc
-            .borrow_mut::<MPMoviePlayerControllerHostObject>(player)
-            .fullscreen_original_frame = Some(original_frame);
+    let window: id = msg![env; view window];
+    if window == nil {
+        return;
     }
-    set_view_frame_if_needed(env, view, bounds);
+    let parent_bounds: CGRect = msg![env; parent bounds];
+    if parent_bounds.size.width <= 0.0 || parent_bounds.size.height <= 0.0 {
+        return;
+    }
+    let old_geometry = movie_view_geometry(env, view);
+    let frame: CGRect = msg![env; view frame];
+    // Games often attach the movie directly, without calling setFullscreen.
+    // Treat only a view which actually fills its parent as fullscreen;
+    // embedded video, thumbnails and arbitrarily transformed views stay intact.
+    let parent_on_window: CGRect = msg![env; parent convertRect:parent_bounds toView:window];
+    let window_bounds: CGRect = msg![env; window bounds];
+    let fills_parent = rects_nearly_equal(frame, parent_bounds)
+        || last_layout == Some(old_geometry);
+    let covers_window = parent == window || rects_nearly_equal(parent_on_window, window_bounds);
+    if !fullscreen && !automatic && !(fills_parent && covers_window) {
+        return;
+    }
+
+    let (screen_angle, pose) = match env.window.as_ref() {
+        Some(host_window) => {
+            let matrix = host_window.compositor_rotation_matrix();
+            let x = matrix.columns()[0];
+            (x[1].atan2(x[0]), host_window.current_rotation())
+        }
+        None => return,
+    };
+    let origin = CGPoint::default();
+    let unit_x = CGPoint { x: 1.0, y: 0.0 };
+    let unit_y = CGPoint { x: 0.0, y: 1.0 };
+    let p0: CGPoint = msg![env; parent convertPoint:origin toView:window];
+    let px: CGPoint = msg![env; parent convertPoint:unit_x toView:window];
+    let py: CGPoint = msg![env; parent convertPoint:unit_y toView:window];
+    let (xx, xy) = (px.x - p0.x, px.y - p0.y);
+    let (yx, yy) = (py.x - p0.x, py.y - p0.y);
+    // Only fix axis-aligned rotations, never reinterpret a scaled, skewed
+    // or mirrored application transform as a fullscreen orientation.
+    let parent_angle = xy.atan2(xx);
+    let nearest = (parent_angle / std::f32::consts::FRAC_PI_2).round()
+        * std::f32::consts::FRAC_PI_2;
+    if !parent_angle.is_finite() || (parent_angle - nearest).abs() > 0.01
+        || (xx.hypot(xy) - 1.0).abs() > 0.01
+        || (yx.hypot(yy) - 1.0).abs() > 0.01
+        || (xx * yy - xy * yx - 1.0).abs() > 0.01 {
+        return;
+    }
+    let mut target_bounds = parent_bounds;
+    // Older engines may use an upright landscape framebuffer in a fixed
+    // portrait UIWindow. In that case the compositor already has swapped
+    // its canvas dimensions, so an unattached fullscreen movie must too.
+    if parent == window && pose.is_landscape() && screen_angle.abs() < 0.01
+        && target_bounds.size.width < target_bounds.size.height {
+        target_bounds.size = CGSize {
+            width: parent_bounds.size.height,
+            height: parent_bounds.size.width,
+        };
+    }
+
+    let requested_delta = requested.map_or(0.0, |requested| {
+        pose.rotation_angle() - requested.rotation_angle()
+    });
+    let geometry = movie_geometry_in_parent(target_bounds, parent_angle, screen_angle, requested_delta);
+    if fullscreen && env.objc.borrow::<MPMoviePlayerControllerHostObject>(player)
+        .fullscreen_original_geometry.is_none() {
+        env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player)
+            .fullscreen_original_geometry = Some(old_geometry);
+    }
+
+    if last_layout != Some(geometry) {
+        log!(
+            "Movie orientation: player={player:?} pose={pose:?} requested={requested:?} parent={parent_bounds:?} parent_angle={parent_angle:.3} canvas_angle={screen_angle:.3} layout={geometry:?}"
+        );
+    }
+    set_movie_view_geometry(env, view, geometry);
+    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player)
+        .last_movie_layout = Some(geometry);
 }
 
 /// Scaling changes the movie content within the app's view.
@@ -1878,13 +2004,11 @@ fn present_video_frames(env: &mut Environment) {
                 PendingNotification::ReadyForDisplayChange(player),
                 Instant::now(),
             );
-            if !use_movie_player_fix {
-                log!(
-                    "MPMoviePlayerController {:?}: first video frame presented at {:.3}s",
-                    player,
-                    pts
-                );
-            }
+            let bounds: CGRect = msg![env; view bounds];
+            log!(
+                "MPMoviePlayerController {:?}: first video frame {}x{} at {:.3}s, view {:?}",
+                player, frame.width, frame.height, pts, bounds
+            );
         }
     }
 }
@@ -1985,4 +2109,39 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
         dictionaryWithObject:reason_num
         forKey:reason_key];
     let _: () = msg![env; center postNotificationName:name object:player userInfo:user_info];
+}
+
+#[cfg(test)]
+mod movie_orientation_tests {
+    use super::*;
+    use std::f32::consts::FRAC_PI_2;
+
+    #[test]
+    fn legacy_landscape_movie_cancels_canvas_rotation_once() {
+        let parent = CGRect {
+            origin: CGPoint::default(),
+            size: CGSize { width: 320.0, height: 480.0 },
+        };
+        for angle in [-FRAC_PI_2, FRAC_PI_2] {
+            let (bounds, center, transform) = movie_geometry_in_parent(parent, 0.0, angle, 0.0);
+            assert_eq!(bounds.size, CGSize { width: 480.0, height: 320.0 });
+            assert_eq!(center, CGPoint { x: 160.0, y: 240.0 });
+            let expected = CGAffineTransform::make_rotation(-angle);
+            assert!((transform.a - expected.a).abs() < 0.0001);
+            assert!((transform.b - expected.b).abs() < 0.0001);
+        }
+    }
+
+    #[test]
+    fn already_rotated_parent_and_modern_landscape_canvas_are_unchanged() {
+        let parent = CGRect {
+            origin: CGPoint::default(),
+            size: CGSize { width: 480.0, height: 320.0 },
+        };
+        for (parent_angle, screen_angle) in [(0.0, 0.0), (-FRAC_PI_2, FRAC_PI_2), (FRAC_PI_2, -FRAC_PI_2)] {
+            let (bounds, _, transform) = movie_geometry_in_parent(parent, parent_angle, screen_angle, 0.0);
+            assert_eq!(bounds, parent);
+            assert_eq!(transform, CGAffineTransform::make_rotation(0.0));
+        }
+    }
 }
