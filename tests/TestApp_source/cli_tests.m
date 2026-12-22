@@ -895,8 +895,12 @@ static int test_dictionary_class_keys(void) {
 }
 
 @interface NSDictionary (SubclassAllocationTest)
++ (instancetype)dictionaryWithObjectsAndKeys:(id)firstObject, ...;
 - (instancetype)initWithDictionary:(NSDictionary *)other;
 - (instancetype)initWithDictionary:(NSDictionary *)other copyItems:(BOOL)flag;
+- (instancetype)initWithObjects:(NSArray *)objects forKeys:(NSArray *)keys;
+- (instancetype)initWithObjectsAndKeys:(id)firstObject, ...;
+- (NSArray *)allKeys;
 - (id)keyEnumerator;
 @end
 
@@ -1030,6 +1034,72 @@ static int test_dictionary_subclass_inherited_initializers(void) {
   [concrete release];
   [writer release];
   [reader release];
+  [value release];
+  [nested release];
+  return result;
+}
+
+static int test_dictionary_subclass_convenience_methods(void) {
+  NSMutableArray *keys = [[NSMutableArray alloc] init];
+  NSMutableArray *values = [[NSMutableArray alloc] init];
+  [keys addObject:@"entry"];
+  [values addObject:@"array input"];
+  DictionarySubclassProbe *fromArrays =
+      [[DictionarySubclassProbe alloc] initWithObjects:values forKeys:keys];
+  DictionarySubclassProbe *fromVarargs =
+      [[DictionarySubclassProbe alloc] initWithObjectsAndKeys:@"variadic input",
+                                                            @"entry", nil];
+  MutableDictionarySubclassProbe *fromFactory =
+      [MutableDictionarySubclassProbe dictionaryWithObjectsAndKeys:
+                                          @"factory input", @"entry", nil];
+  NSArray *enumerated = [fromFactory allKeys];
+  int result = 0;
+  if ([fromArrays class] != [DictionarySubclassProbe class] ||
+      ![[fromArrays objectForKey:@"entry"] isEqual:@"array input"])
+    result = -1;
+  else if ([fromVarargs class] != [DictionarySubclassProbe class] ||
+           ![[fromVarargs objectForKey:@"entry"] isEqual:@"variadic input"])
+    result = -2;
+  else if ([fromFactory class] != [MutableDictionarySubclassProbe class] ||
+           [fromFactory count] != 1 ||
+           ![[fromFactory objectForKey:@"entry"] isEqual:@"factory input"] ||
+           [enumerated count] != 1 ||
+           ![[enumerated objectAtIndex:0] isEqual:@"entry"])
+    result = -3;
+
+  [fromVarargs release];
+  [fromArrays release];
+  [values release];
+  [keys release];
+  return result;
+}
+
+static int test_dictionary_subclass_as_copied_value(void) {
+  NSMutableArray *nested = [[NSMutableArray alloc] init];
+  [nested addObject:@"shared"];
+  MutableDictionarySubclassProbe *value =
+      [[MutableDictionarySubclassProbe alloc] initWithObjectsAndKeys:
+                                                  nested, @"child", nil];
+  NSDictionary *source = @{@"value": value};
+  NSDictionary *outside =
+      [[NSDictionary alloc] initWithDictionary:source copyItems:YES];
+  NSDictionary *copied = [outside objectForKey:@"value"];
+  NSMutableDictionary *mutableCopy = [value mutableCopy];
+  [value setObject:@"only original" forKey:@"after"];
+  [mutableCopy setObject:@"only copy" forKey:@"extra"];
+  [nested addObject:@"still shared"];
+  int result = 0;
+  if (!outside || !copied || copied == value ||
+      [copied isKindOfClass:[NSMutableDictionary class]] ||
+      [copied objectForKey:@"after"] != nil ||
+      [copied objectForKey:@"child"] != nested || [nested count] != 2)
+    result = -1;
+  else if (![mutableCopy isKindOfClass:[NSMutableDictionary class]] ||
+           [mutableCopy objectForKey:@"child"] != nested ||
+           [value objectForKey:@"extra"] != nil)
+    result = -2;
+  [mutableCopy release];
+  [outside release];
   [value release];
   [nested release];
   return result;
@@ -9438,6 +9508,8 @@ struct {
     FUNC_DEF(test_CFTimeZone_notification_name),
     FUNC_DEF(test_dictionary_subclass_allocation),
     FUNC_DEF(test_dictionary_subclass_inherited_initializers),
+    FUNC_DEF(test_dictionary_subclass_convenience_methods),
+    FUNC_DEF(test_dictionary_subclass_as_copied_value),
     FUNC_DEF(test_NSNetServices_error_keys),
     FUNC_DEF(test_dictionary_class_keys),
     FUNC_DEF(test_cxa_finalize_callbacks),
