@@ -927,9 +927,9 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
         .should_autoplay;
     if should_autoplay {
         schedule_playback(env, this, metadata_at + Duration::from_millis(10));
-    } else if !video_supported && !env.options.skip_movie_player {
-        schedule_playback_finish(env, this, metadata_at, false);
     }
+    // With autoplay disabled, metadata is ready but playback has not begun.
+    // Only an actual playback session can end naturally, even without video.
 }
 
 fn schedule_playback(env: &mut Environment, this: id, start_at: Instant) {
