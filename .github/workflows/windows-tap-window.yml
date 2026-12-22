@@ -1,0 +1,24 @@
+name: Windows tap window discovery
+on:
+  push:
+    branches: [diag/win32-tap-window-owner]
+  pull_request:
+    paths:
+      - dev-scripts/ai-tap-sequence.py
+      - dev-scripts/test-win32-tap-window.py
+      - .github/workflows/windows-tap-window.yml
+
+permissions:
+  contents: read
+
+jobs:
+  native-windows:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pywin32 Pillow
+      - run: python dev-scripts/test-win32-tap-window.py

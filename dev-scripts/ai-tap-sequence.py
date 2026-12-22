@@ -47,6 +47,7 @@ if sys.platform == "win32":
     import win32api
     import win32con
     import win32gui
+    import win32process
     from PIL import ImageGrab
 elif sys.platform == "darwin":
     import AppKit
@@ -64,10 +65,10 @@ def find_window(process_id=None, pid_hint_title="HyperHLE"):
         def cb(hwnd, _):
             if not win32gui.IsWindowVisible(hwnd):
                 return
-            window_pid = win32gui.GetWindowThreadProcessId(hwnd)[1]
-            if process_id is None or window_pid == process_id:
+            window_pid = win32process.GetWindowThreadProcessId(hwnd)[1]
+            if process_id is not None and window_pid == process_id:
                 found.append(hwnd)
-            elif pid_hint_title in win32gui.GetWindowText(hwnd):
+            elif pid_hint_title and pid_hint_title in win32gui.GetWindowText(hwnd):
                 fallback.append(hwnd)
 
         win32gui.EnumWindows(cb, None)
