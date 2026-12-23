@@ -2109,6 +2109,35 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
         dictionaryWithObject:reason_num
         forKey:reason_key];
     let _: () = msg![env; center postNotificationName:name object:player userInfo:user_info];
+    if env.options.skip_movie_player {
+        dismiss_skipped_movie_controller(env, player);
+    }
+}
+
+// Skipping playback must not leave the modal container (including any
+// custom subtitles/controls) above the game. Give guest finish observers
+// the first chance to dismiss it normally; do not dismiss unrelated modals.
+fn dismiss_skipped_movie_controller(env: &mut Environment, player: id) {
+    if env.objc.borrow::<MPMoviePlayerControllerHostObject>(player).playback_state
+        != MPMoviePlaybackStateStopped
+    {
+        return;
+    }
+    let controller = State::get(env).view_controller_players.iter()
+        .find_map(|(&controller, &owned_player)| (owned_player == player).then_some(controller));
+    let Some(controller) = controller else { return; };
+    let presenter: id = msg![env; controller presentingViewController];
+    if presenter == nil {
+        return;
+    }
+    let presented: id = msg![env; presenter presentedViewController];
+    if presented == controller {
+        let dismissing: bool = msg![env; controller isBeingDismissed];
+        if !dismissing {
+            log!("MPMoviePlayerController {:?}: dismissing skipped movie modal {:?}", player, controller);
+            () = msg![env; presenter dismissViewControllerAnimated:false completion:nil];
+        }
+    }
 }
 
 #[cfg(test)]
