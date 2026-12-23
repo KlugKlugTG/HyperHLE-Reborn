@@ -60,6 +60,7 @@ pub mod stdio;
 pub mod stdlib;
 pub mod string;
 pub mod sys;
+pub(crate) mod system_components;
 pub mod sysctl;
 pub mod syslog;
 pub mod time;
@@ -203,6 +204,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 /// Container for state of various child modules
 #[derive(Default)]
 pub struct State {
+    system_components: system_components::State,
     aio: aio::State,
     cxxabi: cxxabi::State,
     dirent: dirent::State,

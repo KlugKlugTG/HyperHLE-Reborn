@@ -213,6 +213,13 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::mopub::DYLIB,
     &frameworks::javascript_core::DYLIB,
     &libc::DYLIB,
+    &libc::system_components::cache::DYLIB,
+    &libc::system_components::corecrypto::DYLIB,
+    &libc::system_components::dnsinfo::DYLIB,
+    &libc::system_components::launch::DYLIB,
+    &libc::system_components::removefile::DYLIB,
+    &libc::system_components::sandbox::DYLIB,
+    &libc::system_components::xpc::DYLIB,
     &objc::DYLIB,
     &crate::environment::app_picker::DYLIB, // Not a real library; special internal classes.
     &frameworks::audio_toolbox::DYLIB,
