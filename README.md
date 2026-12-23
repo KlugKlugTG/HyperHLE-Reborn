@@ -52,6 +52,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Earn To Die (Playable)
 - Standoff 2 (Playable, also offline mod)
 - Drive Ahead! 1.19 (Playable, not tested)
+- Shadow Fight 2 (Playable, not tested)
 - And more more games
 
 ## Build and documentation
