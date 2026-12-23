@@ -5540,6 +5540,56 @@ fn glGetShaderInfoLog(
         }
     });
 }
+/// Uniform queries return one scalar, vector or matrix (at most 16
+/// components), not the entire uniform array. Like glGetUniformuiv below,
+/// let the driver determine how many elements to write into guest memory.
+fn glGetUniformfv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLfloat>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformfv(program, location, params);
+    });
+}
+
+fn glGetUniformiv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLint>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformiv(program, location, params);
+    });
+}
+
+fn glGetAttachedShaders(
+    env: &mut Environment, program: GLuint, max_count: GLsizei,
+    count: MutPtr<GLsizei>, shaders: MutPtr<GLuint>,
+) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if max_count < 0 || max_count as u32 > u32::MAX / 4
+            || (max_count > 0 && shaders.is_null())
+        {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let count = if count.is_null() {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(count, 1)
+        };
+        let shaders = if max_count == 0 {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(shaders, max_count as GuestUSize)
+        };
+        gles.GetAttachedShaders(program, max_count, count, shaders);
+    });
+}
+
 fn glGetProgramiv(env: &mut Environment, program: GLuint, pname: GLenum, params: MutPtr<GLint>) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let mut val: GLint = 0;
@@ -6470,9 +6520,8 @@ fn parse_varying_declarations(source: &str) -> Vec<(String, String)> {
 /// `glCreateShader` / `glShaderSource` / `glAttachShader` / `glDetachShader` /
 /// `glDeleteShader` / `glDeleteProgram` hooks below. `fix_fragment_only_varyings`
 /// reads this instead of calling `glGetAttachedShaders` / `glGetShaderSource`
-/// on the host backend — those entry points are optional and some backends
-/// (notably `GLES2Native`, whose `GetAttachedShaders` default panics) do not
-/// implement them.
+/// on the host backend — this avoids a driver round trip and preserves
+/// the original normalized guest shader sources.
 #[derive(Default)]
 struct ShaderBookkeeping {
     shader_types: HashMap<GLuint, GLuint>,
@@ -7431,8 +7480,7 @@ fn glShaderSource(
     let ptr = cs.as_ptr();
     // Remember what we submitted so `fix_fragment_only_varyings` can rewrite
     // the vertex shader at link time without depending on optional backend
-    // entry points (GetShaderSource / GetAttachedShaders are unimplemented
-    // on some backends, e.g. GLES2Native's GetAttachedShaders panics).
+    // entry points or depending on shader source round-trips through the driver.
     record_shader_source(shader, String::from_utf8_lossy(cs.as_bytes()).into_owned());
     if crate::env_flag_cached!("TOUCHHLE_DUMP_SHADER_SOURCE") {
         let _ = std::fs::write(format!("shader_dump_{}.glsl", shader), cs.as_bytes());
@@ -10049,6 +10097,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(glBindAttribLocation(_, _, _)),
     export_c_func!(glGetAttribLocation(_, _)),
     export_c_func!(glGetUniformLocation(_, _)),
+    export_c_func!(glGetUniformfv(_, _, _)),
+    export_c_func!(glGetUniformiv(_, _, _)),
+    export_c_func!(glGetAttachedShaders(_, _, _, _)),
     export_c_func!(glUniformMatrix2fv(_, _, _, _)),
     export_c_func!(glUniformMatrix3fv(_, _, _, _)),
     export_c_func!(glUniformMatrix4fv(_, _, _, _)),

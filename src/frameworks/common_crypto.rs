@@ -2323,6 +2323,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     aliases: &[
         "/System/Library/Frameworks/Security.framework/Security",
         "/usr/lib/libCommonCrypto.dylib",
+        "/usr/lib/system/libcommonCrypto.dylib",
     ],
     class_exports: &[],
     constant_exports: &[],

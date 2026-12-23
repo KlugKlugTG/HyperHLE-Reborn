@@ -2020,16 +2020,14 @@ pub trait GLES {
         )
     }
     unsafe fn GetUniformiv(&mut self, _program: GLuint, _location: GLint, _params: *mut GLint) {
-        gles_unimplemented!(
-            self,
-            "GetUniformiv (OpenGL ES 2.0) must be overridden by ES 2.0-capable backends"
-        )
+        // A genuine ES 1.x backend has no shader objects. Leave output
+        // untouched and diagnose the unsupported call without panicking.
+        log_unimplemented_gles_once!(self, "GetUniformiv requires a shader-capable backend");
     }
     unsafe fn GetUniformfv(&mut self, _program: GLuint, _location: GLint, _params: *mut GLfloat) {
-        gles_unimplemented!(
-            self,
-            "GetUniformfv (OpenGL ES 2.0) must be overridden by ES 2.0-capable backends"
-        )
+        // A genuine ES 1.x backend has no shader objects. Leave output
+        // untouched and diagnose the unsupported call without panicking.
+        log_unimplemented_gles_once!(self, "GetUniformfv requires a shader-capable backend");
     }
     unsafe fn GetAttachedShaders(
         &mut self,
@@ -2038,10 +2036,9 @@ pub trait GLES {
         _count: *mut GLsizei,
         _shaders: *mut GLuint,
     ) {
-        gles_unimplemented!(
-            self,
-            "GetAttachedShaders (OpenGL ES 2.0) must be overridden by ES 2.0-capable backends"
-        )
+        // A genuine ES 1.x backend has no shader objects. Leave output
+        // untouched and diagnose the unsupported call without panicking.
+        log_unimplemented_gles_once!(self, "GetAttachedShaders requires a shader-capable backend");
     }
     unsafe fn GetShaderSource(
         &mut self,

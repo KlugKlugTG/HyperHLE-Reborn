@@ -10,7 +10,7 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{FsError, GuestPath};
 use crate::libc::errno::{
     set_errno, EACCES, EBADF, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
-    EPERM,
+    EPERM, ENAMETOOLONG,
 };
 use crate::libc::posix_io::FileDescriptor;
 use crate::mem::{
@@ -475,6 +475,21 @@ fn symlink(env: &mut Environment, path1: ConstPtr<u8>, path2: ConstPtr<u8>) -> i
     );
     set_errno(env, ENOTSUP);
     -1
+}
+
+/// The emulated device is not enrolled in a NIS domain. Return its empty
+/// domain name instead of leaking the host's network configuration.
+fn getdomainname(env: &mut Environment, name: MutPtr<u8>, namelen: GuestUSize) -> i32 {
+    if name.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    if namelen == 0 {
+        set_errno(env, ENAMETOOLONG);
+        return -1;
+    }
+    env.mem.write(name, 0u8);
+    0
 }
 
 fn gethostname(env: &mut Environment, name: MutPtr<u8>, namelen: GuestUSize) -> i32 {
@@ -964,6 +979,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(link(_, _)),
     export_c_func!(symlink(_, _)),
     export_c_func!(gethostname(_, _)),
+    export_c_func!(getdomainname(_, _)),
     export_c_func!(getpagesize()),
     export_c_func!(getgid()),
     export_c_func!(readlink(_, _, _)),
