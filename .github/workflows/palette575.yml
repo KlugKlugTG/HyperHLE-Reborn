@@ -16,54 +16,15 @@ env:
   TOUCHHLE_TRACE_TEX: "1"
   LIBGL_ALWAYS_SOFTWARE: "1"
   SOURCE: "56954867402309cc4a9a34d30c4a963216fd2431"
-  STEPS: "2:- 5:0.20,0.91 2:- 4:- 4:- 4:0.72,0.91 1:- 2:- 3:- 6:- 8:-"
+  STEPS: "2:- 6:0.20,0.91 2:- 4:- 4:- 4:0.72,0.91 2:- 3:0.25,0.60 1:- 2:- 3:- 5:- 8:-"
 jobs:
-  build:
-    env:
-      CARGO_PROFILE_RELEASE_LTO: "off"
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-          ref: ${{ env.SOURCE }}
-      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - run: cargo build --release --locked
-      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HyperHLE_Linux_x86_64
-          path: emulator/
   replay:
-    needs: build
     timeout-minutes: 18
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        game: [ac2, fieldrunners]
+        game: [ac2]
     env:
       GAME: ${{ matrix.game }}
     steps:
@@ -74,6 +35,8 @@ jobs:
       - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 51376303556
           name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Set up Mesa and input
@@ -100,6 +63,7 @@ jobs:
           with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
               b, = [n for n in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
               info = plistlib.loads(app.read(b))
+              print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k})
               print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
               if os.environ["GAME"].startswith("ac2"):
                   assert b == "Payload/ACreed2.app/Info.plist" and info["CFBundleIdentifier"] == "UBI-004-WW" and '1.0.1' in (info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
