@@ -1,0 +1,144 @@
+name: Verify integrated trunk dictionary initializer
+on:
+  push:
+    branches: ["diag/605-trunk-composition-linux"]
+    paths: [".github/workflows/605-trunk-composition-linux.yml"]
+permissions:
+  contents: read
+env:
+  CFLAGS: "-std=gnu17"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          ref: "243dfd931529fef107631f4ab78c4a253da2f845"
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Check both parents and all unaffected paths
+        working-directory: source
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD^1)" = 685d9097edce3fb8e93975363d7f558b660d9f2d
+          test "$(git rev-parse HEAD^2)" = c78224cf069a87dca7d83a612f43e4157ca98157
+          test "$(git rev-parse HEAD^{tree})" = 15a152ff480976bc48c07cea9094ae8462f8c2c6
+          git diff --check HEAD^2..HEAD
+          python3 - <<'PY'
+          import subprocess as sp
+          g=lambda *x:sp.check_output(['git',*x],text=True)
+          old=g('merge-base','HEAD^1','HEAD^2').strip()
+          pre=set(g('diff','--name-only',old,'HEAD^1').splitlines())
+          up=set(g('diff','--name-only',old,'HEAD^2').splitlines())
+          assert pre & up == {'src/frameworks/foundation/ns_dictionary.rs'}
+          assert set(g('diff','--name-only','HEAD^2','HEAD').splitlines()) == pre
+          assert set(g('diff','--name-only','HEAD^1','HEAD').splitlines()) == up
+          for name in up-pre: assert g('ls-tree','HEAD',name)==g('ls-tree','HEAD^2',name)
+          for name in pre-up: assert g('ls-tree','HEAD',name)==g('ls-tree','HEAD^1',name)
+          print("verified source and mode of all unaffected paths",len(pre),len(up))
+          PY
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source -> target
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: source/vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p vendor
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: source/tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - working-directory: source
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full exact Linux suite
+        working-directory: source
+        run: |
+          set -o pipefail
+          cargo test --locked -- --nocapture 2>&1 |tee ../full.log
+          grep -aF 'test_dictionary_copy_items: OK' ../full.log
+          grep -aF 'DICT_ALIAS self_noop=1 aliased=1 held_source=1' ../full.log
+      - name: Reentrant guest copy and failed-copy unwind
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("tests/TestApp_source/cli_tests.m")
+          s=p.read_text()
+          pos=s.index("static int test_dictionary_copy_items(void)")
+          s=s[:pos]+'''static NSMutableDictionary *compose_src;
+          static int compose_calls, compose_mode, compose_in_cb, compose_bad, compose_partial_dead;
+          @interface ComposeCopyProduct : NSObject
+          @end
+          @implementation ComposeCopyProduct
+          - (void)dealloc { compose_partial_dead++; [super dealloc]; }
+          @end
+          @interface ComposeCopyValue : NSObject
+          @end
+          @implementation ComposeCopyValue
+          - (id)copy {
+            compose_calls++;
+            compose_in_cb=1;
+            if (compose_calls==1) [compose_src removeAllObjects];
+            compose_in_cb=0;
+            if (compose_mode && compose_calls==2) return nil;
+            return [[ComposeCopyProduct alloc] init];
+          }
+          - (void)dealloc { if(compose_in_cb) compose_bad++; [super dealloc]; }
+          @end
+          static int test_integrated_copy_reentrancy(void) {
+            for (int mode=0;mode<2;mode++) {
+              compose_src=[[NSMutableDictionary alloc] init];
+              compose_mode=mode; compose_partial_dead=compose_bad=compose_calls=0;
+              id x=[[ComposeCopyValue alloc] init], y=[[ComposeCopyValue alloc] init];
+              [compose_src setObject:x forKey:@"x"]; [compose_src setObject:y forKey:@"y"];
+              [x release]; [y release];
+              id copied=[[NSMutableDictionary alloc] initWithDictionary:compose_src copyItems:YES];
+              int shape=mode ? (copied==nil && compose_partial_dead==1) :
+                    ([copied count]==2 && [copied objectForKey:@"x"]!=nil && [copied objectForKey:@"y"]!=nil);
+              int good=(shape && compose_calls==2 && [compose_src count]==0 && compose_bad==0);
+              printf("COMPOSE mode=%d calls=%d bad=%d shape=%d\\n",mode,compose_calls,compose_bad,shape);
+              [copied release]; [compose_src release]; compose_src=nil;
+              if(!good)return -1-mode;
+            }
+            id empty=[[NSDictionary alloc] initWithDictionary:nil copyItems:YES];
+            int ok=empty!=nil && [empty count]==0;
+            [empty release];
+            id d=[[NSMutableDictionary alloc] init]; [d setObject:@"v" forKey:@"k"];
+            id again=[d initWithDictionary:d copyItems:NO];
+            ok=ok && again==d && [d count]==1 && [[d objectForKey:@"k"] isEqual:@"v"];
+            [again release]; return ok ? 0 : -3;
+          }
+          '''+s[pos:]
+          anchor='    FUNC_DEF(test_dictionary_copy_items),'
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,anchor+'\n    FUNC_DEF(test_integrated_copy_reentrancy),'))
+          PY
+          set -o pipefail
+          cargo test --locked --test integration test_app -- --nocapture 2>&1 |tee ../audit.log
+          grep -aF 'COMPOSE mode=0 calls=2 bad=0 shape=1' ../audit.log
+          grep -aF 'COMPOSE mode=1 calls=2 bad=0 shape=1' ../audit.log
