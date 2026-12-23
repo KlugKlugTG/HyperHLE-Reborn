@@ -1,0 +1,119 @@
+name: Media playback 574
+on:
+  push:
+    branches: [diagnostics/media-574]
+permissions:
+  actions: read
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+  TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_TRACE_AUDIO: "1"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  SOURCE: "4e2008f0bcd63a22f48c0abbd8fb5516a8059dc8"
+  STEPS: "1:- 2:- 2:- 2:- 3:- 3:- 4:- 4:- 5:- 7:- 10:- 12:-"
+jobs:
+  replay:
+    timeout-minutes: 18
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [hd, ac2, green-lantern]
+    env:
+      GAME: ${{ matrix.game }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+          run-id: 51387660660
+          github-token: ${{ github.token }}
+      - name: Set up Mesa and input
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 ffmpeg
+          chmod +x emulator/HyperHLE
+          mkdir results
+          xvfb-run -a glxinfo -B | tee results/renderer.txt
+          sha256sum emulator/HyperHLE | tee results/binary.sha256
+      - name: Identify the fixture on the runner
+        run: |
+          if [[ "$GAME" == hd* ]]; then
+            url=https://archive.org/download/ipadgamesarchive/Assassins_Creed_Altairs_Chronicles_HD_1.0.1.ipa
+          elif [[ "$GAME" == ac2 ]]; then
+            url=https://archive.org/download/AC2_1.0.1_ios_2.2.1/AC2_1.0.1_ios_2.2.1.ipa
+          else
+            url=$(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          if ! timeout 210 aria2c --dir="$RUNNER_TEMP" --out=game.ipa --max-connection-per-server=4 --split=4 --min-split-size=8M --timeout=25 --connect-timeout=15 --max-tries=2 --file-allocation=none --summary-interval=15 "$url"; then
+            curl -fLSs --retry 2 --connect-timeout 20 --max-time 300 "$url" -o "$RUNNER_TEMP/game.ipa" --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          fi
+          sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          python3 - <<'PY'
+          import os, plistlib, re, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
+              b, = [n for n in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+              info = plistlib.loads(app.read(b))
+              print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k})
+              print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+              import collections,subprocess
+              print(collections.Counter(n.split('.')[-1].lower() for n in app.namelist()).most_common(35))
+              if os.environ['GAME'].startswith('hd'):
+                  assert info['CFBundleIdentifier']=='com.gameloft.AssassinsCreediPad'
+                  with open('results/files.txt','w') as f:
+                      for n in app.infolist():
+                          print(n.file_size,n.filename,file=f)
+                  for n in app.namelist():
+                      if n.lower().endswith(('.mp4','.mov','.m4v')):
+                          print(n,flush=True)
+                          open('/tmp/probe.mov','wb').write(app.read(n))
+                          subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,codec_tag_string,profile,width,height,sample_rate,channels,duration:stream_side_data=rotation','/tmp/probe.mov'])
+                  binary=app.read(b[:-10]+info['CFBundleExecutable'])
+                  print(sorted(set(re.findall(rb'_+(?:Audio|ExtAudio|AVAudio|al[A-Z]|MPMovie)[a-zA-Z0-9_]+',binary)))[:150])
+                  print(sorted(set(re.findall(rb'[ -~]{0,75}(?:music|sound|voice|dialog|\.mp3|\.m4a|\.caf|\.aac|\.wav)[ -~]{0,45}',binary,re.I)))[:150])
+          PY
+      - name: Capture each step
+        run: |
+          if [[ "$GAME" != hd* ]]; then STEPS="1:- 3:- 4:- 6:- 10:- 15:-"; fi
+          backend=gles1_on_gl2
+          export ALSOFT_DRIVERS=wave
+          printf '[general]\nsample-type = int16\nchannels = stereo\n[wave]\nfile = /tmp/mix.wav\n' >/tmp/mix.conf
+          export ALSOFT_CONF=/tmp/mix.conf
+          args=()
+          for step in $STEPS; do args+=(--step "$step"); done
+          if [[ "$STEPS" == *","* && "$STEPS" != *":text:"* ]]; then args+=(--require-touch-delivery); fi
+          export TOUCHHLE_TRACE_TOUCHES=1
+          timeout 300s xvfb-run -a -s '-screen 0 1440x1120x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-frame-change --require-frame-content --require-eagl-frames -- --overlay=off --gles1="$backend" | tee results/tap.log
+      - name: Inspect the log and make a small contact sheet
+        if: always()
+        run: |
+          cd results
+          if [[ -s emulator.log ]]; then
+            tail -12 emulator.log | cut -b 1-240
+            grep -v MSGTRACE emulator.log | grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 || true
+            grep -Ei 'movie|AudioPlayer|OpenAL|AudioFile|AudioQueueNewOutput|AudioSession' emulator.log | cut -b 1-230 | head -55 || true
+            grep 'TOUCH-.*#' emulator.log | tail -15 || true
+          fi
+          if [[ -s /tmp/mix.wav ]]; then
+            ffmpeg -v error -i /tmp/mix.wav -ac 1 -ar 12000 -f s16le - | python3 -c 'import sys, audioop; print([audioop.rms(b,2) for b in iter(lambda:sys.stdin.buffer.read(24000),b"")])' | tee rms.txt
+          fi
+          shopt -s nullglob
+          frames=(step*.png final*.png)
+          if (( ${#frames[@]} )); then montage "${frames[@]}" -tile 4x -geometry '256x220+2+2' -background '#333333' -quality 86 frames.jpg; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}-574
+          path: results/
+          retention-days: 14
