@@ -48,3 +48,5 @@ jobs:
           grep -a 'fov_scale_is_opt_in_and_bounded ... ok' "$RUNNER_TEMP/test.log"
           grep -a 'optional_fov_preserves_depth_center_and_guest_matrix ... ok' "$RUNNER_TEMP/test.log"
           grep -a 'optional_fov_draw_restores_stack_top_and_mode_and_does_not_compound ... ok' "$RUNNER_TEMP/test.log"
+
+# Run the isolated, pinned verification on this branch update.
