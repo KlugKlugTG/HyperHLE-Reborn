@@ -340,58 +340,25 @@ pub fn init_with_objects_and_keys(
     this
 }
 
-/// Helper function to share `initWithDictionary:` implementations
-fn init_with_dictionary_common(env: &mut Environment, this: id, other_dict: id) -> id {
-    // A custom subclass may keep its entries outside DictionaryHostObject.
-    let entries = snapshot_dictionary_entries(env, other_dict, false)
-        .expect("a shallow dictionary snapshot never copies values");
-    let mut host_object = DictionaryHostObject::default();
-    for &(key, object) in &entries {
-        host_object.insert(env, key, object, /* copy_key: */ true);
-    }
-    let mut previous = std::mem::replace(env.objc.borrow_mut(this), host_object);
-    previous.release(env);
-    release_dictionary_entries(env, entries);
-    this
-}
-
-// Copy only the values immediately in the source dictionary. Existing key
-// insertion semantics still copy keys in either mode.
-// https://developer.apple.com/documentation/foundation/nsdictionary/init(dictionary:copyitems:)
-fn init_with_dictionary_copy_items(
+/// Concrete cluster initialization replaces storage only after public source
+/// primitives and any guest copy callbacks have finished.
+fn init_with_dictionary_common(
     env: &mut Environment,
     this: id,
     source: id,
     copy_items: bool,
 ) -> id {
-    let enumerator: id = msg![env; source keyEnumerator];
-    let mut result = DictionaryHostObject::default();
-    loop {
-        let key: id = msg![env; enumerator nextObject];
-        if key == nil {
-            break;
-        }
-        let value: id = msg![env; source objectForKey:key];
-        if value == nil {
-            continue;
-        }
-        let item: id = if copy_items {
-            msg![env; value copy]
-        } else {
-            value
-        };
-        if item == nil {
-            result.release(env);
-            release(env, this);
-            return nil;
-        }
-        result.insert(env, key, item, /* copy_key: */ true);
-        if copy_items {
-            release(env, item);
-        }
+    let Some(entries) = snapshot_dictionary_entries(env, source, copy_items) else {
+        release(env, this);
+        return nil;
+    };
+    let mut replacement = DictionaryHostObject::default();
+    for &(key, value) in &entries {
+        replacement.insert(env, key, value, /* copy_key: */ true);
     }
-    let mut previous = std::mem::replace(env.objc.borrow_mut(this), result);
+    let mut previous = std::mem::replace(env.objc.borrow_mut(this), replacement);
     previous.release(env);
+    release_dictionary_entries(env, entries);
     this
 }
 
@@ -509,21 +476,26 @@ fn snapshot_dictionary_entries(
             release(env, key);
             continue;
         }
-        let item: id = if copy_items {
-            msg![env; value copy]
-        } else {
-            retain(env, value);
-            value
-        };
-        if item == nil {
-            release(env, key);
-            release(env, enumerator);
-            release_dictionary_entries(env, entries);
-            return None;
-        }
-        entries.push((key, item));
+        retain(env, value);
+        entries.push((key, value));
     }
     release(env, enumerator);
+
+    // A guest value's -copy may mutate the source or release its sole
+    // reference to a later entry. Hold the entire shallow snapshot first.
+    if copy_items {
+        for index in 0..entries.len() {
+            let original = entries[index].1;
+            let copy: id = msg![env; original copy];
+            if copy == nil {
+                log!("Warning: initWithDictionary:copyItems: value {:?} could not be copied", original);
+                release_dictionary_entries(env, entries);
+                return None;
+            }
+            entries[index].1 = copy;
+            release(env, original);
+        }
+    }
     Some(entries)
 }
 
@@ -1432,11 +1404,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
 }
 
 - (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
-    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 // Category method used by some ad/analytics SDKs (Burstly-era
 // "NSDictionary+JSON"): serialize the receiver to a JSON string, dropping
@@ -1706,11 +1678,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
 }
 
 - (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
-    init_with_dictionary_copy_items(env, this, dictionary, copy_items)
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 
 - (id)init {
