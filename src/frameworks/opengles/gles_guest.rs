@@ -10,6 +10,7 @@ use super::buffer_mapping::{self, BufferObjects};
 use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::frameworks::opengles::eagl::{EAGLContextHostObject, GLShadowState};
 use crate::frameworks::opengles::software_vao::{self, ArrayPointer, FixedArray};
+use crate::gles::util::PalettedTextureFormat;
 use crate::gles::{gles11_raw as gles11, GuestGlesCallGuard, GLES};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::nil;
@@ -120,7 +121,7 @@ fn texture_binding_pname(target: GLenum) -> Option<GLenum> {
     }
 }
 
-unsafe fn current_bound_texture(gles: &mut dyn GLES, target: GLenum) -> Option<GLuint> {
+pub(super) unsafe fn current_bound_texture(gles: &mut dyn GLES, target: GLenum) -> Option<GLuint> {
     let pname = texture_binding_pname(target)?;
     let mut texture = 0;
     gles.GetIntegerv(pname, &mut texture);
@@ -1812,22 +1813,13 @@ fn glCompressedTexSubImage2D(
     data: ConstVoidPtr,
 ) {
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
-        let image_size_usize = match usize::try_from(image_size) {
-            Ok(size) => size,
-            Err(_) => {
-                gles.CompressedTexSubImage2D(
-                    target,
-                    level,
-                    xoffset,
-                    yoffset,
-                    width,
-                    height,
-                    format,
-                    image_size,
-                    std::ptr::null(),
-                );
-                return;
-            }
+        if PalettedTextureFormat::get_info(format).is_some() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
+        let Ok(image_size_usize) = usize::try_from(image_size) else {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
         };
         let bound_texture = current_bound_texture(gles, target);
         let texture_level =
@@ -4079,29 +4071,6 @@ fn texture_storage_volume_bytes(
     texture_storage_level_bytes(width, height, internalformat).saturating_mul(depth as u64)
 }
 
-fn compressed_texture_level_bytes(
-    internalformat: GLenum,
-    width: GLsizei,
-    height: GLsizei,
-    image_size: usize,
-) -> u64 {
-    if width <= 0 || height <= 0 {
-        return 0;
-    }
-    if let Some(format) = crate::gles::util::PalettedTextureFormat::get_info(internalformat) {
-        let size = texture_level_bytes(
-            width,
-            height,
-            format.palette_entry_format,
-            format.palette_entry_type,
-        );
-        if size > 0 {
-            return size;
-        }
-    }
-    image_size as u64
-}
-
 fn glTexImage2D(
     env: &mut Environment,
     target: GLenum,
@@ -4146,6 +4115,10 @@ fn glTexImage2D(
     let guest_pixels = pixels;
     let fix_filter = env.options.fix_texture_min_filter && level == 0;
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if PalettedTextureFormat::get_info(internalformat as GLenum).is_some() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let bound_texture = current_bound_texture(gles, target);
         let storage_size = texture_level_bytes(width, height, format, type_);
         let pixels = if pixels.is_null() {
@@ -4242,6 +4215,22 @@ fn glTexSubImage2D(
         )
     })
 }
+// Preserve pending driver errors before checking whether an upload
+// succeeded. Bound the loop in case a lost context never clears.
+pub(super) unsafe fn preserve_texture_errors(
+    gles: &mut dyn GLES,
+    shadow: &mut GLShadowState,
+) -> u32 {
+    for count in 0..16 {
+        let error = gles.GetError();
+        if error == gles11::NO_ERROR {
+            return count;
+        }
+        shadow.record_error(error);
+    }
+    16
+}
+
 fn glCompressedTexImage2D(
     env: &mut Environment,
     target: GLenum,
@@ -4271,14 +4260,27 @@ fn glCompressedTexImage2D(
     }
     let fix_filter = env.options.fix_texture_min_filter && level == 0;
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        let Ok(image_size_usize) = usize::try_from(image_size) else {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        };
+        // Handle all ten advertised OES formats before any backend-specific
+        // dispatch, pointer conversion or mutation of existing texture state.
+        if let Some(format) = PalettedTextureFormat::get_info(internalformat) {
+            let result = super::paletted_texture::upload(
+                gles, shadow, mem, format, target, level, width, height, border, image_size, data,
+            );
+            if let Err(error) = result {
+                shadow.record_error(error);
+            } else if fix_filter {
+                gles.TexParameteri(target, gles11::TEXTURE_MIN_FILTER, gles11::LINEAR as GLint);
+            }
+            return;
+        }
         let bound_texture = current_bound_texture(gles, target);
         if let Some(texture) = bound_texture {
             shadow.forget_pvrtc_texture_level(target, texture, level);
         }
-        let image_size_usize = match usize::try_from(image_size) {
-            Ok(size) => size,
-            Err(_) => return,
-        };
         // A guest NULL data pointer is legal for (Compressed)TexImage2D: it
         // allocates texture storage without initialising it (the app fills it
         // later with CompressedTexSubImage2D). We MUST detect it on the GUEST
@@ -4399,29 +4401,7 @@ fn glCompressedTexImage2D(
                 return;
             }
         }
-        // Pre-flight: drain any sticky GL error left by the previous call
-        // (e.g. an oversized RGBA8 glTexImage2D on a strict Mali driver),
-        // so when we check post-upload below we can attribute a fresh error
-        // to *this* compressed upload only. Without this, every PVRTC /
-        // paletted upload that follows a failed glTexImage2D would report
-        // a misleading "compressed upload failed" on the very first call —
-        // that's exactly what was happening on Mali-G57 with Temple Run
-        // (HyperHLE log: 1024x1024 RGBA8 upload immediately followed by
-        // 256x256 PVRTC upload, both blamed on the PVRTC path).
-        let mut drained = 0u32;
-        loop {
-            let e = gles.GetError();
-            if e == 0 {
-                break;
-            }
-            shadow.record_error(e);
-            drained += 1;
-            if drained > 16 {
-                // Pathological driver that won't clear; bail out instead of
-                // looping forever.
-                break;
-            }
-        }
+        let drained = preserve_texture_errors(gles, shadow);
 
         gles.CompressedTexImage2D(
             target,
@@ -4448,7 +4428,11 @@ fn glCompressedTexImage2D(
                     target,
                     texture,
                     level,
-                    compressed_texture_level_bytes(internalformat, width, height, image_size_usize),
+                    if width > 0 && height > 0 {
+                        image_size_usize as u64
+                    } else {
+                        0
+                    },
                 );
             }
         }
@@ -4513,6 +4497,10 @@ fn glCopyTexImage2D(
     border: GLint,
 ) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if PalettedTextureFormat::get_info(internalformat).is_some() {
+            shadow.record_error(gles11::INVALID_ENUM);
+            return;
+        }
         let bound_texture = current_bound_texture(gles, target);
         gles.CopyTexImage2D(target, level, internalformat, x, y, width, height, border);
         if let Some(texture) = bound_texture {

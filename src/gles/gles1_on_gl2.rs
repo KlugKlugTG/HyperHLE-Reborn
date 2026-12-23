@@ -28,8 +28,8 @@ const IMPLEMENTATION_COLOR_READ_FORMAT_OES: GLenum = 0x8B9B;
 const IMPLEMENTATION_COLOR_READ_TYPE_OES: GLenum = 0x8B98;
 use super::gles_generic::GLES;
 use super::util::{
-    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, PalettedTextureFormat,
-    ParamTable, ParamType,
+    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
+    ParamType,
 };
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
@@ -534,254 +534,6 @@ impl Default for MatrixArrayPointerState {
     }
 }
 
-struct PalettedMip {
-    width: GLsizei,
-    height: GLsizei,
-    row_bytes: usize,
-    flat_nibbles: bool,
-    indices: std::ops::Range<usize>,
-}
-
-// OES_compressed_paletted_texture stores one palette followed by level 0
-// through |level|. PALETTE4 rows start with a high nibble; PALETTE8 rows
-// contain width bytes, not whole words.
-// https://registry.khronos.org/OpenGL/extensions/OES/OES_compressed_paletted_texture.txt
-// https://github.com/google/angle/blob/main/src/libANGLE/formatutils.cpp
-fn paletted_upload_layout(
-    format: &PalettedTextureFormat,
-    width: GLsizei,
-    height: GLsizei,
-    level: GLint,
-    image_size: usize,
-) -> Result<(usize, usize, Vec<PalettedMip>), GLenum> {
-    if width < 0 || height < 0 || level > 0 {
-        return Err(gl21::INVALID_VALUE);
-    }
-    let last_level = level.unsigned_abs();
-    if last_level > (width.max(height).max(1) as u32).ilog2() {
-        return Err(gl21::INVALID_VALUE);
-    }
-
-    let entry_size: usize = match format.palette_entry_type {
-        gl21::UNSIGNED_BYTE if format.palette_entry_format == gl21::RGB => 3,
-        gl21::UNSIGNED_BYTE => 4,
-        gl21::UNSIGNED_SHORT_5_6_5
-        | gl21::UNSIGNED_SHORT_4_4_4_4
-        | gl21::UNSIGNED_SHORT_5_5_5_1 => 2,
-        _ => unreachable!("unknown palette entry type"),
-    };
-    let palette_size = entry_size * if format.index_is_nibble { 16 } else { 256 };
-    let mut offset = palette_size;
-    let mut levels = Vec::new();
-    for mip in 0..=last_level {
-        let mip_width = if width == 0 { 0 } else { (width >> mip).max(1) };
-        let mip_height = if height == 0 { 0 } else { (height >> mip).max(1) };
-        let row_bytes = if format.index_is_nibble {
-            (mip_width as usize).div_ceil(2)
-        } else {
-            mip_width as usize
-        };
-        let next_offset = row_bytes
-            .checked_mul(mip_height as usize)
-            .and_then(|bytes| offset.checked_add(bytes))
-            .ok_or(gl21::INVALID_VALUE)?;
-        levels.push(PalettedMip {
-            width: mip_width,
-            height: mip_height,
-            row_bytes,
-            flat_nibbles: false,
-            indices: offset..next_offset,
-        });
-        offset = next_offset;
-    }
-    if offset != image_size {
-        // Some payloads that the desktop translator used to accept before
-        // canonical row packing supplied flat PALETTE4 index bits or
-        // word-rounded PALETTE8 indices. Size disambiguates a single level.
-        if level != 0 || width == 0 || height == 0 {
-            return Err(gl21::INVALID_VALUE);
-        }
-        let texels = (width as usize)
-            .checked_mul(height as usize)
-            .ok_or(gl21::INVALID_VALUE)?;
-        let legacy_bytes = if format.index_is_nibble {
-            texels.div_ceil(2)
-        } else {
-            texels
-                .checked_add((4 - texels % 4) % 4)
-                .ok_or(gl21::INVALID_VALUE)?
-        };
-        if palette_size.checked_add(legacy_bytes) != Some(image_size) {
-            return Err(gl21::INVALID_VALUE);
-        }
-        if format.index_is_nibble {
-            levels[0].flat_nibbles = true;
-            levels[0].indices = palette_size..image_size;
-        }
-    }
-    Ok((palette_size, entry_size, levels))
-}
-
-// A single compressed command must not change a smaller mip when its
-// base image exceeds the texture limit that the guest sees.
-// https://registry.khronos.org/OpenGL/specs/es/1.1/es_full_spec_1.1.pdf
-fn with_supported_paletted_size(
-    width: GLsizei,
-    height: GLsizei,
-    max_size: GLint,
-    upload: impl FnOnce() -> Result<(), GLenum>,
-) -> Result<(), GLenum> {
-    if width > max_size || height > max_size {
-        return Err(gl21::INVALID_VALUE);
-    }
-    upload()
-}
-
-fn expand_paletted_level(
-    format: &PalettedTextureFormat,
-    entry_size: usize,
-    palette: &[u8],
-    indices: &[u8],
-    mip: &PalettedMip,
-) -> Result<Vec<u8>, GLenum> {
-    let size = (mip.width as usize)
-        .checked_mul(mip.height as usize)
-        .and_then(|pixels| pixels.checked_mul(entry_size))
-        .ok_or(gl21::OUT_OF_MEMORY)?;
-    let mut output = Vec::new();
-    output
-        .try_reserve_exact(size)
-        .map_err(|_| gl21::OUT_OF_MEMORY)?;
-    for y in 0..mip.height as usize {
-        let row = y * mip.row_bytes;
-        for x in 0..mip.width as usize {
-            let index = if format.index_is_nibble {
-                let (byte, component) = if mip.flat_nibbles {
-                    let texel = y * mip.width as usize + x;
-                    (texel / 2, texel % 2)
-                } else {
-                    (row + x / 2, x % 2)
-                };
-                (indices[byte] >> ((1 - component) * 4)) & 0xf
-            } else {
-                indices[row + x]
-            };
-            let start = index as usize * entry_size;
-            output.extend_from_slice(&palette[start..start + entry_size]);
-        }
-    }
-    Ok(output)
-}
-
-#[cfg(test)]
-mod paletted_texture_upload_tests {
-    use super::*;
-
-    #[test]
-    fn palette4_missing_index_reports_error_without_calling_desktop_gl() {
-        let mut state = new_gles1_on_gl2_state();
-        let mut backend = GLES1OnGL2 { state: &mut state };
-        let palette = [0u8; 32];
-        unsafe {
-            backend.CompressedTexImage2D(
-                gles11::TEXTURE_2D,
-                0,
-                gles11::PALETTE4_RGB5_A1_OES,
-                1,
-                1,
-                0,
-                palette.len() as GLsizei,
-                palette.as_ptr().cast(),
-            );
-            assert_eq!(backend.GetError(), gles11::INVALID_VALUE);
-        }
-        assert!(backend.state.compressed_texture_error.is_none());
-    }
-
-    #[test]
-    fn oversized_paletted_base_leaves_all_mip_levels_unchanged() {
-        let format = PalettedTextureFormat::get_info(gles11::PALETTE4_RGB8_OES).unwrap();
-        let max = 4;
-        for (width, height, image_size) in [(5, 1, 52), (1, 5, 55)] {
-            let (_, _, levels) =
-                paletted_upload_layout(&format, width, height, -1, image_size).unwrap();
-            assert!(levels[1].width <= max && levels[1].height <= max);
-            let mut calls = 0;
-            let mut texture_levels = [(1, 1), (1, 1)];
-            let result = with_supported_paletted_size(width, height, max, || {
-                for (index, mip) in levels.iter().enumerate() {
-                    calls += 1;
-                    texture_levels[index] = (mip.width, mip.height);
-                }
-                Ok(())
-            });
-            assert_eq!(result, Err(gl21::INVALID_VALUE));
-            assert_eq!(calls, 0);
-            assert_eq!(texture_levels, [(1, 1), (1, 1)]);
-        }
-    }
-
-    #[test]
-    fn palette4_odd_rows_and_mips_use_high_nibbles_and_one_palette() {
-        let format = PalettedTextureFormat::get_info(gles11::PALETTE4_RGB8_OES).unwrap();
-        let (palette_size, entry_size, levels) =
-            paletted_upload_layout(&format, 3, 2, -1, 53).unwrap();
-        assert_eq!((palette_size, entry_size), (48, 3));
-        assert_eq!(levels[0].indices, 48..52);
-        assert_eq!(levels[1].indices, 52..53);
-        let palette = (0u8..48).collect::<Vec<_>>();
-        let base = expand_paletted_level(
-            &format,
-            entry_size,
-            &palette,
-            &[0x12, 0x3f, 0x45, 0x6f],
-            &levels[0],
-        )
-        .unwrap();
-        assert_eq!(base, (3u8..21).collect::<Vec<_>>());
-        let mip = expand_paletted_level(&format, entry_size, &palette, &[0x7f], &levels[1])
-            .unwrap();
-        assert_eq!(mip, [21, 22, 23]);
-    }
-
-    #[test]
-    fn palette4_flat_legacy_rows_match_canonical_pixels() {
-        let format = PalettedTextureFormat::get_info(gles11::PALETTE4_RGBA8_OES).unwrap();
-        let mut palette = [0u8; 64];
-        let expected = [0xa1, 0xa2, 0xa3, 0xff, 0xb1, 0xb2, 0xb3, 0xff];
-        palette[4..12].copy_from_slice(&expected);
-        for (indices, flat) in [(&[0x12][..], true), (&[0x1a, 0x2b][..], false)] {
-            let (_, entry_size, levels) =
-                paletted_upload_layout(&format, 1, 2, 0, palette.len() + indices.len()).unwrap();
-            assert_eq!(levels[0].flat_nibbles, flat);
-            let pixels =
-                expand_paletted_level(&format, entry_size, &palette, indices, &levels[0]).unwrap();
-            assert_eq!(pixels, expected);
-        }
-        for (height, level, image_size) in [(1, 0, 64), (2, 0, 67), (2, -1, 66)] {
-            assert!(matches!(
-                paletted_upload_layout(&format, 1, height, level, image_size),
-                Err(gl21::INVALID_VALUE)
-            ));
-        }
-    }
-
-    #[test]
-    fn palette8_single_texel_accepts_tight_and_legacy_word_padded_data() {
-        let format = PalettedTextureFormat::get_info(gles11::PALETTE8_RGBA8_OES).unwrap();
-        let (palette_size, _, levels) =
-            paletted_upload_layout(&format, 1, 1, 0, 1025).unwrap();
-        assert_eq!(palette_size, 1024);
-        assert_eq!(levels[0].indices, 1024..1025);
-        let (_, _, padded) = paletted_upload_layout(&format, 1, 1, 0, 1028).unwrap();
-        assert_eq!(padded[0].indices, 1024..1025);
-        assert!(matches!(
-            paletted_upload_layout(&format, 1, 1, 0, 1027),
-            Err(gl21::INVALID_VALUE)
-        ));
-    }
-}
-
 pub struct GLES1OnGL2State {
     pointer_needs_translation: [bool; ARRAYS.len()],
     array_types: [GLenum; ARRAYS.len()],
@@ -798,7 +550,6 @@ pub struct GLES1OnGL2State {
     palette_matrices: Vec<[GLfloat; 16]>,
     palette_weight_state: MatrixArrayPointerState,
     palette_index_state: MatrixArrayPointerState,
-    compressed_texture_error: Option<GLenum>,
 }
 
 pub struct GLES1OnGL2Context {
@@ -824,7 +575,6 @@ fn new_gles1_on_gl2_state() -> GLES1OnGL2State {
         palette_matrices: vec![MATRIX_IDENTITY; MATRIX_PALETTE_MIN_MATRICES],
         palette_weight_state: MatrixArrayPointerState::default(),
         palette_index_state: MatrixArrayPointerState::default(),
-        compressed_texture_error: None,
     }
 }
 
@@ -1525,10 +1275,7 @@ impl GLES for GLES1OnGL2<'_> {
     }
     // Generic state manipulation
     unsafe fn GetError(&mut self) -> GLenum {
-        self.state
-            .compressed_texture_error
-            .take()
-            .unwrap_or_else(|| gl21::GetError())
+        gl21::GetError()
     }
     unsafe fn Enable(&mut self, cap: GLenum) {
         if ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == cap) {
@@ -2908,71 +2655,9 @@ impl GLES for GLES1OnGL2<'_> {
         image_size: GLsizei,
         data: *const GLvoid,
     ) {
-        if let Some(format) = PalettedTextureFormat::get_info(internalformat) {
-            let upload = (|| -> Result<(), GLenum> {
-                if target != gl21::TEXTURE_2D {
-                    return Err(gl21::INVALID_ENUM);
-                }
-                if border != 0 {
-                    return Err(gl21::INVALID_OPERATION);
-                }
-                let image_size = usize::try_from(image_size).map_err(|_| gl21::INVALID_VALUE)?;
-                let (palette_size, entry_size, levels) =
-                    paletted_upload_layout(&format, width, height, level, image_size)?;
-                let mut max_size = 0;
-                gl21::GetIntegerv(gl21::MAX_TEXTURE_SIZE, &mut max_size);
-                with_supported_paletted_size(width, height, max_size, || {
-                    // Paletted data is tightly packed, irrespective of the guest's
-                    // unpack alignment. Preserve that setting for its next upload.
-                    let data = if data.is_null() {
-                        None
-                    } else {
-                        Some(std::slice::from_raw_parts(data.cast::<u8>(), image_size))
-                    };
-                    let mut old_alignment = 4;
-                    gl21::GetIntegerv(gl21::UNPACK_ALIGNMENT, &mut old_alignment);
-                    gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, 1);
-                    let result = (|| -> Result<(), GLenum> {
-                        for (gl_level, mip) in levels.iter().enumerate() {
-                            let pixels = data
-                                .map(|data| {
-                                    expand_paletted_level(
-                                        &format,
-                                        entry_size,
-                                        &data[..palette_size],
-                                        &data[mip.indices.clone()],
-                                        mip,
-                                    )
-                                })
-                                .transpose()?;
-                            gl21::TexImage2D(
-                                target,
-                                gl_level as GLint,
-                                format.palette_entry_format as GLint,
-                                mip.width,
-                                mip.height,
-                                0,
-                                format.palette_entry_format,
-                                format.palette_entry_type,
-                                pixels.as_ref().map_or(std::ptr::null(), |v| v.as_ptr().cast()),
-                            );
-                        }
-                        Ok(())
-                    })();
-                    gl21::PixelStorei(gl21::UNPACK_ALIGNMENT, old_alignment);
-                    result
-                })
-            })();
-            if let Err(error) = upload {
-                self.state.compressed_texture_error.get_or_insert(error);
-            }
-            return;
-        }
-
+        // Paletted textures are expanded by the guest wrapper before
+        // dispatch. Never build a slice from a null guest upload.
         let Ok(image_size) = usize::try_from(image_size) else {
-            self.state
-                .compressed_texture_error
-                .get_or_insert(gl21::INVALID_VALUE);
             return;
         };
         let data = if data.is_null() {
