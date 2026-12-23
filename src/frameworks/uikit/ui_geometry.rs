@@ -7,9 +7,10 @@ use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant}
 use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
-use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr, SafeRead};
-use crate::objc::{autorelease, id};
+use crate::mem::{ConstVoidPtr, GuestUSize, MutVoidPtr, Ptr, SafeRead};
+use crate::objc::{autorelease, id, nil};
 use crate::Environment;
+use std::collections::HashMap;
 
 /// Allocate a 16-byte block of zeros and return a pointer to it. This matches
 /// the in-memory layout of `UIEdgeInsets { top, left, bottom, right }` where
@@ -82,23 +83,35 @@ impl GuestArg for UIOffset {
 #[derive(Default)]
 pub struct State {
     pub default_malloc_zone: Option<MutVoidPtr>,
+    /// `NSAllocateMemoryPages` blocks: page-aligned address given to the guest
+    /// -> the raw allocation to free later.
+    memory_pages: HashMap<u32, MutVoidPtr>,
 }
 
 // Apple's documentation says all of these return zeroes if the input is not
-// well-formed.
+// well-formed. A nil string counts as not well-formed.
 pub fn CGPointFromString(env: &mut Environment, string: id) -> CGPoint {
+    if string == nil {
+        return CGPoint::default();
+    }
     // TODO: avoid copy
     ns_string::to_rust_string(env, string)
         .parse()
         .unwrap_or_default()
 }
 pub fn CGSizeFromString(env: &mut Environment, string: id) -> CGSize {
+    if string == nil {
+        return CGSize::default();
+    }
     // TODO: avoid copy
     ns_string::to_rust_string(env, string)
         .parse()
         .unwrap_or_default()
 }
 pub fn CGRectFromString(env: &mut Environment, string: id) -> CGRect {
+    if string == nil {
+        return CGRect::default();
+    }
     // TODO: avoid copy
     ns_string::to_rust_string(env, string)
         .parse()
@@ -110,20 +123,25 @@ pub fn CGRectFromString(env: &mut Environment, string: id) -> CGRect {
 /// documents that malformed input produces `UIEdgeInsetsZero`.
 /// <https://developer.apple.com/documentation/uikit/uiedgeinsetsfromstring>
 pub fn UIEdgeInsetsFromString(env: &mut Environment, string: id) -> UIEdgeInsets {
-    let raw = ns_string::to_rust_string(env, string);
-    let trimmed = raw.trim().trim_start_matches('{').trim_end_matches('}');
-    let values: Vec<f32> = trimmed
-        .split(',')
-        .filter_map(|part| part.trim().parse::<f32>().ok())
-        .collect();
-    if values.len() != 4 {
+    if string == nil {
         return UIEdgeInsets::default();
     }
-    UIEdgeInsets {
-        top: values[0],
-        left: values[1],
-        bottom: values[2],
-        right: values[3],
+    let raw = ns_string::to_rust_string(env, string);
+    let trimmed = raw.trim().trim_start_matches('{').trim_end_matches('}');
+    // Every part must parse: dropping bad parts could turn a malformed
+    // string into a valid-looking one.
+    let values: Option<Vec<f32>> = trimmed
+        .split(',')
+        .map(|part| part.trim().parse::<f32>().ok())
+        .collect();
+    match values {
+        Some(v) if v.len() == 4 => UIEdgeInsets {
+            top: v[0],
+            left: v[1],
+            bottom: v[2],
+            right: v[3],
+        },
+        _ => UIEdgeInsets::default(),
     }
 }
 
@@ -167,6 +185,67 @@ fn NSDefaultMallocZone(env: &mut Environment) -> MutVoidPtr {
     ptr
 }
 
+const PAGE_SIZE: u32 = 4096;
+
+/// `void *NSAllocateMemoryPages(NSUInteger bytes)`
+/// Returns zero-filled, page-aligned memory, rounded up to whole pages (as
+/// `vm_allocate` does). The guest allocator only promises small alignment,
+/// so this over-allocates by one page and aligns the pointer by hand.
+fn NSAllocateMemoryPages(env: &mut Environment, bytes: GuestUSize) -> MutVoidPtr {
+    if bytes == 0 {
+        return Ptr::null();
+    }
+    let Some(rounded) = bytes
+        .checked_add(PAGE_SIZE - 1)
+        .map(|n| n & !(PAGE_SIZE - 1))
+    else {
+        return Ptr::null();
+    };
+    let Some(total) = rounded.checked_add(PAGE_SIZE) else {
+        return Ptr::null();
+    };
+
+    let raw: MutVoidPtr = env.mem.alloc(total);
+    env.mem.bytes_at_mut(raw.cast(), total).fill(0);
+
+    let aligned = (raw.to_bits() as u64 + (PAGE_SIZE as u64 - 1)) & !(PAGE_SIZE as u64 - 1);
+    let Ok(aligned) = u32::try_from(aligned) else {
+        env.mem.free(raw);
+        return Ptr::null();
+    };
+
+    env.framework_state
+        .uikit
+        .ui_geometry
+        .memory_pages
+        .insert(aligned, raw);
+    log_dbg!("NSAllocateMemoryPages({}) => {:#x}", bytes, aligned);
+    Ptr::from_bits(aligned)
+}
+
+/// `void NSDeallocateMemoryPages(void *ptr, NSUInteger bytes)`
+/// `bytes` is not needed: the block is looked up by address.
+fn NSDeallocateMemoryPages(env: &mut Environment, ptr: MutVoidPtr, _bytes: GuestUSize) {
+    if ptr.is_null() {
+        return;
+    }
+    let raw = env
+        .framework_state
+        .uikit
+        .ui_geometry
+        .memory_pages
+        .remove(&ptr.to_bits());
+    match raw {
+        Some(raw) => env.mem.free(raw),
+        None => {
+            log!(
+                "Warning: NSDeallocateMemoryPages({:?}) is not a block from NSAllocateMemoryPages, ignoring",
+                ptr
+            );
+        }
+    }
+}
+
 // Legacy UIKit geometry exports. Keep rotations and scale factors intact
 // when aligning a view's translation to whole points.
 // https://github.com/PoomSmart/IDAObjcTypes/blob/master/UIKit/UIKit.h
@@ -194,6 +273,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(NSStringFromCGRect(_)),
     export_c_func!(NSStringFromUIEdgeInsets(_)),
     export_c_func!(NSDefaultMallocZone()),
+    export_c_func!(NSAllocateMemoryPages(_)),
+    export_c_func!(NSDeallocateMemoryPages(_, _)),
 ];
 
 pub const CONSTANTS: ConstantExports = &[(
