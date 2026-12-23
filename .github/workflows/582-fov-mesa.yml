@@ -1,0 +1,115 @@
+name: Mesa ES1 FOV state and pixels
+on:
+  push:
+    branches: ['diag/582-fov-mesa-dec23']
+permissions:
+  contents: read
+jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          ref: 2542d03f4cf313275e1c9b383a4359560a71bc18
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libgles-dev libgl1-mesa-dri
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Native software GLES1 pixels, state, and error semantics
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "2542d03f4cf313275e1c9b383a4359560a71bc18"
+          cat >> src/frameworks/opengles/gles_guest.rs <<'RUST'
+          #[cfg(test)]
+          mod isolated_native_fov {
+              use super::*;
+              use std::ffi::c_void;
+              type E = *mut c_void;
+              #[link(name = "EGL")]
+              extern "C" {
+                  fn eglGetDisplay(p:E)->E; fn eglInitialize(d:E,a:*mut i32,b:*mut i32)->u32;
+                  fn eglBindAPI(a:u32)->u32; fn eglChooseConfig(d:E, attrs:*const i32,c:*mut E,n:i32,num:*mut i32)->u32;
+                  fn eglCreatePbufferSurface(d:E,c:E,a:*const i32)->E; fn eglCreateContext(d:E,c:E,s:E,a:*const i32)->E;
+                  fn eglMakeCurrent(d:E,s:E,r:E,c:E)->u32; fn eglTerminate(d:E)->u32;
+              }
+              #[link(name = "GLESv1_CM")]
+              extern "C" {
+                  fn glGetFloatv(p:u32,v:*mut f32); fn glGetFixedv(p:u32,v:*mut i32);
+                  fn glGetIntegerv(p:u32,v:*mut i32); fn glGetError()->u32; fn glMatrixMode(m:u32);
+                  fn glLoadMatrixf(p:*const f32); fn glLoadMatrixx(p:*const i32); fn glLoadIdentity();
+                  fn glFrustumf(l:f32,r:f32,b:f32,t:f32,n:f32,f:f32); fn glFrustumx(l:i32,r:i32,b:i32,t:i32,n:i32,f:i32);
+                  fn glClearColor(r:f32,g:f32,b:f32,a:f32); fn glClear(m:u32); fn glColor4f(r:f32,g:f32,b:f32,a:f32);
+                  fn glViewport(x:i32,y:i32,w:i32,h:i32); fn glVertexPointer(s:i32,t:u32,stride:i32,p:*const c_void);
+                  fn glEnableClientState(s:u32); fn glDrawArrays(m:u32,f:i32,n:i32); fn glDrawElements(m:u32,n:i32,t:u32,p:*const c_void);
+                  fn glReadPixels(x:i32,y:i32,w:i32,h:i32,f:u32,t:u32,p:*mut c_void);
+              }
+              struct Host;
+              #[allow(non_snake_case)]
+              impl GLES for Host {
+                  unsafe fn GetFloatv(&mut self,p:u32,v:*mut f32){glGetFloatv(p,v)}
+                  unsafe fn GetIntegerv(&mut self,p:u32,v:*mut i32){glGetIntegerv(p,v)}
+                  unsafe fn MatrixMode(&mut self,m:u32){glMatrixMode(m)}
+                  unsafe fn LoadMatrixf(&mut self,p:*const f32){glLoadMatrixf(p)}
+              }
+              #[test]
+              fn actual_software_es1_fov_draw_and_query_round_trip() { unsafe {
+                  let null=std::ptr::null_mut();
+                  let d=eglGetDisplay(null); assert!(!d.is_null());
+                  assert_ne!(eglInitialize(d,std::ptr::null_mut(),std::ptr::null_mut()),0);
+                  assert_ne!(eglBindAPI(0x30A0),0);
+                  let cfgattrs=[0x3033,1,0x3040,1,0x3024,8,0x3023,8,0x3022,8,0x3038];
+                  let mut cfg=null;let mut n=0;
+                  assert_ne!(eglChooseConfig(d,cfgattrs.as_ptr(),&mut cfg,1,&mut n),0);assert_eq!(n,1);
+                  let surf=eglCreatePbufferSurface(d,cfg,[0x3057,100,0x3056,100,0x3038].as_ptr()); assert!(!surf.is_null());
+                  let ctx=eglCreateContext(d,cfg,null,[0x3098,1,0x3038].as_ptr()); assert!(!ctx.is_null());
+                  assert_ne!(eglMakeCurrent(d,surf,surf,ctx),0);
+                  glViewport(0,0,100,100);glColor4f(1.,1.,1.,1.);glClearColor(0.,0.,0.,1.);
+                  let vertices:[f32;9]=[-1.,-1.,-2.,1.,-1.,-2.,0.,1.,-2.];let indices=[0u8,1,2];
+                  glVertexPointer(3,0x1406,0,vertices.as_ptr().cast());glEnableClientState(0x8074);
+                  let mut host=Host;
+                  for fixed in [false,true] {
+                      glMatrixMode(0x1701);glLoadIdentity();
+                      if fixed {glFrustumx(-65536,65536,-65536,65536,65536,655360)} else {glFrustumf(-1.,1.,-1.,1.,1.,10.)}
+                      let mut fixed_m=[0i32;16];glGetFixedv(0x0BA7,fixed_m.as_mut_ptr());
+                      let mut raw=[0f32;16];glGetFloatv(0x0BA7,raw.as_mut_ptr());
+                      if fixed {glLoadMatrixx(fixed_m.as_ptr())} else {glLoadMatrixf(raw.as_ptr())};
+                      glGetFloatv(0x0BA7,raw.as_mut_ptr());glGetFixedv(0x0BA7,fixed_m.as_mut_ptr());
+                      glMatrixMode(0x1702);
+                      for indexed in [false,true] {for scale in [1.,2.,2.,1.] {
+                          glClear(0x4000); assert_eq!(glGetError(),0);
+                          with_draw_fov(&mut host,scale,|_| if indexed {glDrawElements(4,3,0x1401,indices.as_ptr().cast())} else {glDrawArrays(4,0,3)});
+                          let mut sample=[0u8;4];glReadPixels(65,36,1,1,0x1908,0x1401,sample.as_mut_ptr().cast());
+                          let mut middle=[0u8;4];glReadPixels(50,50,1,1,0x1908,0x1401,middle.as_mut_ptr().cast());
+                          assert_eq!(sample[0],if scale==1. {255} else {0});assert_eq!(middle[0],255);
+                          let mut m=[0f32;16];let mut x=[0i32;16];let mut mode=0;
+                          glGetFloatv(0x0BA7,m.as_mut_ptr());glGetFixedv(0x0BA7,x.as_mut_ptr());glGetIntegerv(0x0BA0,&mut mode);
+                          assert_eq!(m,raw);assert_eq!(x,fixed_m);assert_eq!(mode,0x1702);assert_eq!(glGetError(),0);
+                          // A valid temporary load must preserve an existing error.
+                          glMatrixMode(0xffff);with_draw_fov(&mut host,scale,|_|glDrawArrays(4,0,3));
+                          assert_eq!(glGetError(),0x0500);assert_eq!(glGetError(),0);
+                          with_draw_fov(&mut host,scale,|_|glDrawArrays(4,0,-1));
+                          assert_eq!(glGetError(),0x0501); assert_eq!(glGetError(),0);
+                      }}
+                  }
+                  assert_ne!(eglMakeCurrent(d,null,null,null),0);assert_ne!(eglTerminate(d),0);
+              }}
+          }
+          RUST
+          set -o pipefail
+          EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 cargo test --locked --lib actual_software_es1_fov_draw_and_query_round_trip -- --nocapture 2>&1 | tee "$RUNNER_TEMP/mesa.log"
+          grep -a 'actual_software_es1_fov_draw_and_query_round_trip ... ok' "$RUNNER_TEMP/mesa.log"
