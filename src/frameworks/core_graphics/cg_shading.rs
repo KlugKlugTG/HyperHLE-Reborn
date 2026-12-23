@@ -40,6 +40,18 @@ enum ShadingKind {
     },
 }
 
+// Required by `ObjC::borrow` (host objects must be `Default`). Only used as a
+// placeholder: real shadings are always built by `alloc_shading`.
+impl Default for ShadingKind {
+    fn default() -> Self {
+        ShadingKind::Axial {
+            start: (0.0, 0.0),
+            end: (0.0, 0.0),
+        }
+    }
+}
+
+#[derive(Default)]
 struct CGShadingHostObject {
     kind: ShadingKind,
     /// Retained.
@@ -408,3 +420,72 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGShadingRelease(_)),
     export_c_func!(CGContextDrawShading(_, _)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AXIAL: ShadingKind = ShadingKind::Axial {
+        start: (0.0, 0.0),
+        end: (10.0, 0.0),
+    };
+    const RADIAL: ShadingKind = ShadingKind::Radial {
+        start: (0.0, 0.0),
+        start_radius: 0.0,
+        end: (0.0, 0.0),
+        end_radius: 10.0,
+    };
+
+    #[test]
+    fn axial_inside() {
+        assert_eq!(parameter_at(AXIAL, false, false, (5.0, 0.0)), Some(0.5));
+    }
+
+    #[test]
+    fn axial_extension() {
+        assert_eq!(parameter_at(AXIAL, false, false, (-1.0, 0.0)), None);
+        assert_eq!(parameter_at(AXIAL, true, false, (-1.0, 0.0)), Some(0.0));
+        assert_eq!(parameter_at(AXIAL, false, false, (11.0, 0.0)), None);
+        assert_eq!(parameter_at(AXIAL, false, true, (11.0, 0.0)), Some(1.0));
+    }
+
+    #[test]
+    fn axial_zero_length_paints_nothing() {
+        let kind = ShadingKind::Axial {
+            start: (1.0, 1.0),
+            end: (1.0, 1.0),
+        };
+        assert_eq!(parameter_at(kind, true, true, (1.0, 1.0)), None);
+    }
+
+    #[test]
+    fn radial_concentric() {
+        assert_eq!(parameter_at(RADIAL, false, false, (5.0, 0.0)), Some(0.5));
+        // Outside the end circle.
+        assert_eq!(parameter_at(RADIAL, false, false, (20.0, 0.0)), None);
+        assert_eq!(parameter_at(RADIAL, false, true, (20.0, 0.0)), Some(1.0));
+    }
+
+    #[test]
+    fn lut_interpolates_and_clamps() {
+        let lut = [[0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0]];
+        assert_eq!(lut_color(&lut, 0.5)[0], 0.5);
+        assert_eq!(lut_color(&lut, -1.0)[0], 0.0);
+        assert_eq!(lut_color(&lut, 1.0)[0], 1.0);
+        assert_eq!(lut_color(&lut, 2.0)[0], 1.0);
+    }
+
+    #[test]
+    fn components_by_length() {
+        assert_eq!(components_to_rgba(&[]), [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(components_to_rgba(&[0.5, 0.25]), [0.5, 0.5, 0.5, 0.25]);
+        assert_eq!(components_to_rgba(&[1.0, 0.5, 0.0]), [1.0, 0.5, 0.0, 1.0]);
+        // Out-of-range values are clamped.
+        assert_eq!(components_to_rgba(&[2.0, -1.0, 0.5]), [1.0, 0.0, 0.5, 1.0]);
+        // CMYK + alpha: no ink is white.
+        assert_eq!(
+            components_to_rgba(&[0.0, 0.0, 0.0, 0.0, 1.0]),
+            [1.0, 1.0, 1.0, 1.0]
+        );
+    }
+}
