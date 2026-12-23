@@ -162,3 +162,5 @@ jobs:
         with:
           path: ${{ github.workspace }}/.sccache
           key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
+
+# Run the isolated, pinned verification on this branch update.
