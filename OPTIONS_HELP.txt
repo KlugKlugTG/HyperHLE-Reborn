@@ -1,3 +1,10 @@
+Option priority (lowest to highest):
+    Built-in defaults, global Settings, bundled HyperHLE_default_options.txt,
+    user HyperHLE_options.txt, explicit command-line arguments.
+    Game profiles override global Settings for the selected app only. A bundled
+    profile cannot enable network access when Settings explicitly disables it;
+    use a user profile or command-line argument to grant access explicitly.
+
 View options:
     --fullscreen
     --no-fullscreen
@@ -863,13 +870,12 @@ Other options:
         flag after the app path. For example:
         HyperHLE GTA3.app --fix-movie-player
         Also available as "Movie player fix" in Settings > Graphics. The
-        switch is off on a fresh install: leaving it alone keeps the
-        app-specific defaults, flipping it (on or off) overrides them.
+        switch sets the global preference; app-specific options take priority.
 
     --no-fix-movie-player
-        Use the legacy MPMoviePlayerController behavior, even if the fix was
-        enabled by an app-specific options file. Turning the "Movie player
-        fix" Settings switch off passes this flag.
+        Use the legacy MPMoviePlayerController behavior. Set this in the user
+        app profile or on the command line to override a bundled fix. Turning
+        the Settings switch off sets the global preference only.
 
     --fix-text
         Use the newer Core Text/Core Graphics text handling: application fonts
@@ -879,14 +885,14 @@ Other options:
         change that fixed the text in some Unity titles (Brawl Stars), but it
         also made text disappear in many other Unity games, so it is off by
         default. Also available as "Fix text" in Settings > Graphics. Leaving
-        the switch alone keeps the legacy behavior; turning it on is an
-        explicit per-app override.
+        the switch alone keeps the legacy behavior for apps without a profile;
+        turning it on sets the global preference.
 
     --no-fix-text
         Use the legacy text handling (bundled-font fallbacks and the original
         1.125x font size metric), even if --fix-text was enabled by an
-        app-specific options file. Turning the "Fix text" Settings switch off
-        passes this flag.
+        app-specific options file when passed in a user profile or on the
+        command line. Turning the Settings switch off sets the global preference.
 
     --reverse-attrib-locations
         When an OpenGL ES 2.0 app binds no attribute locations itself, give

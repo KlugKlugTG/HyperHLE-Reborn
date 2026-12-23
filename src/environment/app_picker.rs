@@ -805,17 +805,16 @@ struct PickerSettings {
     gles_native: bool,
     force_composition: bool,
     show_fps: bool,
-    /// `--dladdr`: use the real dyld image list for `dladdr()`. Off by
-    /// default because the bare stub keeps many legacy apps bootable.
+    /// `--dladdr`: use the real dyld image list for `dladdr()`.
+    /// Global preference; app-specific options can override it.
     dladdr: bool,
     debug_log: Option<bool>,
     log_filter: crate::log::LogFilter,
     overlay_mode: PerformanceOverlayMode,
     overlay_corner: PerformanceOverlayCorner,
     /// `None` leaves these compatibility fixes to the command line and the
-    /// app-specific options files. `Some(..)` is an explicit override from the
-    /// Settings screen, including an explicit "off" that must be able to beat
-    /// an options file which enables the fix (e.g. GTA III defaults).
+    /// app-specific options files. `Some(..)` is the global preference from
+    /// Settings, used unless the selected app's profile specifies otherwise.
     rotation_fix: Option<bool>,
     fix_movie_player: Option<bool>,
     skip_movie_player: Option<bool>,
@@ -826,8 +825,8 @@ struct PickerSettings {
     /// `--no-gles3`: pretend the GPU has no OpenGL ES 3.0 support, so apps
     /// that feature-test for it take their older GLES renderer instead.
     /// `None` leaves the choice to the command line and the app-specific
-    /// options files; `Some(..)` is an explicit override from Settings >
-    /// Graphics, including an explicit "off".
+    /// options files; `Some(..)` is the global preference from Settings >
+    /// Graphics, including an explicit "off" for apps without a profile.
     no_gles3: Option<bool>,
     /// `--legacy-gles-buffers`: use the lenient pre-rework emulation of
     /// OpenGL ES buffer objects, for games whose streaming loaders assume a
@@ -2816,10 +2815,8 @@ fn app_picker_inner(
     if let Some(enabled) = quick_options_legacy_gles_buffers {
         option_args.push(quick_options_legacy_gles_buffers_argument(enabled).to_string());
     }
-    // Always passed explicitly (like `--trainer`/`--no-trainer`): the base
-    // default is now OFF, so the switch has to be able to turn the native
-    // driver back on, and the picker's choice should win over any
-    // `--gles-native`/`--no-gles-native` in the options files.
+    // Always emit the global driver preference. The selected app's options
+    // can specify a different driver when required.
     option_args.push(quick_options_gles_native_argument(quick_options_gles_native).to_string());
 
     if let Some(tag) = device_state.selected {
@@ -7082,9 +7079,8 @@ fn quick_options_fix_text_argument(enabled: bool) -> &'static str {
 }
 
 /// Launch arguments for the compatibility fix switches. An untouched switch
-/// (`None`) emits nothing: `--no-rotation-fix` / `--no-fix-movie-player` /
-/// `--no-fix-text` are explicit overrides that would cancel the app-specific
-/// defaults in HyperHLE_default_options.txt (GTA III needs two of them).
+/// (`None`) emits nothing; explicitly set switches supply global defaults.
+/// App-specific options (e.g. GTA III) are applied after these arguments.
 fn quick_options_fix_arguments(
     rotation_fix: Option<bool>,
     fix_movie_player: Option<bool>,
@@ -7126,7 +7122,7 @@ fn quick_options_gles_native_state(options: &Options, angle_available: bool) -> 
 }
 
 /// Launch argument matching the "GLES Native" switch. Always emitted so that
-/// the switch's choice overrides the base default and the options files.
+/// the switch's choice overrides the base default, before per-app options.
 fn quick_options_gles_native_argument(enabled: bool) -> &'static str {
     if enabled {
         "--gles-native"
@@ -7232,7 +7228,7 @@ mod quick_options_no_gles3_tests {
     fn an_untouched_switch_keeps_options_file_defaults() {
         // "default" (what a never-flipped switch is saved as) must not emit
         // anything, so an app-specific --no-gles3 in the options files still
-        // applies; flipping the switch either way is an explicit override.
+        // applies; flipping the switch sets the global preference.
         let mut setting = None;
         set_bool_override(optional_bool(setting), &mut setting);
         assert_eq!(setting, None);
