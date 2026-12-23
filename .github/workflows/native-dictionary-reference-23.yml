@@ -1,0 +1,43 @@
+name: Native Apple Foundation dictionary reference
+on:
+  push:
+    branches: ['diag/apple-native-dict-fastenum-reference-23']
+permissions: {}
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - name: Native class cluster control
+        run: |
+          set -eu
+          sw_vers
+          uname -m
+          cat > "$RUNNER_TEMP/native.m" <<'EOF'
+          #import <Foundation/Foundation.h>
+          #import <objc/runtime.h>
+          #include <stdio.h>
+          #define READS - (NSUInteger)count{return _b.count;} - (id)objectForKey:(id)k{return [_b objectForKey:k];} - (NSEnumerator*)keyEnumerator{return [_b keyEnumerator];}
+          @interface I:NSDictionary {NSDictionary *_b;} @end
+          @implementation I
+          - (id)initWithObjects:(const id[])o forKeys:(const id<NSCopying>[])k count:(NSUInteger)n{_b=[[NSDictionary alloc]initWithObjects:o forKeys:k count:n];return self;}
+          READS
+          @end
+          @interface M:NSMutableDictionary {NSMutableDictionary *_b;} @end
+          @implementation M
+          - (id)initWithCapacity:(NSUInteger)n{_b=[[NSMutableDictionary alloc]initWithCapacity:n];return self;}
+          - (id)initWithObjects:(const id[])o forKeys:(const id<NSCopying>[])k count:(NSUInteger)n{_b=[[NSMutableDictionary alloc]initWithObjects:o forKeys:k count:n];return self;}
+          - (void)setObject:(id)o forKey:(id<NSCopying>)k{[_b setObject:o forKey:k];}
+          - (void)removeObjectForKey:(id)k{[_b removeObjectForKey:k];}
+          READS
+          @end
+          int main(){@autoreleasepool{ for(Class c in @[I.class,M.class,NSDictionary.class,NSMutableDictionary.class]){@try{
+          id keys[40], vals[40];for(int i=0;i<40;i++){keys[i]=@(i);vals[i]=@(i+1);}
+          NSDictionary *d=[[c alloc]initWithObjects:vals forKeys:keys count:40];
+          printf("START requested=%s actual=%s count=%lu responds=%d\n",class_getName(c),object_getClassName(d),(unsigned long)d.count,[d respondsToSelector:@selector(countByEnumeratingWithState:objects:count:)]);fflush(stdout);
+          NSMutableSet *seen=[NSMutableSet set];int outer=0,nested=0,bad=0;for(id k in d){outer++;[seen addObject:k];bad+=([d[k] intValue]!=[k intValue]+1);if(outer==2){for(id x in d){(void)x;if(++nested==3)break;}}}
+          printf("RESULT requested=%s outer=%d unique=%lu nestedBreak=%d bad=%d\n",class_getName(c),outer,(unsigned long)seen.count,nested,bad);
+          }@catch(NSException *e){printf("EXCEPTION requested=%s name=%s reason=%s\n",class_getName(c),e.name.UTF8String,e.reason.UTF8String);}}}return 0;}
+          EOF
+          xcrun clang -fobjc-arc -framework Foundation "$RUNNER_TEMP/native.m" -o "$RUNNER_TEMP/native"
+          "$RUNNER_TEMP/native"
