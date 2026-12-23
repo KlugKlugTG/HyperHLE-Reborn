@@ -1,0 +1,106 @@
+name: Dictionary subclass differential diagnostic
+on:
+  push:
+    branches: ["diag/fast-enum-605"]
+    paths:
+      - ".github/workflows/fast-enum-differential.yml"
+      - "src/frameworks/foundation/ns_dictionary.rs"
+      - "tests/TestApp_source/DictionarySubclassConvenience.m"
+permissions:
+  contents: read
+env:
+  CFLAGS: "-std=gnu17"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  testapp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: baseline
+            ref: "84da01af3a5948e8ce63b450673ff7f83c8474d9"
+          - lane: aggregate
+            ref: "685d9097edce3fb8e93975363d7f558b660d9f2d"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: probe
+          sparse-checkout: tests/TestApp_source/DictionarySubclassConvenience.m
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: source
+          ref: ${{ matrix.ref || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: source -> target
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: source/vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p vendor
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: source/tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        working-directory: source
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - working-directory: source
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Compile identical fast-enumeration public guest operation
+        working-directory: source
+        run: |
+          cp ../probe/tests/TestApp_source/DictionarySubclassConvenience.m tests/TestApp_source/
+          cat >> tests/TestApp_source/DictionarySubclassConvenience.m <<'EOF'
+          int test_audit_fast_enum(void) {
+            id keys[] = {@"key"}, objects[] = {@"value"};
+            id d[2] = {[AuditImmutableDictionary dictionaryWithObjects:objects forKeys:keys count:1],new_audit_mutable()};
+            int failures=0;
+            for(int i=0;i<2;i++) {
+              BOOL actual=object_getClass(d[i])==(i==0?[AuditImmutableDictionary class]:[AuditMutableDictionary class]);
+              BOOL responds=[d[i] respondsToSelector:@selector(countByEnumeratingWithState:objects:count:)];
+              int n=0, valid=0, raised=0;
+              @try { for(id k in d[i]) { n++; if ([k isEqual:@"key"] && [[d[i] objectForKey:k] isEqual:@"value"]) valid++; } }
+              @catch(id e) { raised=1; }
+              printf("FAST_ENUM lane=%d actual=%d responds=%d count=%d valid=%d raised=%d\n",i,(int)actual,(int)responds,n,valid,raised);
+              failures+=n!=1 || valid!=1 || raised;
+            }
+            return failures ? -42 : 0;
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tests/TestApp_source/cli_tests.m')
+          s=p.read_text()
+          for needle,add in [('#define FUNC_DEF(func)','int test_audit_fast_enum(void);\n#define FUNC_DEF(func)'),('    FUNC_DEF(test_dictionary_class_keys),','    FUNC_DEF(test_dictionary_class_keys),\n    FUNC_DEF(test_audit_fast_enum),')]:
+              assert s.count(needle)==1
+              s=s.replace(needle,add)
+          p.write_text(s)
+          PY
+          set -o pipefail
+          cargo test --locked --test integration test_app -- --nocapture 2>&1 | tee ../enum.log
+      - if: always()
+        run: grep -aE 'FAST_ENUM|test_audit_fast_enum|Passed [0-9]+ out of|error:|unrecognized selector' enum.log |tail -60
