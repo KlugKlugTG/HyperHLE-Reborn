@@ -971,6 +971,33 @@ int test_UIImage_imageNamed_missing_returns_nil(void) {
   return 0;
 }
 
+@interface UIImage (FileAndDataTests)
++ (instancetype)imageWithContentsOfFile:(NSString *)path;
++ (instancetype)imageWithData:(NSData *)data;
++ (instancetype)imageWithData:(NSData *)data scale:(CGFloat)scale;
+@end
+
+@interface NSData (ImageLoadingTests)
++ (instancetype)dataWithContentsOfFile:(NSString *)path;
+@end
+
+int test_UIImage_failedInitialization(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSBundle *bundle = [NSBundle mainBundle];
+  NSString *path = [bundle pathForResource:@"Info" ofType:@"plist"];
+  NSData *bad = [NSData dataWithContentsOfFile:path];
+  NSString *valid = [bundle pathForResource:@"test_1x1_black_pixel"
+                                     ofType:@"jpg"];
+  BOOL ok = bad && ![UIImage imageWithContentsOfFile:@"/missing.png"] &&
+            ![UIImage imageWithContentsOfFile:path] &&
+            ![UIImage imageNamed:@"Info.plist"] && ![UIImage imageWithData:bad] &&
+            ![UIImage imageWithData:bad scale:2.0] &&
+            [UIImage imageWithContentsOfFile:valid] &&
+            [UIImage imageWithData:[NSData dataWithContentsOfFile:valid]];
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 // Legacy CoreSurface is opened dynamically on devices that provide it.
 // Exercise data-symbol indirection, guest writes and the lifetime of global IDs.
 // https://github.com/rileytestut/SNES4iOS/blob/master/CoreSurface/CoreSurface.h
@@ -9402,6 +9429,7 @@ struct {
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
+    FUNC_DEF(test_UIImage_failedInitialization),
     FUNC_DEF(test_NSManagedObject_attribute_accessors),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),

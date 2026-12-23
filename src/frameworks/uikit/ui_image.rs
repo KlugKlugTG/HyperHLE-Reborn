@@ -57,16 +57,6 @@ struct UIImageHostObject {
 }
 impl HostObject for UIImageHostObject {}
 
-fn get_dummy_cg_image(env: &mut Environment) -> CGImageRef {
-    const DUMMY_PNG: &[u8] = &[
-        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
-        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 11, 73, 68, 65, 84, 8, 215, 99, 96, 0, 2, 0, 0, 5, 0,
-        1, 226, 38, 5, 155, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
-    ];
-    let image = Image::from_bytes(DUMMY_PNG).unwrap();
-    cg_image::from_image(env, image)
-}
-
 pub(super) fn is_resizable(env: &Environment, image: id) -> bool {
     env.objc.get_host_object(image)
         .and_then(|host| host.as_any().downcast_ref::<UIImageHostObject>())
@@ -252,16 +242,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if !State::get(env).cached_images.contains_key(&name_str) {
         let img: id = msg![env; this imageWithContentsOfFile:path];
-        // An existing but undecodable file is still a real (blank) image: iOS
-        // loads it as an image object, so keep that behaviour here rather than
-        // returning nil.
-        let img = if img != nil {
-            img
-        } else {
-            let cg_image = get_dummy_cg_image(env);
-            let new_img: id = msg![env; this alloc];
-            msg![env; new_img initWithCGImage:cg_image]
-        };
+        if img == nil {
+            return nil;
+        }
         retain(env, img);
         State::get_mut(env).cached_images.insert(name_str.clone(), img);
     }
@@ -323,10 +306,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
+// Missing and malformed images both fail initialization. Guests probe
+// caches this way before falling back to their bundled artwork.
+// https://developer.apple.com/documentation/uikit/uiimage/init(contentsoffile:)
 - (id)initWithContentsOfFile:(id)path { // NSString*
     if path == nil {
-        env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
-        return this;
+        release(env, this);
+        return nil;
     }
     let path_str = ns_string::to_rust_string(env, path);
     let bytes = env.fs.read(GuestPath::new(&path_str));
@@ -347,19 +333,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     let Ok(bytes) = bytes else {
-        log!("UIImage: could not read image file {:?}", path_str);
-        env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
-        return this;
+        release(env, this);
+        return nil;
     };
     let Ok(image) = Image::from_bytes_with_channels(&bytes) else {
-        log!(
-            "UIImage: could not decode image file {:?} ({} bytes); \
-             substituting a blank image",
-            path_str,
-            bytes.len()
-        );
-        env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
-        return this;
+        log_dbg!("UIImage: could not decode image file {:?}", path_str);
+        release(env, this);
+        return nil;
     };
 
     // Infer the scale factor from the Retina filename suffix so that
@@ -391,25 +371,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         1.0
     };
+    // https://developer.apple.com/documentation/uikit/uiimage/init(data:)
     if data == nil {
-        let dummy = get_dummy_cg_image(env);
-        let host = env.objc.borrow_mut::<UIImageHostObject>(this);
-        host.cg_image = dummy;
-        host.scale = normalized_scale;
-        return this;
+        release(env, this);
+        return nil;
     }
     let slice = ns_data::to_rust_slice(env, data);
     let Ok(image) = Image::from_bytes_with_channels(slice) else {
-        log!(
-            "UIImage: could not decode {} bytes of image data; \
-             substituting a blank image",
-            slice.len()
-        );
-        let dummy = get_dummy_cg_image(env);
-        let host = env.objc.borrow_mut::<UIImageHostObject>(this);
-        host.cg_image = dummy;
-        host.scale = normalized_scale;
-        return this;
+        log_dbg!("UIImage: could not decode {} bytes of image data", slice.len());
+        release(env, this);
+        return nil;
     };
     let cg = cg_image::from_decoded_image(env, image);
     let host = env.objc.borrow_mut::<UIImageHostObject>(this);
