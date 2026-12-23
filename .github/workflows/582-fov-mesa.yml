@@ -113,3 +113,5 @@ jobs:
           set -o pipefail
           EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 cargo test --locked --lib actual_software_es1_fov_draw_and_query_round_trip -- --nocapture 2>&1 | tee "$RUNNER_TEMP/mesa.log"
           grep -a 'actual_software_es1_fov_draw_and_query_round_trip ... ok' "$RUNNER_TEMP/mesa.log"
+
+# Run the isolated, pinned verification on this branch update.
