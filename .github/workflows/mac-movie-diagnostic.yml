@@ -150,7 +150,7 @@ jobs:
           PY
           bad=0
           for i in 1 2 3; do
-            cargo test --target x86_64-apple-darwin --test TestApp -- --nocapture >"$RUNNER_TEMP/trace$i.log" 2>&1 || bad=1
+            cargo test --target x86_64-apple-darwin -- --nocapture >"$RUNNER_TEMP/trace$i.log" 2>&1 || bad=1
             grep -aE 'MOVIE_CALLBACK|MOVIE_AFTER|test_movie_prepare_without_autoplay|Passed [0-9]+ out of|error:' "$RUNNER_TEMP/trace$i.log" || tail -30 "$RUNNER_TEMP/trace$i.log"
           done
           exit $bad
