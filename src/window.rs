@@ -1348,6 +1348,43 @@ fn native_gpu_is_power_vr() -> bool {
     }
 }
 
+/// Keep the mouse-up on the path that owned its physical mouse-down,
+/// even if F8 changes camera capture between those two events.
+#[derive(Default)]
+struct FreeMousePresses(u32);
+
+impl FreeMousePresses {
+    fn held(&self, button: MouseButton) -> bool {
+        self.0 & (1 << button as u8) != 0
+    }
+
+    fn route_edge(&mut self, button: MouseButton, pressed: bool, locked: bool) -> bool {
+        let bit = 1 << button as u8;
+        let route = if pressed { !locked } else { self.held(button) };
+        self.0 &= !bit;
+        if pressed && route {
+            self.0 |= bit;
+        }
+        route
+    }
+}
+
+#[cfg(test)]
+mod camera_mouse_routing_tests {
+    use super::{FreeMousePresses, MouseButton};
+
+    #[test]
+    fn releases_follow_their_press_across_both_capture_transitions() {
+        let mut state = FreeMousePresses::default();
+        assert!(state.route_edge(MouseButton::Left, true, false));
+        assert!(!state.route_edge(MouseButton::Right, true, true));
+        assert!(state.route_edge(MouseButton::Left, false, true));
+        assert!(!state.held(MouseButton::Left));
+        assert!(!state.route_edge(MouseButton::Right, false, false));
+        assert!(!state.route_edge(MouseButton::Left, false, false));
+    }
+}
+
 pub struct Window {
     _sdl_ctx: sdl2::Sdl,
     video_ctx: sdl2::VideoSubsystem,
@@ -1408,6 +1445,7 @@ pub struct Window {
     bind_axis_tracker: crate::button_bind::AxisTracker,
     held_bindings: Vec<crate::button_bind::Binding>,
     camera_mouse_locked: bool,
+    free_mouse_presses: FreeMousePresses,
     _sensor_ctx: sdl2::SensorSubsystem,
     accelerometer: Option<sdl2::sensor::Sensor>,
     gyroscope: Option<sdl2::sensor::Sensor>,
@@ -1861,6 +1899,7 @@ impl Window {
             bind_axis_tracker: crate::button_bind::AxisTracker::default(),
             held_bindings: Vec::new(),
             camera_mouse_locked: false,
+            free_mouse_presses: FreeMousePresses::default(),
             _sensor_ctx: sensor_ctx,
             accelerometer,
             gyroscope,
@@ -2285,14 +2324,19 @@ impl Window {
             }
 
             use crate::button_bind::Binding;
-            if let E::KeyDown { scancode: Some(sdl2::keyboard::Scancode::F8), repeat, .. }
-                | E::KeyUp { scancode: Some(sdl2::keyboard::Scancode::F8), repeat, .. } = event
-            {
-                if crate::button_bind::camera_lock_key(matches!(event, E::KeyDown { .. }), repeat) {
-                    sync_mouse_lock(self);
-                    continue;
+            // Bindings are handled below regardless of capture. Record the
+            // route here because an overlay may consume the down early.
+            let route_unbound_mouse = match event {
+                E::MouseButtonDown { mouse_btn, which, .. }
+                | E::MouseButtonUp { mouse_btn, which, .. } if which != u32::MAX => {
+                    self.free_mouse_presses.route_edge(
+                        mouse_btn,
+                        matches!(event, E::MouseButtonDown { .. }),
+                        self.camera_mouse_locked,
+                    )
                 }
-            }
+                _ => true,
+            };
             if let E::MouseButtonDown { mouse_btn: MouseButton::Left, x, y, which, .. } = event {
                 if which == u32::MAX
                     || (!self.camera_mouse_locked && !crate::button_bind::waiting_for_binding())
@@ -2354,14 +2398,15 @@ impl Window {
                             self.held_bindings.retain(|held| *held != binding);
                         }
                         queue_binding_changes(self, changes.unwrap_or_default());
+                        if pressed && binding == Binding::Key(sdl2::keyboard::Scancode::F8) {
+                            sync_mouse_lock(self);
+                        }
                         continue;
                     }
                 }
             }
 
-            if self.camera_mouse_locked && matches!(event,
-                E::MouseButtonDown { which, .. } | E::MouseButtonUp { which, .. } if which != u32::MAX
-            ) {
+            if !route_unbound_mouse {
                 continue;
             }
 
@@ -2377,9 +2422,12 @@ impl Window {
                     self.virtual_accelerometer_last = Some((x, y, true));
                 }
                 E::MouseMotion {
-                    x, y, mousestate, ..
+                    x, y, mousestate, which, ..
                 } => {
-                    if mousestate.right() && !self.held_bindings.contains(&Binding::Mouse(MouseButton::Right)) {
+                    if mousestate.right() && (which == u32::MAX
+                        || (self.free_mouse_presses.held(MouseButton::Right)
+                            && !self.held_bindings.contains(&Binding::Mouse(MouseButton::Right))))
+                    {
                         let (x, y) = transform_virt_accel_coords(self, (x, y));
                         self.virtual_accelerometer_last = Some((x, y, true));
                     }
@@ -2417,9 +2465,11 @@ impl Window {
                     Event::TouchesDown(HashMap::from([(FingerId::Mouse, coords)]))
                 }
                 E::MouseMotion {
-                    x, y, mousestate, ..
+                    x, y, mousestate, which, ..
                 } if mousestate.left() => {
-                    if self.held_bindings.contains(&Binding::Mouse(MouseButton::Left)) {
+                    if which != u32::MAX && (!self.free_mouse_presses.held(MouseButton::Left)
+                        || self.held_bindings.contains(&Binding::Mouse(MouseButton::Left)))
+                    {
                         continue;
                     }
                     let abs_coords = self.mouse_drawable_coords((x, y));
@@ -2484,7 +2534,12 @@ impl Window {
                                     crate::button_bind::MarkerAction::Down => {
                                         Event::TouchesDown(HashMap::from([touch]))
                                     }
-                                    _ => Event::TouchesUp(HashMap::from([touch])),
+                                    crate::button_bind::MarkerAction::Move => {
+                                        Event::TouchesMove(HashMap::from([touch]))
+                                    }
+                                    crate::button_bind::MarkerAction::Up => {
+                                        Event::TouchesUp(HashMap::from([touch]))
+                                    }
                                 },
                             );
                         }

@@ -554,8 +554,9 @@ Other options:
         WASD slides the Circle touch from the centre to the rim in about
         60 ms and holds it there while the key is down. Cross uses the arrow
         keys. Camera locks the mouse so moving it turns the view. Press F8
-        to unlock or lock it again. Switching windows unlocks it. A key
-        or mouse button assigned to a marker controls that marker first.
+        to unlock or lock it again, unless F8 is assigned to a marker.
+        Switching windows unlocks the mouse. A key or mouse button assigned
+        to a marker controls that marker first.
 
         Every face button, D-pad direction, shoulder and trigger can be
         bound, and so can each of the eight stick directions: pushing the
