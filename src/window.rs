@@ -1356,6 +1356,7 @@ pub struct Window {
     window: sdl2::video::Window,
     event_pump: sdl2::EventPump,
     event_queue: VecDeque<Event>,
+    touch_input_diagnostics: usize,
     last_polled: Instant,
     /// The time of the poll before it, which is the step the "Bind buttons"
     /// camera integrates over.
@@ -1802,6 +1803,7 @@ impl Window {
             window,
             event_pump,
             event_queue: VecDeque::new(),
+            touch_input_diagnostics: 0,
             auto_taps: {
                 let mut taps = Vec::new();
                 if std::env::var_os("TOUCHHLE_GD_AUTOPLAY").is_some() {
@@ -2705,6 +2707,18 @@ impl Window {
                                 break;
                             }
                         }
+                    }
+                    if self.touch_input_diagnostics < 12
+                        && matches!(event, E::FingerDown { .. } | E::FingerUp { .. })
+                    {
+                        self.touch_input_diagnostics += 1;
+                        log!(
+                            "TOUCH-HOST #{} {} queued={} overlay_consumed={}",
+                            self.touch_input_diagnostics,
+                            if matches!(event, E::FingerDown { .. }) { "Down" } else { "Up" },
+                            map.len(),
+                            quick_menu_consumed || bind_consumed || trainer_consumed
+                        );
                     }
                     if map.is_empty() {
                         continue;

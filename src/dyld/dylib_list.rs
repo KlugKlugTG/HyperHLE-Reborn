@@ -259,6 +259,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::address_book::DYLIB,
     &frameworks::accounts::DYLIB,
     &frameworks::game_controller::DYLIB,
+    &frameworks::external_accessory::DYLIB,
     &LIBRESOLV,
     &CORE_AUDIO,
     &frameworks::media_toolbox::DYLIB,

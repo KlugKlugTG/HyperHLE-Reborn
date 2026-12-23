@@ -20,34 +20,8 @@ use std::collections::hash_map::{Entry, HashMap};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Number of touch-down diagnostics to print at `log!` level (always visible)
-/// before going quiet. Helps diagnose "game ignores taps" reports without
-/// requiring the user to enable debug logging.
-
-/// Number of touch-end summaries to print at `log!` level. Shows how many
-/// Moved events reached the view and the total displacement, which
-/// distinguishes "host lost the moves" from "game ignored a complete gesture".
-
-/// Number of warnings for Move/Up events naming an untracked finger (its Down
-/// never arrived). Proof of lost Downs in "swipes randomly dead" reports.
+// Rate-limit warnings for move/up events without a corresponding down.
 static UNTRACKED_TOUCH_WARNS: AtomicUsize = AtomicUsize::new(8);
-static TOUCH_BEGAN_DIAGNOSTICS: AtomicUsize = AtomicUsize::new(0);
-static TOUCH_ENDED_DIAGNOSTICS: AtomicUsize = AtomicUsize::new(0);
-
-fn log_touch_delivery(marker: &str, counter: &AtomicUsize, count: usize) {
-    if !crate::env_flag_cached!("TOUCHHLE_TRACE_TOUCHES") {
-        return;
-    }
-    let sequence = counter.fetch_add(1, Ordering::Relaxed) + 1;
-    if sequence <= 12 {
-        log!(
-            "{} #{} delivered to UIKit ({} touch(es))",
-            marker,
-            sequence,
-            count
-        );
-    }
-}
 
 /// A touch with no event for this long is no longer part of a live gesture;
 /// its Up/Cancel was lost. Used to reclaim stale touches safely.
@@ -67,6 +41,10 @@ pub const UITouchTypeDirect: UITouchType = 0;
 pub struct State {
     pub current_touches: HashMap<FingerId, id>,
     cancelled_by_gesture: HashSet<id>,
+    input_diagnostics: usize,
+    target_diagnostics: usize,
+    began_diagnostics: usize,
+    ended_diagnostics: usize,
 }
 
 /// Cancel view delivery once a recognizer begins, while continuing to feed
@@ -585,7 +563,34 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
+fn log_touch_delivery(env: &mut Environment, began: bool, count: usize) {
+    if env.is_app_picker {
+        return;
+    }
+    let state = &mut env.framework_state.uikit.ui_touch;
+    let (marker, counter) = if began {
+        ("TOUCH-DIAG", &mut state.began_diagnostics)
+    } else {
+        ("TOUCH-END", &mut state.ended_diagnostics)
+    };
+    if *counter < 12 {
+        *counter += 1;
+        log!("{} #{} delivered to UIKit ({} touch(es))", marker, *counter, count);
+    }
+}
+
 pub fn handle_event(env: &mut Environment, event: Event) {
+    if !env.is_app_picker {
+        let counter = &mut env.framework_state.uikit.ui_touch.input_diagnostics;
+        if *counter < 12 {
+            if let Event::TouchesDown(ref map) | Event::TouchesUp(ref map) = event {
+                *counter += 1;
+                log!("TOUCH-INPUT #{} {} ({} touch(es))", *counter,
+                    if matches!(event, Event::TouchesDown(_)) { "Down" } else { "Up" },
+                    map.len());
+            }
+        }
+    }
     let touch_ids: Vec<id> = env
         .framework_state
         .uikit
@@ -650,7 +655,7 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
                 super::ui_gesture_recognizer::touches_began(env, view, touches);
                 touchhle_send_cocos_touch_aliases_to_chain(env, view, "began", touches, event);
                 let count: NSUInteger = msg![env; touches count];
-                log_touch_delivery("TOUCH-DIAG", &TOUCH_BEGAN_DIAGNOSTICS, count as usize);
+                log_touch_delivery(env, true, count as usize);
             }
             UITouchPhaseMoved | UITouchPhaseEnded => {
                 if phase == UITouchPhaseMoved {
@@ -671,7 +676,7 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
                         touchhle_send_cocos_touch_aliases_to_chain(
                             env, view, "ended", deliver, event,
                         );
-                        log_touch_delivery("TOUCH-END", &TOUCH_ENDED_DIAGNOSTICS, count as usize);
+                        log_touch_delivery(env, false, count as usize);
                     }
                 }
                 release(env, deliver);
@@ -1167,14 +1172,16 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             );
         }
 
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_TOUCHES") {
-            static TARGETS: AtomicUsize = AtomicUsize::new(0);
-            if TARGETS.fetch_add(1, Ordering::Relaxed) < 12 {
+        let trace = crate::env_flag_cached!("TOUCHHLE_TRACE_TOUCHES");
+        if !env.is_app_picker || trace {
+            let counter = &mut env.framework_state.uikit.ui_touch.target_diagnostics;
+            if *counter < 12 {
+                *counter += 1;
                 let class: crate::objc::Class = msg![env; view class];
                 let class_name = env.objc.get_class_name(class).to_owned();
                 log!("TOUCH-TARGET window={:?} view={:?} class={} point={:?}",
                     window, view, class_name, location_in_window);
-                let children: id = msg![env; window subviews];
+                let children: id = if trace { msg![env; window subviews] } else { nil };
                 let count: NSUInteger = msg![env; children count];
                 for index in 0..count.min(12) {
                     let child: id = msg![env; children objectAtIndex:index];
