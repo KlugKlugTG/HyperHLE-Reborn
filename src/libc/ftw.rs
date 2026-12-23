@@ -94,7 +94,7 @@ fn visit(
     level: i32,
     flags: u32,
 ) -> i32 {
-    let stat_ret = posix_io::stat(env, cpath.cast_const(), stat_buf.cast());
+    let stat_ret = stat(env, cpath.cast_const(), stat_buf.cast());
     if stat_ret != 0 {
         return call_callback(env, cb, cpath, stat_buf, FTW_NS, base, level);
     }
@@ -103,15 +103,8 @@ fn visit(
         return call_callback(env, cb, cpath, stat_buf, FTW_F, base, level);
     }
 
-    // Pre-order visit.
-    if flags & FTW_DEPTH == 0 {
-        let r = call_callback(env, cb, cpath, stat_buf, FTW_D, base, level);
-        if r != 0 {
-            return r;
-        }
-    }
-
-    // List first, so callbacks can't invalidate the iteration.
+    // List first, so callbacks can't invalidate the iteration, and so an
+    // unreadable directory is reported exactly once, as FTW_DNR.
     let names: Option<Vec<String>> = match env.fs.enumerate(GuestPath::new(path)) {
         Ok(it) => {
             let mut v: Vec<String> = it
@@ -123,12 +116,17 @@ fn visit(
         }
         Err(_) => None,
     };
-
     let Some(names) = names else {
-        // Can't read it. (With FTW_DEPTH the directory hasn't been reported
-        // yet, so report it now.)
         return call_callback(env, cb, cpath, stat_buf, FTW_DNR, base, level);
     };
+
+    // Pre-order visit.
+    if flags & FTW_DEPTH == 0 {
+        let r = call_callback(env, cb, cpath, stat_buf, FTW_D, base, level);
+        if r != 0 {
+            return r;
+        }
+    }
 
     for name in names {
         let child = if path.ends_with('/') {
