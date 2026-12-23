@@ -3418,19 +3418,14 @@ impl Window {
         let image = self.splash_image.as_ref().unwrap();
         let (image_width, image_height) = image.dimensions();
 
-        // Legacy iPhone landscape launch images are stored in a portrait-sized
-        // Default.png with their content already rotated. Applying the normal
-        // framebuffer rotation to such an image turns it upside down, so use
-        // the inverse rotation for that case. Native landscape-sized launch
-        // images and portrait launch images use the regular transform.
-        let is_landscape = matches!(
-            self.device_orientation,
-            DeviceOrientation::LandscapeLeft | DeviceOrientation::LandscapeRight
-        );
-        let rotation = if self.splash_image_is_orientation_specific {
+        // A portrait-sized Default.png uses the same device coordinates
+        // as the first guest framebuffer. An orientation-specific image
+        // already matches the window and needs no rotation.
+        // https://github.com/touchHLE/touchHLE/blob/trunk/src/window.rs
+        let rotation = if self.splash_image_is_orientation_specific
+            || (self.device_orientation.is_landscape() && image_width > image_height)
+        {
             Matrix::identity()
-        } else if is_landscape && image_height > image_width {
-            self.rotation_matrix().inverse().unwrap()
         } else {
             self.rotation_matrix()
         };
