@@ -13,8 +13,8 @@
 use super::cg_bitmap_context::{
     CGBitmapContextDrawer, CGBitmapContextGetHeight, CGBitmapContextGetWidth,
 };
-use super::cg_color_space::CGColorSpaceRef;
-use super::cg_context::{CGContextGetCTM, CGContextRef};
+use super::cg_color_space::{CGColorSpaceGetNumberOfComponents, CGColorSpaceRef};
+use super::cg_context::{CGContextGetCTM, CGContextHostObject, CGContextRef};
 use super::cg_function::{self, CGFunctionRef};
 use super::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::dyld::{export_c_func, FunctionExports};
@@ -207,9 +207,16 @@ fn parameter_at(
 
 // MARK: - Construction
 
-fn function_is_usable(env: &Environment, function: CGFunctionRef) -> bool {
+// Quartz passes one input and expects all colour components plus alpha.
+// https://developer.apple.com/library/archive/documentation/GraphicsImaging/Conceptual/drawingwithquartz2d/dq_shadings/dq_shadings.html
+fn function_is_usable(
+    env: &mut Environment,
+    space: CGColorSpaceRef,
+    function: CGFunctionRef,
+) -> bool {
     let (domain, range) = cg_function::dimensions(env, function);
-    domain == 1 && range >= 1
+    let components = CGColorSpaceGetNumberOfComponents(env, space) as usize;
+    domain == 1 && range == components + 1
 }
 
 fn alloc_shading(
@@ -237,10 +244,11 @@ fn alloc_shading(
     )
 }
 
-// Placeholder type ID ('CGSh'). Delete this and its FUNCTIONS entry if
-// cf_type.rs already exports CGShadingGetTypeID.
-fn CGShadingGetTypeID(_env: &mut Environment) -> u32 {
-    0x43475368
+// CFGetTypeID uses the class pointer of the object.
+fn CGShadingGetTypeID(env: &mut Environment) -> u32 {
+    env.objc
+        .get_known_class("_touchHLE_CGShading", &mut env.mem)
+        .to_bits()
 }
 
 fn CGShadingCreateAxial(
@@ -258,8 +266,8 @@ fn CGShadingCreateAxial(
     if ![start.x, start.y, end.x, end.y].iter().all(|v| v.is_finite()) {
         return nil;
     }
-    if !function_is_usable(env, function) {
-        log_dbg!("CGShadingCreateAxial: function must have exactly 1 input");
+    if !function_is_usable(env, space, function) {
+        log_dbg!("CGShadingCreateAxial: incompatible function dimensions");
         return nil;
     }
     let kind = ShadingKind::Axial {
@@ -287,8 +295,8 @@ fn CGShadingCreateRadial(
     if !all.iter().all(|v| v.is_finite()) || start_radius < 0.0 || end_radius < 0.0 {
         return nil;
     }
-    if !function_is_usable(env, function) {
-        log_dbg!("CGShadingCreateRadial: function must have exactly 1 input");
+    if !function_is_usable(env, space, function) {
+        log_dbg!("CGShadingCreateRadial: incompatible function dimensions");
         return nil;
     }
     let kind = ShadingKind::Radial {
@@ -337,9 +345,7 @@ fn shading_lut(env: &mut Environment, shading: CGShadingRef) -> Vec<[f32; 4]> {
     lut
 }
 
-/// Paints the shading over the whole bitmap. There is no clipping (see the
-/// notes on `CGContextClipToRect`), so a shading drawn after a clip fills the
-/// entire context.
+/// The bitmap drawer applies the context's clip mask to each sample.
 fn CGContextDrawShading(env: &mut Environment, context: CGContextRef, shading: CGShadingRef) {
     if context.is_null() || shading.is_null() {
         return;
@@ -398,6 +404,9 @@ fn CGContextDrawShading(env: &mut Environment, context: CGContextRef, shading: C
         },
     };
 
+    let state = env.objc.borrow::<CGContextHostObject>(context);
+    let alpha = state.alpha;
+    let blend = state.blend_mode != 17; // kCGBlendModeCopy
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
     for ((x, y), _) in drawer.iter_transformed_pixels(user_rect) {
         let p = to_user(x as f64 + 0.5, y as f64 + 0.5);
@@ -405,10 +414,12 @@ fn CGContextDrawShading(env: &mut Environment, context: CGContextRef, shading: C
             continue;
         };
         let [r, g, b, a] = lut_color(&lut, t);
-        if a <= 0.0 {
+        let a = a * alpha;
+        // A transparent Copy replaces the destination; source-over does not.
+        if blend && a == 0.0 {
             continue;
         }
-        drawer.put_pixel((x, y), (r, g, b, a), true);
+        drawer.put_srgba_pixel((x, y), (r, g, b, a), blend);
     }
 }
 

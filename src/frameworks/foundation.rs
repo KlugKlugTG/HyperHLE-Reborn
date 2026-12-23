@@ -62,6 +62,7 @@ pub mod ns_locale;
 pub mod ns_lock;
 pub mod ns_map_table;
 pub mod ns_log;
+mod ns_memory_pages;
 pub mod ns_metadata_query;
 pub mod ns_notification;
 pub mod ns_notification_center;
@@ -1613,6 +1614,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ns_exception::FUNCTIONS,
         ns_file_manager::FUNCTIONS,
         ns_log::FUNCTIONS,
+        ns_memory_pages::FUNCTIONS,
         ns_object::FUNCTIONS,
         ns_objc_runtime::FUNCTIONS,
     ],
@@ -1627,6 +1629,7 @@ pub struct State {
     ns_file_manager: ns_file_manager::State,
     ns_http_cookie_storage: ns_http_cookie_storage::State,
     ns_locale: ns_locale::State,
+    ns_memory_pages: ns_memory_pages::State,
     ns_notification_center: ns_notification_center::State,
     ns_null: ns_null::State,
     ns_process_info: ns_process_info::State,

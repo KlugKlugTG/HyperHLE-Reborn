@@ -1476,6 +1476,7 @@ static int test_UIColor_equality(void) {
 
 int test_AutoreleasePool(void);    // AutoReleasePoolTest.m
 int test_CGAffineTransform(void);  // CGAffineTransform.c
+int test_CGShading_graphics_state(void);  // CGShadingTests.m
 int test_RespondsToSelector(void); // RespondsToSelector.m
 int test_Initialize(void);         // Initialize.m
 int test_runtime_import_helpers(void);
@@ -8766,6 +8767,98 @@ static int test_keyframe_animation_inherits_timing(void) {
   return result;
 }
 
+// https://developer.apple.com/documentation/foundation/nsallocatememorypages(_:)
+static int test_NSAllocateMemoryPages_foundation_export(void) {
+  void *foundation = dlopen(
+      "/System/Library/Frameworks/Foundation.framework/Foundation",
+      RTLD_LAZY | RTLD_FIRST);
+  if (!foundation)
+    return -1;
+  void *(*allocate)(size_t) = dlsym(foundation, "NSAllocateMemoryPages");
+  void (*deallocate)(void *, size_t) =
+      dlsym(foundation, "NSDeallocateMemoryPages");
+  int result = 0;
+  if (!allocate || !deallocate) {
+    result = -2;
+  } else {
+    unsigned char *pages = allocate(4097);
+    if (!pages || (uintptr_t)pages % 4096)
+      result = -3;
+    else
+      for (size_t i = 0; i < 8192; i++)
+        if (pages[i] != 0) {
+          result = -4;
+          break;
+        }
+    if (pages)
+      deallocate(pages, 4097);
+  }
+  dlclose(foundation);
+  return result;
+}
+
+struct test_ftw_info {
+  int base;
+  int level;
+};
+
+static int test_nftw_callback_count;
+
+static int test_nftw_callback(const char *path, const struct stat *st, int type,
+                              struct test_ftw_info *info) {
+  test_nftw_callback_count++;
+  if (type != 0) // Darwin FTW_F
+    return 0;
+  if (!S_ISREG(st->st_mode) || info->level != 1 ||
+      strcmp(path + info->base, "leaf") != 0)
+    return -10;
+  return access("leaf", F_OK) == 0 ? 17 : -11;
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/nftw.3.html
+static int test_nftw_descriptor_limit_and_callback_cwd(void) {
+  typedef int (*Callback)(const char *, const struct stat *, int,
+                          struct test_ftw_info *);
+  int (*walk)(const char *, Callback, int, int) =
+      dlsym(RTLD_DEFAULT, "nftw");
+  if (!walk)
+    return -1;
+  char before[1024], after[1024], root[1024], different_case[1024], file[1024];
+  const char *tmp = getenv("TMPDIR");
+  if (!tmp || !getcwd(before, sizeof before) ||
+      snprintf(root, sizeof root, "%s/WalkTree-%d", tmp, getpid()) >=
+          sizeof root ||
+      snprintf(different_case, sizeof different_case, "%s/walktree-%d", tmp,
+               getpid()) >= sizeof different_case ||
+      snprintf(file, sizeof file, "%s/leaf", root) >= sizeof file)
+    return -2;
+  if (mkdir(root, 0700) != 0)
+    return -3;
+  int fd = open(file, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (fd < 0) {
+    rmdir(root);
+    return -4;
+  }
+  close(fd);
+
+  int result = 0;
+  test_nftw_callback_count = 0;
+  errno = 0;
+  if (walk(root, test_nftw_callback, 0, 0) != -1 || errno != EINVAL ||
+      test_nftw_callback_count != 0)
+    result = -5;
+  else if (walk(different_case, test_nftw_callback, 1, 0x08) != 17 ||
+           test_nftw_callback_count != 2)
+    result = -6; // Darwin FTW_CHDIR, including early callback termination.
+  if (!getcwd(after, sizeof after) || strcmp(before, after) != 0) {
+    chdir(before);
+    result = -7;
+  }
+  unlink(file);
+  rmdir(root);
+  return result;
+}
+
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/open.2.html
 static int test_sandbox_file_permissions(void) {
   char directory[1024], file[1024];
@@ -9221,6 +9314,9 @@ struct {
     FUNC_DEF(test_mtsem),
     FUNC_DEF(test_thread_suspend_resume),
     FUNC_DEF(test_CGAffineTransform),
+    FUNC_DEF(test_CGShading_graphics_state),
+    FUNC_DEF(test_NSAllocateMemoryPages_foundation_export),
+    FUNC_DEF(test_nftw_descriptor_limit_and_callback_cwd),
     FUNC_DEF(test_strncpy),
     FUNC_DEF(test_strncat),
     FUNC_DEF(test_strlcpy),
