@@ -1387,6 +1387,31 @@ int test_UIApplication_canOpenURL_own_registered_scheme(void) {
   return 0;
 }
 
+@interface NSFileManager : NSObject
++ (instancetype)defaultManager;
+- (BOOL)fileExistsAtPath:(NSString *)path;
+@end
+
+// https://developer.apple.com/documentation/foundation/filemanager/default
+int test_NSFileManager_sharedLifetime(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSFileManager *shared = [NSFileManager defaultManager];
+  // Legacy clients sometimes release the borrowed process singleton.
+  [shared release];
+  [pool drain];
+
+  pool = [NSAutoreleasePool new];
+  NSObject *other = [NSObject new];
+  NSFileManager *local = [NSFileManager new];
+  NSFileManager *again = [NSFileManager defaultManager];
+  BOOL ok = again && again == shared && again != local && again != other &&
+            [again fileExistsAtPath:@"/"];
+  [local release];
+  [other release];
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 int test_NSBundle_subbundleCacheRetainsAutoreleasedBundle(void) {
   NSString *identifier = @"org.touchhle.TestResources";
   NSAutoreleasePool *innerPool = [[NSAutoreleasePool alloc] init];
@@ -9368,6 +9393,7 @@ struct {
     FUNC_DEF(test_GLKViewController_render_loop),
     FUNC_DEF(test_NSLock_deadlines),
     FUNC_DEF(test_UIApplication_canOpenURL_own_registered_scheme),
+    FUNC_DEF(test_NSFileManager_sharedLifetime),
     FUNC_DEF(test_NSBundle_subbundleCacheRetainsAutoreleasedBundle),
     FUNC_DEF(test_NSBundle_resource_subdirectory),
     FUNC_DEF(test_dlsym_executable_exports),
