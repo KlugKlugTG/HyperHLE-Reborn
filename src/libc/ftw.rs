@@ -15,9 +15,8 @@ use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::GuestPath;
 use crate::libc::errno::{set_errno, EINVAL, ENOENT};
-use crate::libc::posix_io;
-use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use crate::libc::posix_io::stat::stat;
+use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
 // typeflag values passed to the callback (Darwin <ftw.h>)
