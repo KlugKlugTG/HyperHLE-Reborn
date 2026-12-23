@@ -175,6 +175,11 @@ impl Walker {
             return self.call(env, entry, cpath, stat_buf, FTW_F);
         }
 
+        // The internal iterator does not enforce guest read permissions.
+        if !env.fs.access(real_path).1 {
+            return self.call(env, entry, cpath, stat_buf, FTW_DNR);
+        }
+
         // List first so callbacks cannot invalidate the active iteration.
         let names = env.fs.enumerate(real_path).map(|it| {
             let mut names: Vec<String> = it
