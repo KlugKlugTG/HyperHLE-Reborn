@@ -1,0 +1,98 @@
+name: Verify contributor corrections (Linux)
+on:
+  push:
+    branches: [diagnostic/pr607-pr608-linux]
+permissions:
+  contents: read
+jobs:
+  test-app:
+    name: PR ${{ matrix.pr }} (Linux TestApp)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CFLAGS: -std=gnu17
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: '607'
+            sha: cb7cbe8359fafaede3f85c3ac3bd6d0581b07da4
+          - pr: '608'
+            sha: c593ce31688a2702b21c85469afda48877261ae4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify checkout, install dependencies
+        env:
+          EXPECTED_SHA: ${{ matrix.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git log -1 --format='%H %s'
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          sources=()
+          if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          fi
+          sudo apt-get "${sources[@]}" update -qq
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get "${sources[@]}" install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev \
+            libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+          rustup toolchain install stable --profile minimal
+          rustup override set stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - uses: actions/cache/restore@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        name: Install Boost headers
+        run: |
+          set -euo pipefail
+          mkdir -p vendor
+          curl -fsSL --retry 5 --retry-all-errors https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~3.29.0'
+      - uses: actions/cache/restore@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_Linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        name: Install TestApp LLVM
+        run: |
+          set -euo pipefail
+          mkdir -p tests/llvm
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - name: Install TestApp SDK
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        env:
+          REVIEW_PR: ${{ matrix.pr }}
+        run: |
+          set -euo pipefail
+          testlog="$RUNNER_TEMP/review-${REVIEW_PR}.log"
+          cargo test --locked 2>&1 | tee "$testlog"
+          if [ "$REVIEW_PR" = 607 ]; then
+            for name in mouse_flick_keeps_its_distance_across_the_look_box_edge f8_binding_wins_over_camera_for_both_edges claimed_dpad_marker_does_not_restart_a_keyboard_cross_swipe releases_follow_their_press_across_both_capture_transitions; do
+              grep -aF -- "$name ... ok" "$testlog"
+            done
+          else
+            for name in pages_round_up_and_are_zeroed page_allocation_failure_does_not_touch_null_memory; do
+              grep -aF -- "$name ... ok" "$testlog"
+            done
+            for name in test_CGShading_graphics_state test_NSAllocateMemoryPages_foundation_export test_nftw_descriptor_limit_and_callback_cwd; do
+              grep -aF -- "$name: OK" "$testlog"
+            done
+          fi
