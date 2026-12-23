@@ -172,7 +172,7 @@ struct PollFd {
 }
 unsafe impl SafeRead for PollFd {}
 
-const OPEN_MAX: FileDescriptor = 10240;
+pub(super) const OPEN_MAX: FileDescriptor = 10240;
 
 /// Flags bitfield for `open`.
 /// This alias is for readability, POSIX just uses `int`.

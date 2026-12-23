@@ -8,14 +8,14 @@
 //! Both run on one walker. Children are listed (and sorted) before any guest
 //! callback runs, so a callback that modifies the directory can't disturb the
 //! walk. The guest filesystem has no symlinks, so `FTW_SL`/`FTW_SLN` never
-//! occur. `nopenfd` is ignored, as is `FTW_CHDIR` (the process working
-//! directory is never changed).
+//! occur. The descriptor limit is validated; directory lists are materialized
+//! without holding guest descriptors open.
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::GuestPath;
-use crate::libc::errno::{set_errno, EINVAL, ENOENT};
-use crate::libc::posix_io::stat::stat;
+use crate::libc::errno::{set_errno, EINVAL, ENOENT, ENOMEM};
+use crate::libc::posix_io::{resolve_existing_guest_path, stat::stat, OPEN_MAX};
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
@@ -27,8 +27,7 @@ const FTW_DP: i32 = 3; // directory, visited after its children (FTW_DEPTH)
 const FTW_NS: i32 = 4; // stat failed
 
 // nftw() flags
-const FTW_PHYS: u32 = 0x01;
-const FTW_MOUNT: u32 = 0x02;
+// FTW_PHYS and FTW_MOUNT have no effect in this virtual filesystem.
 const FTW_DEPTH: u32 = 0x04;
 const FTW_CHDIR: u32 = 0x08;
 
@@ -43,158 +42,237 @@ enum Callback {
     Nftw(GuestFunction),
 }
 
-/// Calls the guest callback. `struct FTW` is `{ int base; int level; }`.
-fn call_callback(
-    env: &mut Environment,
-    cb: Callback,
-    cpath: MutPtr<u8>,
-    stat_buf: MutVoidPtr,
-    typeflag: i32,
-    base: i32,
-    level: i32,
-) -> i32 {
-    match cb {
-        Callback::Ftw(f) => f.call_from_host(env, (cpath.cast_const(), stat_buf.cast_const(), typeflag)),
-        Callback::Nftw(f) => {
-            let ftw_struct: MutPtr<i32> = env.mem.alloc(8).cast();
-            env.mem.write(ftw_struct, base);
-            env.mem.write(ftw_struct + 1, level);
-            let ret: i32 = f.call_from_host(
-                env,
-                (cpath.cast_const(), stat_buf.cast_const(), typeflag, ftw_struct),
-            );
-            env.mem.free(ftw_struct.cast());
-            ret
-        }
+fn guest_cstr(env: &mut Environment, path: &str) -> Option<MutPtr<u8>> {
+    let size = u32::try_from(path.len()).ok()?.checked_add(1)?;
+    let ptr = env.mem.alloc(size).cast();
+    if ptr.is_null() {
+        return None;
     }
+    let bytes = env.mem.bytes_at_mut(ptr, size);
+    bytes[..path.len()].copy_from_slice(path.as_bytes());
+    bytes[path.len()] = 0;
+    Some(ptr)
 }
 
-/// Visits `path` and, for a directory, everything below it. Returns 0 to
-/// carry on, or the nonzero value that should end the whole walk.
-fn walk(env: &mut Environment, cb: Callback, path: &str, level: i32, flags: u32) -> i32 {
-    let base = path.rfind('/').map_or(0, |i| i + 1) as i32;
-    let cpath = env.mem.alloc_and_write_cstr(path.as_bytes());
-    let stat_buf: MutVoidPtr = env.mem.alloc(STAT_BUF_SIZE);
-    env.mem.bytes_at_mut(stat_buf.cast::<u8>(), STAT_BUF_SIZE).fill(0);
-
-    let result = visit(env, cb, path, cpath, stat_buf, base, level, flags);
-
-    env.mem.free(stat_buf);
-    env.mem.free(cpath.cast());
-    result
-}
-
-fn visit(
-    env: &mut Environment,
-    cb: Callback,
-    path: &str,
-    cpath: MutPtr<u8>,
-    stat_buf: MutVoidPtr,
-    base: i32,
-    level: i32,
+struct Walker {
+    callback: Callback,
     flags: u32,
-) -> i32 {
-    let stat_ret = stat(env, cpath.cast_const(), stat_buf.cast());
-    if stat_ret != 0 {
-        return call_callback(env, cb, cpath, stat_buf, FTW_NS, base, level);
+}
+
+struct Entry<'a> {
+    // Preserve the caller's spelling for callbacks and use the canonical,
+    // absolute path for filesystem operations.
+    path: &'a str,
+    real_path: &'a str,
+    level: i32,
+}
+
+impl Walker {
+    fn call(
+        &self,
+        env: &mut Environment,
+        entry: &Entry<'_>,
+        cpath: MutPtr<u8>,
+        stat_buf: MutVoidPtr,
+        typeflag: i32,
+    ) -> i32 {
+        let saved_cwd = if self.flags & FTW_CHDIR != 0 {
+            // Darwin changes to the directory itself for preorder directory
+            // callbacks, and to its parent for files and postorder callbacks.
+            // https://github.com/apple-oss-distributions/Libc/blob/main/gen/nftw.c#L191-L232
+            let path = GuestPath::new(entry.real_path);
+            let directory = if typeflag == FTW_D {
+                path
+            } else {
+                path.parent()
+                    .filter(|parent| !parent.as_str().is_empty())
+                    .unwrap_or_else(|| GuestPath::new("/"))
+            };
+            let saved = env.fs.working_directory().as_str().to_owned();
+            if env.fs.change_working_directory(directory).is_err() {
+                set_errno(env, ENOENT);
+                return -1;
+            }
+            Some(saved)
+        } else {
+            None
+        };
+
+        let ret = match self.callback {
+            Callback::Ftw(f) => {
+                f.call_from_host(env, (cpath.cast_const(), stat_buf.cast_const(), typeflag))
+            }
+            Callback::Nftw(f) => {
+                let ftw_struct: MutPtr<i32> = env.mem.alloc(8).cast();
+                if ftw_struct.is_null() {
+                    set_errno(env, ENOMEM);
+                    -1
+                } else {
+                    // struct FTW is { int base; int level; }.
+                    let path = entry.path.trim_end_matches('/');
+                    let base = path.rfind('/').map_or(0, |i| i + 1) as i32;
+                    env.mem.write(ftw_struct, base);
+                    env.mem.write(ftw_struct + 1, entry.level);
+                    let ret: i32 = f.call_from_host(
+                        env,
+                        (cpath.cast_const(), stat_buf.cast_const(), typeflag, ftw_struct),
+                    );
+                    env.mem.free(ftw_struct.cast());
+                    ret
+                }
+            }
+        };
+
+        if let Some(saved) = saved_cwd {
+            if env
+                .fs
+                .change_working_directory(GuestPath::new(&saved))
+                .is_err()
+            {
+                set_errno(env, ENOENT);
+                return -1;
+            }
+        }
+        ret
     }
 
-    if !env.fs.is_dir(GuestPath::new(path)) {
-        return call_callback(env, cb, cpath, stat_buf, FTW_F, base, level);
+    fn walk(&self, env: &mut Environment, entry: Entry<'_>) -> i32 {
+        let Some(cpath) = guest_cstr(env, entry.path) else {
+            set_errno(env, ENOMEM);
+            return -1;
+        };
+        let stat_buf = env.mem.calloc(STAT_BUF_SIZE);
+        if stat_buf.is_null() {
+            env.mem.free(cpath.cast());
+            set_errno(env, ENOMEM);
+            return -1;
+        }
+        let result = self.visit(env, &entry, cpath, stat_buf);
+        env.mem.free(stat_buf);
+        env.mem.free(cpath.cast());
+        result
     }
 
-    // List first, so callbacks can't invalidate the iteration, and so an
-    // unreadable directory is reported exactly once, as FTW_DNR.
-    let names: Option<Vec<String>> = match env.fs.enumerate(GuestPath::new(path)) {
-        Ok(it) => {
-            let mut v: Vec<String> = it
-                .filter(|n| *n != "." && *n != "..")
+    fn visit(
+        &self,
+        env: &mut Environment,
+        entry: &Entry<'_>,
+        cpath: MutPtr<u8>,
+        stat_buf: MutVoidPtr,
+    ) -> i32 {
+        let Some(real_cpath) = guest_cstr(env, entry.real_path) else {
+            set_errno(env, ENOMEM);
+            return -1;
+        };
+        let stat_result = stat(env, real_cpath.cast_const(), stat_buf.cast());
+        env.mem.free(real_cpath.cast());
+        if stat_result != 0 {
+            return self.call(env, entry, cpath, stat_buf, FTW_NS);
+        }
+
+        let real_path = GuestPath::new(entry.real_path);
+        if !env.fs.is_dir(real_path) {
+            return self.call(env, entry, cpath, stat_buf, FTW_F);
+        }
+
+        // List first so callbacks cannot invalidate the active iteration.
+        let names = env.fs.enumerate(real_path).map(|it| {
+            let mut names: Vec<String> = it
+                .filter(|name| *name != "." && *name != "..")
                 .map(String::from)
                 .collect();
-            v.sort();
-            Some(v)
-        }
-        Err(_) => None,
-    };
-    let Some(names) = names else {
-        return call_callback(env, cb, cpath, stat_buf, FTW_DNR, base, level);
-    };
-
-    // Pre-order visit.
-    if flags & FTW_DEPTH == 0 {
-        let r = call_callback(env, cb, cpath, stat_buf, FTW_D, base, level);
-        if r != 0 {
-            return r;
-        }
-    }
-
-    for name in names {
-        let child = if path.ends_with('/') {
-            format!("{path}{name}")
-        } else {
-            format!("{path}/{name}")
+            names.sort();
+            names
+        });
+        let Ok(names) = names else {
+            return self.call(env, entry, cpath, stat_buf, FTW_DNR);
         };
-        let r = walk(env, cb, &child, level + 1, flags);
-        if r != 0 {
-            return r;
-        }
-    }
 
-    // Post-order visit.
-    if flags & FTW_DEPTH != 0 {
-        return call_callback(env, cb, cpath, stat_buf, FTW_DP, base, level);
+        if self.flags & FTW_DEPTH == 0 {
+            let result = self.call(env, entry, cpath, stat_buf, FTW_D);
+            if result != 0 {
+                return result;
+            }
+        }
+
+        for name in names {
+            let path = if entry.path.ends_with('/') {
+                format!("{}{name}", entry.path)
+            } else {
+                format!("{}/{name}", entry.path)
+            };
+            let real_path = format!("{}/{name}", entry.real_path.trim_end_matches('/'));
+            let result = self.walk(
+                env,
+                Entry {
+                    path: &path,
+                    real_path: &real_path,
+                    level: entry.level + 1,
+                },
+            );
+            if result != 0 {
+                return result;
+            }
+        }
+
+        if self.flags & FTW_DEPTH != 0 {
+            return self.call(env, entry, cpath, stat_buf, FTW_DP);
+        }
+        0
     }
-    0
 }
 
-fn start(env: &mut Environment, cb: Callback, path: ConstPtr<u8>, flags: u32) -> i32 {
-    if path.is_null() {
+fn start(
+    env: &mut Environment,
+    callback: Callback,
+    path: ConstPtr<u8>,
+    limit: i32,
+    flags: u32,
+) -> i32 {
+    // Darwin validates the limit even though the walk does not use it.
+    // https://github.com/apple-oss-distributions/Libc/blob/main/gen/nftw.c#L58-L63
+    if !(1..=OPEN_MAX).contains(&limit) || path.is_null() {
         set_errno(env, EINVAL);
         return -1;
     }
-    let path_str = match env.mem.cstr_at_utf8(path) {
-        Ok(s) => s.to_owned(),
+    let path = match env.mem.cstr_at_utf8(path) {
+        Ok(path) => path.to_owned(),
         Err(_) => {
             set_errno(env, EINVAL);
             return -1;
         }
     };
-    if path_str.is_empty() {
+    if path.is_empty() {
         set_errno(env, ENOENT);
         return -1;
     }
     // A missing top-level path is an error, not an FTW_NS callback.
-    if !env.fs.exists(GuestPath::new(&path_str)) {
+    let Some(real_path) = resolve_existing_guest_path(env, &path) else {
         set_errno(env, ENOENT);
         return -1;
-    }
-    if flags & FTW_CHDIR != 0 {
-        log_dbg!("nftw: FTW_CHDIR ignored");
-    }
-    if flags & (FTW_PHYS | FTW_MOUNT) != 0 {
-        log_dbg!("nftw: FTW_PHYS/FTW_MOUNT have no effect (no symlinks or mounts)");
-    }
-    log_dbg!("ftw/nftw({:?}, flags={:#x})", path_str, flags);
-    walk(env, cb, &path_str, 0, flags)
+    };
+    Walker { callback, flags }.walk(
+        env,
+        Entry {
+            path: &path,
+            real_path: &real_path,
+            level: 0,
+        },
+    )
 }
 
-fn ftw(
-    env: &mut Environment,
-    path: ConstPtr<u8>,
-    func: GuestFunction,
-    _ndirs: i32,
-) -> i32 {
-    start(env, Callback::Ftw(func), path, 0)
+fn ftw(env: &mut Environment, path: ConstPtr<u8>, func: GuestFunction, ndirs: i32) -> i32 {
+    start(env, Callback::Ftw(func), path, ndirs, 0)
 }
 
 fn nftw(
     env: &mut Environment,
     path: ConstPtr<u8>,
     func: GuestFunction,
-    _nopenfd: i32,
+    nopenfd: i32,
     flags: i32,
 ) -> i32 {
-    start(env, Callback::Nftw(func), path, flags as u32)
+    start(env, Callback::Nftw(func), path, nopenfd, flags as u32)
 }
 
 pub const FUNCTIONS: FunctionExports = &[
