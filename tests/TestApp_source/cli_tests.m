@@ -971,6 +971,33 @@ int test_UIImage_imageNamed_missing_returns_nil(void) {
   return 0;
 }
 
+@interface UIImage (FileAndDataTests)
++ (instancetype)imageWithContentsOfFile:(NSString *)path;
++ (instancetype)imageWithData:(NSData *)data;
++ (instancetype)imageWithData:(NSData *)data scale:(CGFloat)scale;
+@end
+
+@interface NSData (ImageLoadingTests)
++ (instancetype)dataWithContentsOfFile:(NSString *)path;
+@end
+
+int test_UIImage_failedInitialization(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSBundle *bundle = [NSBundle mainBundle];
+  NSString *path = [bundle pathForResource:@"Info" ofType:@"plist"];
+  NSData *bad = [NSData dataWithContentsOfFile:path];
+  NSString *valid = [bundle pathForResource:@"test_1x1_black_pixel"
+                                     ofType:@"jpg"];
+  BOOL ok = bad && ![UIImage imageWithContentsOfFile:@"/missing.png"] &&
+            ![UIImage imageWithContentsOfFile:path] &&
+            ![UIImage imageNamed:@"Info.plist"] && ![UIImage imageWithData:bad] &&
+            ![UIImage imageWithData:bad scale:2.0] &&
+            [UIImage imageWithContentsOfFile:valid] &&
+            [UIImage imageWithData:[NSData dataWithContentsOfFile:valid]];
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 // Legacy CoreSurface is opened dynamically on devices that provide it.
 // Exercise data-symbol indirection, guest writes and the lifetime of global IDs.
 // https://github.com/rileytestut/SNES4iOS/blob/master/CoreSurface/CoreSurface.h
@@ -1385,6 +1412,31 @@ int test_UIApplication_canOpenURL_own_registered_scheme(void) {
   }
   [pool drain];
   return 0;
+}
+
+@interface NSFileManager : NSObject
++ (instancetype)defaultManager;
+- (BOOL)fileExistsAtPath:(NSString *)path;
+@end
+
+// https://developer.apple.com/documentation/foundation/filemanager/default
+int test_NSFileManager_sharedLifetime(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSFileManager *shared = [NSFileManager defaultManager];
+  // Legacy clients sometimes release the borrowed process singleton.
+  [shared release];
+  [pool drain];
+
+  pool = [NSAutoreleasePool new];
+  NSObject *other = [NSObject new];
+  NSFileManager *local = [NSFileManager new];
+  NSFileManager *again = [NSFileManager defaultManager];
+  BOOL ok = again && again == shared && again != local && again != other &&
+            [again fileExistsAtPath:@"/"];
+  [local release];
+  [other release];
+  [pool drain];
+  return ok ? 0 : -1;
 }
 
 int test_NSBundle_subbundleCacheRetainsAutoreleasedBundle(void) {
@@ -8960,6 +9012,7 @@ int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
+int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_NSManagedObject_attribute_accessors(void);
 // clang-format on
@@ -9368,6 +9421,7 @@ struct {
     FUNC_DEF(test_GLKViewController_render_loop),
     FUNC_DEF(test_NSLock_deadlines),
     FUNC_DEF(test_UIApplication_canOpenURL_own_registered_scheme),
+    FUNC_DEF(test_NSFileManager_sharedLifetime),
     FUNC_DEF(test_NSBundle_subbundleCacheRetainsAutoreleasedBundle),
     FUNC_DEF(test_NSBundle_resource_subdirectory),
     FUNC_DEF(test_dlsym_executable_exports),
@@ -9376,6 +9430,7 @@ struct {
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
+    FUNC_DEF(test_UIImage_failedInitialization),
     FUNC_DEF(test_NSManagedObject_attribute_accessors),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
@@ -9413,6 +9468,7 @@ struct {
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
+    FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
 };
 
@@ -10195,6 +10251,57 @@ struct TestAudioStreamBasicDescription {
   uint32_t mBitsPerChannel;
   uint32_t mReserved;
 };
+
+struct TestAQBuffer {
+  uint32_t capacity;
+  uint8_t *bytes;
+  uint32_t size;
+  void *user;
+  uint32_t packetCapacity;
+  void *packets;
+  uint32_t packetCount;
+};
+
+static void test_aq_callback(void *user, void *queue, struct TestAQBuffer *b) {}
+
+extern int32_t AudioQueueNewOutput(
+    const struct TestAudioStreamBasicDescription *,
+    void (*)(void *, void *, struct TestAQBuffer *), void *, void *, void *,
+    uint32_t, void **);
+extern int32_t AudioQueueAllocateBuffer(void *, uint32_t, struct TestAQBuffer **);
+extern int32_t AudioQueueAllocateBufferWithPacketDescriptions(
+    void *, uint32_t, uint32_t, struct TestAQBuffer **);
+extern int32_t AudioQueueFreeBuffer(void *, struct TestAQBuffer *);
+extern int32_t AudioQueueDispose(void *, bool);
+
+int test_AudioQueue_buffer_capacities(void) {
+  struct TestAudioStreamBasicDescription fmt = {
+      44100, 0x6c70636d, 12, 4, 1, 4, 2, 16, 0};
+  void *queue = NULL;
+  if (AudioQueueNewOutput(&fmt, test_aq_callback, NULL, NULL, NULL, 0, &queue))
+    return -1;
+  const uint32_t size = 17 * 1024 * 1024;
+  struct TestAQBuffer *buffer = NULL;
+  int result = 0;
+  if (AudioQueueAllocateBuffer(queue, size, &buffer) || !buffer ||
+      buffer->capacity != size || !buffer->bytes || buffer->size ||
+      buffer->packetCapacity || buffer->packets || buffer->packetCount) {
+    result = -2;
+  } else {
+    buffer->bytes[size - 1] = 0x7f;
+    if (AudioQueueFreeBuffer(queue, buffer))
+      result = -3;
+  }
+  if (!AudioQueueAllocateBufferWithPacketDescriptions(queue, 8, UINT32_MAX,
+                                                      &buffer) || buffer)
+    result = -4;
+  if (AudioQueueAllocateBufferWithPacketDescriptions(queue, 64, 3, &buffer) ||
+      !buffer || !buffer->packets || buffer->packetCapacity != 3 ||
+      buffer->packetCount || buffer->size)
+    result = -5;
+  AudioQueueDispose(queue, true);
+  return result;
+}
 
 struct TestAFSProbe {
   struct TestAudioStreamBasicDescription format;

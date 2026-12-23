@@ -9,7 +9,7 @@
 use super::gles11_raw as gles11;
 use super::gles11_raw::types::*;
 use super::gles_generic::GLES;
-use super::util::{try_decode_pvrtc, PalettedTextureFormat};
+use super::util::try_decode_pvrtc;
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
 use std::ffi::CStr;
@@ -1865,9 +1865,6 @@ impl GLES1Native<'_> {
             return;
         }
 
-        // Slice the guest payload exactly once. Even when the host driver
-        // advertises PVRTC natively, we need a `&[u8]` for the paletted /
-        // decode fallbacks below.
         let payload: &[u8] = if image_size > 0 {
             std::slice::from_raw_parts(data.cast::<u8>(), image_size as usize)
         } else {
@@ -1894,94 +1891,6 @@ impl GLES1Native<'_> {
                 border,
                 payload,
             ) {
-                return;
-            }
-            // Apple-targeted apps also sometimes ship
-            // `GL_OES_compressed_paletted_texture` data. Mali / Adreno ES 1.1
-            // surfaces likewise don't advertise that extension, so a
-            // straight passthrough would silently fail with
-            // `GL_INVALID_ENUM`. Software-decode paletted textures to
-            // uncompressed RGBA/RGB and upload via glTexImage2D.
-            if let Some(PalettedTextureFormat {
-                index_is_nibble,
-                palette_entry_format,
-                palette_entry_type,
-            }) = PalettedTextureFormat::get_info(internalformat)
-            {
-                let palette_entry_size = match palette_entry_type {
-                    gles11::UNSIGNED_BYTE => match palette_entry_format {
-                        gles11::RGB => 3,
-                        gles11::RGBA => 4,
-                        _ => unreachable!(),
-                    },
-                    gles11::UNSIGNED_SHORT_5_6_5
-                    | gles11::UNSIGNED_SHORT_4_4_4_4
-                    | gles11::UNSIGNED_SHORT_5_5_5_1 => 2,
-                    _ => unreachable!(),
-                };
-                let palette_entry_count: usize = if index_is_nibble { 16 } else { 256 };
-                let palette_size = palette_entry_size * palette_entry_count;
-
-                let Some(index_count) = (usize::try_from(width).ok()).and_then(|width| {
-                    usize::try_from(height)
-                        .ok()
-                        .and_then(|height| width.checked_mul(height))
-                }) else {
-                    log!(
-                        "Warning: GLES1Native::CompressedTexImage2D: invalid paletted texture dimensions {width}x{height}; skipping upload."
-                    );
-                    return;
-                };
-                let (index_word_size, index_word_count) = if index_is_nibble {
-                    (1, index_count.div_ceil(2))
-                } else {
-                    (4, index_count.div_ceil(4))
-                };
-                let indices_size = index_word_size * index_word_count;
-
-                let expected_size = palette_size + indices_size;
-                if payload.len() < expected_size {
-                    log!(
-                        "Warning: GLES1Native::CompressedTexImage2D: paletted \
-                         format {internalformat:#x} payload too small: got {} \
-                         bytes, expected at least {expected_size} for \
-                         {width}x{height}; skipping upload.",
-                        payload.len()
-                    );
-                    return;
-                }
-
-                let (palette, indices) = payload.split_at(palette_size);
-
-                let mut decoded = Vec::<u8>::with_capacity(palette_entry_size * index_count);
-                for i in 0..index_count {
-                    let index = if index_is_nibble {
-                        (indices[i / 2] >> ((1 - (i % 2)) * 4)) & 0xf
-                    } else {
-                        indices[i]
-                    } as usize;
-                    let start = index * palette_entry_size;
-                    let palette_entry = &palette[start..start + palette_entry_size];
-                    decoded.extend_from_slice(palette_entry);
-                }
-
-                log_dbg!(
-                    "GLES1Native: software-decoded paletted texture \
-                     {width}x{height} (format {internalformat:#x})"
-                );
-
-                GLES::TexImage2D(
-                    self,
-                    target,
-                    level,
-                    palette_entry_format as GLint,
-                    width,
-                    height,
-                    border,
-                    palette_entry_format,
-                    palette_entry_type,
-                    decoded.as_ptr() as *const _,
-                );
                 return;
             }
             // Unknown compressed format AND host driver doesn't advertise

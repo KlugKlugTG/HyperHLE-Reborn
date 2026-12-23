@@ -20,3 +20,6 @@ pub const eofErr: OSStatus = -39;
 ///
 /// One of many status codes from `MacErrors.h`, which is in Carbon Core.
 pub const paramErr: OSStatus = -50;
+
+/// Insufficient memory for a requested allocation (MacErrors.h).
+pub const memFullErr: OSStatus = -108;

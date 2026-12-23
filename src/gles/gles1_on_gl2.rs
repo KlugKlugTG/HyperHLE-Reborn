@@ -28,8 +28,8 @@ const IMPLEMENTATION_COLOR_READ_FORMAT_OES: GLenum = 0x8B9B;
 const IMPLEMENTATION_COLOR_READ_TYPE_OES: GLenum = 0x8B98;
 use super::gles_generic::GLES;
 use super::util::{
-    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, PalettedTextureFormat,
-    ParamTable, ParamType,
+    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
+    ParamType,
 };
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
@@ -2655,10 +2655,17 @@ impl GLES for GLES1OnGL2<'_> {
         image_size: GLsizei,
         data: *const GLvoid,
     ) {
-        let data = unsafe { std::slice::from_raw_parts(data.cast::<u8>(), image_size as usize) };
-        // IMG_texture_compression_pvrtc (only on Imagination/Apple GPUs)
-        // TODO: It would be more efficient to use hardware decoding where
-        // available (I just don't have a suitable device to try this on)
+        // Paletted textures are expanded by the guest wrapper before
+        // dispatch. Never build a slice from a null guest upload.
+        let Ok(image_size) = usize::try_from(image_size) else {
+            return;
+        };
+        let data = if data.is_null() {
+            &[]
+        } else {
+            std::slice::from_raw_parts(data.cast::<u8>(), image_size)
+        };
+        // IMG_texture_compression_pvrtc (only on Imagination/Apple GPUs).
         if try_decode_pvrtc(
             self,
             target,
@@ -2670,70 +2677,6 @@ impl GLES for GLES1OnGL2<'_> {
             data,
         ) {
             log_dbg!("Decoded PVRTC");
-        // OES_compressed_paletted_texture is only in OpenGL ES, so we'll need
-        // to decompress those formats.
-        } else if let Some(PalettedTextureFormat {
-            index_is_nibble,
-            palette_entry_format,
-            palette_entry_type,
-        }) = PalettedTextureFormat::get_info(internalformat)
-        {
-            // This should be invalid use? (TODO)
-            assert!(border == 0);
-
-            let palette_entry_size = match palette_entry_type {
-                gl21::UNSIGNED_BYTE => match palette_entry_format {
-                    gl21::RGB => 3,
-                    gl21::RGBA => 4,
-                    _ => unreachable!(),
-                },
-                gl21::UNSIGNED_SHORT_5_6_5
-                | gl21::UNSIGNED_SHORT_4_4_4_4
-                | gl21::UNSIGNED_SHORT_5_5_5_1 => 2,
-                _ => unreachable!(),
-            };
-            let palette_entry_count = match index_is_nibble {
-                true => 16,
-                false => 256,
-            };
-            let palette_size = palette_entry_size * palette_entry_count;
-
-            let index_count = width as usize * height as usize;
-            let (index_word_size, index_word_count) = match index_is_nibble {
-                true => (1, index_count.div_ceil(2)),
-                false => (4, index_count.div_ceil(4)),
-            };
-            let indices_size = index_word_size * index_word_count;
-
-            // TODO: support multiple miplevels in one image
-            assert!(level == 0);
-            assert_eq!(data.len(), palette_size + indices_size);
-            let (palette, indices) = data.split_at(palette_size);
-
-            let mut decoded = Vec::<u8>::with_capacity(palette_entry_size * index_count);
-            for i in 0..index_count {
-                let index = if index_is_nibble {
-                    (indices[i / 2] >> ((1 - (i % 2)) * 4)) & 0xf
-                } else {
-                    indices[i]
-                } as usize;
-                let palette_entry = &palette[index * palette_entry_size..][..palette_entry_size];
-                decoded.extend_from_slice(palette_entry);
-            }
-            assert!(decoded.len() == palette_entry_size * index_count);
-
-            log_dbg!("Decoded paletted texture");
-            gl21::TexImage2D(
-                target,
-                level,
-                palette_entry_format as _,
-                width,
-                height,
-                border,
-                palette_entry_format,
-                palette_entry_type,
-                decoded.as_ptr() as *const _,
-            )
         } else {
             log!(
                 "Warning: CompressedTexImage2D: unsupported internalformat {:#x}; skipping upload.",

@@ -14,7 +14,7 @@ use crate::fs::{FsError, GuestPath, GuestPathBuf};
 use crate::mem::{ConstPtr, MutPtr, Ptr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject,
-    NSZonePtr,
+    NSZonePtr, TrivialHostObject,
 };
 use crate::Environment;
 
@@ -416,9 +416,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some(existing) = env.framework_state.foundation.ns_file_manager.default_manager {
         existing
     } else {
-        let new: id = msg![env; this new];
-        env.framework_state.foundation.ns_file_manager.default_manager = Some(new);
-        new
+        // The process owns the default manager for its entire lifetime.
+        // A cached guest pointer must never alias a later allocation, even
+        // if a legacy caller releases the shared object. Managers created
+        // with alloc/init still have ordinary reference counts.
+        // https://developer.apple.com/documentation/foundation/filemanager/default
+        let class = env.objc.get_known_class("NSFileManager", &mut env.mem);
+        let manager = env.objc.alloc_static_object(class, Box::new(TrivialHostObject), &mut env.mem);
+        if manager != nil {
+            env.framework_state.foundation.ns_file_manager.default_manager = Some(manager);
+        }
+        manager
     }
 }
 
