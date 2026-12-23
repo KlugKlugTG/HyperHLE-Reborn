@@ -337,28 +337,63 @@ pub fn init_with_objects_and_keys(
     this
 }
 
-/// Helper function to share `initWithDictionary:` implementations
-fn init_with_dictionary_common(env: &mut Environment, this: id, other_dict: id) -> id {
-    // Apple's `-[NSDictionary initWithDictionary:nil]` returns an empty
-    // dictionary instead of crashing. Guard against guest code calling us
-    // with `nil` (or a non-dictionary object that has no host record)
-    // before we try to swap host objects, so we don't have to rely on the
-    // objc phantom-fallback path producing a valid empty `HashMap`.
-    if other_dict == nil {
-        *env.objc.borrow_mut(this) = <DictionaryHostObject as Default>::default();
-        return this;
+/// Shared initializer for immutable and mutable Objective-C dictionaries.
+/// Dictionary keys are copied in both modes. With copyItems:YES, each value
+/// receives -copy too; this is a one-level copy, not recursive deep copying.
+fn init_with_dictionary_common(
+    env: &mut Environment,
+    this: id,
+    other_dict: id,
+    copy_items: bool,
+) -> id {
+    let mut host_object = DictionaryHostObject::default();
+
+    // Enumerate through NSDictionary's public primitives instead of taking
+    // the source's backing store away. This also supports dictionary
+    // subclasses, and leaves the source intact during guest copy callbacks.
+    if other_dict != nil {
+        let enumerator: id = msg![env; other_dict keyEnumerator];
+        retain(env, enumerator);
+        loop {
+            let key: id = msg![env; enumerator nextObject];
+            if key == nil {
+                break;
+            }
+            let value: id = msg![env; other_dict objectForKey:key];
+            if value == nil {
+                continue;
+            }
+
+            // Hold the key and value while invoking guest methods: a custom
+            // copy implementation may call back into the source dictionary.
+            retain(env, key);
+            retain(env, value);
+            if copy_items {
+                let copied: id = msg![env; value copy];
+                if copied == nil {
+                    log!("Warning: initWithDictionary:copyItems: value {:?} could not be copied", value);
+                    release(env, value);
+                    release(env, key);
+                    release(env, enumerator);
+                    host_object.release(env);
+                    release(env, this);
+                    return nil;
+                }
+                host_object.insert(env, key, copied, /* copy_key: */ true);
+                // insert retains the value; balance the +1 from -copy.
+                release(env, copied);
+            } else {
+                host_object.insert(env, key, value, /* copy_key: */ true);
+            }
+            release(env, value);
+            release(env, key);
+        }
+        release(env, enumerator);
     }
 
-    let other_host_object: DictionaryHostObject = std::mem::take(env.objc.borrow_mut(other_dict));
-    let mut host_object = <DictionaryHostObject as Default>::default();
-
-    for key in other_host_object.iter_keys() {
-        let object = other_host_object.lookup(env, key);
-        host_object.insert(env, key, object, /* copy_key: */ true);
-    }
-
-    *env.objc.borrow_mut(this) = host_object;
-    *env.objc.borrow_mut(other_dict) = other_host_object;
+    // Replace only after enumerating, including when other_dict == this.
+    let mut previous = std::mem::replace(env.objc.borrow_mut::<DictionaryHostObject>(this), host_object);
+    previous.release(env);
     this
 }
 
@@ -1108,7 +1143,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 // Category method used by some ad/analytics SDKs (Burstly-era
 // "NSDictionary+JSON"): serialize the receiver to a JSON string, dropping
@@ -1374,7 +1413,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 
 - (id)init {
