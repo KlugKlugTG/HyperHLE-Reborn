@@ -16,7 +16,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libgles-dev libgl1-mesa-dri
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libgles-dev libgl1-mesa-dri xvfb xauth
       - uses: Swatinem/rust-cache@v2
       - uses: actions/cache@v4
         id: boost
@@ -42,7 +42,7 @@ jobs:
               type E = *mut c_void;
               #[link(name = "EGL")]
               extern "C" {
-                  fn eglGetDisplay(p:E)->E; fn eglInitialize(d:E,a:*mut i32,b:*mut i32)->u32;
+                  fn eglGetError()->u32; fn eglQueryAPI()->u32; fn eglGetConfigAttrib(d:E,c:E,k:i32,v:*mut i32)->u32; fn eglGetDisplay(p:E)->E; fn eglInitialize(d:E,a:*mut i32,b:*mut i32)->u32;
                   fn eglBindAPI(a:u32)->u32; fn eglChooseConfig(d:E, attrs:*const i32,c:*mut E,n:i32,num:*mut i32)->u32;
                   fn eglCreatePbufferSurface(d:E,c:E,a:*const i32)->E; fn eglCreateContext(d:E,c:E,s:E,a:*const i32)->E;
                   fn eglMakeCurrent(d:E,s:E,r:E,c:E)->u32; fn eglTerminate(d:E)->u32;
@@ -76,7 +76,8 @@ jobs:
                   let mut cfg=null;let mut n=0;
                   assert_ne!(eglChooseConfig(d,cfgattrs.as_ptr(),&mut cfg,1,&mut n),0);assert_eq!(n,1);
                   let surf=eglCreatePbufferSurface(d,cfg,[0x3057,100,0x3056,100,0x3038].as_ptr()); assert!(!surf.is_null());
-                  let ctx=eglCreateContext(d,cfg,null,[0x3098,1,0x3038].as_ptr()); assert!(!ctx.is_null());
+                  for attr in [0x3040,0x3033,0x3028] { let mut v=0; assert_ne!(eglGetConfigAttrib(d,cfg,attr,&mut v),0); eprintln!("EGL config attr {attr:#x}={v:#x}"); } assert_eq!(eglQueryAPI(),0x30A0);
+                  let ctx=eglCreateContext(d,cfg,null,[0x3098,1,0x3038].as_ptr()); assert!(!ctx.is_null(),"ES1 eglCreateContext failed EGL error {:#x}",eglGetError());
                   assert_ne!(eglMakeCurrent(d,surf,surf,ctx),0);
                   glViewport(0,0,100,100);glColor4f(1.,1.,1.,1.);glClearColor(0.,0.,0.,1.);
                   let vertices:[f32;9]=[-1.,-1.,-2.,1.,-1.,-2.,0.,1.,-2.];let indices=[0u8,1,2];
@@ -111,7 +112,7 @@ jobs:
           }
           RUST
           set -o pipefail
-          EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 cargo test --locked --lib actual_software_es1_fov_draw_and_query_round_trip -- --nocapture 2>&1 | tee "$RUNNER_TEMP/mesa.log"
+          xvfb-run -a env EGL_PLATFORM=x11 LIBGL_ALWAYS_SOFTWARE=1 EGL_LOG_LEVEL=debug cargo test --locked --lib actual_software_es1_fov_draw_and_query_round_trip -- --nocapture 2>&1 | tee "$RUNNER_TEMP/mesa.log"
           grep -a 'actual_software_es1_fov_draw_and_query_round_trip ... ok' "$RUNNER_TEMP/mesa.log"
 
 # Run the isolated, pinned verification on this branch update.
