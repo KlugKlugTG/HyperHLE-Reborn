@@ -409,7 +409,10 @@ com.explorationbase.Exploration: --manual-ui-rotation --rotation-fix
 # Earn to Die's Marmalade loader hashes its code to decode its constructor
 # table. Keep linker stubs intact so HLE linking does not change that hash.
 # Readback presents its GL renderbuffer without the blank shared-texture path.
-com.notdoppler.EarntoDie: --preserve-dyld-stubs --present-mode=readback
+com.notdoppler.EarntoDie: --preserve-dyld-stubs --present-mode=readback --dladdr
+
+# Shadow Fight: enable dladdr symbol lookup compatibility.
+com.nekki.shadowfight: --dladdr
 
 # Zombie Catchers 1.05 (fi.twomenandadog.zombiecatchers)
 # The bundled PlayHaven/Upsight ad SDK stops the main run loop when its
