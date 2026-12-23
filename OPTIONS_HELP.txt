@@ -59,6 +59,13 @@ View options:
 
         This is a natural number that is at least 1.
 
+    --fov-scale=...
+        Scale the tangent of the half field of view of standard OpenGL ES 1
+        perspective projections. Values above 1 widen the field of view;
+        values below 1 narrow it. Range: 0.25 to 4, default 1 (unchanged).
+        This is a compatibility option, not a change to the guest screen size.
+        It does not affect orthographic or shader-based projections.
+
     --ui-scale=...
         Set a resolution multiplier for the user interface that HyperHLE
         itself renders (the app picker and UIKit-based app UIs). Layer

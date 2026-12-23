@@ -3294,26 +3294,128 @@ fn glMatrixMode(env: &mut Environment, mode: GLenum) {
 fn glLoadIdentity(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.LoadIdentity() });
 }
+// A standard OpenGL perspective matrix has a -1 in row 4, column 3.
+// Preserve the depth mapping and off-axis projection center.
+fn fov_adjusted_matrix(mut matrix: [GLfloat; 16], scale: f32) -> Option<[GLfloat; 16]> {
+    if scale == 1.0
+        || !matrix.iter().all(|v| v.is_finite())
+        || matrix[11] != -1.0
+        || [1, 2, 3, 4, 6, 7, 12, 13, 15].iter().any(|&i| matrix[i] != 0.0)
+        || matrix[0] == 0.0
+        || matrix[5] == 0.0
+    {
+        return None;
+    }
+    matrix[0] /= scale;
+    matrix[5] /= scale;
+    if !matrix[0].is_finite() || !matrix[5].is_finite() {
+        return None;
+    }
+    Some(matrix)
+}
+
+#[test]
+fn fov_scaling_preserves_projection_center_and_depth() {
+    let perspective = [
+        4.0, 0.0, 0.0, 0.0,
+        0.0, 6.0, 0.0, 0.0,
+        0.25, -0.5, -1.1, -1.0,
+        0.0, 0.0, -2.0, 0.0,
+    ];
+    let mut expected = perspective;
+    expected[0] = 2.0;
+    expected[5] = 3.0;
+    assert_eq!(fov_adjusted_matrix(perspective, 2.0), Some(expected));
+    assert_eq!(fov_adjusted_matrix(perspective, 1.0), None);
+    let mut ortho = perspective;
+    ortho[11] = 0.0;
+    ortho[15] = 1.0;
+    assert_eq!(fov_adjusted_matrix(ortho, 2.0), None);
+    let mut invalid = perspective;
+    invalid[0] = f32::NAN;
+    assert_eq!(fov_adjusted_matrix(invalid, 2.0), None);
+}
+
 fn glLoadMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let scale = env.options.fov_scale;
+    if scale == 1.0 {
+        with_ctx_and_mem(env, |gles, mem| {
+            let m = mem.ptr_at(m, 16);
+            unsafe { gles.LoadMatrixf(m) };
+        });
+        return;
+    }
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+        if shadow.matrix_mode == gles11::PROJECTION {
+            let matrix = std::array::from_fn(|i| mem.read(m + i as GuestUSize));
+            if let Some(adjusted) = fov_adjusted_matrix(matrix, scale) {
+                unsafe { gles.LoadMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         let m = mem.ptr_at(m, 16);
         unsafe { gles.LoadMatrixf(m) };
     });
 }
 fn glLoadMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let scale = env.options.fov_scale;
+    if scale == 1.0 {
+        with_ctx_and_mem(env, |gles, mem| {
+            let m = mem.ptr_at(m, 16);
+            unsafe { gles.LoadMatrixx(m) };
+        });
+        return;
+    }
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+        if shadow.matrix_mode == gles11::PROJECTION {
+            let matrix = std::array::from_fn(|i| mem.read(m + i as GuestUSize) as f32 / 65536.0);
+            if let Some(adjusted) = fov_adjusted_matrix(matrix, scale) {
+                unsafe { gles.LoadMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         let m = mem.ptr_at(m, 16);
         unsafe { gles.LoadMatrixx(m) };
     });
 }
 fn glMultMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let scale = env.options.fov_scale;
+    if scale == 1.0 {
+        with_ctx_and_mem(env, |gles, mem| {
+            let m = mem.ptr_at(m, 16);
+            unsafe { gles.MultMatrixf(m) };
+        });
+        return;
+    }
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+        if shadow.matrix_mode == gles11::PROJECTION {
+            let matrix = std::array::from_fn(|i| mem.read(m + i as GuestUSize));
+            if let Some(adjusted) = fov_adjusted_matrix(matrix, scale) {
+                unsafe { gles.MultMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         let m = mem.ptr_at(m, 16);
         unsafe { gles.MultMatrixf(m) };
     });
 }
 fn glMultMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
-    with_ctx_and_mem(env, |gles, mem| {
+    let scale = env.options.fov_scale;
+    if scale == 1.0 {
+        with_ctx_and_mem(env, |gles, mem| {
+            let m = mem.ptr_at(m, 16);
+            unsafe { gles.MultMatrixx(m) };
+        });
+        return;
+    }
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+        if shadow.matrix_mode == gles11::PROJECTION {
+            let matrix = std::array::from_fn(|i| mem.read(m + i as GuestUSize) as f32 / 65536.0);
+            if let Some(adjusted) = fov_adjusted_matrix(matrix, scale) {
+                unsafe { gles.MultMatrixf(adjusted.as_ptr()) };
+                return;
+            }
+        }
         let m = mem.ptr_at(m, 16);
         unsafe { gles.MultMatrixx(m) };
     });
@@ -3486,10 +3588,19 @@ fn glFrustumf(
         );
     }
 
+    let scale = env.options.fov_scale;
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
         if invalid_projection([left, right, bottom, top, near, far], true) {
             shadow.record_error(gles11::INVALID_VALUE);
             return;
+        }
+        if scale != 1.0 && shadow.matrix_mode == gles11::PROJECTION {
+            let [l, r, b, t, n, f] = [left, right, bottom, top, near, far];
+            let [l, r, b, t] = [l, r, b, t].map(|v| v * scale);
+            if [l, r, b, t].iter().all(|v| v.is_finite()) && l != r && b != t {
+                gles.Frustumf(l, r, b, t, n, f);
+                return;
+            }
         }
         gles.Frustumf(left, right, bottom, top, near, far)
     });
@@ -3515,10 +3626,19 @@ fn glFrustumx(
         );
     }
 
+    let scale = env.options.fov_scale;
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
         if invalid_projection([left, right, bottom, top, near, far], true) {
             shadow.record_error(gles11::INVALID_VALUE);
             return;
+        }
+        if scale != 1.0 && shadow.matrix_mode == gles11::PROJECTION {
+            let [l, r, b, t, n, f] = [left, right, bottom, top, near, far].map(|v| v as f32 / 65536.0);
+            let [l, r, b, t] = [l, r, b, t].map(|v| v * scale);
+            if [l, r, b, t].iter().all(|v| v.is_finite()) && l != r && b != t {
+                gles.Frustumf(l, r, b, t, n, f);
+                return;
+            }
         }
         gles.Frustumx(left, right, bottom, top, near, far)
     });
