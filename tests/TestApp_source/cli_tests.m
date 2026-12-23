@@ -1221,16 +1221,111 @@ int test_objc_dynamic_class_pair(void) {
 
 static int perform_selector_on_main_thread_calls;
 
+@interface MPMoviePlayerController : NSObject
+- (instancetype)initWithContentURL:(NSURL *)url;
+- (NSInteger)playbackState;
+- (void)stop;
+- (UIView *)view;
+- (UIView *)backgroundView;
+@end
+
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MemoryMgmt/Articles/mmRules.html
+static int test_movie_view_ownership(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  MPMoviePlayerController *player = [MPMoviePlayerController new];
+  UIView *view = [[player view] retain];
+  UIView *background = [[player backgroundView] retain];
+  [player release];
+  [pool drain];
+  int result = [view retainCount] == 1 && [background retainCount] == 1 ? 0 : -1;
+  [view release];
+  [background release];
+  return result;
+}
+
+static int movie_finish_count;
+
+@interface MovieFinishProbe : NSObject
+- (void)finished:(NSNotification *)notification;
+@end
+
+@implementation MovieFinishProbe
+- (void)finished:(NSNotification *)notification {
+  MPMoviePlayerController *player = [notification object];
+  id reason = [[notification userInfo]
+      objectForKey:@"MPMoviePlayerPlaybackDidFinishReasonUserInfoKey"];
+  if ([player playbackState] != 0 || ![reason isEqual:[NSNumber numberWithInt:0]])
+    movie_finish_count = -100;
+  if (++movie_finish_count == 1) [player stop];
+}
+@end
+
+// https://developer.apple.com/documentation/mediaplayer/mpmovieplayerplaybackdidfinishnotification
+// https://stackoverflow.com/questions/11289401/
+static int test_movie_stop_notification(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // Exercise placeholder playback using a local file without a video track.
+  NSURL *url = [NSURL fileURLWithPath:@"test_1x1_black_pixel.jpg"];
+  MPMoviePlayerController *player =
+      [[MPMoviePlayerController alloc] initWithContentURL:url];
+  MovieFinishProbe *probe = [MovieFinishProbe new];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  movie_finish_count = 0;
+  [center addObserver:probe selector:@selector(finished:)
+                 name:@"MPMoviePlayerPlaybackDidFinishNotification" object:player];
+  [player stop];
+  [player stop];
+  [center removeObserver:probe];
+  [probe release];
+  [player release];
+  [pool drain];
+  return movie_finish_count == 1 ? 0 : -1;
+}
+
+static pthread_t playback_thread;
+
 @interface PerformSelectorOnMainThreadProbe : NSObject
+- (void)play;
 - (void)signal:(id)object;
 @end
 
 @implementation PerformSelectorOnMainThreadProbe
+- (void)play {
+  playback_thread = pthread_self();
+}
 - (void)signal:(id)object {
   (void)object;
   perform_selector_on_main_thread_calls++;
 }
 @end
+
+static void *queue_playback(void *probe) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  [(id)probe performSelectorOnMainThread:@selector(play)
+                             withObject:nil
+                          waitUntilDone:NO];
+  [pool drain];
+  return NULL;
+}
+
+// https://developer.apple.com/documentation/objectivec/nsobject-swift.class/performselector(onmainthread:with:waituntildone:)
+static int test_main_thread_playback(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  PerformSelectorOnMainThreadProbe *probe = [PerformSelectorOnMainThreadProbe new];
+  pthread_t worker;
+  playback_thread = NULL;
+  int result = pthread_create(&worker, NULL, queue_playback, probe);
+  if (!result) result = pthread_join(worker, NULL);
+  if (!result && playback_thread != NULL) result = -1;
+  if (!result) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:1.0];
+    [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:deadline];
+    if (playback_thread != pthread_self()) result = -2;
+  }
+  [probe release];
+  [pool drain];
+  return result;
+}
 
 int test_performSelectorOnMainThread_mainThreadDeferred(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -1352,6 +1447,32 @@ extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
                                  natural_t *thread_info_out_cnt);
 
 // Declare test functions from other files.
+
+@interface UIColor (ColorTests)
+- (BOOL)isEqual:(id)other;
+- (NSUInteger)hash;
+- (BOOL)getRed:(CGFloat *)red green:(CGFloat *)green
+          blue:(CGFloat *)blue alpha:(CGFloat *)alpha;
+@end
+
+// https://developer.apple.com/documentation/objectivec/nsobjectprotocol/isequal(_:)
+static int test_UIColor_equality(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIColor *black = [UIColor blackColor];
+  NSAutoreleasePool *inner = [NSAutoreleasePool new];
+  UIColor *copy = [UIColor colorWithWhite:-0.0f alpha:1];
+  NSDictionary *colors = [@{copy : @"black"} retain];
+  CGFloat alpha = 0;
+  BOOL ok = ![black isEqual:@{}] && ![black isEqual:nil] &&
+            ![black isEqual:[UIColor clearColor]] && [black isEqual:copy] &&
+            [copy isEqual:black] && [black hash] == [copy hash] &&
+            [copy getRed:NULL green:NULL blue:NULL alpha:&alpha] && alpha == 1;
+  [inner drain];
+  ok = ok && [[colors objectForKey:black] isEqualToString:@"black"];
+  [colors release];
+  [pool drain];
+  return ok ? 0 : -1;
+}
 
 int test_AutoreleasePool(void);    // AutoReleasePoolTest.m
 int test_CGAffineTransform(void);  // CGAffineTransform.c
@@ -9206,6 +9327,7 @@ struct {
     FUNC_DEF(test_NSKeyedArchiver_NSKeyedUnarchiver),
     FUNC_DEF(test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings),
     FUNC_DEF(test_AutoreleasePool),
+    FUNC_DEF(test_UIColor_equality),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_NSInvocation),
@@ -9223,6 +9345,9 @@ struct {
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_withObject),
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_removeObserver),
     FUNC_DEF(test_performSelectorOnMainThread_mainThreadDeferred),
+    FUNC_DEF(test_main_thread_playback),
+    FUNC_DEF(test_movie_view_ownership),
+    FUNC_DEF(test_movie_stop_notification),
     FUNC_DEF(test_dispatch_main_queue_async),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),

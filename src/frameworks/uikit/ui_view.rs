@@ -402,6 +402,48 @@ pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
         .clone()
 }
 
+// A legacy controller can move a full-window GL canvas under an otherwise
+// empty root after UIKit has rotated that root. In this case the renderer
+// already rotates its projection. Keep the container in window coordinates:
+// counter-rotating the child would change the frame queried by the engine.
+fn preserve_window_canvas(env: &mut Environment, parent: id, child: id) {
+    use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransformIdentity;
+    let root = env.objc.borrow::<UIViewHostObject>(parent);
+    let Some(pose) = root.interface_rotation else {
+        return;
+    };
+    if env.options.interface_oriented_screen || !pose.is_landscape()
+        || root.superview == nil || !root.subviews.is_empty()
+    {
+        return;
+    }
+    let window = root.superview;
+    let view = env.objc.borrow::<UIViewHostObject>(child);
+    // The drawable follows both edges without any flexible margins.
+    if view.autoresizing_mask != ((1 << 1) | (1 << 4)) || view.layer == nil {
+        return;
+    }
+    let class = ObjC::read_isa(view.layer, &env.mem);
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    let plain = env.objc.get_known_class("UIView", &mut env.mem);
+    if !env.objc.class_is_subclass_of(class, eagl) || ObjC::read_isa(parent, &env.mem) != plain {
+        return;
+    }
+    let screen: CGRect = msg![env; window bounds];
+    let frame: CGRect = msg![env; child frame];
+    let transform: CGAffineTransform = msg![env; child transform];
+    let bounds: CGRect = msg![env; parent bounds];
+    let parent_transform: CGAffineTransform = msg![env; parent transform];
+    let (oriented, center, rotation) = super::ui_orientation::oriented_view_geometry(screen, pose);
+    if bounds == oriented && parent_transform == rotation
+        && frame == screen && transform == CGAffineTransformIdentity
+    {
+        () = msg![env; parent setTransform:CGAffineTransformIdentity];
+        () = msg![env; parent setCenter:center];
+        () = msg![env; parent setBounds:screen];
+    }
+}
+
 fn init_common(env: &mut Environment, this: id) -> id {
     let view_class: Class = msg![env; this class];
     let layer_class: Class = msg![env; view_class layerClass];
@@ -410,7 +452,10 @@ fn init_common(env: &mut Environment, this: id) -> id {
     () = msg![env; layer setOpaque:true];
     // OpenGL ES views opt in to Retina drawing by setting contentScaleFactor.
     // https://developer.apple.com/library/archive/documentation/2DDrawing/Conceptual/DrawingPrintingiOS/SupportingHiResScreensInViews/SupportingHiResScreensInViews.html
-    let scale: CGFloat = if env.bins.first().is_some_and(|app| app.linked_before_ios_4) {
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    let scale: CGFloat = if env.objc.class_is_subclass_of(layer_class, eagl)
+        || env.bins.first().is_some_and(|app| app.linked_before_ios_4)
+    {
         1.0
     } else {
         let screen: id = msg_class![env; UIScreen mainScreen];
@@ -1692,6 +1737,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         retain(env, view);
         () = msg![env; view removeFromSuperview];
+        preserve_window_canvas(env, this, view);
         let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
         subview_obj.superview = this;
         let subview_layer = subview_obj.layer;

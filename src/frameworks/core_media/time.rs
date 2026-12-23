@@ -330,7 +330,44 @@ fn CMTimeRangeGetEnd(env: &mut Environment, out: MutPtr<u8>, range: CMTimeRange)
     out
 }
 
+fn valid_range(r: CMTimeRange) -> bool {
+    category(r.start) == 1 && category(r.duration) == 1 && r.duration.epoch() == 0 && r.duration.value() >= 0
+}
+
+fn CMTimeRangeEqual(_env: &mut Environment, a: CMTimeRange, b: CMTimeRange) -> bool {
+    compare(a.start,b.start) == 0 && compare(a.duration,b.duration) == 0
+}
+
+fn CMTimeRangeContainsTimeRange(_env: &mut Environment, a: CMTimeRange, b: CMTimeRange) -> bool {
+    valid_range(a) && valid_range(b) && a.start.epoch() == b.start.epoch()
+        && compare(a.start,b.start) <= 0
+        && compare(arithmetic(a.start,a.duration,false),arithmetic(b.start,b.duration,false)) >= 0
+}
+
+fn combine_ranges(a: CMTimeRange, b: CMTimeRange, intersection: bool) -> CMTimeRange {
+    let invalid = CMTimeRange { start: CMTime::default(), duration: CMTime::default() };
+    if !valid_range(a) || !valid_range(b) || a.start.epoch() != b.start.epoch() { return invalid; }
+    let a_end = arithmetic(a.start,a.duration,false);
+    let b_end = arithmetic(b.start,b.duration,false);
+    let start = if (compare(a.start,b.start) >= 0) == intersection { a.start } else { b.start };
+    let end = if (compare(a_end,b_end) <= 0) == intersection { a_end } else { b_end };
+    let duration = if compare(end,start) < 0 { CMTime::from_seconds(0) } else { arithmetic(end,start,true) };
+    CMTimeRange { start, duration }
+}
+fn CMTimeRangeGetIntersection(env: &mut Environment, out: MutPtr<u8>, a: CMTimeRange, b: CMTimeRange) -> MutPtr<u8> {
+    let r = combine_ranges(a,b,true);
+    write_cm_time(env,out,r.start); write_cm_time(env,out+24,r.duration); out
+}
+fn CMTimeRangeGetUnion(env: &mut Environment, out: MutPtr<u8>, a: CMTimeRange, b: CMTimeRange) -> MutPtr<u8> {
+    let r = combine_ranges(a,b,false);
+    write_cm_time(env,out,r.start); write_cm_time(env,out+24,r.duration); out
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CMTimeRangeEqual(_, _)),
+    export_c_func!(CMTimeRangeContainsTimeRange(_, _)),
+    export_c_func!(CMTimeRangeGetIntersection(_, _, _)),
+    export_c_func!(CMTimeRangeGetUnion(_, _, _)),
     export_c_func!(CMTimeConvertScale(_, _, _, _)),
     export_c_func!(CMTimeMakeWithEpoch(_, _, _, _)),
     export_c_func!(CMTimeCopyDescription(_, _)),

@@ -532,6 +532,12 @@ fn glClientActiveTexture(env: &mut Environment, texture: GLenum) {
 }
 fn glEnableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state
@@ -541,6 +547,12 @@ fn glEnableClientState(env: &mut Environment, array: GLenum) {
 }
 fn glDisableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state
@@ -2570,6 +2582,102 @@ fn warn_invalid_draw_mode(what: &str, mode: GLenum) {
     }
 }
 
+// Apply the optional override only around a GLES1 geometry draw. Never change
+// the matrix stored by a guest matrix call (queries and reloads must round-trip).
+fn draw_fov_scale(env: &mut Environment) -> GLfloat {
+    let scale = env.options.fov_scale;
+    if scale == 1.0 { return 1.0; }
+    let Some(context) = *env.framework_state.opengles.current_ctx_for_thread(env.current_thread) else {
+        return 1.0;
+    };
+    if env.objc.borrow::<EAGLContextHostObject>(context).api == 1 { scale } else { 1.0 }
+}
+
+fn draw_projection(mut m: [GLfloat; 16], scale: GLfloat) -> Option<[GLfloat; 16]> {
+    if scale == 1.0 || !(0.25..=4.0).contains(&scale) || !m.iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    // Standard column-major glFrustum layout. Leave asymmetric center offsets
+    // (m[8], m[9]), depth, orthographic and unrecognized projections alone.
+    if [1, 2, 3, 4, 6, 7, 12, 13, 15].iter().any(|&i| m[i] != 0.0)
+        || m[0] == 0.0 || m[5] == 0.0 || m[10] > -1.0 || m[11] != -1.0 || m[14] >= 0.0 {
+        return None;
+    }
+    m[0] /= scale;
+    m[5] /= scale;
+    (m[0].is_finite() && m[5].is_finite() && m[0] != 0.0 && m[5] != 0.0).then_some(m)
+}
+
+unsafe fn with_draw_fov(gles: &mut dyn GLES, scale: GLfloat, draw: impl FnOnce(&mut dyn GLES)) {
+    if scale == 1.0 { draw(gles); return; }
+    let mut original = [0.0; 16];
+    gles.GetFloatv(gles11::PROJECTION_MATRIX, original.as_mut_ptr());
+    let Some(projection) = draw_projection(original, scale) else { draw(gles); return; };
+    let mut mode = 0;
+    gles.GetIntegerv(gles11::MATRIX_MODE, &mut mode);
+    let mode = mode as GLenum;
+    if !matches!(mode, gles11::MODELVIEW | gles11::PROJECTION | gles11::TEXTURE | gles11::MATRIX_PALETTE_OES) {
+        draw(gles); return;
+    }
+    if mode != gles11::PROJECTION { gles.MatrixMode(gles11::PROJECTION); }
+    gles.LoadMatrixf(projection.as_ptr());
+    draw(gles);
+    gles.LoadMatrixf(original.as_ptr());
+    if mode != gles11::PROJECTION { gles.MatrixMode(mode); }
+}
+
+#[cfg(test)]
+mod fov_tests {
+    use super::*;
+    struct Host { matrix: [f32;16], mode: GLenum, calls: usize, draws: Vec<[f32;16]> }
+    #[allow(non_snake_case)]
+    impl GLES for Host {
+        unsafe fn GetFloatv(&mut self, pname: GLenum, p: *mut GLfloat) {
+            assert_eq!(pname, gles11::PROJECTION_MATRIX);
+            self.calls += 1;
+            p.copy_from_nonoverlapping(self.matrix.as_ptr(), 16);
+        }
+        unsafe fn GetIntegerv(&mut self, pname: GLenum, p: *mut GLint) {
+            assert_eq!(pname, gles11::MATRIX_MODE);
+            self.calls += 1; *p = self.mode as GLint;
+        }
+        unsafe fn MatrixMode(&mut self, mode: GLenum) { self.calls += 1; self.mode = mode; }
+        unsafe fn LoadMatrixf(&mut self, p: *const GLfloat) {
+            assert_eq!(self.mode, gles11::PROJECTION);
+            self.calls += 1; self.matrix.copy_from_slice(from_raw_parts(p,16));
+        }
+        unsafe fn DrawArrays(&mut self, _: GLenum, _: GLint, _: GLsizei) { self.draws.push(self.matrix); }
+    }
+    #[test]
+    fn optional_fov_draw_restores_stack_top_and_mode_and_does_not_compound() {
+        let original = [2.,0.,0.,0., 0.,4.,0.,0., 0.25,-0.5,-1.5,-1., 0.,0.,-3.,0.];
+        let mut host = Host {matrix:original, mode:gles11::TEXTURE,calls:0,draws:vec![]};
+        unsafe {
+            with_draw_fov(&mut host, 1., |gl| gl.DrawArrays(gles11::TRIANGLES,0,3));
+            assert_eq!(host.calls,0);
+            for _ in 0..2 {
+                with_draw_fov(&mut host, 2., |gl| gl.DrawArrays(gles11::TRIANGLES,0,3));
+                assert_eq!(host.matrix,original); assert_eq!(host.mode,gles11::TEXTURE);
+            }
+        }
+        assert_eq!(host.draws[0],original);
+        assert_eq!(host.draws[1],draw_projection(original,2.).unwrap());
+        assert_eq!(host.draws[1],host.draws[2]);
+    }
+    #[test]
+    fn optional_fov_preserves_depth_center_and_guest_matrix() {
+        let m = [2.,0.,0.,0., 0.,4.,0.,0., 0.25,-0.5,-1.5,-1., 0.,0.,-3.,0.];
+        let mut expected = m; expected[0] = 1.; expected[5] = 2.;
+        assert_eq!(draw_projection(m, 2.), Some(expected));
+        assert_eq!(draw_projection(m, 2.), Some(expected));
+        assert_eq!(draw_projection(m, 1.), None);
+        let mut ortho=m; ortho[11]=0.; ortho[15]=1.;
+        assert_eq!(draw_projection(ortho, 2.), None);
+        let mut bad=m; bad[8]=f32::NAN; assert_eq!(draw_projection(bad, 2.), None);
+        let mut extreme=m; extreme[0]=f32::MAX; assert_eq!(draw_projection(extreme, 0.25), None);
+    }
+}
+
 fn glDrawArrays(env: &mut Environment, mode: GLenum, first: GLint, count: GLsizei) {
     {
         use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -2602,6 +2710,7 @@ fn glDrawArrays(env: &mut Environment, mode: GLenum, first: GLint, count: GLsize
         warn_invalid_draw_mode("glDrawArrays", mode);
         return;
     }
+    let fov_scale = draw_fov_scale(env);
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         // DIAG (TOUCHHLE_TRACE_DRAW=1): dump the vertex-attribute + texture
         // state for the first several draws, to see whether the texcoord
@@ -2732,7 +2841,7 @@ fn glDrawArrays(env: &mut Environment, mode: GLenum, first: GLint, count: GLsize
         }
 
         crate::gles::perf_overlay::record_draw();
-        gles.DrawArrays(mode, first, count);
+        with_draw_fov(gles, fov_scale, |gles| gles.DrawArrays(mode, first, count));
         restore_fog_state_values(gles, fog_state_backup);
         native_arrays.restore(gles);
         for index in disabled_arrays {
@@ -3121,6 +3230,7 @@ fn glDrawElements(
         warn_invalid_draw_mode("glDrawElements", mode);
         return;
     }
+    let fov_scale = draw_fov_scale(env);
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         if count > 0 && indices.is_null() && !buffer_is_bound(gles, shadow, ELEMENT_ARRAY_BUFFER) {
             log_once!(
@@ -3155,7 +3265,7 @@ fn glDrawElements(
             translate_pointer_or_offset_to_host(gles, mem, shadow, indices, ELEMENT_ARRAY_BUFFER);
         trace_native_draw_state(gles, shadow);
         crate::gles::perf_overlay::record_draw();
-        gles.DrawElements(mode, count, type_, indices);
+        with_draw_fov(gles, fov_scale, |gles| gles.DrawElements(mode, count, type_, indices));
         if count > 3 && trace_debug_draw_enabled() {
             static FB_DUMPED: std::sync::atomic::AtomicBool =
                 std::sync::atomic::AtomicBool::new(false);
@@ -3282,30 +3392,9 @@ fn glMatrixMode(env: &mut Environment, mode: GLenum) {
 fn glLoadIdentity(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.LoadIdentity() });
 }
-fn fov_adjusted_matrix(m: *const GLfloat, fov_scale: f32) -> Option<[GLfloat; 16]> {
-    if fov_scale == 1.0 {
-        return None;
-    }
-    let mut out = [0.0f32; 16];
-    out.copy_from_slice(unsafe { from_raw_parts(m, 16) });
-    let is_perspective = out[11] == -1.0 && out[15] == 0.0 && out[3] == 0.0 && out[7] == 0.0;
-    if !is_perspective || out[0] == 0.0 || out[5] == 0.0 {
-        return None;
-    }
-    out[0] /= fov_scale;
-    out[5] /= fov_scale;
-    Some(out)
-}
 fn glLoadMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    let fov_scale = env.options.fov_scale;
-    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+    with_ctx_and_mem(env, |gles, mem| {
         let m = mem.ptr_at(m, 16);
-        if shadow.matrix_mode == gles11::PROJECTION {
-            if let Some(adjusted) = fov_adjusted_matrix(m, fov_scale) {
-                unsafe { gles.LoadMatrixf(adjusted.as_ptr()) };
-                return;
-            }
-        }
         unsafe { gles.LoadMatrixf(m) };
     });
 }
@@ -3316,15 +3405,8 @@ fn glLoadMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
     });
 }
 fn glMultMatrixf(env: &mut Environment, m: ConstPtr<GLfloat>) {
-    let fov_scale = env.options.fov_scale;
-    with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+    with_ctx_and_mem(env, |gles, mem| {
         let m = mem.ptr_at(m, 16);
-        if shadow.matrix_mode == gles11::PROJECTION {
-            if let Some(adjusted) = fov_adjusted_matrix(m, fov_scale) {
-                unsafe { gles.MultMatrixf(adjusted.as_ptr()) };
-                return;
-            }
-        }
         unsafe { gles.MultMatrixf(m) };
     });
 }
@@ -3502,18 +3584,12 @@ fn glFrustumf(
         );
     }
 
-        let fov_scale = env.options.fov_scale;
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
         if invalid_projection([left, right, bottom, top, near, far], true) {
             shadow.record_error(gles11::INVALID_VALUE);
             return;
         }
-        let k = if shadow.matrix_mode == gles11::PROJECTION {
-            fov_scale
-        } else {
-            1.0
-        };
-        gles.Frustumf(left * k, right * k, bottom * k, top * k, near, far)
+        gles.Frustumf(left, right, bottom, top, near, far)
     });
 }
 fn glFrustumx(
@@ -5562,6 +5638,56 @@ fn glGetShaderInfoLog(
         }
     });
 }
+/// Uniform queries return one scalar, vector or matrix (at most 16
+/// components), not the entire uniform array. Like glGetUniformuiv below,
+/// let the driver determine how many elements to write into guest memory.
+fn glGetUniformfv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLfloat>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformfv(program, location, params);
+    });
+}
+
+fn glGetUniformiv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLint>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformiv(program, location, params);
+    });
+}
+
+fn glGetAttachedShaders(
+    env: &mut Environment, program: GLuint, max_count: GLsizei,
+    count: MutPtr<GLsizei>, shaders: MutPtr<GLuint>,
+) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if max_count < 0 || max_count as u32 > u32::MAX / 4
+            || (max_count > 0 && shaders.is_null())
+        {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let count = if count.is_null() {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(count, 1)
+        };
+        let shaders = if max_count == 0 {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(shaders, max_count as GuestUSize)
+        };
+        gles.GetAttachedShaders(program, max_count, count, shaders);
+    });
+}
+
 fn glGetProgramiv(env: &mut Environment, program: GLuint, pname: GLenum, params: MutPtr<GLint>) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let mut val: GLint = 0;
@@ -6492,9 +6618,8 @@ fn parse_varying_declarations(source: &str) -> Vec<(String, String)> {
 /// `glCreateShader` / `glShaderSource` / `glAttachShader` / `glDetachShader` /
 /// `glDeleteShader` / `glDeleteProgram` hooks below. `fix_fragment_only_varyings`
 /// reads this instead of calling `glGetAttachedShaders` / `glGetShaderSource`
-/// on the host backend — those entry points are optional and some backends
-/// (notably `GLES2Native`, whose `GetAttachedShaders` default panics) do not
-/// implement them.
+/// on the host backend — this avoids a driver round trip and preserves
+/// the original normalized guest shader sources.
 #[derive(Default)]
 struct ShaderBookkeeping {
     shader_types: HashMap<GLuint, GLuint>,
@@ -7453,8 +7578,7 @@ fn glShaderSource(
     let ptr = cs.as_ptr();
     // Remember what we submitted so `fix_fragment_only_varyings` can rewrite
     // the vertex shader at link time without depending on optional backend
-    // entry points (GetShaderSource / GetAttachedShaders are unimplemented
-    // on some backends, e.g. GLES2Native's GetAttachedShaders panics).
+    // entry points or depending on shader source round-trips through the driver.
     record_shader_source(shader, String::from_utf8_lossy(cs.as_bytes()).into_owned());
     if crate::env_flag_cached!("TOUCHHLE_DUMP_SHADER_SOURCE") {
         let _ = std::fs::write(format!("shader_dump_{}.glsl", shader), cs.as_bytes());
@@ -10071,6 +10195,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(glBindAttribLocation(_, _, _)),
     export_c_func!(glGetAttribLocation(_, _)),
     export_c_func!(glGetUniformLocation(_, _)),
+    export_c_func!(glGetUniformfv(_, _, _)),
+    export_c_func!(glGetUniformiv(_, _, _)),
+    export_c_func!(glGetAttachedShaders(_, _, _, _)),
     export_c_func!(glUniformMatrix2fv(_, _, _, _)),
     export_c_func!(glUniformMatrix3fv(_, _, _, _)),
     export_c_func!(glUniformMatrix4fv(_, _, _, _)),

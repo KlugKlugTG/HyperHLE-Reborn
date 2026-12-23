@@ -9,13 +9,15 @@
 
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant, HostDylib};
 use crate::frameworks::core_foundation::cf_string::{CFStringCompare, CFStringRef};
+use crate::frameworks::core_foundation::cf_type::CFEqual;
 use crate::frameworks::core_foundation::CFIndex;
-use crate::mem::{MutVoidPtr, Ptr};
+use crate::mem::{MutPtr, MutVoidPtr, Ptr};
+use crate::objc::{id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr};
 use crate::Environment;
 
 type ABAddressBookRef = MutVoidPtr;
 type ABRecordRef = MutVoidPtr;
-type ABMultiValueRef = MutVoidPtr;
+type ABMultiValueRef = id;
 type CFErrorRef = MutVoidPtr;
 type ABPropertyID = i32;
 type ABRecordType = u32;
@@ -295,72 +297,147 @@ fn ABPersonRemoveImageData(
 }
 
 // MARK: - ABMultiValue
+//
+// Standalone, guest-owned multi-values. No host contacts are accessed.
 
-fn ABMultiValueGetCount(_env: &mut Environment, _multi_value: ABMultiValueRef) -> CFIndex {
-    0
+#[derive(Clone, Copy, Debug)]
+struct MultiValueEntry {
+    identifier: i32,
+    value: id,
+    label: id,
 }
 
-fn ABMultiValueCopyValueAtIndex(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _index: CFIndex,
-) -> MutVoidPtr {
-    Ptr::null()
+#[derive(Clone, Debug, Default)]
+struct MultiValueHostObject {
+    property_type: i32,
+    next_identifier: i32,
+    entries: Vec<MultiValueEntry>,
+}
+impl HostObject for MultiValueHostObject {}
+
+pub const CLASSES: ClassExports = objc_classes! {
+(env, this, _cmd);
+
+@implementation _touchHLE_ABMultiValue: NSObject
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::new(MultiValueHostObject::default()), &mut env.mem)
+}
+- (())dealloc {
+    let entries = std::mem::take(&mut env.objc.borrow_mut::<MultiValueHostObject>(this).entries);
+    for entry in entries {
+        release(env, entry.value);
+        if entry.label != nil {
+            release(env, entry.label);
+        }
+    }
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+@end
+};
+
+fn multi_value_entry(env: &Environment, multi_value: ABMultiValueRef, index: CFIndex) -> Option<MultiValueEntry> {
+    if multi_value.is_null() || index < 0 {
+        return None;
+    }
+    env.objc.borrow::<MultiValueHostObject>(multi_value).entries.get(index as usize).copied()
 }
 
-fn ABMultiValueCopyLabelAtIndex(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _index: CFIndex,
-) -> MutVoidPtr {
-    Ptr::null()
+fn ABMultiValueGetCount(env: &mut Environment, multi_value: ABMultiValueRef) -> CFIndex {
+    if multi_value.is_null() { return 0; }
+    env.objc.borrow::<MultiValueHostObject>(multi_value).entries.len() as CFIndex
 }
 
-fn ABMultiValueGetIdentifierAtIndex(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _index: CFIndex,
-) -> i32 {
+fn ABMultiValueCopyValueAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, index: CFIndex) -> id {
+    let Some(entry) = multi_value_entry(env, multi_value, index) else { return nil; };
+    retain(env, entry.value)
+}
+
+fn ABMultiValueCopyLabelAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, index: CFIndex) -> id {
+    let Some(entry) = multi_value_entry(env, multi_value, index) else { return nil; };
+    if entry.label == nil { nil } else { retain(env, entry.label) }
+}
+
+fn ABMultiValueGetIdentifierAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, index: CFIndex) -> i32 {
+    multi_value_entry(env, multi_value, index).map_or(-1, |entry| entry.identifier)
+}
+
+fn ABMultiValueGetIndexForIdentifier(env: &mut Environment, multi_value: ABMultiValueRef, identifier: i32) -> CFIndex {
+    if multi_value.is_null() { return -1; }
+    env.objc.borrow::<MultiValueHostObject>(multi_value).entries.iter()
+        .position(|entry| entry.identifier == identifier).map_or(-1, |index| index as CFIndex)
+}
+
+fn ABMultiValueGetFirstIndexOfValue(env: &mut Environment, multi_value: ABMultiValueRef, value: id) -> CFIndex {
+    if multi_value.is_null() || value.is_null() { return -1; }
+    let entries = env.objc.borrow::<MultiValueHostObject>(multi_value).entries.clone();
+    for (index, entry) in entries.into_iter().enumerate() {
+        if CFEqual(env, entry.value, value) { return index as CFIndex; }
+    }
     -1
 }
 
-fn ABMultiValueGetIndexForIdentifier(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _identifier: i32,
-) -> CFIndex {
-    -1
+fn ABMultiValueGetPropertyType(env: &mut Environment, multi_value: ABMultiValueRef) -> i32 {
+    if multi_value.is_null() { return 0; }
+    env.objc.borrow::<MultiValueHostObject>(multi_value).property_type
 }
 
-fn ABMultiValueGetFirstIndexOfValue(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _value: MutVoidPtr,
-) -> CFIndex {
-    -1
+fn ABMultiValueCreateMutable(env: &mut Environment, type_: i32) -> ABMultiValueRef {
+    let result: id = msg_class![env; _touchHLE_ABMultiValue new];
+    env.objc.borrow_mut::<MultiValueHostObject>(result).property_type = type_;
+    result
 }
 
-fn ABMultiValueCreateMutable(_env: &mut Environment, _type_: i32) -> ABMultiValueRef {
-    log!("ABMultiValueCreateMutable stubbed, returning NULL");
-    Ptr::null()
+fn ABMultiValueCreateMutableCopy(env: &mut Environment, multi_value: ABMultiValueRef) -> ABMultiValueRef {
+    if multi_value.is_null() { return nil; }
+    let contents = env.objc.borrow::<MultiValueHostObject>(multi_value).clone();
+    let result = ABMultiValueCreateMutable(env, contents.property_type);
+    for entry in &contents.entries {
+        retain(env, entry.value);
+        if entry.label != nil { retain(env, entry.label); }
+    }
+    *env.objc.borrow_mut::<MultiValueHostObject>(result) = contents;
+    result
 }
 
 fn ABMultiValueAddValueAndLabel(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _value: MutVoidPtr,
-    _label: MutVoidPtr,
-    _out_identifier: MutVoidPtr,
+    env: &mut Environment, multi_value: ABMultiValueRef, value: id, label: id,
+    out_identifier: MutPtr<i32>,
 ) -> bool {
-    false
+    if multi_value.is_null() || value.is_null() { return false; }
+    let identifier = env.objc.borrow::<MultiValueHostObject>(multi_value).next_identifier;
+    let Some(next_identifier) = identifier.checked_add(1) else { return false; };
+    retain(env, value);
+    if label != nil { retain(env, label); }
+    let host = env.objc.borrow_mut::<MultiValueHostObject>(multi_value);
+    host.next_identifier = next_identifier;
+    host.entries.push(MultiValueEntry { identifier, value, label });
+    if !out_identifier.is_null() { env.mem.write(out_identifier, identifier); }
+    true
 }
 
-fn ABMultiValueRemoveValueAndLabelAtIndex(
-    _env: &mut Environment,
-    _multi_value: ABMultiValueRef,
-    _index: CFIndex,
-) -> bool {
-    false
+fn ABMultiValueRemoveValueAndLabelAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, index: CFIndex) -> bool {
+    if multi_value_entry(env, multi_value, index).is_none() { return false; }
+    let entry = env.objc.borrow_mut::<MultiValueHostObject>(multi_value).entries.remove(index as usize);
+    release(env, entry.value);
+    if entry.label != nil { release(env, entry.label); }
+    true
+}
+
+fn ABMultiValueReplaceLabelAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, label: id, index: CFIndex) -> bool {
+    let Some(previous) = multi_value_entry(env, multi_value, index) else { return false; };
+    if label != nil { retain(env, label); }
+    env.objc.borrow_mut::<MultiValueHostObject>(multi_value).entries[index as usize].label = label;
+    if previous.label != nil { release(env, previous.label); }
+    true
+}
+
+fn ABMultiValueReplaceValueAtIndex(env: &mut Environment, multi_value: ABMultiValueRef, value: id, index: CFIndex) -> bool {
+    if value.is_null() { return false; }
+    let Some(previous) = multi_value_entry(env, multi_value, index) else { return false; };
+    retain(env, value);
+    env.objc.borrow_mut::<MultiValueHostObject>(multi_value).entries[index as usize].value = value;
+    release(env, previous.value);
+    true
 }
 
 pub const FUNCTIONS: FunctionExports = &[
@@ -407,7 +484,11 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(ABMultiValueGetIdentifierAtIndex(_, _)),
     export_c_func!(ABMultiValueGetIndexForIdentifier(_, _)),
     export_c_func!(ABMultiValueGetFirstIndexOfValue(_, _)),
+    export_c_func!(ABMultiValueGetPropertyType(_)),
     export_c_func!(ABMultiValueCreateMutable(_)),
+    export_c_func!(ABMultiValueCreateMutableCopy(_)),
+    export_c_func!(ABMultiValueReplaceLabelAtIndex(_, _, _)),
+    export_c_func!(ABMultiValueReplaceValueAtIndex(_, _, _)),
     export_c_func!(ABMultiValueAddValueAndLabel(_, _, _, _)),
     export_c_func!(ABMultiValueRemoveValueAndLabelAtIndex(_, _)),
 ];
@@ -627,7 +708,7 @@ pub const CONSTANTS: ConstantExports = &[
 pub const DYLIB: HostDylib = HostDylib {
     path: "/System/Library/Frameworks/AddressBook.framework/AddressBook",
     aliases: &[],
-    class_exports: &[],
+    class_exports: &[CLASSES],
     constant_exports: &[CONSTANTS],
     function_exports: &[FUNCTIONS],
 };

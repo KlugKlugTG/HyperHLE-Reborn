@@ -79,7 +79,7 @@ pub fn decode_caf_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm,
         log!("caf_decoder: TOUCHHLE_DISABLE_CAF_DECODER=1, skipping CAF decode so AudioFile can fall back/dummy instead of preloading hundreds of PCM buffers");
         return Err(());
     }
-    // The `caf` crate `panic!`s in a few corner cases that show up in real
+    // Keep malformed assets from aborting the emulator. Older versions of the `caf` crate panicked in a few corner cases that show up in real
     // iOS games (notably `to_next_chunk` / `read_chunk_body` on chunks whose
     // `mChunkSize == -1`, which Apple's CAF spec says is legal for the last
     // chunk to mean "extends to the end of the file"). Wrap the whole demux
@@ -102,7 +102,7 @@ pub fn decode_caf_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm,
                 "(non-string panic payload)".to_string()
             };
             log!(
-                "caf_decoder: panic from `caf` crate while demuxing CAF: {}",
+                "caf_decoder: panic while demuxing CAF: {}",
                 msg
             );
             Err(())
@@ -110,15 +110,73 @@ pub fn decode_caf_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm,
     }
 }
 
-fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm, &'static str> {
-    use caf::FormatType;
+// Read the container ourselves instead of asking the packet-table reader to
+// seek past a final data chunk whose size is -1. Fixed-size PCM, IMA4, and
+// G.711 need no packet table; the data payload is enough.
+// https://developer.apple.com/library/archive/documentation/MusicAudio/Reference/CAFSpec/CAF_overview/CAF_overview.html
+struct CafDescription {
+    sample_rate: f64,
+    format_id: [u8; 4],
+    format_flags: u32,
+    bytes_per_packet: u32,
+    frames_per_packet: u32,
+    channels_per_frame: u32,
+    bits_per_channel: u32,
+}
 
-    let mut reader =
-        caf::CafPacketReader::new(file, vec![]).map_err(|_| "CafPacketReader::new failed")?;
-    let desc = reader.audio_desc.clone();
+fn parse_caf(bytes: &[u8]) -> Result<(CafDescription, &[u8]), &'static str> {
+    if bytes.len() < 8 || &bytes[..4] != b"caff" {
+        return Err("missing CAF header");
+    }
+    let mut pos = 8usize;
+    let mut description = None;
+    let mut payload = None;
+    while let Some(header) = bytes.get(pos..pos.saturating_add(12)) {
+        let kind = &header[..4];
+        let size = i64::from_be_bytes(header[4..12].try_into().unwrap());
+        pos += 12;
+        let remaining = bytes.len() - pos;
+        let length = if size == -1 && kind == b"data" {
+            remaining
+        } else {
+            let length = usize::try_from(size).map_err(|_| "invalid CAF chunk size")?;
+            if length > remaining {
+                if kind != b"data" {
+                    return Err("truncated CAF metadata chunk");
+                }
+                log!("Audio: CAF data chunk declares {length} bytes but only {remaining} remain; decoding complete packets");
+                remaining
+            } else {
+                length
+            }
+        };
+        let chunk = &bytes[pos..pos + length];
+        if kind == b"desc" {
+            if chunk.len() < 32 { return Err("short CAF desc chunk"); }
+            description = Some(CafDescription {
+                sample_rate: f64::from_be_bytes(chunk[0..8].try_into().unwrap()),
+                format_id: chunk[8..12].try_into().unwrap(),
+                format_flags: u32::from_be_bytes(chunk[12..16].try_into().unwrap()),
+                bytes_per_packet: u32::from_be_bytes(chunk[16..20].try_into().unwrap()),
+                frames_per_packet: u32::from_be_bytes(chunk[20..24].try_into().unwrap()),
+                channels_per_frame: u32::from_be_bytes(chunk[24..28].try_into().unwrap()),
+                bits_per_channel: u32::from_be_bytes(chunk[28..32].try_into().unwrap()),
+            });
+        } else if kind == b"data" {
+            // Skip the edit count, which is not audio.
+            payload = Some(chunk.get(4..).ok_or("short CAF data chunk")?);
+        }
+        pos += length;
+        if description.is_some() && payload.is_some() { break; }
+    }
+    Ok((description.ok_or("missing CAF desc chunk")?, payload.ok_or("missing CAF data chunk")?))
+}
+
+fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm, &'static str> {
+    let (desc, audio_data) = parse_caf(file.get_ref())?;
     log!(
         "caf_decoder: format_id={:?}, sample_rate={}, channels={}, bytes_per_packet={}, frames_per_packet={}, bits_per_channel={}, format_flags=0x{:x}",
-        desc.format_id,
+        String::from_utf8_lossy(&desc.format_id),
         desc.sample_rate,
         desc.channels_per_frame,
         desc.bytes_per_packet,
@@ -132,14 +190,14 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
     if sample_rate == 0 {
         return Err("sample_rate == 0");
     }
-    if channels == 0 {
-        return Err("channels == 0");
+    if channels == 0 || channels > 8 {
+        return Err("unsupported CAF channel count");
     }
 
     let mut out_pcm: Vec<u8> = Vec::new();
 
-    match desc.format_id {
-        FormatType::AppleIma4 => {
+    match &desc.format_id {
+        b"ima4" => {
             // CAF IMA4: each packet covers `frames_per_packet` (= 64) frames,
             // and one packet's worth of bytes is `34 * channels_per_frame`
             // (per Apple's CAF spec, Table 2-5). For stereo, the packet data
@@ -158,33 +216,13 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
                 return Err("IMA4 bytes_per_packet != 34 * channels");
             }
 
-            // Greedily collect every CAF packet, then chunk into 34-byte
-            // sub-packets and decode in (channel, channel, …) order.
-            //
-            // For PvZ-style CAF files where the Audio Data chunk has
-            // `mChunkSize == -1`, `caf::CafPacketReader::next_packet`
-            // ultimately calls `read_exact` on the underlying cursor and will
-            // return an `UnexpectedEof` `Err` once we walk off the end of the
-            // file. That's the natural termination signal here.
-            let mut all_bytes: Vec<u8> = Vec::new();
-            loop {
-                match reader.next_packet() {
-                    Ok(Some(pkt)) => all_bytes.extend_from_slice(&pkt),
-                    Ok(None) => break,
-                    Err(_) => break,
-                }
-            }
-            log!(
-                "caf_decoder: IMA4 collected {} bytes of packet data from CAF",
-                all_bytes.len()
-            );
-
-            // Trim any tail that doesn't form a complete 34-byte sub-packet.
-            let aligned_len = (all_bytes.len() / sub_packet_bytes) * sub_packet_bytes;
-            all_bytes.truncate(aligned_len);
+            // The final incomplete packet, if any, is ignored.
+            let aligned_len = audio_data.len() / expected_packet_bytes * expected_packet_bytes;
+            let all_bytes = &audio_data[..aligned_len];
             if all_bytes.is_empty() {
                 return Err("IMA4 file had no decodable packet data");
             }
+            log!("Audio: CAF IMA4 decoding {} packet bytes", all_bytes.len());
 
             let mut sub_packets = all_bytes.chunks_exact(sub_packet_bytes);
             match channels {
@@ -212,7 +250,7 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
                 _ => return Err("IMA4 with >2 channels is not supported"),
             }
         }
-        FormatType::LinearPcm => {
+        b"lpcm" => {
             // CAF audio-description format flags (Apple CAF spec,
             // "mFormatFlags Field"):
             //   kCAFLinearPCMFormatFlagIsFloat        = (1L << 0)  // bit 0
@@ -230,13 +268,13 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
             }
 
             let bytes_per_sample = (bits / 8) as usize;
-            loop {
-                let pkt = match reader.next_packet() {
-                    Ok(Some(pkt)) => pkt,
-                    Ok(None) => break,
-                    Err(_) => break,
-                };
-                for sample in pkt.chunks_exact(bytes_per_sample) {
+            let frame_bytes = bytes_per_sample * channels as usize;
+            if desc.bytes_per_packet != 0 && desc.bytes_per_packet as usize != frame_bytes {
+                return Err("unsupported LPCM packet stride");
+            }
+            let complete_bytes = audio_data.len() / frame_bytes * frame_bytes;
+            {
+                for sample in audio_data[..complete_bytes].chunks_exact(bytes_per_sample) {
                     let mut buf = [0u8; 8];
                     buf[..sample.len()].copy_from_slice(sample);
                     let s16 = match (is_float, bits, is_little_endian) {
@@ -292,7 +330,7 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
                 }
             }
         }
-        FormatType::Ulaw => {
+        b"ulaw" => {
             // ITU-T G.711 µ-law decoding.
             // Each 8-bit µ-law sample expands to a 16-bit signed linear PCM
             // sample. The CAF audio description for µ-law has:
@@ -303,19 +341,15 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
             // Reference: ITU-T Recommendation G.711 (11/88)
             // Also: Apple Core Audio Format Specification 1.0, format ID "ulaw"
 
-            loop {
-                let pkt = match reader.next_packet() {
-                    Ok(Some(pkt)) => pkt,
-                    Ok(None) => break,
-                    Err(_) => break,
-                };
-                for &byte in &pkt {
+            {
+                let complete_bytes = audio_data.len() / channels as usize * channels as usize;
+                for &byte in &audio_data[..complete_bytes] {
                     let s16 = ulaw_to_linear(byte);
                     out_pcm.extend_from_slice(&s16.to_le_bytes());
                 }
             }
         }
-        FormatType::Alaw => {
+        b"alaw" => {
             // ITU-T G.711 A-law decoding.
             // Each 8-bit A-law sample expands to a 16-bit signed linear PCM
             // sample. Same packet layout as µ-law.
@@ -323,13 +357,9 @@ fn decode_caf_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPc
             // Reference: ITU-T Recommendation G.711 (11/88)
             // Also: Apple Core Audio Format Specification 1.0, format ID "alaw"
 
-            loop {
-                let pkt = match reader.next_packet() {
-                    Ok(Some(pkt)) => pkt,
-                    Ok(None) => break,
-                    Err(_) => break,
-                };
-                for &byte in &pkt {
+            {
+                let complete_bytes = audio_data.len() / channels as usize * channels as usize;
+                for &byte in &audio_data[..complete_bytes] {
                     let s16 = alaw_to_linear(byte);
                     out_pcm.extend_from_slice(&s16.to_le_bytes());
                 }
@@ -444,6 +474,29 @@ fn alaw_to_linear(a_val: u8) -> i16 {
 mod tests {
     use super::decode_caf_to_pcm;
     use std::io::Cursor;
+
+    #[test]
+    fn decodes_stereo_ima4_caf_without_packet_table() {
+        let mut caf = Vec::new();
+        caf.extend_from_slice(b"caff");
+        caf.extend_from_slice(&1u16.to_be_bytes());
+        caf.extend_from_slice(&0u16.to_be_bytes());
+        caf.extend_from_slice(b"desc");
+        caf.extend_from_slice(&32i64.to_be_bytes());
+        caf.extend_from_slice(&22050.0f64.to_be_bytes());
+        caf.extend_from_slice(b"ima4");
+        for value in [0u32, 68, 64, 2, 0] {
+            caf.extend_from_slice(&value.to_be_bytes());
+        }
+        caf.extend_from_slice(b"data");
+        caf.extend_from_slice(&(-1i64).to_be_bytes());
+        caf.extend_from_slice(&0u32.to_be_bytes());
+        caf.extend_from_slice(&[0u8; 68]);
+        let decoded = decode_caf_to_pcm(Cursor::new(caf)).unwrap();
+        assert_eq!(decoded.sample_rate, 22050);
+        assert_eq!(decoded.channels, 2);
+        assert_eq!(decoded.bytes.len(), 64 * 2 * 2);
+    }
 
     #[test]
     fn decodes_float32_le_caf_with_unknown_chunk_size() {

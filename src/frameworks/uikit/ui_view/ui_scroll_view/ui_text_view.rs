@@ -437,11 +437,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let context = UIGraphicsGetCurrentContext(env);
     let &mut UITextViewHostObject { font, text, text_color, text_alignment, .. } = env.objc.borrow_mut(this);
 
-    if text == nil || font == nil || text_color == nil { return; }
+    if text == nil || font == nil { return; }
+    let Some((r, g, b, a)) = ui_color::try_get_rgba(&env.objc, text_color) else { return; };
     let len: NSUInteger = msg![env; text length];
     if len == 0 { return; }
 
-    let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 
     let content_offset: CGPoint = msg![env; this contentOffset];

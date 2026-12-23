@@ -381,7 +381,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         shadow_color, shadow_offset, ..
     } = env.objc.borrow_mut(this);
 
-    if text == nil || font == nil || text_color == nil { return; }
+    if text == nil || font == nil { return; }
+    let Some((r, g, b, a)) = ui_color::try_get_rgba(&env.objc, text_color) else { return; };
 
     let len: NSUInteger = msg![env; text length];
     if len == 0 { return; }
@@ -441,8 +442,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // text on top. The shadow pass uses the same line-break/alignment
     // policy as the foreground pass so multi-line labels stay aligned.
     // See: https://developer.apple.com/documentation/uikit/uilabel/1620539-shadowcolor
-    if shadow_color != nil {
-        let (sr, sg, sb, sa) = ui_color::get_rgba(&env.objc, shadow_color);
+    if let Some((sr, sg, sb, sa)) = ui_color::try_get_rgba(&env.objc, shadow_color) {
         CGContextSetRGBFillColor(env, context, sr, sg, sb, sa);
 
         let shadow_point = CGPoint {
@@ -468,7 +468,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     // Pass 2 — foreground text in the label's textColor.
-    let (r, g, b, a) = ui_color::get_rgba(&env.objc, text_color);
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 
     if let Some(ref line) = fitted_line {

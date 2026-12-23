@@ -72,6 +72,24 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
+@implementation UITextInputMode: NSObject
++ (id)activeInputModes {
+    let mode: id = crate::msg_class![env; UITextInputMode new];
+    let array: id = crate::msg_class![env; NSArray arrayWithObject:mode];
+    release(env,mode);
+    array
+}
++ (id)currentInputMode {
+    let modes: id = msg![env; this activeInputModes];
+    msg![env; modes objectAtIndex:0u32]
+}
+- (id)primaryLanguage {
+    let languages: id = crate::msg_class![env; NSLocale preferredLanguages];
+    let count: NSUInteger = msg![env; languages count];
+    if count == 0 { ns_string::get_static_str(env,"en") } else { msg![env; languages objectAtIndex:0u32] }
+}
+@end
+
 @implementation UITextPosition: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {

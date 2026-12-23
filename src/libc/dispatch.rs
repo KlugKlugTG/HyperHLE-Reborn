@@ -561,7 +561,7 @@ fn dispatch_sync(env: &mut Environment, queue: dispatch_queue_t, block: dispatch
     }
 }
 
-fn dispatch_async_f(
+pub(crate) fn dispatch_async_f(
     env: &mut Environment,
     queue: dispatch_queue_t,
     context: MutVoidPtr,

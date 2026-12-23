@@ -60,6 +60,7 @@ pub mod stdio;
 pub mod stdlib;
 pub mod string;
 pub mod sys;
+pub(crate) mod system_components;
 pub mod sysctl;
 pub mod syslog;
 pub mod time;
@@ -73,6 +74,24 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/usr/lib/libSystem.B.dylib",
     aliases: &[
         "/usr/lib/libSystem.dylib",
+        // Darwin's split libSystem install names. These components already
+        // have guest exports in the consolidated libc table below. Aliases
+        // avoid duplicating symbols or trying to load a host Mach-O image.
+        "/usr/lib/system/libcompiler_rt.dylib",
+        "/usr/lib/system/libcopyfile.dylib",
+        "/usr/lib/system/libdispatch.dylib",
+        "/usr/lib/system/libdyld.dylib",
+        "/usr/lib/system/libkeymgr.dylib",
+        "/usr/lib/system/libmacho.dylib",
+        "/usr/lib/system/libnotify.dylib",
+        "/usr/lib/system/libsystem_blocks.dylib",
+        "/usr/lib/system/libsystem_c.dylib",
+        "/usr/lib/system/libsystem_dnssd.dylib",
+        "/usr/lib/system/libsystem_info.dylib",
+        "/usr/lib/system/libsystem_kernel.dylib",
+        "/usr/lib/system/libsystem_m.dylib",
+        "/usr/lib/system/libsystem_notify.dylib",
+        "/usr/lib/system/libunwind.dylib",
         // Many iOS apps (especially Unity/Mono-based) attempt to dlopen libc
         // under various names. On Darwin, libc is part of libSystem — these
         // aliases let dlopen succeed instead of returning NULL.
@@ -185,6 +204,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 /// Container for state of various child modules
 #[derive(Default)]
 pub struct State {
+    system_components: system_components::State,
     aio: aio::State,
     cxxabi: cxxabi::State,
     dirent: dirent::State,

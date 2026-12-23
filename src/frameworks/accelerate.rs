@@ -1097,7 +1097,99 @@ fn cblas_sgemv(
     }
 }
 
+// ARM32 vDSP_Stride is a signed long; support negative strides.
+fn dsp_at<T, const M: bool>(ptr: crate::mem::Ptr<T, M>, index: u32, stride: i32) -> crate::mem::Ptr<T, M> {
+    crate::mem::Ptr::from_bits(ptr.to_bits().wrapping_add(index.wrapping_mul(stride as u32).wrapping_mul(4)))
+}
+
+fn vDSP_maxvi(env: &mut Environment, a: ConstPtr<f32>, ia: i32, out: MutPtr<f32>, index: MutPtr<u32>, n: u32) {
+    let mut value = f32::NEG_INFINITY;
+    let mut best = 0;
+    for i in 0..n {
+        let v = env.mem.read(dsp_at(a, i, ia));
+        if v > value { value = v; best = i; }
+    }
+    env.mem.write(out, value);
+    env.mem.write(index, best);
+}
+
+fn vDSP_vclip(env: &mut Environment, a: ConstPtr<f32>, ia: i32, low: ConstPtr<f32>, high: ConstPtr<f32>, d: MutPtr<f32>, id: i32, n: u32) {
+    let lo = env.mem.read(low);
+    let hi = env.mem.read(high);
+    for i in 0..n {
+        let x = env.mem.read(dsp_at(a, i, ia));
+        env.mem.write(dsp_at(d, i, id), x.max(lo).min(hi));
+    }
+}
+
+fn vDSP_polar(env: &mut Environment, a: ConstPtr<f32>, ia: i32, c: MutPtr<f32>, ic: i32, n: u32) {
+    for i in 0..n {
+        let p = dsp_at(a, i, ia);
+        let x = env.mem.read(p);
+        let y = env.mem.read(p + 1);
+        let q = dsp_at(c, i, ic);
+        env.mem.write(q, x.hypot(y));
+        env.mem.write(q + 1, y.atan2(x));
+    }
+}
+
+fn vDSP_rect(env: &mut Environment, a: ConstPtr<f32>, ia: i32, c: MutPtr<f32>, ic: i32, n: u32) {
+    for i in 0..n {
+        let p = dsp_at(a, i, ia);
+        let radius = env.mem.read(p);
+        let angle = env.mem.read(p + 1);
+        let q = dsp_at(c, i, ic);
+        env.mem.write(q, radius * angle.cos());
+        env.mem.write(q + 1, radius * angle.sin());
+    }
+}
+
+fn vDSP_vmma(env: &mut Environment, a: ConstPtr<f32>, ia: i32, b: ConstPtr<f32>, ib: i32,
+    c: ConstPtr<f32>, ic: i32, d: ConstPtr<f32>, id: i32, e: MutPtr<f32>, ie: i32, n: u32) {
+    for i in 0..n {
+        let v = env.mem.read(dsp_at(a,i,ia)) * env.mem.read(dsp_at(b,i,ib))
+            + env.mem.read(dsp_at(c,i,ic)) * env.mem.read(dsp_at(d,i,id));
+        env.mem.write(dsp_at(e,i,ie), v);
+    }
+}
+
+fn vDSP_mmul(env: &mut Environment, a: ConstPtr<f32>, ia: i32, b: ConstPtr<f32>, ib: i32,
+    c: MutPtr<f32>, ic: i32, m: u32, n: u32, p: u32) {
+    for row in 0..m {
+        for col in 0..n {
+            let mut sum = 0.0;
+            for k in 0..p {
+                sum += env.mem.read(dsp_at(a,row*p+k,ia)) * env.mem.read(dsp_at(b,k*n+col,ib));
+            }
+            env.mem.write(dsp_at(c,row*n+col,ic), sum);
+        }
+    }
+}
+
+fn vImageBuffer_Init(env: &mut Environment, out: MutPtr<VImageBuffer>, height: u32, width: u32, bits_per_pixel: u32, flags: u32) -> i32 {
+    if out.is_null() || bits_per_pixel == 0 { return KV_IMAGE_INVALID_PARAMETER; }
+    let Some(row) = width.checked_mul(bits_per_pixel).and_then(|v| v.checked_add(7)).map(|v| v / 8) else { return KV_IMAGE_INVALID_PARAMETER; };
+    let Some(row_bytes) = row.checked_add(15).map(|v| v & !15) else { return KV_IMAGE_INVALID_PARAMETER; };
+    let Some(size) = row_bytes.checked_mul(height) else { return KV_IMAGE_INVALID_PARAMETER; };
+    // kvImageNoAllocate: return the recommended row bytes without allocating.
+    if flags & (1 << 9) != 0 {
+        env.mem.write(out, VImageBuffer { data: 0, height, width, row_bytes });
+        return row_bytes as i32;
+    }
+    if size == 0 { return KV_IMAGE_INVALID_PARAMETER; }
+    let data = env.mem.alloc(size);
+    env.mem.write(out, VImageBuffer { data: data.to_bits(), height, width, row_bytes });
+    KV_IMAGE_NO_ERROR
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(vDSP_maxvi(_, _, _, _, _)),
+    export_c_func!(vDSP_vclip(_, _, _, _, _, _, _)),
+    export_c_func!(vDSP_polar(_, _, _, _, _)),
+    export_c_func!(vDSP_rect(_, _, _, _, _)),
+    export_c_func!(vDSP_vmma(_, _, _, _, _, _, _, _, _, _, _)),
+    export_c_func!(vDSP_mmul(_, _, _, _, _, _, _, _, _)),
+    export_c_func!(vImageBuffer_Init(_, _, _, _, _)),
     export_c_func!(vDSP_create_fftsetup(_, _)),
     export_c_func!(vDSP_destroy_fftsetup(_)),
     export_c_func!(vDSP_fft_zip(_, _, _, _, _)),

@@ -2422,7 +2422,18 @@ fn CFStringHashCString(env: &mut Environment, bytes: ConstPtr<u8>, length: super
     hash
 }
 
+fn __CFStringMakeConstantString(env: &mut Environment, bytes: ConstPtr<u8>) -> id {
+    if bytes.is_null() { return crate::objc::nil; }
+    let s = String::from_utf8_lossy(env.mem.cstr_at(bytes)).into_owned();
+    ns_string::from_rust_string(env, s)
+}
+fn _CFURLComponentsGetURLQueryAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLQueryAllowedCharacterSet]
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(__CFStringMakeConstantString(_)),
+    export_c_func!(_CFURLComponentsGetURLQueryAllowedCharacterSet()),
     export_c_func!(CFHashBytes(_, _)),
     export_c_func!(CFStringHashNSString(_)),
     export_c_func!(CFStringHashCString(_, _)),

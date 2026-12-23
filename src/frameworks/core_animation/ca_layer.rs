@@ -79,6 +79,7 @@ pub(crate) struct CALayerHostObject {
     pub(super) needs_display_on_bounds_change: bool,
     pub(super) contents: id,
     pub(super) drawable_properties: id,
+    style: id,
     pub(super) presented_pixels: Option<(Vec<u8>, u32, u32)>,
     /// Set once `presentRenderbuffer:` has drawn this layer's drawable
     /// straight to the window (GPU present path). That path never fills
@@ -506,6 +507,7 @@ pub(super) fn alloc_layer(env: &mut Environment, class: id) -> id {
         needs_display_on_bounds_change: false,
         contents: nil,
         drawable_properties: nil,
+        style: nil,
         presented_pixels: None,
         presented_directly: false,
         cg_context: None,
@@ -546,9 +548,18 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; new_layer init]
 }
 
+- (id)style { env.objc.borrow::<CALayerHostObject>(this).style }
+- (())setStyle:(id)value {
+    let copy: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<CALayerHostObject>(this).style;
+    env.objc.borrow_mut::<CALayerHostObject>(this).style = copy;
+    release(env,old);
+}
+
 - (())dealloc {
     let &mut CALayerHostObject {
         drawable_properties,
+        style,
         contents,
         superlayer,
         cg_context,
@@ -559,6 +570,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let sublayers = std::mem::take(sublayers);
 
     if drawable_properties != nil { release(env, drawable_properties); }
+    release(env,style);
     if contents != nil { release(env, contents); }
     if mask != nil { release(env, mask); }
     if let Some(cg_context) = cg_context { CGContextRelease(env, cg_context); }

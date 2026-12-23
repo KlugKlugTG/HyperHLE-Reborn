@@ -594,6 +594,192 @@ impl NSDecimal {
     }
 }
 
+type DecimalOut = crate::mem::MutPtr<NSDecimal>;
+type DecimalIn = crate::mem::ConstPtr<NSDecimal>;
+
+// Little-endian base-ten digits keep all intermediate arithmetic exact, even
+// when two 128-bit mantissas have very different exponents.
+fn dec_digits(n: u128) -> Vec<u8> {
+    n.to_string().bytes().rev().map(|b| b - b'0').collect()
+}
+fn dec_trim(a: &mut Vec<u8>) {
+    while a.len() > 1 && a.last() == Some(&0) { a.pop(); }
+}
+fn dec_cmp(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    a.len().cmp(&b.len()).then_with(|| a.iter().rev().cmp(b.iter().rev()))
+}
+fn dec_align(a: u128, exponent: i32, common: i32) -> Vec<u8> {
+    if a == 0 { return vec![0]; }
+    let mut digits = vec![0; (exponent - common) as usize];
+    digits.extend(dec_digits(a));
+    digits
+}
+fn dec_add(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut carry = 0;
+    for i in 0..a.len().max(b.len()) {
+        let v = a.get(i).copied().unwrap_or(0) + b.get(i).copied().unwrap_or(0) + carry;
+        out.push(v % 10);
+        carry = v / 10;
+    }
+    if carry != 0 { out.push(carry); }
+    out
+}
+fn dec_sub(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut borrow = 0i16;
+    for (i, &v) in a.iter().enumerate() {
+        let d = i16::from(v) - i16::from(b.get(i).copied().unwrap_or(0)) - borrow;
+        borrow = i16::from(d < 0);
+        out.push((d + 10 * borrow) as u8);
+    }
+    dec_trim(&mut out);
+    out
+}
+fn dec_mul(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut out = vec![0u32; a.len() + b.len()];
+    for (i, &x) in a.iter().enumerate() {
+        for (j, &y) in b.iter().enumerate() { out[i+j] += u32::from(x) * u32::from(y); }
+    }
+    for i in 0..out.len()-1 {
+        let carry = out[i] / 10;
+        out[i] %= 10;
+        out[i+1] += carry;
+    }
+    let mut digits: Vec<_> = out.into_iter().map(|v| v as u8).collect();
+    dec_trim(&mut digits);
+    digits
+}
+fn dec_to_u128(a: &[u8]) -> Option<u128> {
+    a.iter().rev().try_fold(0u128, |n, &d| n.checked_mul(10)?.checked_add(u128::from(d)))
+}
+fn dec_pack(mut a: Vec<u8>, mut exp: i32, negative: bool, mode: NSRoundingMode, sticky: bool) -> (NSDecimal, NSCalculationError) {
+    dec_trim(&mut a);
+    let mut drop = (-128 - exp).max(0) as usize;
+    loop {
+        let kept = a.get(drop..).unwrap_or(&[]);
+        if let Some(value) = dec_to_u128(kept) {
+            let first = drop.checked_sub(1).and_then(|i| a.get(i)).copied().unwrap_or(0);
+            let tail = sticky || a.iter().take(drop.saturating_sub(1)).any(|&v| v != 0);
+            let lost = first != 0 || tail;
+            let increment = match mode {
+                NSRoundDown => negative && lost,
+                NSRoundUp => !negative && lost,
+                NSRoundBankers => first > 5 || (first == 5 && (tail || value % 2 != 0)),
+                _ => first >= 5,
+            };
+            if let Some(value) = value.checked_add(u128::from(increment)) {
+                exp += drop as i32;
+                let result = NSDecimal::new(value, exp, negative);
+                let error = if result.parts().is_none() { NSCalculationOverflow }
+                    else if value == 0 && lost { NSCalculationUnderflow }
+                    else if lost { NSCalculationLossOfPrecision }
+                    else { NSCalculationNoError };
+                return (result, error);
+            }
+        }
+        drop += 1;
+    }
+}
+fn decimal_arithmetic(left: NSDecimal, right: NSDecimal, op: u8, mode: NSRoundingMode) -> (NSDecimal, NSCalculationError) {
+    let (Some((a, ae, an)), Some((b, be, mut bn))) = (left.parts(), right.parts()) else {
+        return (NSDecimal::NAN, NSCalculationOverflow);
+    };
+    if op == 1 { bn = !bn; }
+    match op {
+        0 | 1 => {
+            let exp = ae.min(be);
+            let x = dec_align(a, ae, exp);
+            let y = dec_align(b, be, exp);
+            let (digits, sign) = if an == bn { (dec_add(&x, &y), an) }
+                else if dec_cmp(&x, &y).is_lt() { (dec_sub(&y, &x), bn) }
+                else { (dec_sub(&x, &y), an) };
+            dec_pack(digits, exp, sign, mode, false)
+        }
+        2 => dec_pack(dec_mul(&dec_digits(a), &dec_digits(b)), ae+be, an != bn, mode, false),
+        _ => {
+            if b == 0 { return (NSDecimal::NAN, NSCalculationDivideByZero); }
+            if a == 0 { return (NSDecimal::new(0,0,false), NSCalculationNoError); }
+            let denominator = dec_digits(b);
+            let mut numerator = vec![0; 80];
+            numerator.extend(dec_digits(a));
+            let mut quotient = Vec::new();
+            let mut remainder = vec![0];
+            for digit in numerator.into_iter().rev() {
+                remainder.insert(0, digit);
+                dec_trim(&mut remainder);
+                let mut q = 0;
+                while !dec_cmp(&remainder, &denominator).is_lt() {
+                    remainder = dec_sub(&remainder, &denominator);
+                    q += 1;
+                }
+                quotient.push(q);
+            }
+            quotient.reverse();
+            dec_pack(quotient, ae-be-80, an != bn, mode, remainder != [0])
+        }
+    }
+}
+
+fn NSDecimalCompact(env: &mut crate::Environment, number: DecimalOut) {
+    let d = env.mem.read(number);
+    if let Some((n,e,sign)) = d.parts() { env.mem.write(number, NSDecimal::new(n,e,sign)); }
+}
+fn NSDecimalCompare(env: &mut crate::Environment, left: DecimalIn, right: DecimalIn) -> NSInteger {
+    let a = env.mem.read(left).parts();
+    let b = env.mem.read(right).parts();
+    let (Some((x,xe,xn)), Some((y,ye,yn))) = (a,b) else {
+        return match (a.is_some(), b.is_some()) { (false,true) => -1, (true,false) => 1, _ => 0 };
+    };
+    if x == 0 && y == 0 { return 0; }
+    let xn = xn && x != 0;
+    let yn = yn && y != 0;
+    if xn != yn { return if xn {-1} else {1}; }
+    let e = xe.min(ye);
+    let cmp = dec_cmp(&dec_align(x,xe,e), &dec_align(y,ye,e));
+    let cmp = if xn { cmp.reverse() } else { cmp };
+    match cmp { std::cmp::Ordering::Less => -1, std::cmp::Ordering::Equal => 0, std::cmp::Ordering::Greater => 1 }
+}
+fn decimal_binary(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, b: DecimalIn, mode: NSRoundingMode, op: u8) -> NSCalculationError {
+    let (result, error) = decimal_arithmetic(env.mem.read(a), env.mem.read(b), op, mode);
+    env.mem.write(out, result);
+    error
+}
+fn NSDecimalAdd(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, b: DecimalIn, mode: NSRoundingMode) -> NSCalculationError {
+    decimal_binary(env,out,a,b,mode,0)
+}
+fn NSDecimalSubtract(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, b: DecimalIn, mode: NSRoundingMode) -> NSCalculationError {
+    decimal_binary(env,out,a,b,mode,1)
+}
+fn NSDecimalMultiply(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, b: DecimalIn, mode: NSRoundingMode) -> NSCalculationError {
+    decimal_binary(env,out,a,b,mode,2)
+}
+fn NSDecimalDivide(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, b: DecimalIn, mode: NSRoundingMode) -> NSCalculationError {
+    decimal_binary(env,out,a,b,mode,3)
+}
+fn NSDecimalPower(env: &mut crate::Environment, out: DecimalOut, a: DecimalIn, mut power: u32, mode: NSRoundingMode) -> NSCalculationError {
+    let mut base = env.mem.read(a);
+    let mut value = NSDecimal::new(1,0,false);
+    let mut error = NSCalculationNoError;
+    while power != 0 {
+        if power & 1 != 0 {
+            let (v,e) = decimal_arithmetic(value,base,2,mode);
+            value = v;
+            error = error.max(e);
+            if e >= NSCalculationUnderflow { break; }
+        }
+        power >>= 1;
+        if power != 0 {
+            let (v,e) = decimal_arithmetic(base,base,2,mode);
+            base = v;
+            error = error.max(e);
+            if e >= NSCalculationUnderflow { value = v; break; }
+        }
+    }
+    env.mem.write(out,value);
+    error
+}
+
 fn NSDecimalRound(
     env: &mut crate::Environment,
     result: crate::mem::MutPtr<NSDecimal>,
@@ -629,6 +815,13 @@ fn NSDecimalString(
 use crate::dyld::export_c_func;
 pub const FUNCTIONS: crate::dyld::FunctionExports = &[
     export_c_func!(NSDecimalRound(_, _, _, _)),
+    export_c_func!(NSDecimalCompact(_)),
+    export_c_func!(NSDecimalCompare(_, _)),
+    export_c_func!(NSDecimalAdd(_, _, _, _)),
+    export_c_func!(NSDecimalSubtract(_, _, _, _)),
+    export_c_func!(NSDecimalMultiply(_, _, _, _)),
+    export_c_func!(NSDecimalDivide(_, _, _, _)),
+    export_c_func!(NSDecimalPower(_, _, _, _)),
     export_c_func!(NSDecimalString(_, _)),
 ];
 

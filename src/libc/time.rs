@@ -1183,7 +1183,21 @@ fn grusage_zero(env: &mut Environment, usage_ptr: MutPtr<rusage>) {
     env.mem.write(usage_ptr, zero);
 }
 
+// Darwin clock IDs, not Linux's clockid_t values.
+fn clock_gettime(env: &mut Environment, clock_id: i32, out: MutPtr<timespec>) -> i32 {
+    if out.is_null() { set_errno(env, EFAULT); return -1; }
+    let elapsed = match clock_id {
+        0 => env.guest_clock.system_time().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default(),
+        4 | 5 | 6 | 8 | 9 => env.guest_clock.now().duration_since(env.startup_time),
+        _ => { set_errno(env, EINVAL); return -1; }
+    };
+    let Ok(tv_sec) = time_t::try_from(elapsed.as_secs()) else { set_errno(env, EOVERFLOW); return -1; };
+    env.mem.write(out, timespec { tv_sec, tv_nsec: elapsed.subsec_nanos() as _ });
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(clock_gettime(_, _)),
     export_c_func!(getrusage(_, _)),
     export_c_func!(clock()),
     export_c_func!(time(_)),

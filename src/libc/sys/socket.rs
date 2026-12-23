@@ -2558,6 +2558,118 @@ fn socketpair(
     0
 }
 
+// Darwin ARM32 msghdr and iovec contain 32-bit guest pointers and sizes.
+fn message_io(env: &mut Environment, socket: i32, msg: MutPtr<u32>, flags: i32, receiving: bool) -> i32 {
+    if msg.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let name = MutPtr::<sockaddr>::from_bits(env.mem.read(msg));
+    let name_len = env.mem.read(msg + 1);
+    let iov = ConstPtr::<u32>::from_bits(env.mem.read(msg + 2));
+    let count = env.mem.read(msg + 3);
+    let control_len = env.mem.read(msg + 5);
+    if control_len != 0 {
+        log_dbg!("sendmsg/recvmsg: ancillary data is not implemented");
+        set_errno(env, EOPNOTSUPP);
+        return -1;
+    }
+    if count > 1024 || (count != 0 && iov.is_null()) {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    let mut vectors = Vec::new();
+    let mut total = 0u32;
+    for i in 0..count {
+        let base = MutPtr::<u8>::from_bits(env.mem.read(iov + i * 2));
+        let len = env.mem.read(iov + i * 2 + 1);
+        if base.is_null() && len != 0 {
+            set_errno(env, EFAULT);
+            return -1;
+        }
+        let Some(next) = total.checked_add(len).filter(|&n| n <= i32::MAX as u32) else {
+            set_errno(env, EINVAL);
+            return -1;
+        };
+        vectors.push((base, len));
+        total = next;
+    }
+    let staging: MutPtr<u8> = env.mem.alloc(total.max(1)).cast();
+    if !receiving {
+        let mut offset = 0;
+        for &(base, len) in &vectors {
+            if len != 0 {
+                let bytes = env.mem.bytes_at(base.cast_const(), len).to_vec();
+                env.mem.bytes_at_mut(staging + offset, len).copy_from_slice(&bytes);
+            }
+            offset += len;
+        }
+    }
+    let result = if receiving {
+        if name.is_null() {
+            recv(env, socket, staging.cast(), total, flags)
+        } else {
+            recvfrom(env, socket, staging.cast(), total, flags, name, (msg + 1).cast())
+        }
+    } else if name.is_null() {
+        send(env, socket, staging.cast(), total, flags)
+    } else {
+        sendto(env, socket, staging.cast(), total, flags, name, name_len)
+    };
+    if receiving && result >= 0 {
+        let mut remaining = (result as u32).min(total);
+        let mut offset = 0;
+        for (base, len) in vectors {
+            let n = remaining.min(len);
+            if n != 0 {
+                let data = env.mem.bytes_at((staging + offset).cast_const(), n).to_vec();
+                env.mem.bytes_at_mut(base, n).copy_from_slice(&data);
+            }
+            offset += n;
+            remaining -= n;
+            if remaining == 0 { break; }
+        }
+        env.mem.write(msg + 6, 0u32);
+    }
+    env.mem.free(staging.cast());
+    result
+}
+
+fn sendmsg(env: &mut Environment, socket: i32, msg: MutPtr<u32>, flags: i32) -> i32 {
+    message_io(env, socket, msg, flags, false)
+}
+
+fn recvmsg(env: &mut Environment, socket: i32, msg: MutPtr<u32>, flags: i32) -> i32 {
+    message_io(env, socket, msg, flags, true)
+}
+
+fn connectx(env: &mut Environment, socket: i32, endpoints: ConstPtr<u32>,
+    assoc: u32, flags: u32, iov: ConstPtr<u32>, iov_count: u32,
+    written: MutPtr<u32>, connection: MutPtr<u32>) -> i32 {
+    if !written.is_null() { env.mem.write(written, 0u32); }
+    if endpoints.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    if assoc != 0 || flags != 0 || !iov.is_null() || iov_count != 0
+        || env.mem.read(endpoints) != 0 || env.mem.read(endpoints + 1) != 0
+        || env.mem.read(endpoints + 2) != 0 {
+        set_errno(env, EOPNOTSUPP);
+        return -1;
+    }
+    let dest = ConstPtr::<sockaddr>::from_bits(env.mem.read(endpoints + 3));
+    let len = env.mem.read(endpoints + 4);
+    if dest.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let result = connect(env, socket, dest, len);
+    if result == 0 && !connection.is_null() {
+        env.mem.write(connection, 0u32);
+    }
+    result
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(socket(_, _, _)),
     export_c_func!(__darwin_check_fd_set_overflow(_, _, _)),
@@ -2567,6 +2679,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(bind(_, _, _)),
     export_c_func!(listen(_, _)),
     export_c_func!(connect(_, _, _)),
+    export_c_func!(connectx(_, _, _, _, _, _, _, _)),
+    export_c_func!(sendmsg(_, _, _)),
+    export_c_func!(recvmsg(_, _, _)),
     export_c_func!(select(_, _, _, _, _)),
     export_c_func!(accept(_, _, _)),
     export_c_func!(recv(_, _, _, _)),

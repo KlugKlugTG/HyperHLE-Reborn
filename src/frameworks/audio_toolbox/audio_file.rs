@@ -524,12 +524,19 @@ pub fn AudioFileOpenURL(
     let host_object = match audio::AudioFile::open_for_reading(path.clone(), &env.fs) {
         Ok(audio_file) => AudioFileHostObject::Real(audio_file),
         Err(error) => {
-            log!(
-                "Внимание: AudioFileOpenURL() для пути {:?} завершился ошибкой: \
-                 {:?}. Подставляем Dummy AudioFile.",
-                path,
-                error
-            );
+            let status = match &error {
+                audio::AudioFileOpenError::FileReadError => kAudioFileFileNotFoundError,
+                audio::AudioFileOpenError::FileDecodeError => kAudioFileUnsupportedFileTypeError,
+            };
+            log!("Audio: AudioFileOpenURL({:?}) failed: {:?}, status={} ({})",
+                path, error, status, debug_fourcc(status as u32));
+            if !audiofile_dummy_on_error_enabled() {
+                if !out_audio_file.is_null() {
+                    env.mem.write(out_audio_file, MutPtr::null());
+                }
+                return status;
+            }
+            log!("Audio: TOUCHHLE_AUDIOFILE_DUMMY_ON_ERROR enabled; returning silent dummy file");
             create_dummy_audio_file()
         }
     };
@@ -567,6 +574,7 @@ pub fn AudioFileOpenWithCallbacks(
     let size: u32 = size.try_into().unwrap_or(0);
 
     if size == 0 {
+        log!("Audio: AudioFileOpenWithCallbacks reported an empty or invalid file size");
         if !out_audio_file.is_null() {
             env.mem.write(out_audio_file, MutPtr::null());
         }
@@ -604,6 +612,12 @@ pub fn AudioFileOpenWithCallbacks(
         }
 
         let actual_read = env.mem.read(bytes_read_ptr);
+        if actual_read > to_read {
+            log!("Audio: AudioFileOpenWithCallbacks read callback returned {} bytes, requested {}",
+                actual_read, to_read);
+            final_status = paramErr;
+            break;
+        }
         if actual_read == 0 {
             break; // Конец файла
         }
@@ -618,6 +632,10 @@ pub fn AudioFileOpenWithCallbacks(
     env.mem.free(data_ptr.cast());
     env.mem.free(bytes_read_ptr.cast());
 
+    if final_status != 0 {
+        log!("Audio: AudioFileOpenWithCallbacks read failed at offset {} with status {}",
+            current_offset, final_status);
+    }
     if final_status != 0 && data_vec.is_empty() {
         if !out_audio_file.is_null() {
             env.mem.write(out_audio_file, MutPtr::null());
@@ -1220,6 +1238,7 @@ fn AudioFileGetPropertyInfo(
     let req_size = property_size(in_property_id);
 
     if req_size == 0 {
+        super::report_unimplemented_property("AudioFileGetPropertyInfo", in_property_id);
         if !out_data_size.is_null() {
             env.mem.write(out_data_size, 0);
         }
@@ -1253,6 +1272,7 @@ pub fn AudioFileGetProperty(
 
     let required_size = property_size(in_property_id);
     if required_size == 0 {
+        super::report_unimplemented_property("AudioFileGetProperty", in_property_id);
         return kAudioFileUnsupportedPropertyError;
     }
 

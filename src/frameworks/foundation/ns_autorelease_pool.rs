@@ -5,10 +5,9 @@
  */
 //! `NSAutoreleasePool`.
 
-use crate::objc::{id, msg, objc_classes, release, ClassExports, HostObject, NSZonePtr};
+use crate::objc::{id, msg, msg_super, objc_classes, release, ClassExports, HostObject, NSZonePtr};
 use crate::{Environment, ThreadId};
 use std::collections::HashMap;
-use std::num::NonZeroU32;
 
 #[derive(Default)]
 pub struct State {
@@ -61,6 +60,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)init {
     let current_thread = env.current_thread;
+    env.objc.borrow_mut::<NSAutoreleasePoolHostObject>(this).original_thread = current_thread;
     let pool_stack = State::get(env).pool_stacks
         .entry(current_thread)
         .or_default();
@@ -106,106 +106,48 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; this release]
 }
 
-- (())dealloc {
-    let current_thread = env.current_thread;
-    log_dbg!(
-        "Draining pool: {:?}, current thread {}",
-        this,
-        current_thread
-    );
-    let host_obj: &mut NSAutoreleasePoolHostObject = env.objc.borrow_mut(this);
-    if host_obj.original_thread != current_thread {
-        log!(
-            "Warning: draining NSAutoreleasePool {:?} on thread {} but it was \
-             created on thread {}; behaviour is undefined per Cocoa, continuing anyway.",
-            this,
-            current_thread,
-            host_obj.original_thread
-        );
+- (())release {
+    // A stale release on another thread must not pop the owner's stack.
+    // Check before NSObject decrements the pool's retain count.
+    let owner = env.objc.borrow::<NSAutoreleasePoolHostObject>(this).original_thread;
+    if owner != env.current_thread {
+        log!("Ignoring release of pool {:?} owned by thread {} on thread {}",
+             this, owner, env.current_thread);
+        return;
     }
-    let original_thread = host_obj.original_thread;
-    // We resolve the pool stack for the thread the pool was originally created
-    // on, falling back to the current thread if that one has none.
-    let lookup_thread = if env
-        .framework_state
-        .foundation
-        .ns_autorelease_pool
-        .pool_stacks
-        .contains_key(&original_thread)
-    {
-        original_thread
-    } else {
-        current_thread
-    };
-    let Some(pool_stack) = env
-        .framework_state
-        .foundation
-        .ns_autorelease_pool
-        .pool_stacks
-        .get_mut(&lookup_thread)
-    else {
-        log!(
-            "Warning: -[{:?} (NSAutoReleasePool) release] on thread {} found no \
-             pool stack for thread {}; ignoring.",
-            this,
-            env.current_thread,
-            lookup_thread
-        );
-        let host_obj: &mut NSAutoreleasePoolHostObject = env.objc.borrow_mut(this);
-        let objects = std::mem::take(&mut host_obj.objects);
+    msg_super![env; this release]
+}
+
+- (())dealloc {
+    let thread = env.current_thread;
+    let stack = State::get(env).pool_stacks.entry(thread).or_default();
+    let Some(index) = stack.iter().rposition(|&pool| pool == this) else {
+        // An allocated but uninitialized pool has no stack entry.
         env.objc.dealloc_object(this, &mut env.mem);
-        for object in objects {
-            release(env, object);
-        }
         return;
     };
-    // NSAutoReleasePool seems to keep popping until reaches the appropriate
-    // pool object. If there are pools that are "above" it in the stack, it
-    // deallocates them as well.
-    let Some((index, _)) = pool_stack
-        .iter()
-        .enumerate()
-        .rev()
-        .find(|(_, pool)| **pool == this)
-    else {
-        log!(
-            "Warning: -[{:?} (NSAutoReleasePool) release] on thread {} but the pool \
-             is not on the active pool stack; dealloc'ing without draining the stack.",
-            this,
-            env.current_thread
-        );
-        let host_obj: &mut NSAutoreleasePoolHostObject = env.objc.borrow_mut(this);
-        let objects = std::mem::take(&mut host_obj.objects);
-        env.objc.dealloc_object(this, &mut env.mem);
-        for object in objects {
-            release(env, object);
+
+    // Like objc4's releaseUntil, revisit the top after every release.
+    // A deallocator can autorelease more objects or create another pool.
+    // Keep the pool alive until its last release has returned.
+    loop {
+        let stack = &State::get(env).pool_stacks[&thread];
+        if stack.get(index) != Some(&this) {
+            break;
         }
-        return;
-    };
-    let to_drop: Vec<id> = pool_stack.drain(index..).collect();
-    log_dbg!("Dropping pools {:?}", to_drop);
-    for pool in to_drop.into_iter().rev() {
+        let pool = *stack.last().unwrap();
+        let host = env.objc.borrow_mut::<NSAutoreleasePoolHostObject>(pool);
+        if let Some(object) = host.objects.pop() {
+            release(env, object);
+            continue;
+        }
+        State::get(env).pool_stacks.get_mut(&thread).unwrap().pop();
         if pool != this {
-            // It's a bit ugly, but we cannot call a release on those other
-            // pools as we already drained the shared pool stacks.
-            // So we manually decrement and dealloc instead.
-            // TODO: refactor this
-            let rc = env.objc.get_refcount(pool);
-            if rc != NonZeroU32::new(1).unwrap() {
-                log!(
-                    "Warning: stacked NSAutoreleasePool {:?} has refcount {} \
-                     (expected 1) when its parent was drained; force-dealloc'ing anyway.",
-                    pool,
-                    rc
-                );
-            }
             _ = env.objc.decrement_refcount(pool);
         }
-        let host_obj: &mut NSAutoreleasePoolHostObject = env.objc.borrow_mut(pool);
-        let objects = std::mem::take(&mut host_obj.objects);
         env.objc.dealloc_object(pool, &mut env.mem);
-        for object in objects {
-            release(env, object);
+        if pool == this {
+            break;
         }
     }
 }

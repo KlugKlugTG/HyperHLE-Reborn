@@ -49,14 +49,23 @@ public class HostMedia {
     // ------------------------------------------------------------------
     // Microphone state
     // ------------------------------------------------------------------
+    private static final Object MIC_LOCK = new Object();
     private static AudioRecord micRecord = null;
-    private static Thread micThread = null;
+    private static boolean micStarting = false;
+    private static boolean micWanted = false;
+    private static boolean micPermissionRequested = false;
+    private static int micGeneration = 0;
     private static volatile boolean micRunning = false;
-    /** Latest mic chunk: mono 16-bit LE PCM at MIC_SAMPLE_RATE. */
-    private static volatile short[] micLatest = new short[0];
-
+    private static volatile String micState = "idle";
     public static final int MIC_SAMPLE_RATE = 44100;
-    private static final int MIC_CHUNK_FRAMES = 1024;
+    private static final int MIC_CHUNK_FRAMES = 256;
+    private static long micLastAttempt = 0;
+    // A FIFO rather than a repeatedly returned "latest chunk". Java and Rust
+    // poll at different rates; every captured sample must be delivered once.
+    private static final short[] micFifo = new short[MIC_SAMPLE_RATE * 2];
+    private static int micHead = 0, micCount = 0;
+    private static long micFrames = 0, micDropped = 0, micNonzero = 0;
+    private static int micPeak = 0, micRate = 0;
 
     // ------------------------------------------------------------------
     // Permissions (blocking on the SDL thread, resolved on the UI thread)
@@ -348,170 +357,236 @@ public class HostMedia {
     // Microphone
     // ------------------------------------------------------------------
 
-    /** Whether the host has a usable microphone. */
+    /** Hardware availability is separate from permission and active capture. */
     public static boolean hasMicrophone() {
         android.app.Activity act = MainActivity.getActivity();
-        if (act == null) {
-            Log.w(TAG, "hasMicrophone: no Activity");
-            return false;
-        }
+        if (act == null) return false;
         try {
-            // Pure hardware probe  -  NO permission request here. Games check
-            // isInputAvailable during startup; the RECORD_AUDIO permission
-            // dialog is shown by startMic() when capture actually starts.
-            if (!act.getPackageManager().hasSystemFeature(
-                    android.content.pm.PackageManager.FEATURE_MICROPHONE)) {
-                Log.w(TAG, "hasMicrophone: no FEATURE_MICROPHONE");
-                return false;
+            if (act.getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
+                return true;
             }
-            int min =
-                    AudioRecord.getMinBufferSize(MIC_SAMPLE_RATE,
-                            AudioFormat.CHANNEL_IN_MONO,
-                            AudioFormat.ENCODING_PCM_16BIT);
-            if (min <= 0) {
-                Log.w(TAG, "hasMicrophone: getMinBufferSize() = " + min);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.media.AudioManager audio = (android.media.AudioManager)
+                        act.getSystemService(android.content.Context.AUDIO_SERVICE);
+                return audio != null && audio.getDevices(
+                        android.media.AudioManager.GET_DEVICES_INPUTS).length > 0;
             }
-            return min > 0;
         } catch (Throwable t) {
-            Log.e(TAG, "hasMicrophone failed", t);
-            return false;
+            Log.w(TAG, "hasMicrophone failed", t);
         }
+        return false;
     }
 
-    /** Start streaming mic PCM. Returns false when no mic is usable. */
+    /**
+     * Request/start capture without blocking SDL or the Android UI thread.
+     * Rust polls until this returns true. In particular, do NOT call
+     * ensurePermissions on the main thread: waiting there prevents Android
+     * from delivering the permission result.
+     */
     @SuppressLint("MissingPermission")
     public static boolean startMic() {
-        if (micRunning) {
+        synchronized (MIC_LOCK) {
+            micWanted = true;
+            if (micRunning || micStarting) return true;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (micLastAttempt != 0 && now - micLastAttempt < 500) return true;
+            micLastAttempt = now;
+            micStarting = true;
+            final int generation = micGeneration;
+            new Handler(Looper.getMainLooper()).post(() -> startMicOnUi(generation));
+            // The session has accepted an asynchronous capture request.
+            // Keep the JNI backend selected while permission is pending;
+            // readMicChunk retries and reports actual recording status.
             return true;
         }
-        // The AudioRecord constructor parcels an AttributionSource with
-        // android.os.Parcel native (@FastNative) writes. Doing that while the
-        // calling (SDL) thread is inside a nested native-to-Java transition
-        // trips CheckJNI's "invalid JNI transition frame reference" abort on
-        // Android 14+. Creating the AudioRecord on the Android main thread (a
-        // plain Java thread) keeps all JNI transitions well-formed.
-        final AtomicReference<AudioRecord> built =
-                new AtomicReference<AudioRecord>(null);
-        final CountDownLatch done = new CountDownLatch(1);
-        new Handler(Looper.getMainLooper()).post(new Runnable() {
-            public void run() {
-                try {
-                    built.set(buildMicRecord());
-                } catch (Throwable t) {
-                    Log.e(TAG, "startMic failed", t);
-                } finally {
-                    done.countDown();
-                }
-            }
-        });
-        try {
-            // The guest blocks in AudioQueueStart anyway; a slow main thread
-            // (e.g. a permission dialog) must not wedge the emulator forever.
-            if (!done.await(15, TimeUnit.SECONDS)) {
-                Log.w(TAG, "startMic: timed out waiting for the main thread");
-                return false;
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-        AudioRecord record = built.get();
-        if (record == null) {
-            return false;
-        }
-        micRecord = record;
-        micLatest = new short[0];
-        micRunning = true;
-        record.startRecording();
-        micThread = new Thread(new Runnable() {
-            public void run() {
-                short[] chunk = new short[MIC_CHUNK_FRAMES];
-                while (micRunning) {
-                    int n = 0;
-                    try {
-                        n = record.read(chunk, 0, chunk.length);
-                    } catch (Throwable t) {
-                        Log.e(TAG, "mic read failed", t);
-                        break;
-                    }
-                    if (n > 0) {
-                        short[] out = new short[n];
-                        System.arraycopy(chunk, 0, out, 0, n);
-                        micLatest = out;
-                    } else {
-                        micLatest = new short[0];
-                    }
-                }
-            }
-        }, "HyperHLE-Mic");
-        micThread.start();
-        return true;
     }
 
-    /** Runs on the Android main thread; returns a started-ready AudioRecord. */
+    @SuppressLint("MissingPermission")
+    private static void startMicOnUi(int generation) {
+        AudioRecord record = null;
+        try {
+            synchronized (MIC_LOCK) {
+                if (generation != micGeneration || !micWanted) return;
+            }
+            android.app.Activity act = MainActivity.getActivity();
+            if (act == null || !hasMicrophone()) {
+                micState = "no-input-device";
+                return;
+            }
+            if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
+                boolean request;
+                synchronized (MIC_LOCK) {
+                    if (generation != micGeneration || !micWanted) return;
+                    request = !micPermissionRequested;
+                    micPermissionRequested = true;
+                }
+                if (request) {
+                    micState = "waiting-for-RECORD_AUDIO";
+                    Log.i(TAG, "Requesting RECORD_AUDIO for guest microphone");
+                    act.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 0x484E);
+                } else {
+                    micState = "RECORD_AUDIO-not-yet-granted";
+                }
+                return;
+            }
+
+            // Perform all AudioRecord setup on a normal Android Java stack,
+            // not the guest coroutine stack (ART CheckJNI on Android 14+).
+            record = buildMicRecord();
+            if (record == null) {
+                micState = "AudioRecord-init-failed";
+                return;
+            }
+            final AudioRecord active = record;
+            synchronized (MIC_LOCK) {
+                if (generation != micGeneration || !micWanted) return;
+                micRecord = active;
+                micRate = active.getSampleRate();
+                micHead = micCount = 0;
+                micFrames = micDropped = micNonzero = 0;
+                micPeak = 0;
+                micRunning = true;
+                micState = "recording";
+                Thread reader = new Thread(() -> captureMic(active, generation),
+                        "HyperHLE-Mic");
+                reader.start();
+                record = null; // reader owns the record from here
+            }
+            Log.i(TAG, "Microphone started: " + micRate + " Hz, mono PCM16");
+        } catch (Throwable t) {
+            micState = "AudioRecord-start-failed";
+            Log.e(TAG, "startMic failed", t);
+        } finally {
+            if (record != null) {
+                synchronized (MIC_LOCK) {
+                    if (micRecord == record) {
+                        micRecord = null;
+                        micRunning = false;
+                    }
+                }
+                try { record.release(); } catch (Throwable ignored) {}
+            }
+            synchronized (MIC_LOCK) {
+                if (generation == micGeneration) micStarting = false;
+            }
+        }
+    }
+
+    /** Try common hardware rates, but expose a single 44100 Hz stream to Rust. */
     @SuppressLint("MissingPermission")
     private static AudioRecord buildMicRecord() {
-        android.app.Activity act = MainActivity.getActivity();
-        if (act == null) {
-            Log.w(TAG, "startMic: no Activity");
-            return null;
+        int[] rates = {MIC_SAMPLE_RATE, 48000, 16000, 22050, 8000};
+        for (int rate : rates) {
+            AudioRecord record = null;
+            boolean usable = false;
+            try {
+                int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT);
+                if (min <= 0) continue;
+                record = new AudioRecord(MediaRecorder.AudioSource.MIC, rate,
+                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+                        Math.max(min * 2, MIC_CHUNK_FRAMES * 4));
+                if (record.getState() != AudioRecord.STATE_INITIALIZED) continue;
+                record.startRecording();
+                if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) continue;
+                usable = true;
+                return record;
+            } catch (Throwable t) {
+                Log.w(TAG, "AudioRecord failed at " + rate + " Hz", t);
+            } finally {
+                if (!usable && record != null) {
+                    try { record.release(); } catch (Throwable ignored) {}
+                }
+            }
         }
+        return null;
+    }
+
+    private static void captureMic(AudioRecord record, int generation) {
+        short[] chunk = new short[MIC_CHUNK_FRAMES];
+        int rate = record.getSampleRate();
+        long phase = 0;
         try {
-            if (!act.getPackageManager().hasSystemFeature(
-                    android.content.pm.PackageManager.FEATURE_MICROPHONE)) {
-                Log.w(TAG, "startMic: no FEATURE_MICROPHONE");
-                return null;
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+        } catch (Throwable ignored) {}
+        try {
+            while (micRunning) {
+                synchronized (MIC_LOCK) {
+                    if (generation != micGeneration) break;
+                }
+                int n = record.read(chunk, 0, chunk.length);
+                if (n < 0) {
+                    Log.w(TAG, "AudioRecord.read failed: " + n);
+                    break;
+                }
+                if (n == 0) {
+                    Thread.sleep(5);
+                    continue;
+                }
+                synchronized (MIC_LOCK) {
+                    if (generation != micGeneration || !micRunning) break;
+                    for (int i = 0; i < n; i++) {
+                        short sample = chunk[i];
+                        // Integer phase resampling preserves the average
+                        // sample rate across Android read boundaries.
+                        phase += MIC_SAMPLE_RATE;
+                        while (phase >= rate) {
+                            phase -= rate;
+                            if (micCount == micFifo.length) {
+                                micHead = (micHead + 1) % micFifo.length;
+                                micCount--;
+                                micDropped++;
+                            }
+                            micFifo[(micHead + micCount) % micFifo.length] = sample;
+                            micCount++;
+                            micFrames++;
+                            if (sample != 0) micNonzero++;
+                            micPeak = Math.max(micPeak, Math.abs((int) sample));
+                        }
+                    }
+                }
             }
-            // Capture is actually starting now  -  this is where the
-            // RECORD_AUDIO permission dialog belongs. Without it AudioRecord
-            // never reaches STATE_INITIALIZED on Android 6+.
-            if (!ensurePermissions(new String[] { Manifest.permission.RECORD_AUDIO })) {
-                Log.w(TAG, "startMic: RECORD_AUDIO permission denied");
-                return null;
-            }
-            int min =
-                    AudioRecord.getMinBufferSize(MIC_SAMPLE_RATE,
-                            AudioFormat.CHANNEL_IN_MONO,
-                            AudioFormat.ENCODING_PCM_16BIT);
-            if (min <= 0) {
-                Log.w(TAG, "startMic: getMinBufferSize() = " + min);
-                return null;
-            }
-            int bufferSize = Math.max(min, MIC_CHUNK_FRAMES * 4);
-            final AudioRecord record =
-                    new AudioRecord(MediaRecorder.AudioSource.MIC, MIC_SAMPLE_RATE,
-                            AudioFormat.CHANNEL_IN_MONO,
-                            AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-            if (record.getState() != AudioRecord.STATE_INITIALIZED) {
-                Log.w(TAG, "startMic: AudioRecord state = " + record.getState()
-                        + " (not STATE_INITIALIZED)");
-                record.release();
-                return null;
-            }
-            return record;
         } catch (Throwable t) {
-            Log.e(TAG, "startMic failed", t);
-            return null;
+            Log.e(TAG, "Microphone read failed", t);
+        } finally {
+            synchronized (MIC_LOCK) {
+                if (micRecord == record) {
+                    micRecord = null;
+                    micRunning = false;
+                    if (generation == micGeneration) micState = "capture-ended";
+                }
+            }
+            try { record.stop(); } catch (Throwable ignored) {}
+            try { record.release(); } catch (Throwable ignored) {}
         }
     }
 
     public static void stopMic() {
-        micRunning = false;
-        if (micThread != null) {
-            micThread.interrupt();
-        }
-        micThread = null;
-        micLatest = new short[0];
-        if (micRecord != null) {
-            try {
-                micRecord.stop();
-            } catch (Throwable ignored) {
-            }
-            try {
-                micRecord.release();
-            } catch (Throwable ignored) {
-            }
+        AudioRecord active;
+        synchronized (MIC_LOCK) {
+            micWanted = false;
+            micRunning = false;
+            micStarting = false;
+            micPermissionRequested = false;
+            micLastAttempt = 0;
+            micGeneration++;
+            active = micRecord;
             micRecord = null;
+            micHead = micCount = 0;
+            micState = "idle";
+        }
+        // Unblock a pending read; the reader itself releases its AudioRecord.
+        if (active != null) new Handler(Looper.getMainLooper()).post(() -> {
+            try { active.stop(); } catch (Throwable ignored) {}
+        });
+    }
+
+    public static String micDiagnostics() {
+        synchronized (MIC_LOCK) {
+            return "state=" + micState + " running=" + micRunning
+                    + " nativeRate=" + micRate + " frames=" + micFrames
+                    + " nonzero=" + micNonzero + " peak=" + micPeak
+                    + " dropped=" + micDropped + " buffered=" + micCount;
         }
     }
 
@@ -537,18 +612,17 @@ public class HostMedia {
         return sb.toString();
     }
 
-    /**
-     * @return the most recent mic chunk (mono 16-bit LE PCM), or an empty
-     *         array when nothing new was captured. Rust converts to the
-     *         guest's requested stream format.
-     */
+    /** Drain the samples captured since the last JNI read, exactly once. */
     public static short[] readMicChunk() {
-        short[] chunk = micLatest;
-        if (chunk == null) {
-            return new short[0];
+        synchronized (MIC_LOCK) {
+            if (micWanted && !micRunning) startMic();
+            short[] out = new short[micCount];
+            int first = Math.min(micCount, micFifo.length - micHead);
+            System.arraycopy(micFifo, micHead, out, 0, first);
+            System.arraycopy(micFifo, 0, out, first, micCount - first);
+            micHead = (micHead + micCount) % micFifo.length;
+            micCount = 0;
+            return out;
         }
-        short[] copy = new short[chunk.length];
-        System.arraycopy(chunk, 0, copy, 0, chunk.length);
-        return copy;
     }
 }

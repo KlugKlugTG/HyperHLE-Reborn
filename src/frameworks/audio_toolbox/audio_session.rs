@@ -142,10 +142,7 @@ fn get_audio_session_property_size(in_id: AudioSessionPropertyID) -> u32 {
         | kAudioSessionProperty_PreferredHardwareSampleRate => guest_size_of::<f64>(),
 
         _ => {
-            log!(
-                "TODO: get_audio_session_property_size unknown property: {} -> 4",
-                debug_fourcc(in_id)
-            );
+            super::report_unimplemented_property("AudioSessionGetPropertySize", in_id);
             guest_size_of::<u32>()
         }
     }
@@ -166,6 +163,13 @@ pub fn AudioSessionSetActive(env: &mut Environment, active: u32) -> OSStatus {
     log_dbg!("AudioSessionSetActive({})", active != 0);
     env.framework_state.audio_toolbox.audio_session.active = active != 0;
     kAudioSessionNoErr
+}
+
+// AudioSessionSetActiveWithFlags adds notification policy when deactivating.
+// The emulator has no other iOS apps whose audio must be resumed.
+fn AudioSessionSetActiveWithFlags(env: &mut Environment, active: u32, flags: u32) -> OSStatus {
+    log!("Audio: AudioSessionSetActiveWithFlags(active={}, flags={:#x})", active != 0, flags);
+    AudioSessionSetActive(env, active)
 }
 
 pub fn AudioSessionGetPropertySize(
@@ -295,10 +299,7 @@ pub fn AudioSessionGetProperty(
             env.mem.write(out_data.cast::<u32>(), session.duck_others);
         }
         _ => {
-            log!(
-                "TODO: AudioSessionGetProperty UNIMPLEMENTED write for {}",
-                debug_fourcc(in_id)
-            );
+            super::report_unimplemented_property("AudioSessionGetProperty", in_id);
             if size == 4 {
                 env.mem.write(out_data.cast::<u32>(), 0);
             } else if size == 8 {
@@ -397,10 +398,7 @@ pub fn AudioSessionSetProperty(
             notify_property_listeners(env, in_id);
         }
         _ => {
-            log!(
-                "TODO: AudioSessionSetProperty UNIMPLEMENTED {}",
-                debug_fourcc(in_id)
-            );
+            super::report_unimplemented_property("AudioSessionSetProperty", in_id);
         }
     }
 
@@ -500,7 +498,18 @@ fn notify_property_listeners(env: &mut Environment, in_id: AudioSessionPropertyI
             "Firing AudioSessionPropertyListener for {}",
             debug_fourcc(in_id)
         );
-        let () = proc_.call_from_host(env, (user_data, in_id));
+        // The callback ABI includes a value size and a pointer to the
+        // new property value. Two arguments leave guest registers garbage.
+        let size = get_audio_session_property_size(in_id);
+        let value: MutVoidPtr = env.mem.alloc(size);
+        let size_ptr = env.mem.alloc_and_write(size);
+        let status = AudioSessionGetProperty(env, in_id, size_ptr, value);
+        if status == kAudioSessionNoErr {
+            let actual_size = env.mem.read(size_ptr);
+            let () = proc_.call_from_host(env, (user_data, in_id, actual_size, value.cast_const()));
+        }
+        env.mem.free(value);
+        env.mem.free(size_ptr.cast());
     }
 }
 
@@ -510,6 +519,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioSessionGetPropertySize(_, _)),
     export_c_func!(AudioSessionSetProperty(_, _, _)),
     export_c_func!(AudioSessionSetActive(_)),
+    export_c_func!(AudioSessionSetActiveWithFlags(_, _)),
     export_c_func!(AudioSessionAddPropertyListener(_, _, _)),
     export_c_func!(AudioSessionRemovePropertyListener(_)),
     export_c_func!(AudioSessionAddPropertyListenerWithUserData(_, _, _)),

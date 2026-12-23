@@ -72,7 +72,29 @@ pub(in crate::frameworks::uikit) fn key_or_visible_window(env: &mut Environment)
 
 pub(in crate::frameworks::uikit) fn orientation_controller(env: &mut Environment, window: id, modern: bool) -> id {
     let root: id = msg![env; window rootViewController];
-    let root = if root == nil && !modern {
+    // Some apps linked with the iOS 6 SDK still install the controller's
+    // view directly. Use its modern orientation mask only for a single
+    // full-window view. A sheet or overlay must not orient the window.
+    let root = if root == nil {
+        if modern {
+            let children = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+            let &[child] = children.as_slice() else {
+                return nil;
+            };
+            let view = env.objc.borrow::<UIViewHostObject>(child);
+            if view.view_controller == nil {
+                return nil;
+            }
+            let frame: CGRect = msg![env; child frame];
+            let bounds: CGRect = msg![env; window bounds];
+            if (frame.origin.x - bounds.origin.x).abs() > 0.01
+                || (frame.origin.y - bounds.origin.y).abs() > 0.01
+                || (frame.size.width - bounds.size.width).abs() > 0.01
+                || (frame.size.height - bounds.size.height).abs() > 0.01
+            {
+                return nil;
+            }
+        }
         let view = env.objc.borrow::<UIViewHostObject>(window);
         view.subviews.iter().rev().find_map(|&view| {
             let vc = env.objc.borrow::<UIViewHostObject>(view).view_controller;

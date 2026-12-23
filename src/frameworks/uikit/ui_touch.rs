@@ -897,7 +897,8 @@ fn touchhle_is_empty_overlay(env: &mut Environment, view: id) -> bool {
         }
         let cg: crate::frameworks::core_graphics::cg_color::CGColorRef = msg![env; bg_color CGColor];
         if !cg.is_null()
-            && crate::frameworks::core_graphics::cg_color::to_rgba(&env.objc, cg).3 > 0.01
+            && crate::frameworks::core_graphics::cg_color::try_rgba(&env.objc, cg)
+                .is_some_and(|rgba| rgba.3 > 0.01)
         {
             return false;
         }

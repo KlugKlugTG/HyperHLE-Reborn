@@ -180,6 +180,7 @@ impl AudioFile {
                 // subdirectory. Try the lenient basename scan before
                 // giving up, mirroring NSBundle's last-resort fallback.
                 let Some(resolved) = fs.resolve_lenient_path(path.as_ref()) else {
+                    log!("Audio: AudioFile could not read {:?}: file not found or inaccessible", path.as_ref());
                     return Err(AudioFileOpenError::FileReadError);
                 };
                 log!(
@@ -187,23 +188,36 @@ impl AudioFile {
                     path.as_ref(),
                     resolved
                 );
-                fs.read(&resolved)
-                    .map_err(|_| AudioFileOpenError::FileReadError)?
+                fs.read(&resolved).map_err(|_| {
+                    log!("Audio: AudioFile could not read resolved path {:?}", resolved);
+                    AudioFileOpenError::FileReadError
+                })?
             }
         };
-        if let Ok(file) = Self::read_from_vec(bytes) {
-            Ok(file)
-        } else {
-            log!(
-                "Could not decode audio file at path {:?}, likely an unimplemented file format.",
-                path.as_ref()
-            );
-            Err(AudioFileOpenError::FileReadError)
+        let file_size = bytes.len();
+        let header = bytes[..bytes.len().min(24)].to_vec();
+        match Self::read_from_vec(bytes) {
+            Ok(file) => {
+                log_once!("Audio: first decoded file {:?}: {:?}", path.as_ref(), file.audio_description());
+                log_dbg!("Audio: opened {:?}: {:?}", path.as_ref(), file.audio_description());
+                Ok(file)
+            }
+            Err(error) => {
+                log!("Audio: failed to decode file {:?}: {:?}; {} bytes, header={:02x?}",
+                    path.as_ref(), error, file_size, header);
+                Err(error)
+            }
         }
     }
 
     pub fn read_from_vec(bytes: Vec<u8>) -> Result<Self, AudioFileOpenError> {
-        let inner = Self::parse_inner(bytes.clone())?;
+        let inner = Self::parse_inner(bytes.clone()).map_err(|error| {
+            // The magic bytes distinguish unsupported containers from a
+            // corrupt or empty stream without dumping the sound data.
+            log!("Audio: decoder rejected {} bytes; header={:02x?}; error={:?}",
+                bytes.len(), &bytes[..bytes.len().min(16)], error);
+            error
+        })?;
         Ok(AudioFile {
             raw_data: std::sync::Arc::new(bytes),
             inner,

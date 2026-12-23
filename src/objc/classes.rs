@@ -2242,20 +2242,18 @@ pub fn class_addMethod(
         return false;
     }
 
-    // Treat the IMP as a guest function pointer. `IMP` on real Apple is
-    // `id (*)(id, SEL, ...)` — i.e. a C function pointer. Method names
-    // ending with `:` are encoded for the Thumb bit by the linker, so we
-    // pass the raw bits straight through.
-    let guest_imp = crate::abi::GuestFunction::from_addr_with_thumb_bit(imp.to_bits());
+    // Resolve host IMP tokens as well as native guest implementations.
+    // Swizzling commonly adds inherited methods to the receiver first.
+    let Some(new_imp) = guest_ptr_to_imp(env, imp) else {
+        return false;
+    };
 
     // Install the new method. `borrow_mut::<ClassHostObject>` walks any
     // host-object inheritance chain so this works for both classes and
     // metaclasses (whose host objects are both `ClassHostObject`).
     {
         let class_obj = env.objc.borrow_mut::<ClassHostObject>(cls);
-        class_obj
-            .methods
-            .insert(name, super::methods::IMP::Guest(guest_imp));
+        class_obj.methods.insert(name, new_imp);
         if !types.is_null() {
             class_obj.guest_method_signatures.insert(name, types);
         }

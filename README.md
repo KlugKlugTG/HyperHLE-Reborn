@@ -23,6 +23,7 @@ The repository does not distribute commercial apps or iOS firmware. Put an app b
 The titles below have been tested with HyperHLE-Reborn and are known to run. Compatibility may still vary with the app version, virtual device profile, host GPU/driver, and settings; this list does not guarantee that every feature or a full playthrough works. Also any update can break these games in list, report if it doesn't work
 
 - N.O.V.A. 3 (Playable)
+- N.0.V.A. 2 (Playable)
 - Gangstar Vegas (Ingame)
 - Geometry Dash (Playable)
 - Modern Combat 3 (Playable)
@@ -31,7 +32,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Zombie Safari (Playable)
 - Real Racing 1 (Playable)
 - Real Racing 3 (Playable)
-- Silent Ops (Playable)
+- Silent Ops (Ingame)
 - Need For Speed: Most Wanted (Playable)
 - Minecraft 0.16.2+ (Playable-Ingame)
 - Oceanhorn (Playable)
@@ -40,7 +41,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Asphalt 9 (Starts)
 - GTA 3 (Ingame)
 - GTA VC (Ingame, not tested)
-- GTA SA 1.07.7 (Playable, not tested)
+- GTA SA 1.07.7 (Ingame, not tested)
 - Granny (Ingame)
 - BioShock (Ingame)
 - Talking Tom Hero Dash (Playable)
@@ -50,6 +51,8 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Infinity Blade (Playable)
 - Earn To Die (Playable)
 - Standoff 2 (Playable, also offline mod)
+- Drive Ahead! 1.19 (Playable, not tested)
+- Shadow Fight 2 (Playable, not tested)
 - And more more games
 
 ## Build and documentation
@@ -72,6 +75,6 @@ Thanks to everyone who got BioShock this far in HyperHLE:
 
 - **Tog991 (goodvids56)**, developer of [HyperHLE](https://github.com/HyperHLE/HyperHLE), fixed the game's launch itself.
 - **uxazu**, creator of Aemulator, fixed the game up to the menu and half-implemented the video player.
-- The [Podroid](https://github.com/shawnw67/Podroid) fork got it through its level loads and in-game.
+- The [PomeHLE](https://github.com/shawnw67/PomeHLE) fork got it through its level loads and in-game.
 
 HyperHLE-Reborn carries forward work from HyperHLE and touchHLE contributors and uses open-source libraries. It is licensed under the [Mozilla Public License 2.0](LICENSE); see the individual projects for their respective notices and licenses.

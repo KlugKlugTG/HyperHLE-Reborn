@@ -505,9 +505,9 @@ public class MainActivity extends SDLActivity {
         };
     }
 
-    private static native void setSystemUiArabic(boolean arabic);
+    private static native void setSystemUiLanguage(int code);
 
-    private static boolean isSystemLanguageArabic() {
+    private static int systemLanguageCode() {
         try {
             Configuration config = Resources.getSystem().getConfiguration();
             Locale primary;
@@ -517,16 +517,20 @@ public class MainActivity extends SDLActivity {
             } else {
                 primary = config.locale;
             }
-            return primary != null && "ar".equals(primary.getLanguage());
+            String language = primary == null ? "" : primary.getLanguage();
+            if (language.length() != 2) {
+                return 0;
+            }
+            return (language.charAt(0) << 8) | language.charAt(1);
         } catch (RuntimeException error) {
             Log.w(TAG, "Couldn't read the Android system language", error);
-            return false;
+            return 0;
         }
     }
 
     @Override
     protected String[] getArguments() {
-        setSystemUiArabic(isSystemLanguageArabic());
+        setSystemUiLanguage(systemLanguageCode());
         return super.getArguments();
     }
 
@@ -534,7 +538,7 @@ public class MainActivity extends SDLActivity {
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
         if (!mBrokenLibraries) {
-            setSystemUiArabic(isSystemLanguageArabic());
+            setSystemUiLanguage(systemLanguageCode());
         }
     }
 

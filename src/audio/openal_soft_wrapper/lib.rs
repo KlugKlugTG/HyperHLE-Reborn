@@ -187,6 +187,13 @@ extern "C" {
     pub fn alIsExtensionPresent(extName: *const ALchar) -> ALboolean;
 
     pub fn alEnable(capability: ALenum);
+    pub fn alDisable(capability: ALenum);
+    pub fn alIsEnabled(capability: ALenum) -> ALboolean;
+    pub fn alGetBoolean(param: ALenum) -> ALboolean;
+    pub fn alGetDouble(param: ALenum) -> ALdouble;
+    pub fn alGetFloat(param: ALenum) -> ALfloat;
+    pub fn alGetInteger(param: ALenum) -> ALint;
+    pub fn alGetBufferf(buffer: ALuint, param: ALenum, value: *mut ALfloat);
 
     // FIX: value должен быть *mut ALint, так как alGetBufferi ЗАПИСЫВАЕТ
     // результат по этому указателю. Исходный код ошибочно объявлял *const ALint.

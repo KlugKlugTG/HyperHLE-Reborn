@@ -2007,7 +2007,8 @@ pub fn decode_buffer_from_bytes(
             // raw stream works in practice. Frames that straddle
             // buffer boundaries are dropped by symphonia and logged at
             // debug level — better than letting AudioQueueStart fail.
-            if crate::env_flag_cached!("TOUCHHLE_TRACE_AUDIO") {
+            if crate::log::debug_log_enabled(module_path!())
+                || crate::env_flag_cached!("TOUCHHLE_TRACE_AUDIO") {
                 let head: Vec<String> = data_slice
                     .iter()
                     .take(24)
@@ -3037,14 +3038,18 @@ pub fn AudioQueueStart(
         unsafe { context.SourcePlay(al_source) };
         let err = unsafe { context.GetError() };
         if err != 0 {
-            log_once!(
-                "Warning: AudioQueueStart({:?}) SourcePlay({}) failed with AL \
-                 error {:#x}; audio stays silent",
-                in_aq,
-                al_source,
-                err
-            );
+            log!("Audio: AudioQueueStart({:?}) SourcePlay({}) failed with AL error {:#x}",
+                in_aq, al_source, err);
+            host_object.is_running = AudioQueueIsRunning::Stopped;
+            host_object.device_epoch = None;
+            return kAudioQueueErr_InvalidProperty;
         }
+        let mut queued = 0;
+        unsafe { context.GetSourcei(al_source, crate::audio::openal::AL_BUFFERS_QUEUED, &mut queued) };
+        if queued == 0 {
+            log_once!("Audio: AudioQueueStart({:?}) started with no queued audio buffers", in_aq);
+        }
+        log_dbg!("Audio: AudioQueueStart({:?}), source={}, queued={}", in_aq, al_source, queued);
     } else {
         log!(
             "AudioQueueStart: Unsupported format {:?}, not starting",

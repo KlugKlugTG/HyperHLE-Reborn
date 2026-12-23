@@ -3165,7 +3165,80 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+#[allow(non_snake_case)]
+fn xmlFreeNsList(_env: &mut Environment, ns: u32) {
+    // These are independently allocated namespace handles. Remove handles for
+    // the whole list before freeing it on the host.
+    let first = ptr_for(ns) as *mut xml::xmlNs;
+    if first.is_null() { return; }
+    let mut current = first;
+    while !current.is_null() {
+        let next = unsafe { xml::hxml_ns_next(current) };
+        let handle = with_state(|s| s.by_ptr.get(&(current as usize)).copied());
+        if let Some(handle) = handle { release_handle(handle); }
+        current = next;
+    }
+    unsafe { xml::xmlFreeNsList(first); }
+}
+
+#[allow(non_snake_case)]
+fn xmlSetTreeDoc(_env: &mut Environment, node: u32, doc: u32) {
+    let n = h2node(node);
+    let d = h2doc(doc);
+    if !n.is_null() && (doc == 0 || !d.is_null()) {
+        unsafe { xml::xmlSetTreeDoc(n, d); }
+    }
+}
+
+#[allow(non_snake_case)]
+fn xmlLineNumbersDefault(_env: &mut Environment, value: i32) -> i32 {
+    unsafe { xml::xmlLineNumbersDefault(value) }
+}
+
+#[allow(non_snake_case)]
+fn xmlOutputBufferCreateBuffer(_env: &mut Environment, buffer: u32, encoder: u32) -> u32 {
+    let b = h2buffer(buffer);
+    if b.is_null() { return 0; }
+    // Encoding handlers need an explicit host/guest bridge, not a raw
+    // guest address passed through to libxml2.
+    if encoder != 0 {
+        log!("xmlOutputBufferCreateBuffer: custom encoder unimplemented");
+        return 0;
+    }
+    id_for(unsafe { xml::xmlOutputBufferCreateBuffer(b, ptr::null_mut()) } as *mut c_void)
+}
+
+#[allow(non_snake_case)]
+fn xmlOutputBufferClose(_env: &mut Environment, buffer: u32) -> i32 {
+    let b = release_handle(buffer) as *mut xml::xmlOutputBuffer;
+    if b.is_null() { return -1; }
+    unsafe { xml::xmlOutputBufferClose(b) }
+}
+
+#[allow(non_snake_case)]
+fn xmlOutputBufferFlush(_env: &mut Environment, buffer: u32) -> i32 {
+    let b = ptr_for(buffer) as *mut xml::xmlOutputBuffer;
+    if b.is_null() { return -1; }
+    unsafe { xml::xmlOutputBufferFlush(b) }
+}
+
+#[allow(non_snake_case)]
+fn htmlNodeDumpOutput(env: &mut Environment, buffer: u32, doc: u32, node: u32, encoding: u32) {
+    let b = ptr_for(buffer) as *mut xml::xmlOutputBuffer;
+    let n = h2node(node);
+    if b.is_null() || n.is_null() { return; }
+    let enc = read_guest_cstring(env, encoding);
+    unsafe { xml::htmlNodeDumpOutput(b, h2doc(doc), n, cstr_ptr(&enc)); }
+}
+
 const FUNCTIONS: FunctionExports = &[
+    export_c_func!(xmlFreeNsList(_)),
+    export_c_func!(xmlSetTreeDoc(_, _)),
+    export_c_func!(xmlLineNumbersDefault(_)),
+    export_c_func!(xmlOutputBufferCreateBuffer(_, _)),
+    export_c_func!(xmlOutputBufferClose(_)),
+    export_c_func!(xmlOutputBufferFlush(_)),
+    export_c_func!(htmlNodeDumpOutput(_, _, _, _)),
     // ---- parser ----
     export_c_func!(xmlNewParserCtxt()),
     export_c_func!(xmlClearParserCtxt(_)),

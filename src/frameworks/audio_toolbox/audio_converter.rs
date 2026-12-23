@@ -388,6 +388,267 @@ fn decode_ima4_to_pcm(src: &[u8], source_format: &AudioStreamBasicDescription) -
     Some((pcm, shape))
 }
 
+/// Core Audio's non-interleaved ASBD describes one channel per buffer.
+/// Internally convert via tightly packed interleaved samples.
+#[derive(Clone, Copy)]
+pub(super) struct PcmLayout {
+    pub(super) shape: PcmShape,
+    planar: bool,
+    inferred_planar: bool,
+    stride: u32,
+    fraction_bits: u32,
+}
+
+impl PcmLayout {
+    pub(super) fn from_asbd(asbd: &AudioStreamBasicDescription) -> Option<Self> {
+        let explicit_planar = asbd.format_flags & kAudioFormatFlagIsNonInterleaved != 0;
+        let mut packed = *asbd;
+        let channels = packed.channels_per_frame;
+        let bits = packed.bits_per_channel;
+        if !matches!(bits, 8 | 16 | 24 | 32) || !(1..=8).contains(&channels) {
+            return None;
+        }
+        let rate = packed.sample_rate;
+        if !rate.is_finite() || !(1.0..=384000.0).contains(&rate) {
+            return None;
+        }
+        // Some legacy clients (including PvZ) omit IsNonInterleaved while
+        // specifying one sample per frame/packet for a multi-channel stream.
+        // Infer planes from the stride; validate the real ABL at each call.
+        let inferred_planar = !explicit_planar && channels > 1
+            && packed.bytes_per_frame == bits / 8
+            && packed.bytes_per_packet == bits / 8;
+        let planar = explicit_planar || inferred_planar;
+        let minimum = bits / 8 * if planar { 1 } else { channels };
+        let stride = if packed.bytes_per_frame == 0 { minimum } else { packed.bytes_per_frame };
+        if stride != minimum || packed.frames_per_packet > 1 {
+            return None;
+        }
+        let fraction_bits = (packed.format_flags >> 7) & 0x3f;
+        if fraction_bits != 0 && (bits != 32 || fraction_bits >= 32
+            || packed.format_flags & kAudioFormatFlagIsFloat != 0) {
+            return None;
+        }
+        packed.bytes_per_frame = bits / 8 * channels;
+        packed.format_flags &= !kAudioFormatFlagIsNonInterleaved;
+        if fraction_bits != 0 {
+            // Fixed-point AudioUnitSampleType (e.g. signed 8.24 on iOS).
+            packed.format_flags |= kAudioFormatFlagIsFloat;
+        }
+        let shape = pcm_shape_from_asbd(&packed)?;
+        Some(Self { shape, planar, inferred_planar, stride, fraction_bits })
+    }
+
+    fn for_buffer_count(mut self, count: u32) -> Option<Self> {
+        if self.inferred_planar && count == 1 {
+            // A single interleaved buffer is also used by legacy clients.
+            // Use the full frame stride so no partial frames are written.
+            self.planar = false;
+            self.stride = self.shape.bytes_per_frame;
+        }
+        (count == self.buffers()).then_some(self)
+    }
+
+    fn flat_shape(self) -> Option<PcmShape> {
+        if self.fraction_bits != 0 || (self.planar && !self.inferred_planar && self.shape.channels > 1) {
+            return None;
+        }
+        Some(self.shape)
+    }
+
+    fn buffers(self) -> u32 {
+        if self.planar { self.shape.channels } else { 1 }
+    }
+
+    fn channels_per_buffer(self) -> u32 {
+        if self.planar { 1 } else { self.shape.channels }
+    }
+}
+
+fn abl_buffer<const MUT: bool>(
+    env: &Environment,
+    abl: crate::mem::Ptr<AudioBufferList, MUT>,
+    index: u32,
+) -> AudioBuffer {
+    env.mem.read((abl.cast::<u8>() + 4 + index * guest_size_of::<AudioBuffer>()).cast())
+}
+
+pub(super) fn abl_frames<const MUT: bool>(
+    env: &Environment,
+    abl: crate::mem::Ptr<AudioBufferList, MUT>,
+    layout: PcmLayout,
+) -> Option<u32> {
+    if abl.is_null() { return None; }
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
+    let mut frames = u32::MAX;
+    for index in 0..layout.buffers() {
+        let buffer = abl_buffer(env, abl, index);
+        if buffer.mNumberChannels != layout.channels_per_buffer()
+            || (buffer.mDataByteSize != 0 && buffer.mData.is_null()) {
+            return None;
+        }
+        frames = frames.min(buffer.mDataByteSize / layout.stride);
+    }
+    Some(frames)
+}
+
+fn read_pcm_abl(
+    env: &Environment,
+    abl: ConstPtr<AudioBufferList>,
+    layout: PcmLayout,
+    frames: u32,
+) -> Option<Vec<u8>> {
+    let frames = frames.min(abl_frames(env, abl, layout)?);
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
+    let bytes = frames.checked_mul(layout.shape.bytes_per_frame)?;
+    let mut pcm = vec![0; bytes as usize];
+    let sample_bytes = (layout.shape.bits / 8) as usize;
+    for index in 0..layout.buffers() {
+        let buffer = abl_buffer(env, abl, index);
+        if frames == 0 { break; }
+        let data = env.mem.bytes_at(buffer.mData.cast(), frames * layout.stride);
+        if !layout.planar {
+            pcm.copy_from_slice(data);
+        } else {
+            for (frame, sample) in data.chunks_exact(sample_bytes).enumerate() {
+                let offset = frame * layout.shape.bytes_per_frame as usize + index as usize * sample_bytes;
+                pcm[offset..offset + sample_bytes].copy_from_slice(sample);
+            }
+        }
+    }
+    if layout.fraction_bits != 0 {
+        let scale = (1u64 << layout.fraction_bits) as f32;
+        for bytes in pcm.chunks_exact_mut(4) {
+            let raw = if layout.shape.is_big_endian {
+                i32::from_be_bytes(bytes.try_into().unwrap())
+            } else {
+                i32::from_le_bytes(bytes.try_into().unwrap())
+            };
+            let sample = raw as f32 / scale;
+            bytes.copy_from_slice(&if layout.shape.is_big_endian {
+                sample.to_be_bytes()
+            } else {
+                sample.to_le_bytes()
+            });
+        }
+    }
+    Some(pcm)
+}
+
+/// Writes only complete frames, and updates every plane's byte count.
+pub(super) fn write_pcm_abl(
+    env: &mut Environment,
+    abl: MutPtr<AudioBufferList>,
+    layout: PcmLayout,
+    pcm: &[u8],
+) -> Option<u32> {
+    let frames = (pcm.len() / layout.shape.bytes_per_frame as usize)
+        .min(abl_frames(env, abl, layout)? as usize) as u32;
+    let layout = layout.for_buffer_count(env.mem.read(abl.cast::<u32>()))?;
+    let sample_bytes = (layout.shape.bits / 8) as usize;
+    let size = frames * layout.stride;
+    for index in 0..layout.buffers() {
+        let mut buffer = abl_buffer(env, abl, index);
+        if size != 0 {
+            let data = env.mem.bytes_at_mut(buffer.mData.cast(), size);
+            if !layout.planar {
+                data.copy_from_slice(&pcm[..size as usize]);
+            } else {
+                for (frame, sample) in data.chunks_exact_mut(sample_bytes).enumerate() {
+                    let offset = frame * layout.shape.bytes_per_frame as usize + index as usize * sample_bytes;
+                    sample.copy_from_slice(&pcm[offset..offset + sample_bytes]);
+                }
+            }
+            if layout.fraction_bits != 0 {
+                let scale = (1u64 << layout.fraction_bits) as f32;
+                for bytes in data.chunks_exact_mut(4) {
+                    let sample = if layout.shape.is_big_endian {
+                        f32::from_be_bytes(bytes.try_into().unwrap())
+                    } else {
+                        f32::from_le_bytes(bytes.try_into().unwrap())
+                    };
+                    let raw = (sample * scale).round() as i32;
+                    bytes.copy_from_slice(&if layout.shape.is_big_endian {
+                        raw.to_be_bytes()
+                    } else {
+                        raw.to_le_bytes()
+                    });
+                }
+            }
+        }
+        buffer.mDataByteSize = size;
+        env.mem.write((abl.cast::<u8>() + 4 + index * guest_size_of::<AudioBuffer>()).cast(), buffer);
+    }
+    Some(frames)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fill_pcm_to_pcm(
+    env: &mut Environment,
+    converter: AudioConverterRef,
+    src: PcmLayout,
+    dst: PcmLayout,
+    callback: GuestFunction,
+    user_data: MutVoidPtr,
+    packet_count: MutPtr<u32>,
+    output: MutPtr<AudioBufferList>,
+) -> OSStatus {
+    if packet_count.is_null() {
+        return kAudioConverterErr_InvalidInputSize;
+    }
+    let Some(capacity) = abl_frames(env, output, dst) else {
+        log_once!("AudioConverterFillComplexBuffer: invalid PCM output AudioBufferList");
+        return kAudioConverterErr_InvalidInputSize;
+    };
+    let requested = capacity.min(env.mem.read(packet_count));
+    let Some(target) = requested.checked_mul(dst.shape.bytes_per_frame) else {
+        return kAudioConverterErr_InvalidInputSize;
+    };
+    let mut state = State::get(&mut env.framework_state).converters.remove(&converter).unwrap_or_default();
+    let mut status = 0;
+    // Keep surplus converted frames for the next request (odd request sizes
+    // are common with 2x upsampling). Limit callback work in one invocation.
+    for _ in 0..64 {
+        if state.pending_dst.len() >= target as usize { break; }
+        let missing = (target as usize - state.pending_dst.len()) / dst.shape.bytes_per_frame as usize;
+        let frames = ((missing as f64 * src.shape.sample_rate / dst.shape.sample_rate).ceil() as u32).clamp(1, 8192);
+        let plane_size = frames * src.stride;
+        let data = env.mem.alloc(plane_size * src.buffers());
+        let abl: MutPtr<AudioBufferList> = env.mem.alloc(4 + src.buffers() * guest_size_of::<AudioBuffer>()).cast();
+        let count = env.mem.alloc_and_write(frames);
+        env.mem.write(abl.cast::<u32>(), src.buffers());
+        for index in 0..src.buffers() {
+            env.mem.write((abl.cast::<u8>() + 4 + index * guest_size_of::<AudioBuffer>()).cast(), AudioBuffer {
+                mNumberChannels: src.channels_per_buffer(),
+                mDataByteSize: plane_size,
+                mData: (data.cast::<u8>() + index * plane_size).cast(),
+            });
+        }
+        status = callback.call_from_host(env, (converter, count, abl,
+            MutPtr::<MutPtr<AudioStreamPacketDescription>>::null(), user_data));
+        let got = env.mem.read(count).min(frames);
+        let raw = if status == 0 { read_pcm_abl(env, abl.cast_const(), src, got) } else { None };
+        env.mem.free(count.cast());
+        env.mem.free(abl.cast());
+        env.mem.free(data);
+        if status != 0 { break; }
+        let Some(raw) = raw else {
+            log_once!("AudioConverterFillComplexBuffer: invalid PCM input AudioBufferList from callback");
+            status = kAudioConverterErr_InvalidInputSize;
+            break;
+        };
+        if raw.is_empty() { break; }
+        let converted = convert_pcm(&raw, &src.shape, &dst.shape);
+        state.pending_dst.extend_from_slice(&converted);
+    }
+    let available = state.pending_dst.len().min(target as usize);
+    let produced = write_pcm_abl(env, output, dst, &state.pending_dst[..available]).unwrap_or(0);
+    state.pending_dst.drain(..produced as usize * dst.shape.bytes_per_frame as usize);
+    State::get(&mut env.framework_state).converters.insert(converter, state);
+    env.mem.write(packet_count, produced);
+    if produced != 0 { 0 } else { status }
+}
+
 // ---------------------------------------------------------------------------
 // Host-side property access
 // ---------------------------------------------------------------------------
@@ -406,14 +667,14 @@ fn AudioConverterNew(
         debug_fourcc(source_format.format_id),
         debug_fourcc(dest_format.format_id)
     );
-    let src_supported = pcm_shape_from_asbd(&source_format).is_some()
+    let src_supported = PcmLayout::from_asbd(&source_format).is_some()
         || (source_format.format_id == kAudioFormatAppleIMA4
             && matches!(source_format.channels_per_frame, 1 | 2))
         || matches!(
             source_format.format_id,
             kAudioFormatMPEGLayer3 | kAudioFormatMPEG4AAC
         );
-    let dst_supported = pcm_shape_from_asbd(&dest_format).is_some();
+    let dst_supported = PcmLayout::from_asbd(&dest_format).is_some();
     if (!src_supported || !dst_supported) && source_format != dest_format {
         let src_sr = source_format.sample_rate;
         let src_ch = source_format.channels_per_frame;
@@ -429,6 +690,9 @@ fn AudioConverterNew(
             dst_sr,
             dst_ch,
         );
+        log!("AudioConverterNew unsupported ASBD: source={source_format:?}, destination={dest_format:?}; flags={:#x}->{:#x}", {source_format.format_flags}, {dest_format.format_flags});
+    } else {
+        log_dbg!("AudioConverterNew supported ASBD: source={source_format:?}, destination={dest_format:?}; flags={:#x}->{:#x}", {source_format.format_flags}, {dest_format.format_flags});
     }
 
     let converter_data = OpaqueAudioConverter {
@@ -608,7 +872,7 @@ fn AudioConverterConvertBuffer(
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
     let src_fmt = converter.source_format;
     let dst_fmt = converter.dest_format;
-    let Some(dst_shape) = pcm_shape_from_asbd(&dst_fmt) else {
+    let Some(dst_shape) = PcmLayout::from_asbd(&dst_fmt).and_then(PcmLayout::flat_shape) else {
         log_once!(
             "AudioConverterConvertBuffer: unsupported destination format {:#?}",
             dst_fmt
@@ -620,7 +884,7 @@ fn AudioConverterConvertBuffer(
         .mem
         .bytes_at(input_data.cast(), input_data_size)
         .to_vec();
-    let converted = if let Some(src_shape) = pcm_shape_from_asbd(&src_fmt) {
+    let converted = if let Some(src_shape) = PcmLayout::from_asbd(&src_fmt).and_then(PcmLayout::flat_shape) {
         convert_pcm(&raw_src, &src_shape, &dst_shape)
     } else if let Some((ima_pcm, ima_shape)) = decode_ima4_to_pcm(&raw_src, &src_fmt) {
         convert_pcm(&ima_pcm, &ima_shape, &dst_shape)
@@ -664,6 +928,16 @@ fn AudioConverterConvertComplexBuffer(
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
     let src_fmt = converter.source_format;
     let dst_fmt = converter.dest_format;
+    if let (Some(src), Some(dst)) = (PcmLayout::from_asbd(&src_fmt), PcmLayout::from_asbd(&dst_fmt)) {
+        let Some(raw) = read_pcm_abl(env, in_input_data, src, in_number_frames) else {
+            return kAudioConverterErr_InvalidInputSize;
+        };
+        let converted = convert_pcm(&raw, &src.shape, &dst.shape);
+        return match write_pcm_abl(env, out_output_data, dst, &converted) {
+            Some(frames) if frames as usize * dst.shape.bytes_per_frame as usize == converted.len() => 0,
+            _ => kAudioConverterErr_InvalidInputSize,
+        };
+    }
     let Some(dst_shape) = pcm_shape_from_asbd(&dst_fmt) else {
         log_once!(
             "AudioConverterConvertComplexBuffer: unsupported destination format {:#?}",
@@ -735,6 +1009,13 @@ fn AudioConverterFillComplexBuffer(
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
     let src_fmt = converter.source_format;
     let dst_fmt = converter.dest_format;
+    if src_fmt != dst_fmt {
+      if let (Some(src), Some(dst)) = (PcmLayout::from_asbd(&src_fmt), PcmLayout::from_asbd(&dst_fmt)) {
+        return fill_pcm_to_pcm(env, in_audio_converter, src, dst,
+            in_input_data_proc, in_input_data_proc_user_data,
+            io_output_data_packet_size, out_output_data);
+      }
+    }
     let src_shape = pcm_shape_from_asbd(&src_fmt);
     let dst_shape = pcm_shape_from_asbd(&dst_fmt);
     log_dbg!(
@@ -791,7 +1072,8 @@ fn AudioConverterFillComplexBuffer(
     let same_interleaving = (src_fmt.format_flags & kAudioFormatFlagIsNonInterleaved)
         == (dst_fmt.format_flags & kAudioFormatFlagIsNonInterleaved);
     let passthrough = match (&src_shape, &dst_shape) {
-        (Some(s), Some(d)) => pcm_shapes_equal(s, d) && same_interleaving,
+        (Some(s), Some(d)) => pcm_shapes_equal(s, d) && same_interleaving
+            && src_fmt.format_flags == dst_fmt.format_flags,
         (None, None) => src_fmt == dst_fmt,
         _ => false,
     };
@@ -1228,6 +1510,46 @@ mod tests {
     use crate::frameworks::core_audio_types::{
         kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
     };
+
+    #[test]
+    fn recognizes_pvz_stereo_float_description_without_planar_flag() {
+        let asbd = AudioStreamBasicDescription {
+            sample_rate: 44100.0, format_id: kAudioFormatLinearPCM,
+            format_flags: 0x1d, bytes_per_packet: 4, frames_per_packet: 1,
+            bytes_per_frame: 4, channels_per_frame: 2, bits_per_channel: 32, _reserved: 0,
+        };
+        let layout = PcmLayout::from_asbd(&asbd).unwrap();
+        assert!(layout.shape.is_float);
+        assert!(layout.inferred_planar);
+        assert_eq!(layout.for_buffer_count(2).unwrap().stride, 4);
+        assert_eq!(layout.for_buffer_count(1).unwrap().stride, 8);
+        assert!(layout.for_buffer_count(3).is_none());
+    }
+
+    #[test]
+    fn mono_22050_to_planar_stereo_44100() {
+        let mono = AudioStreamBasicDescription {
+            sample_rate: 22050.0, format_id: kAudioFormatLinearPCM,
+            format_flags: kAudioFormatFlagIsPacked | kAudioFormatFlagIsSignedInteger,
+            bytes_per_packet: 2, frames_per_packet: 1, bytes_per_frame: 2,
+            channels_per_frame: 1, bits_per_channel: 16, _reserved: 0,
+        };
+        let stereo = AudioStreamBasicDescription {
+            sample_rate: 44100.0,
+            format_flags: mono.format_flags | kAudioFormatFlagIsNonInterleaved,
+            channels_per_frame: 2,
+            ..mono
+        };
+        let src = PcmLayout::from_asbd(&mono).unwrap();
+        let dst = PcmLayout::from_asbd(&stereo).unwrap();
+        assert_eq!(dst.buffers(), 2);
+        assert_eq!(dst.stride, 2);
+        assert_eq!(dst.shape.bytes_per_frame, 4);
+        let converted = convert_pcm(&[0, 0, 0, 64], &src.shape, &dst.shape);
+        assert_eq!(converted.len(), 16);
+        assert!(converted.chunks_exact(4).all(|frame| frame[..2] == frame[2..]));
+        assert!(converted.iter().any(|&byte| byte != 0));
+    }
 
     #[test]
     fn decodes_ima4_packet_to_pcm_shape() {

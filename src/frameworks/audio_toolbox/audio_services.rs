@@ -68,6 +68,7 @@ pub struct State {
     pub system_sounds: HashMap<SystemSoundID, SoundEntry>,
     pub next_sound_id: SystemSoundID,
     pub completions: HashMap<SystemSoundID, SoundCompletion>,
+    completion_blocks: Vec<(SystemSoundID, MutVoidPtr)>,
 }
 
 impl Default for State {
@@ -76,6 +77,7 @@ impl Default for State {
             system_sounds: Default::default(),
             next_sound_id: INITIAL_SYSTEM_SOUND_ID,
             completions: Default::default(),
+            completion_blocks: Default::default(),
         }
     }
 }
@@ -456,7 +458,42 @@ fn AudioServicesRemoveSystemSoundCompletion(
 /// `(SystemSoundID, void *clientData)` exactly as documented by Apple,
 /// then arm the registration for the next play (real Audio Services
 /// completion callbacks persist until explicitly removed).
+fn AudioServicesPlaySystemSoundWithCompletion(env: &mut Environment, sound: SystemSoundID, block: MutVoidPtr) {
+    AudioServicesPlaySystemSound(env, sound);
+    if !block.is_null() {
+        let copy = crate::libc::blocks::_Block_copy(env, block.cast_const()).cast_mut();
+        State::get(&mut env.framework_state).completion_blocks.push((sound, copy));
+    }
+}
+
+fn tick_completion_blocks(env: &mut Environment) {
+    let pending = std::mem::take(&mut State::get(&mut env.framework_state).completion_blocks);
+    if pending.is_empty() { return; }
+    let mut finished = Vec::new();
+    {
+        let (state, context) = State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
+        for (sound, block) in pending {
+            let playing = if let Some(SoundEntry::Real(data)) = state.system_sounds.get(&sound) {
+                let mut status = 0;
+                unsafe { context.GetSourcei(data.al_source, al::AL_SOURCE_STATE, &mut status); }
+                status == al::AL_PLAYING || status == al::AL_PAUSED
+            } else { false };
+            if playing { state.completion_blocks.push((sound, block)); }
+            else { finished.push(block); }
+        }
+    }
+    for block in finished {
+        let invoke = env.mem.read(block.cast::<u32>() + 3);
+        if invoke != 0 {
+            let f = GuestFunction::from_addr_with_thumb_bit(invoke);
+            let _: () = f.call_from_host(env, (block,));
+        }
+        crate::libc::blocks::_Block_release(env, block.cast_const());
+    }
+}
+
 pub fn tick_system_sound_completions(env: &mut Environment) {
+    tick_completion_blocks(env);
     // Build a list of (sound_id, al_source) for sounds that have an armed
     // completion. We can't hold a borrow on `state` while invoking the
     // guest callback (the callback can recursively call into Audio
@@ -519,6 +556,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioServicesCreateSystemSoundID(_, _)),
     export_c_func!(AudioServicesDisposeSystemSoundID(_)),
     export_c_func!(AudioServicesPlaySystemSound(_)),
+    export_c_func!(AudioServicesPlaySystemSoundWithCompletion(_, _)),
     export_c_func!(AudioServicesPlayAlertSound(_)),
     export_c_func!(AudioServicesAddSystemSoundCompletion(_, _, _, _, _)),
     export_c_func!(AudioServicesRemoveSystemSoundCompletion(_)),

@@ -25,6 +25,21 @@ macro_rules! return_if_null {
     };
 }
 
+/// Report an unsupported Core Audio property once per API and selector,
+/// even without Debug log enabled. Repeated audio callbacks stay quiet.
+pub(super) fn report_unimplemented_property(api: &'static str, property: u32) {
+    use std::collections::HashSet;
+    use std::sync::{LazyLock, Mutex};
+    static REPORTED: LazyLock<Mutex<HashSet<(&'static str, u32)>>> =
+        LazyLock::new(|| Mutex::new(HashSet::new()));
+    if let Ok(mut reported) = REPORTED.lock() {
+        if reported.insert((api, property)) {
+            log!("Audio: call to {} with property {} ({:#x}) is unimplemented",
+                api, crate::frameworks::core_audio_types::debug_fourcc(property), property);
+        }
+    }
+}
+
 pub mod au_graph;
 pub mod audio_components;
 pub mod audio_converter;

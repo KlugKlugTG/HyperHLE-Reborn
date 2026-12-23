@@ -50,6 +50,7 @@ pub struct MovieFrame {
     pub width: u32,
     pub height: u32,
     pub pts: f64,
+    cycle: u64,
 }
 
 struct QueueState {
@@ -68,12 +69,123 @@ struct VideoTrackInfo {
     nal_length_size: usize,
     parameter_sets: Vec<u8>,
     video: MovieVideoInfo,
+    transform: TrackTransform,
 }
 
 pub struct MovieVideo {
     shared: Arc<SharedFrames>,
     worker: Option<JoinHandle<()>>,
     last_playback_time: Option<f64>,
+    looping: bool,
+    playback_cycle: u64,
+}
+
+// ISO BMFF / QuickTime tkhd stores the display transform independently
+// of the encoded H.264 dimensions. Typical phone movies use quarter turns
+// (occasionally mirrored). Translation only positions the transformed
+// rectangle; for movie contents we normalize it to its own bounding box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TrackTransform {
+    a: i32,
+    b: i32,
+    c: i32,
+    d: i32,
+}
+impl TrackTransform {
+    const IDENTITY: Self = Self { a: 1, b: 0, c: 0, d: 1 };
+
+    fn dimensions(self, width: u32, height: u32) -> MovieVideoInfo {
+        if self.a == 0 {
+            MovieVideoInfo { width: height, height: width }
+        } else {
+            MovieVideoInfo { width, height }
+        }
+    }
+
+    fn from_matrix(matrix: &[u8]) -> Option<Self> {
+        let read = |offset: usize| -> Option<i32> {
+            Some(i32::from_be_bytes(matrix.get(offset..offset + 4)?.try_into().ok()?))
+        };
+        let axis = |value: i32| {
+            if i64::from(value).abs() < 256 { 0 } else { value.signum() }
+        };
+        let a = axis(read(0)?);
+        let b = axis(read(4)?);
+        let c = axis(read(12)?);
+        let d = axis(read(16)?);
+        // Only axis-aligned orthogonal transforms are supported. Don't
+        // interpret arbitrary skew/perspective matrices as quarter turns.
+        if a.abs() + b.abs() != 1 || c.abs() + d.abs() != 1
+            || a.abs() + c.abs() != 1 || b.abs() + d.abs() != 1 {
+            return None;
+        }
+        Some(Self { a, b, c, d })
+    }
+
+    fn pixel(self, x: usize, y: usize, width: usize, height: usize) -> (usize, usize) {
+        let coord = |axis_x, axis_y| match (axis_x, axis_y) {
+            (1, 0) => x,
+            (-1, 0) => width - 1 - x,
+            (0, 1) => y,
+            (0, -1) => height - 1 - y,
+            _ => unreachable!(),
+        };
+        (coord(self.a, self.c), coord(self.b, self.d))
+    }
+}
+
+fn next_movie_box<'a>(data: &mut &'a [u8]) -> Option<([u8; 4], &'a [u8])> {
+    let bytes = *data;
+    let size32 = u32::from_be_bytes(bytes.get(0..4)?.try_into().ok()?);
+    let kind = bytes.get(4..8)?.try_into().ok()?;
+    let (size, header) = match size32 {
+        0 => (bytes.len(), 8usize),
+        1 => (usize::try_from(u64::from_be_bytes(bytes.get(8..16)?.try_into().ok()?)).ok()?, 16),
+        n => (usize::try_from(n).ok()?, 8),
+    };
+    if size < header || size > bytes.len() { return None; }
+    let body = &bytes[header..size];
+    *data = &bytes[size..];
+    Some((kind, body))
+}
+
+fn find_movie_box<'a>(mut data: &'a [u8], kind: [u8; 4]) -> Option<&'a [u8]> {
+    while let Some((name, body)) = next_movie_box(&mut data) {
+        if name == kind { return Some(body); }
+    }
+    None
+}
+
+fn read_track_transform(movie: &[u8], track_id: u32) -> TrackTransform {
+    let Some(mut tracks) = find_movie_box(movie, *b"moov") else {
+        return TrackTransform::IDENTITY;
+    };
+    let mut fallback = None;
+    let mut video_tracks = 0;
+    while let Some((kind, track)) = next_movie_box(&mut tracks) {
+        if kind != *b"trak" { continue; }
+        let Some(media) = find_movie_box(track, *b"mdia") else { continue; };
+        let Some(handler) = find_movie_box(media, *b"hdlr") else { continue; };
+        if handler.get(8..12) != Some(&b"vide"[..]) { continue; }
+        video_tracks += 1;
+        let Some(header) = find_movie_box(track, *b"tkhd") else { continue; };
+        let (id_offset, matrix_offset) = match header.first().copied() {
+            Some(0) => (12, 40),
+            Some(1) => (20, 52),
+            _ => continue,
+        };
+        let Some(id_bytes) = header.get(id_offset..id_offset + 4) else { continue; };
+        let Ok(id_bytes) = <[u8; 4]>::try_from(id_bytes) else { continue; };
+        let transform = header.get(matrix_offset..matrix_offset + 36)
+            .and_then(TrackTransform::from_matrix)
+            .unwrap_or(TrackTransform::IDENTITY);
+        if u32::from_be_bytes(id_bytes) == track_id { return transform; }
+        fallback = Some(transform);
+    }
+    // Some demuxers number tracks from zero instead of preserving tkhd IDs.
+    // Only fall back when the file has exactly one video track.
+    if video_tracks == 1 { fallback.unwrap_or(TrackTransform::IDENTITY) }
+    else { TrackTransform::IDENTITY }
 }
 
 fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
@@ -132,12 +244,18 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
         .ok_or_else(|| "AVC decoder configuration is missing".to_string())?;
     let (nal_length_size, parameter_sets) = avcc_to_annex_b(&config.data)?;
 
+    let transform = read_track_transform(movie_bytes, track.id);
+    log!(
+        "Movie video track: encoded {width}x{height}, display {:?}, tkhd {transform:?}",
+        transform.dimensions(width, height)
+    );
     Ok(VideoTrackInfo {
         track_id: track.id,
         time_base,
         nal_length_size,
         parameter_sets,
-        video: MovieVideoInfo { width, height },
+        video: transform.dimensions(width, height),
+        transform,
     })
 }
 
@@ -278,7 +396,7 @@ fn next_pts(pending: &mut Vec<f64>, fallback: f64) -> f64 {
     pending.remove(index)
 }
 
-fn make_frame(yuv: openh264::decoder::DecodedYUV<'_>, pts: f64) -> Result<MovieFrame, String> {
+fn make_frame(yuv: openh264::decoder::DecodedYUV<'_>, pts: f64, transform: TrackTransform, cycle: u64) -> Result<MovieFrame, String> {
     let (width, height) = yuv.dimensions();
     let pixel_count = width
         .checked_mul(height)
@@ -290,6 +408,22 @@ fn make_frame(yuv: openh264::decoder::DecodedYUV<'_>, pts: f64) -> Result<MovieF
     let mut rgba = vec![0; byte_count];
     yuv.write_rgba8(&mut rgba);
 
+    let display = transform.dimensions(width as u32, height as u32);
+    if transform != TrackTransform::IDENTITY {
+        let dw = display.width as usize;
+        let dh = display.height as usize;
+        let mut rotated = vec![0u8; byte_count];
+        for y in 0..height {
+            for x in 0..width {
+                let (dx, dy) = transform.pixel(x, y, width, height);
+                let from = (y * width + x) * 4;
+                // The compositor consumes bottom-up pixel rows.
+                let to = ((dh - 1 - dy) * dw + dx) * 4;
+                rotated[to..to + 4].copy_from_slice(&rgba[from..from + 4]);
+            }
+        }
+        return Ok(MovieFrame { rgba: rotated, width: display.width, height: display.height, pts, cycle });
+    }
     let row_bytes = width
         .checked_mul(4)
         .ok_or_else(|| "decoded RGBA row size overflow".to_string())?;
@@ -308,6 +442,7 @@ fn make_frame(yuv: openh264::decoder::DecodedYUV<'_>, pts: f64) -> Result<MovieF
         width: u32::try_from(width).map_err(|_| "frame width overflow".to_string())?,
         height: u32::try_from(height).map_err(|_| "frame height overflow".to_string())?,
         pts,
+        cycle,
     })
 }
 
@@ -333,6 +468,7 @@ fn decode_movie(
     looping: bool,
     info: VideoTrackInfo,
 ) {
+    let mut cycle = 0u64;
     loop {
         if is_stopped(&shared) {
             return;
@@ -429,7 +565,7 @@ fn decode_movie(
                 continue;
             };
             let frame_pts = next_pts(&mut pending_pts, pts).max(0.0);
-            let frame = match make_frame(yuv, frame_pts) {
+            let frame = match make_frame(yuv, frame_pts, info.transform, cycle) {
                 Ok(frame) => frame,
                 Err(error) => {
                     log!("MPMoviePlayerController video: {error}");
@@ -461,7 +597,7 @@ fn decode_movie(
         for yuv in delayed_frames {
             let fallback = last_pts.map_or(0.0, |pts| pts + frame_duration);
             let frame_pts = next_pts(&mut pending_pts, fallback).max(0.0);
-            let frame = match make_frame(yuv, frame_pts) {
+            let frame = match make_frame(yuv, frame_pts, info.transform, cycle) {
                 Ok(frame) => frame,
                 Err(error) => {
                     log!("MPMoviePlayerController video: {error}");
@@ -483,6 +619,7 @@ fn decode_movie(
         if !looping || !decoded_any {
             return;
         }
+        cycle = cycle.saturating_add(1);
     }
 }
 
@@ -529,6 +666,8 @@ impl MovieVideo {
             shared,
             worker: Some(worker),
             last_playback_time: None,
+            looping,
+            playback_cycle: 0,
         })
     }
 
@@ -537,25 +676,25 @@ impl MovieVideo {
             return None;
         }
         let playback_time = playback_time.max(0.0);
-        if let Some(previous) = self.last_playback_time {
-            if playback_time + 0.5 < previous {
-                let mut state = self.shared.state.lock().unwrap();
-                state.frames.clear();
-                self.shared.changed.notify_all();
-            }
+        if self.looping && self.last_playback_time.is_some_and(|previous| playback_time + 0.01 < previous) {
+            self.playback_cycle = self.playback_cycle.saturating_add(1);
         }
         self.last_playback_time = Some(playback_time);
 
         let mut state = self.shared.state.lock().unwrap();
         let mut latest = None;
-        while state
-            .frames
-            .front()
-            .is_some_and(|frame| frame.pts <= playback_time + 0.01)
+        let before = state.frames.len();
+        // Predecoded frames from the next repeat have small timestamps.
+        // Never show them before the playback clock actually wraps.
+        while state.frames.front().is_some_and(|f| f.cycle < self.playback_cycle) {
+            state.frames.pop_front();
+        }
+        while state.frames.front().is_some_and(|f|
+            f.cycle == self.playback_cycle && f.pts <= playback_time + 0.01)
         {
             latest = state.frames.pop_front();
         }
-        if latest.is_some() {
+        if state.frames.len() != before {
             self.shared.changed.notify_all();
         }
         latest
@@ -583,6 +722,33 @@ mod tests {
     };
     use std::thread;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn quicktime_track_matrix_rotates_display_dimensions_and_pixels() {
+        let transform = super::TrackTransform { a: 0, b: 1, c: -1, d: 0 };
+        let mut matrix = [0u8; 36];
+        matrix[4..8].copy_from_slice(&65536i32.to_be_bytes());
+        matrix[12..16].copy_from_slice(&(-65536i32).to_be_bytes());
+        assert_eq!(super::TrackTransform::from_matrix(&matrix), Some(transform));
+        assert_eq!(transform.dimensions(64, 48), MovieVideoInfo { width: 48, height: 64 });
+        assert_eq!(transform.pixel(0, 0, 64, 48), (47, 0));
+        assert_eq!(transform.pixel(63, 47, 64, 48), (0, 63));
+        fn atom(name: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
+            let mut out = ((8 + bytes.len()) as u32).to_be_bytes().to_vec();
+            out.extend_from_slice(name);
+            out.extend_from_slice(bytes);
+            out
+        }
+        let mut tkhd = vec![0u8; 84];
+        tkhd[12..16].copy_from_slice(&7u32.to_be_bytes());
+        tkhd[40..76].copy_from_slice(&matrix);
+        let mut handler = [0u8; 24];
+        handler[8..12].copy_from_slice(b"vide");
+        let mut track = atom(b"tkhd", &tkhd);
+        track.extend_from_slice(&atom(b"mdia", &atom(b"hdlr", &handler)));
+        let movie = atom(b"moov", &atom(b"trak", &track));
+        assert_eq!(super::read_track_transform(&movie, 7), transform);
+    }
 
     #[test]
     fn avcc_parameter_sets_are_converted_to_annex_b() {

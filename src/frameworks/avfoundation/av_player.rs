@@ -261,7 +261,7 @@ fn start_audio(
     }
     let volume = effective_audio_volume(env, item, volume, muted);
     () = msg![env; audio_player setVolume:volume];
-    () = msg![env; audio_player prepareToPlay];
+    // Set the packet cursor before play() primes the audio queue.
     () = msg![env; audio_player setCurrentTime:position];
     let _started: bool = msg![env; audio_player play];
 }
@@ -278,18 +278,20 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         .get_mut(&player)
         .and_then(|playback| {
             if playback.item == item {
-                playback.started_at = Some(Instant::now());
-                Some((playback.audio_player, playback.offset))
+                Some((playback.audio_player, playback.started_at.is_some()))
             } else {
                 None
             }
         });
-    if let Some((audio_player, position)) = existing {
-        let (volume, muted) = {
-            let host = env.objc.borrow::<AVPlayerHostObject>(player);
-            (host.volume, host.muted)
-        };
-        start_audio(env, audio_player, item, position, volume, muted);
+    if let Some((audio_player, already_playing)) = existing {
+        if already_playing { return true; }
+        // Resume the buffered audio instead of rewinding its packet cursor.
+        if audio_player != nil {
+            let _started: bool = msg![env; audio_player play];
+        }
+        if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&player) {
+            playback.started_at = Some(Instant::now());
+        }
         return true;
     }
     stop_playback(env, player);
@@ -303,6 +305,21 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         log!("AVPlayer: couldn't read media at {:?}", path.as_str());
         return false;
     };
+    if env.options.skip_movie_player && media_tracks(&bytes).iter().any(|track| track.media_type == MovieMediaType::Video) {
+        // Preserve the usual end-of-item event, without opening either the
+        // video decoder or the movie's audio track. Audio-only AVPlayer
+        // items (music, effects) are not skipped.
+        let duration = crate::frameworks::media_player::mp4_duration(&bytes)
+            .filter(|duration| duration.is_finite() && *duration > 0.0)
+            .unwrap_or(0.1);
+        env.objc.borrow_mut::<AVPlayerItemHostObject>(item).duration = CMTime::from_seconds_f64(duration);
+        env.framework_state.avfoundation.av_player_playbacks.insert(player, Playback {
+            item, video: None, audio_player: nil, offset: duration,
+            started_at: Some(Instant::now()), duration,
+        });
+        log_dbg!("AVPlayer: video skipped, scheduling normal end-of-item notification");
+        return true;
+    }
     let video = MovieVideo::start(&bytes, false);
     let audio_player = make_audio_player(env, &bytes);
     if video.is_none() && audio_player == nil {
@@ -368,6 +385,9 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         },
     );
     start_audio(env, audio_player, item, offset, volume, muted);
+    if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&player) {
+        playback.started_at = Some(Instant::now());
+    }
     true
 }
 
@@ -996,21 +1016,40 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         0.0
     };
-    let audio_player = if let Some(playback) = env
-        .framework_state
-        .avfoundation
-        .av_player_playbacks
-        .get_mut(&this)
+    let rate = env.objc.borrow::<AVPlayerHostObject>(this).rate;
+    let (audio_player, restart_video) = if let Some(playback) = env
+        .framework_state.avfoundation.av_player_playbacks.get_mut(&this)
     {
+        let backwards = position + 0.01 < playback.current_time(rate);
+        let restart_video = backwards && playback.video.is_some();
+        if restart_video { playback.video = None; }
         playback.offset = position;
-        playback.started_at = (env.objc.borrow::<AVPlayerHostObject>(this).rate > 0.0)
-            .then(Instant::now);
-        playback.audio_player
+        playback.started_at = None;
+        (playback.audio_player, restart_video)
     } else {
-        nil
+        (nil, false)
     };
+    if restart_video {
+        let url = player_item_url(env, item);
+        if url != nil {
+            let path = ns_url::to_rust_path(env, url);
+            if let Ok(bytes) = env.fs.read(&path) {
+                let video = MovieVideo::start(&bytes, false);
+                if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&this) {
+                    playback.video = video;
+                }
+            }
+        }
+    }
     if audio_player != nil {
+        () = msg![env; audio_player stop];
         () = msg![env; audio_player setCurrentTime:position];
+        if rate > 0.0 {
+            let _started: bool = msg![env; audio_player play];
+        }
+    }
+    if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&this) {
+        playback.started_at = (rate > 0.0).then(Instant::now);
     }
     env.objc
         .borrow_mut::<AVPlayerItemHostObject>(item)

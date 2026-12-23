@@ -13,6 +13,16 @@ pub(super) enum Language {
     #[default]
     English,
     Arabic,
+    Russian,
+    Ukrainian,
+    Polish,
+    German,
+    French,
+    Spanish,
+    Italian,
+    Portuguese,
+    Dutch,
+    Turkish,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -21,15 +31,47 @@ pub(super) enum LanguagePreference {
     Auto,
     English,
     Arabic,
+    Russian,
+    Ukrainian,
+    Polish,
+    German,
+    French,
+    Spanish,
+    Italian,
+    Portuguese,
+    Dutch,
+    Turkish,
 }
 
 impl LanguagePreference {
-    pub(super) const ALL: [Self; 3] = [Self::Auto, Self::English, Self::Arabic];
+    pub(super) const ALL: [Self; 13] = [
+        Self::Auto, Self::English, Self::Arabic,
+        Self::Russian,
+        Self::Ukrainian,
+        Self::Polish,
+        Self::German,
+        Self::French,
+        Self::Spanish,
+        Self::Italian,
+        Self::Portuguese,
+        Self::Dutch,
+        Self::Turkish,
+    ];
 
     pub(super) fn from_saved(value: &str) -> Self {
         match value {
             "auto" => Self::Auto,
             "ar" => Self::Arabic,
+            "ru" => Self::Russian,
+            "uk" => Self::Ukrainian,
+            "pl" => Self::Polish,
+            "de" => Self::German,
+            "fr" => Self::French,
+            "es" => Self::Spanish,
+            "it" => Self::Italian,
+            "pt" => Self::Portuguese,
+            "nl" => Self::Dutch,
+            "tr" => Self::Turkish,
             _ => Self::English,
         }
     }
@@ -39,6 +81,16 @@ impl LanguagePreference {
             Self::Auto => "auto",
             Self::English => "en",
             Self::Arabic => "ar",
+            Self::Russian => "ru",
+            Self::Ukrainian => "uk",
+            Self::Polish => "pl",
+            Self::German => "de",
+            Self::French => "fr",
+            Self::Spanish => "es",
+            Self::Italian => "it",
+            Self::Portuguese => "pt",
+            Self::Dutch => "nl",
+            Self::Turkish => "tr",
         }
     }
 
@@ -47,14 +99,34 @@ impl LanguagePreference {
             Self::Auto => Text::SystemLanguage,
             Self::English => Text::English,
             Self::Arabic => Text::Arabic,
+            Self::Russian => Text::Russian,
+            Self::Ukrainian => Text::Ukrainian,
+            Self::Polish => Text::Polish,
+            Self::German => Text::German,
+            Self::French => Text::French,
+            Self::Spanish => Text::Spanish,
+            Self::Italian => Text::Italian,
+            Self::Portuguese => Text::Portuguese,
+            Self::Dutch => Text::Dutch,
+            Self::Turkish => Text::Turkish,
         }
     }
 
-    pub(super) fn resolve(self, system_is_arabic: bool) -> Language {
+    pub(super) fn resolve(self, system: Language) -> Language {
         match self {
+            Self::Auto => system,
+            Self::English => Language::English,
             Self::Arabic => Language::Arabic,
-            Self::Auto if system_is_arabic => Language::Arabic,
-            _ => Language::English,
+            Self::Russian => Language::Russian,
+            Self::Ukrainian => Language::Ukrainian,
+            Self::Polish => Language::Polish,
+            Self::German => Language::German,
+            Self::French => Language::French,
+            Self::Spanish => Language::Spanish,
+            Self::Italian => Language::Italian,
+            Self::Portuguese => Language::Portuguese,
+            Self::Dutch => Language::Dutch,
+            Self::Turkish => Language::Turkish,
         }
     }
 }
@@ -62,32 +134,37 @@ impl LanguagePreference {
 #[cfg(target_os = "android")]
 mod android {
     use std::ffi::c_void;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use super::{Language, LanguagePreference};
 
-    static SYSTEM_IS_ARABIC: AtomicBool = AtomicBool::new(false);
+    // The Java side packs the two ASCII ISO 639-1 letters into an int.
+    // Unknown or unsupported system locales fall back to English.
+    static SYSTEM_LANGUAGE: AtomicU32 = AtomicU32::new(0);
 
     #[no_mangle]
-    extern "system" fn Java_org_touchhle_android_MainActivity_setSystemUiArabic(
+    extern "system" fn Java_org_touchhle_android_MainActivity_setSystemUiLanguage(
         _env: *mut c_void,
         _class: *mut c_void,
-        arabic: u8,
+        code: i32,
     ) {
-        SYSTEM_IS_ARABIC.store(arabic != 0, Ordering::Relaxed);
+        SYSTEM_LANGUAGE.store(code as u32, Ordering::Relaxed);
     }
 
-    pub(super) fn system_is_arabic() -> bool {
-        SYSTEM_IS_ARABIC.load(Ordering::Relaxed)
+    pub(super) fn system_language() -> Language {
+        let bytes = (SYSTEM_LANGUAGE.load(Ordering::Relaxed) as u16).to_be_bytes();
+        let code = std::str::from_utf8(&bytes).unwrap_or("");
+        LanguagePreference::from_saved(code).resolve(Language::English)
     }
 }
 
-pub(super) fn system_is_arabic() -> bool {
+pub(super) fn system_language() -> Language {
     #[cfg(target_os = "android")]
     {
-        android::system_is_arabic()
+        android::system_language()
     }
     #[cfg(not(target_os = "android"))]
     {
-        false
+        Language::English
     }
 }
 
@@ -142,12 +219,36 @@ macro_rules! arabic {
 
 include!("strings/en.rs");
 include!("strings/ar.rs");
+include!("strings/european.rs");
 
 impl Language {
     pub(super) fn text(self, key: Text) -> &'static str {
+        // The interface language row uses the same translated name as
+        // Language, without the old bilingual "Language / Arabic" label.
+        let key = match key {
+            Text::UiLanguage => Text::Language,
+            _ => key,
+        };
+        if matches!(key, Text::SelectLog) {
+            return match self {
+                Self::English => "Select log",
+                Self::Arabic => "اختيار السجل",
+                Self::Russian => "Выбор лога",
+                Self::Ukrainian => "Вибір логу",
+                Self::Polish => "Wybór logu",
+                Self::German => "Log wählen",
+                Self::French => "Choix du log",
+                Self::Spanish => "Elegir registro",
+                Self::Italian => "Scegli log",
+                Self::Portuguese => "Escolher log",
+                Self::Dutch => "Log kiezen",
+                Self::Turkish => "Günlük seç",
+            };
+        }
         match self {
             Self::English => key.english(),
             Self::Arabic => key.arabic().unwrap_or_else(|| key.english()),
+            _ => european_text(self, key).unwrap_or_else(|| key.english()),
         }
     }
 
@@ -229,11 +330,11 @@ impl LocalizedViews {
 }
 
 pub(super) fn fit_arabic_label(env: &mut Environment, label: id, text: &str) {
-    let arabic = contains_arabic(text);
-    () = msg![env; label setAdjustsFontSizeToFitWidth:arabic];
-    if arabic {
-        () = msg![env; label setMinimumFontSize:(9.0 as CGFloat)];
-    }
+    // European translations can also be wider than the English original.
+    // Keep every single-line launcher label within its assigned frame.
+    let _ = text;
+    () = msg![env; label setAdjustsFontSizeToFitWidth:true];
+    () = msg![env; label setMinimumFontSize:(9.0 as CGFloat)];
 }
 
 #[cfg(test)]
@@ -249,14 +350,31 @@ mod tests {
                 preference
             );
         }
-        assert_eq!(Auto.resolve(true), Language::Arabic);
-        assert_eq!(Auto.resolve(false), Language::English);
-        assert_eq!(English.resolve(true), Language::English);
-        assert_eq!(Arabic.resolve(false), Language::Arabic);
+        assert_eq!(Auto.resolve(Language::Arabic), Language::Arabic);
+        assert_eq!(Auto.resolve(Language::Russian), Language::Russian);
+        assert_eq!(English.resolve(Language::Arabic), Language::English);
+        assert_eq!(Arabic.resolve(Language::English), Language::Arabic);
         assert_eq!(
-            LanguagePreference::from_saved("unknown").resolve(true),
+            LanguagePreference::from_saved("unknown").resolve(Language::Arabic),
             Language::English
         );
+    }
+
+    #[test]
+    fn european_templates_preserve_placeholders_and_have_localized_settings() {
+        for preference in LanguagePreference::ALL.into_iter().skip(3) {
+            let language = preference.resolve(Language::English);
+            assert_ne!(language.text(Text::Settings), Text::Settings.english());
+            assert_eq!(language.text(Text::UiLanguage), language.text(Text::Language));
+            assert_ne!(language.text(Text::UiLanguage), "Language");
+            for &key in Text::ALL {
+                assert_eq!(
+                    key.english().matches("{}").count(),
+                    language.text(key).matches("{}").count(),
+                    "{language:?}: {key:?}",
+                );
+            }
+        }
     }
 
     #[test]
@@ -270,7 +388,7 @@ mod tests {
         }
         assert_eq!(
             Language::Arabic.text(Text::UiLanguage),
-            Language::English.text(Text::UiLanguage)
+            Language::Arabic.text(Text::Language)
         );
     }
 

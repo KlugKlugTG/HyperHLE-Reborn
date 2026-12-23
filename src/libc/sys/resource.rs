@@ -20,7 +20,7 @@
 use crate::dyld::FunctionExports;
 use crate::environment::Environment;
 use crate::export_c_func;
-use crate::libc::errno::{set_errno, EACCES, EFAULT, EINVAL, ESRCH};
+use crate::libc::errno::{set_errno, EACCES, EFAULT, EINVAL, EPERM, ESRCH};
 use crate::mem::{MutPtr, SafeRead};
 use crate::ThreadId;
 use std::collections::HashSet;
@@ -252,7 +252,21 @@ fn setpriority(env: &mut Environment, which: i32, who: i32, priority: i32) -> i3
     0
 }
 
+// Darwin libc returns the new nice value, not setpriority's success code.
+// https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/nice.c
+fn nice(env: &mut Environment, increment: i32) -> i32 {
+    set_errno(env, 0);
+    let current = getpriority(env, PRIO_PROCESS, 0);
+    let requested = current.saturating_add(increment).min(19);
+    if setpriority(env, PRIO_PROCESS, 0, requested) == -1 {
+        set_errno(env, EPERM);
+        return -1;
+    }
+    getpriority(env, PRIO_PROCESS, 0)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(nice(_)),
     export_c_func!(getpriority(_, _)),
     export_c_func!(setpriority(_, _, _)),
     export_c_func!(getrlimit(_, _)),
