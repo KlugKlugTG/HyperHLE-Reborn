@@ -22,7 +22,7 @@ use crate::audio::symphonia_formats::FrameDecoder;
 use crate::audio::openal::al_types::*;
 use crate::audio::openal::{OpenAL, OpenALManager};
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::frameworks::carbon_core::OSStatus;
+use crate::frameworks::carbon_core::{memFullErr, paramErr, OSStatus};
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatAppleIMA4, kAudioFormatFlagIsBigEndian,
     kAudioFormatFlagIsFloat, kAudioFormatFlagIsPacked, kAudioFormatLinearPCM, kAudioFormatMPEG4AAC,
@@ -171,10 +171,8 @@ pub struct AudioQueueBuffer {
     pub audio_data_byte_size: u32,
     user_data: MutVoidPtr,
     packet_description_capacity: u32,
-    /// Should be a `MutPtr<AudioStreamPacketDescription>`, but that's not
-    /// implemented yet.
-    _packet_descriptions: MutVoidPtr,
-    _packet_description_count: u32,
+    packet_descriptions: MutPtr<AudioStreamPacketDescription>,
+    packet_description_count: u32,
 }
 unsafe impl SafeRead for AudioQueueBuffer {}
 
@@ -256,9 +254,8 @@ const kAudioQueueErr_InvalidBuffer: OSStatus = -66687;
 const kAudioQueueErr_InvalidPropertySize: OSStatus = -66683;
 const kAudioQueueErr_BufferInQueue: OSStatus = -66679;
 const kAudioQueueErr_InvalidProperty: OSStatus = -66684;
-/// `kAudioQueueErr_QueueNotStopped` from Apple's `AudioQueue.h`. Returned by
-/// `AudioQueueSetOfflineRenderFormat` when the queue is currently running.
-const kAudioQueueErr_QueueNotStopped: OSStatus = -66677;
+const kAudioQueueErr_InvalidParameter: OSStatus = -66682;
+const kAudioQueueErr_InvalidRunState: OSStatus = -66678;
 /// `kAudioQueueErr_InvalidOfflineMode`: `AudioQueueOfflineRender` on a queue
 /// that isn't in offline mode.
 const kAudioQueueErr_InvalidOfflineMode: OSStatus = -66626;
@@ -457,9 +454,6 @@ pub fn AudioQueueGetParameter(
             env.mem.write(out_value, host_object.pan);
             0
         }
-        // Real Audio Queue Services returns kAudioQueueErr_InvalidParameter
-        // (-66670) in this case, which we approximate with
-        // kAudioQueueErr_InvalidProperty.
         _ => {
             log!(
                 "Warning: AudioQueueGetParameter: unsupported param id {}; \
@@ -467,7 +461,7 @@ pub fn AudioQueueGetParameter(
                 in_param_id
             );
             env.mem.write(out_value, 0.0);
-            kAudioQueueErr_InvalidProperty
+            kAudioQueueErr_InvalidParameter
         }
     }
 }
@@ -585,19 +579,9 @@ pub fn AudioQueueSetParameter(
                  ignoring.",
                 in_param_id
             );
-            kAudioQueueErr_InvalidProperty
+            kAudioQueueErr_InvalidParameter
         }
     }
-}
-
-fn AudioQueueAllocateBufferWithPacketDescriptions(
-    env: &mut Environment,
-    in_aq: AudioQueueRef,
-    in_buffer_byte_size: GuestUSize,
-    _in_number_packet_desc: GuestUSize,
-    out_buffer: MutPtr<AudioQueueBufferRef>,
-) -> OSStatus {
-    AudioQueueAllocateBuffer(env, in_aq, in_buffer_byte_size, out_buffer)
 }
 
 pub fn AudioQueueAllocateBuffer(
@@ -606,46 +590,63 @@ pub fn AudioQueueAllocateBuffer(
     in_buffer_byte_size: GuestUSize,
     out_buffer: MutPtr<AudioQueueBufferRef>,
 ) -> OSStatus {
-    return_if_null!(in_aq);
+    AudioQueueAllocateBufferWithPacketDescriptions(env, in_aq, in_buffer_byte_size, 0, out_buffer)
+}
 
-    if in_buffer_byte_size > 16 * 1024 * 1024 {
-        log!(
-            "Error: AudioQueueAllocateBuffer requested ridiculously large buffer: {:#x} bytes",
-            in_buffer_byte_size
-        );
-        return -50;
-    }
-
-    let host_object = match State::get(&mut env.framework_state)
-        .audio_queues
-        .get_mut(&in_aq)
-    {
-        Some(obj) => obj,
-        None => return 0,
+// The caller specifies both capacities. Only available guest memory and
+// representable allocation sizes limit them.
+// https://developer.apple.com/documentation/audiotoolbox/audioqueueallocatebuffer(_:_:_:)
+// https://developer.apple.com/documentation/audiotoolbox/audioqueueallocatebufferwithpacketdescriptions(_:_:_:_:)
+fn AudioQueueAllocateBufferWithPacketDescriptions(
+    env: &mut Environment,
+    in_aq: AudioQueueRef,
+    in_buffer_byte_size: GuestUSize,
+    packet_description_capacity: GuestUSize,
+    out_buffer: MutPtr<AudioQueueBufferRef>,
+) -> OSStatus {
+    return_if_null!(out_buffer);
+    env.mem.write(out_buffer, Ptr::null());
+    let Some(queue) = State::get(&mut env.framework_state).audio_queues.get_mut(&in_aq) else {
+        return paramErr;
     };
 
-    let packet_description_capacity =
-        if env.bundle.bundle_identifier().starts_with("com.ea.candcra") {
-            1024
-        } else {
-            0
-        };
-
+    // Store the optional descriptor array directly after the guest header
+    // so freeing the buffer or disposing the queue releases both together.
+    let Some(size) = packet_description_capacity
+        .checked_mul(guest_size_of::<AudioStreamPacketDescription>())
+        .and_then(|bytes| bytes.checked_add(guest_size_of::<AudioQueueBuffer>()))
+    else {
+        return memFullErr;
+    };
+    let buffer: AudioQueueBufferRef = env.mem.alloc(size).cast();
+    if buffer.is_null() {
+        return memFullErr;
+    }
     let audio_data = env.mem.alloc(in_buffer_byte_size);
-    let buffer_ptr = env.mem.alloc_and_write(AudioQueueBuffer {
-        audio_data_bytes_capacity: in_buffer_byte_size,
-        audio_data,
-        audio_data_byte_size: 0,
-        user_data: Ptr::null(),
-        packet_description_capacity,
-        _packet_descriptions: Ptr::null(),
-        _packet_description_count: 0,
-    });
-
-    host_object.buffers.push(buffer_ptr);
-    env.mem.write(out_buffer, buffer_ptr);
-
-    0 // success
+    if audio_data.is_null() {
+        env.mem.free(buffer.cast());
+        return memFullErr;
+    }
+    let packet_descriptions = if packet_description_capacity == 0 {
+        Ptr::null()
+    } else {
+        (buffer + 1).cast()
+    };
+    env.mem.write(
+        buffer,
+        AudioQueueBuffer {
+            audio_data_bytes_capacity: in_buffer_byte_size,
+            audio_data,
+            audio_data_byte_size: 0,
+            user_data: Ptr::null(),
+            packet_description_capacity,
+            packet_descriptions,
+            packet_description_count: 0,
+        },
+    );
+    queue.buffers.push(buffer);
+    env.mem.write(out_buffer, buffer);
+    0
 }
 
 pub fn AudioQueueEnqueueBuffer(
@@ -655,35 +656,31 @@ pub fn AudioQueueEnqueueBuffer(
     in_num_packet_descs: u32,
     in_packet_descs: MutVoidPtr,
 ) -> OSStatus {
-    return_if_null!(in_aq);
-
-    // Capture the caller-supplied packet boundaries (compressed formats only)
-    // before borrowing the host object, since reading guest memory and the
-    // mutable host-object borrow can't overlap.
-    let packet_descs: Vec<(u32, u32)> =
-        if in_num_packet_descs > 0 && !in_packet_descs.is_null() {
-            let descs: ConstPtr<AudioStreamPacketDescription> = in_packet_descs.cast_const().cast();
-            (0..in_num_packet_descs)
-                .map(|i| {
-                    let d = env.mem.read(descs + i);
-                    (d.mStartOffset as u32, d.mDataByteSize)
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
-
-    let host_object = match State::get(&mut env.framework_state)
-        .audio_queues
-        .get_mut(&in_aq)
-    {
-        Some(obj) => obj,
-        None => return 0,
+    let Some(host_object) = State::get(&mut env.framework_state).audio_queues.get_mut(&in_aq) else {
+        return paramErr;
     };
-
     if !host_object.buffers.contains(&in_buffer) {
         return kAudioQueueErr_InvalidBuffer;
     }
+
+    let buffer = env.mem.read(in_buffer);
+    let (count, descs) = if !host_object.is_input && buffer.packet_description_capacity != 0 {
+        if buffer.packet_description_count > buffer.packet_description_capacity {
+            return paramErr;
+        }
+        (buffer.packet_description_count, buffer.packet_descriptions)
+    } else {
+        (in_num_packet_descs, in_packet_descs.cast())
+    };
+    if count != 0 && descs.is_null() {
+        return paramErr;
+    }
+    let packet_descs: Vec<_> = (0..count)
+        .map(|i| {
+            let d = env.mem.read(descs + i);
+            (d.mStartOffset as u32, d.mDataByteSize)
+        })
+        .collect();
 
     if packet_descs.is_empty() {
         host_object.buffer_packet_descs.remove(&in_buffer);
@@ -1118,10 +1115,10 @@ fn AudioQueueSetOfflineRenderFormat(
     if host_object.is_running != AudioQueueIsRunning::Stopped {
         log!(
             "AudioQueueSetOfflineRenderFormat({:?}): queue is running; \
-             returning kAudioQueueErr_QueueNotStopped.",
+             returning kAudioQueueErr_InvalidRunState.",
             in_aq
         );
-        return kAudioQueueErr_QueueNotStopped;
+        return kAudioQueueErr_InvalidRunState;
     }
 
     if in_format.is_null() {
@@ -2601,8 +2598,8 @@ fn fill_input_buffer(
             audio_data_byte_size: encoded.len() as u32,
             user_data: buffer.user_data,
             packet_description_capacity: buffer.packet_description_capacity,
-            _packet_descriptions: buffer._packet_descriptions,
-            _packet_description_count: 0,
+            packet_descriptions: buffer.packet_descriptions,
+            packet_description_count: 0,
         },
     );
 
@@ -3108,7 +3105,7 @@ fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
         }
         host_object.is_running = AudioQueueIsRunning::Stopped;
         // The device timeline is invalid while stopped: Apple's
-        // AudioQueueDeviceGetCurrentTime returns kAudioQueueErr_QueueNotStopped.
+        // AudioQueueDeviceGetCurrentTime returns kAudioQueueErr_InvalidRunState.
         // The queue's own timeline is relative to its next start, so it
         // goes back to zero.
         host_object.device_epoch = None;
@@ -3285,6 +3282,7 @@ fn AudioQueueFreeBuffer(
 
     if let Some(index) = host_object.buffers.iter().position(|x| x == &in_buffer) {
         host_object.buffers.remove(index);
+        host_object.buffer_packet_descs.remove(&in_buffer);
 
         log_dbg!("Freeing buffer: {:?}", in_buffer);
 
@@ -3552,7 +3550,7 @@ fn AudioQueueGetCurrentTime(
 /// "device" is the queue's own wall-clock timeline: the epoch is set when
 /// the queue is started and the sample time advances at the format's
 /// nominal sample rate, which is what apps reading the device time expect
-/// (a stopped queue reports `kAudioQueueErr_QueueNotStopped`, as on iOS).
+/// (a stopped queue reports `kAudioQueueErr_InvalidRunState`, as on iOS).
 fn AudioQueueDeviceGetCurrentTime(
     env: &mut Environment,
     in_aq: AudioQueueRef,
@@ -3569,7 +3567,7 @@ fn AudioQueueDeviceGetCurrentTime(
         return kAudioQueueErr_InvalidProperty;
     };
     if host_object.device_epoch.is_none() {
-        return kAudioQueueErr_QueueNotStopped;
+        return kAudioQueueErr_InvalidRunState;
     }
     let sample_time = queue_timeline_sample_time(
         host_object.device_epoch,
@@ -3821,8 +3819,8 @@ mod tests {
             audio_data_byte_size: 0,
             user_data: Ptr::null(),
             packet_description_capacity: 0,
-            _packet_descriptions: Ptr::null(),
-            _packet_description_count: 0,
+            packet_descriptions: Ptr::null(),
+            packet_description_count: 0,
         }
     }
 }

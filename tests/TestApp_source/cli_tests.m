@@ -9012,6 +9012,7 @@ int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
+int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_NSManagedObject_attribute_accessors(void);
 // clang-format on
@@ -9467,6 +9468,7 @@ struct {
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
+    FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
 };
 
@@ -10249,6 +10251,57 @@ struct TestAudioStreamBasicDescription {
   uint32_t mBitsPerChannel;
   uint32_t mReserved;
 };
+
+struct TestAQBuffer {
+  uint32_t capacity;
+  uint8_t *bytes;
+  uint32_t size;
+  void *user;
+  uint32_t packetCapacity;
+  void *packets;
+  uint32_t packetCount;
+};
+
+static void test_aq_callback(void *user, void *queue, struct TestAQBuffer *b) {}
+
+extern int32_t AudioQueueNewOutput(
+    const struct TestAudioStreamBasicDescription *,
+    void (*)(void *, void *, struct TestAQBuffer *), void *, void *, void *,
+    uint32_t, void **);
+extern int32_t AudioQueueAllocateBuffer(void *, uint32_t, struct TestAQBuffer **);
+extern int32_t AudioQueueAllocateBufferWithPacketDescriptions(
+    void *, uint32_t, uint32_t, struct TestAQBuffer **);
+extern int32_t AudioQueueFreeBuffer(void *, struct TestAQBuffer *);
+extern int32_t AudioQueueDispose(void *, bool);
+
+int test_AudioQueue_buffer_capacities(void) {
+  struct TestAudioStreamBasicDescription fmt = {
+      44100, 0x6c70636d, 12, 4, 1, 4, 2, 16, 0};
+  void *queue = NULL;
+  if (AudioQueueNewOutput(&fmt, test_aq_callback, NULL, NULL, NULL, 0, &queue))
+    return -1;
+  const uint32_t size = 17 * 1024 * 1024;
+  struct TestAQBuffer *buffer = NULL;
+  int result = 0;
+  if (AudioQueueAllocateBuffer(queue, size, &buffer) || !buffer ||
+      buffer->capacity != size || !buffer->bytes || buffer->size ||
+      buffer->packetCapacity || buffer->packets || buffer->packetCount) {
+    result = -2;
+  } else {
+    buffer->bytes[size - 1] = 0x7f;
+    if (AudioQueueFreeBuffer(queue, buffer))
+      result = -3;
+  }
+  if (!AudioQueueAllocateBufferWithPacketDescriptions(queue, 8, UINT32_MAX,
+                                                      &buffer) || buffer)
+    result = -4;
+  if (AudioQueueAllocateBufferWithPacketDescriptions(queue, 64, 3, &buffer) ||
+      !buffer || !buffer->packets || buffer->packetCapacity != 3 ||
+      buffer->packetCount || buffer->size)
+    result = -5;
+  AudioQueueDispose(queue, true);
+  return result;
+}
 
 struct TestAFSProbe {
   struct TestAudioStreamBasicDescription format;
