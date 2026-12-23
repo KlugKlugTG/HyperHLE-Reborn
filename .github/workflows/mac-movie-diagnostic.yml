@@ -140,6 +140,7 @@ jobs:
           from pathlib import Path
           p=Path("tests/TestApp_source/cli_tests.m")
           s=p.read_text()
+          s=s.replace("@implementation MovieFinishProbe", "@interface NSDate (MovieAuditClock)\n- (double)timeIntervalSince1970;\n@end\n@implementation MovieFinishProbe")
           def add(a,b):
               global s
               assert s.count(a)==1, a
