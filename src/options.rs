@@ -310,6 +310,9 @@ pub struct Options {
     /// keep working; enable per app in the options file.
     pub ios_es2_direct_present: bool,
     pub scale_hack: NonZeroU32,
+    /// Scales the tangent of the half field of view of ES1 perspective
+    /// projections (1.0 = unchanged).
+    pub fov_scale: f32,
     /// `--ui-scale=N`: resolution multiplier for UIKit/Core Animation UI
     /// (app picker, in-game UIKit HUDs). Layer bitmaps and the compositor
     /// framebuffer are rendered at N times their point size.
@@ -587,6 +590,7 @@ impl Default for Options {
             interface_oriented_screen: false,
             ios_es2_direct_present: false,
             scale_hack: NonZeroU32::new(1).unwrap(),
+            fov_scale: 1.0,
             ui_scale: NonZeroU32::new(2).unwrap(),
             analog_stick_tilt_controls: true,
             deadzone: 0.1,
@@ -799,6 +803,14 @@ impl Options {
             self.scale_hack = value
                 .parse()
                 .map_err(|_| "Invalid scale hack factor".to_string())?;
+        } else if let Some(value) = arg.strip_prefix("--fov-scale=") {
+            let v: f32 = value
+                .parse()
+                .map_err(|_| "Invalid FOV scale factor".to_string())?;
+            if !v.is_finite() || !(0.25..=4.0).contains(&v) {
+                return Err("--fov-scale= must be between 0.25 and 4.0".to_string());
+            }
+            self.fov_scale = v;
         } else if let Some(value) = arg.strip_prefix("--ui-scale=") {
             self.ui_scale = value
                 .parse()
@@ -1181,6 +1193,22 @@ fn parse_dump_options(options: &str) -> Result<DumpingOptions, String> {
 #[cfg(test)]
 mod option_parsing_tests {
     use super::*;
+
+    #[test]
+    fn fov_scale_defaults_to_one_and_rejects_invalid_values() {
+        let mut options = Options::default();
+        assert_eq!(options.fov_scale, 1.0);
+        for (arg, value) in [("0.25", 0.25), ("2", 2.0), ("4", 4.0)] {
+            assert!(options.parse_argument(&format!("--fov-scale={arg}")).unwrap());
+            assert_eq!(options.fov_scale, value);
+        }
+        for arg in ["0", "-1", "0.24", "4.01", "NaN", "inf", "bad"] {
+            assert!(options.parse_argument(&format!("--fov-scale={arg}")).is_err());
+            assert_eq!(options.fov_scale, 4.0);
+        }
+        assert!(options.parse_argument("--fov-scale=1").unwrap());
+        assert_eq!(options.fov_scale, 1.0);
+    }
 
     #[test]
     fn preserving_freed_memory_is_default_and_can_be_disabled() {
