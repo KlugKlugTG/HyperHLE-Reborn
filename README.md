@@ -32,7 +32,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Zombie Safari (Playable)
 - Real Racing 1 (Playable)
 - Real Racing 3 (Playable)
-- Silent Ops (Playable)
+- Silent Ops (Ingame)
 - Need For Speed: Most Wanted (Playable)
 - Minecraft 0.16.2+ (Playable-Ingame)
 - Oceanhorn (Playable)
@@ -41,7 +41,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Asphalt 9 (Starts)
 - GTA 3 (Ingame)
 - GTA VC (Ingame, not tested)
-- GTA SA 1.07.7 (Playable, not tested)
+- GTA SA 1.07.7 (Ingame, not tested)
 - Granny (Ingame)
 - BioShock (Ingame)
 - Talking Tom Hero Dash (Playable)
@@ -74,6 +74,6 @@ Thanks to everyone who got BioShock this far in HyperHLE:
 
 - **Tog991 (goodvids56)**, developer of [HyperHLE](https://github.com/HyperHLE/HyperHLE), fixed the game's launch itself.
 - **uxazu**, creator of Aemulator, fixed the game up to the menu and half-implemented the video player.
-- The [Podroid](https://github.com/shawnw67/Podroid) fork got it through its level loads and in-game.
+- The [PomeHLE](https://github.com/shawnw67/PomeHLE) fork got it through its level loads and in-game.
 
 HyperHLE-Reborn carries forward work from HyperHLE and touchHLE contributors and uses open-source libraries. It is licensed under the [Mozilla Public License 2.0](LICENSE); see the individual projects for their respective notices and licenses.
