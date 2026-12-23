@@ -8803,10 +8803,12 @@ struct test_ftw_info {
 };
 
 static int test_nftw_callback_count;
+static int test_nftw_last_type;
 
 static int test_nftw_callback(const char *path, const struct stat *st, int type,
                               struct test_ftw_info *info) {
   test_nftw_callback_count++;
+  test_nftw_last_type = type;
   if (type != 0) // Darwin FTW_F
     return 0;
   if (!S_ISREG(st->st_mode) || info->level != 1 ||
@@ -8853,6 +8855,17 @@ static int test_nftw_descriptor_limit_and_callback_cwd(void) {
   if (!getcwd(after, sizeof after) || strcmp(before, after) != 0) {
     chdir(before);
     result = -7;
+  }
+  if (result == 0) {
+    test_nftw_callback_count = 0;
+    // Searchable but unreadable: report FTW_DNR (2) without visiting leaf.
+    if (chmod(root, 0100) != 0)
+      result = -8;
+    else if (walk(root, test_nftw_callback, 1, 0) != 0 ||
+             test_nftw_callback_count != 1 || test_nftw_last_type != 2)
+      result = -9;
+    if (chmod(root, 0700) != 0 && result == 0)
+      result = -12;
   }
   unlink(file);
   rmdir(root);

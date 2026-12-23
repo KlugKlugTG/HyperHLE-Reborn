@@ -7,7 +7,7 @@
 
 use super::ns_string::get_static_str;
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::mem::{GuestUSize, Mem, MutVoidPtr, Ptr, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK};
+use crate::mem::{GuestUSize, Mem, MutVoidPtr, Ptr, PAGE_SIZE_ALIGN_MASK};
 use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
 use std::collections::HashSet;
@@ -77,6 +77,7 @@ pub(super) const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mem::PAGE_SIZE;
 
     #[test]
     fn pages_round_up_and_are_zeroed() {
