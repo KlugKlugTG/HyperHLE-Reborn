@@ -170,6 +170,12 @@ pub fn evaluate(env: &mut Environment, f: CGFunctionRef, input: &[CGFloat]) -> V
     out
 }
 
+/// `(domain_dimension, range_dimension)`, for validating shading functions.
+pub fn dimensions(env: &Environment, f: CGFunctionRef) -> (usize, usize) {
+    let h = env.objc.borrow::<CGFunctionHostObject>(f);
+    (h.domain_dimension as usize, h.range_dimension as usize)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGFunctionCreate(_, _, _, _, _, _)),
     export_c_func!(CGFunctionRetain(_)),
