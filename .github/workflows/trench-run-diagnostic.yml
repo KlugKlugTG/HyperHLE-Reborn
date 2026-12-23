@@ -91,8 +91,8 @@ jobs:
         run: |
           cargo build --release --locked
           cd dev-scripts
-          ./make-linux-bundle.sh ../target/release/touchHLE
-          mv touchHLE_linux_bundle ../emulator
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+          mv HyperHLE_linux_bundle ../emulator
           cd ..
 
       - name: Download the game on the runner
@@ -110,7 +110,7 @@ jobs:
           rm -rf run-headless && cp -r emulator run-headless
           cd run-headless
           set +e
-          timeout 12s ./touchHLE "$RUNNER_TEMP/trench/game.ipa" --headless --no-error-popup \
+          timeout 12s ./HyperHLE "$RUNNER_TEMP/trench/game.ipa" --headless --no-error-popup \
             > "$GITHUB_WORKSPACE/results/headless-stdout.log" 2>&1
           echo "headless exit status: $?" >> "$GITHUB_WORKSPACE/results/headless-stdout.log"
           set -e
@@ -125,7 +125,7 @@ jobs:
           TOUCHHLE_TRACE_PRESENT=1 xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py \
             "$RUNNER_TEMP/trench/game.ipa" \
-            --exe run-x11/touchHLE \
+            --exe run-x11/HyperHLE \
             --cwd run-x11 \
             --out results/shots \
             --step "28:0.50,0.11" \
@@ -152,7 +152,7 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x960x24' \
             python3 dev-scripts/ai-tap-sequence.py \
             "$RUNNER_TEMP/trench/game.ipa" \
-            --exe run-x11-mf/touchHLE \
+            --exe run-x11-mf/HyperHLE \
             --cwd run-x11-mf \
             --out results/shots-minfilter \
             --step "28:0.50,0.11" \

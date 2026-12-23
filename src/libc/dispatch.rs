@@ -150,6 +150,10 @@ pub struct State {
     /// one is still running: the main queue is serial.
     draining_main_queue: bool,
     worker_queues: HashMap<u32, queues::WorkerQueue>,
+    /// Immutable byte storage backing dispatch_data_t values.
+    data_objects: HashMap<u32, Vec<u8>>,
+    mapped_data: HashMap<u32, MutVoidPtr>,
+    io_channels: HashMap<u32, IoChannel>,
     pending_worker_queues: std::collections::HashSet<u32>,
     worker_entry: Option<GuestFunction>,
     delayed: std::collections::BTreeMap<std::time::Instant, Vec<(dispatch_queue_t, MainQueueTask)>>,
@@ -409,6 +413,12 @@ fn dispatch_retain(env: &mut Environment, obj: MutVoidPtr) {
             .expect("dispatch group retain overflow");
         return;
     }
+    if get_state(env).data_objects.contains_key(&obj.to_bits())
+        || get_state(env).io_channels.contains_key(&obj.to_bits())
+    {
+        crate::objc::retain(env, obj.cast());
+        return;
+    }
     dispatch_source::retain_source(env, obj);
 }
 
@@ -428,6 +438,12 @@ fn dispatch_release(env: &mut Environment, obj: MutVoidPtr) {
             get_state(env).groups.remove(&obj.to_bits());
             env.objc.dealloc_object(obj.cast(), &mut env.mem);
         }
+        return;
+    }
+    if get_state(env).data_objects.contains_key(&obj.to_bits())
+        || get_state(env).io_channels.contains_key(&obj.to_bits())
+    {
+        crate::objc::release(env, obj.cast());
         return;
     }
     if !release_if_semaphore(env, obj) {
@@ -545,7 +561,7 @@ fn dispatch_sync(env: &mut Environment, queue: dispatch_queue_t, block: dispatch
     }
 }
 
-fn dispatch_async_f(
+pub(crate) fn dispatch_async_f(
     env: &mut Environment,
     queue: dispatch_queue_t,
     context: MutVoidPtr,
@@ -585,6 +601,26 @@ fn dispatch_sync_f(
         });
     }
 }
+
+/// `dispatch_block_t dispatch_block_create(dispatch_block_flags_t flags,
+/// dispatch_block_t block)` — creates a block that mirrors `block` and can be
+/// submitted to a queue. HyperHLE runs blocks synchronously and has no
+/// separate block object, so the already-copied block itself is the handle;
+/// invoking it runs the original body with its captured context.
+/// <https://developer.apple.com/documentation/dispatch/1431058-dispatch_block_create>
+fn dispatch_block_create(
+    _env: &mut Environment,
+    _flags: u32,
+    block: dispatch_block_t,
+) -> dispatch_block_t {
+    block
+}
+
+/// `void dispatch_block_cancel(dispatch_block_t block)` — prevents a
+/// not-yet-started block from running. Blocks execute synchronously here (see
+/// `dispatch_block_create()`), so there is never a pending one to cancel.
+/// <https://developer.apple.com/documentation/dispatch/1431069-dispatch_block_cancel>
+fn dispatch_block_cancel(_env: &mut Environment, _block: dispatch_block_t) {}
 
 // MARK: - dispatch_apply
 
@@ -723,6 +759,27 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation OS_dispatch_semaphore: OS_dispatch_object
 @end
 @implementation OS_dispatch_source: OS_dispatch_object
+@end
+@implementation OS_dispatch_data: OS_dispatch_object
+
+- (())dealloc {
+    get_state(env).data_objects.remove(&this.to_bits());
+    if let Some(buffer) = get_state(env).mapped_data.remove(&this.to_bits()) {
+        env.mem.free(buffer);
+    }
+    env.objc.dealloc_object(this, &mut env.mem);
+}
+
+@end
+
+@implementation OS_dispatch_io: OS_dispatch_object
+
+- (())dealloc {
+    dispatch_io_close(env, this.cast(), 0);
+    get_state(env).io_channels.remove(&this.to_bits());
+    env.objc.dealloc_object(this, &mut env.mem);
+}
+
 @end
 
 @implementation _touchHLE_DispatchAfter: NSObject
@@ -1274,7 +1331,302 @@ pub(crate) fn call_void_block(env: &mut Environment, block: dispatch_block_t) {
     let _: () = invoke.call_from_host(env, (block,));
 }
 
+/// Copies an immutable byte range into a dispatch_data object. The destructor
+/// is intentionally not invoked: the input is copied synchronously, matching
+/// the ownership guarantee dispatch_data_create provides.
+fn dispatch_data_create(
+    env: &mut Environment,
+    buffer: crate::mem::ConstPtr<u8>,
+    size: u32,
+    _queue: dispatch_queue_t,
+    _destructor: dispatch_block_t,
+) -> dispatch_data_t {
+    let data = if buffer.is_null() || size == 0 {
+        Vec::new()
+    } else {
+        env.mem.bytes_at(buffer.cast(), size).to_vec()
+    };
+    new_data(env, data)
+}
+
+fn dispatch_data_get_size(env: &mut Environment, data: dispatch_data_t) -> u32 {
+    get_state(env)
+        .data_objects
+        .get(&data.to_bits())
+        .map_or(0, |bytes| bytes.len() as u32)
+}
+
+/// Applies a single contiguous region to the supplied block, which is the
+/// normal representation for our copied dispatch_data objects.
+fn dispatch_data_apply(
+    env: &mut Environment,
+    data: dispatch_data_t,
+    block: dispatch_block_t,
+) -> bool {
+    if block.is_null() {
+        return false;
+    }
+    let bytes = get_state(env)
+        .data_objects
+        .get(&data.to_bits())
+        .cloned()
+        .unwrap_or_default();
+    // Keep the copied region alive as a guest allocation for the callback.
+    let buffer = if bytes.is_empty() {
+        crate::mem::MutPtr::<u8>::null()
+    } else {
+        let p = env.mem.alloc(bytes.len() as u32).cast::<u8>();
+        env.mem
+            .bytes_at_mut(p, bytes.len() as u32)
+            .copy_from_slice(&bytes);
+        p
+    };
+    let invoke_ptr = env.mem.read(block.cast::<u32>() + 3u32);
+    if invoke_ptr == 0 {
+        return false;
+    }
+    let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_ptr);
+    invoke.call_from_host(env, (block, data, 0u32, buffer.cast_const(), bytes.len() as u32))
+}
+
+fn new_data(env: &mut Environment, data: Vec<u8>) -> dispatch_data_t {
+    let handle = alloc_dispatch_object(env, "OS_dispatch_data");
+    get_state(env).data_objects.insert(handle.to_bits(), data);
+    handle
+}
+
+fn dispatch_data_create_concat(env: &mut Environment, a: dispatch_data_t, b: dispatch_data_t) -> dispatch_data_t {
+    let data = &get_state(env).data_objects;
+    let (Some(a), Some(b)) = (data.get(&a.to_bits()), data.get(&b.to_bits())) else { return MutVoidPtr::null(); };
+    let mut bytes = a.clone();
+    bytes.extend(b);
+    new_data(env, bytes)
+}
+
+fn dispatch_data_create_subrange(env: &mut Environment, source: dispatch_data_t, offset: u32, length: u32) -> dispatch_data_t {
+    let Some(bytes) = get_state(env).data_objects.get(&source.to_bits()) else { return MutVoidPtr::null(); };
+    let start = (offset as usize).min(bytes.len());
+    let end = start.saturating_add(length as usize).min(bytes.len());
+    let bytes = bytes[start..end].to_vec();
+    new_data(env, bytes)
+}
+
+fn dispatch_data_copy_region(env: &mut Environment, source: dispatch_data_t, location: u32, offset: MutPtr<u32>) -> dispatch_data_t {
+    if !offset.is_null() { env.mem.write(offset, 0); }
+    if location >= dispatch_data_get_size(env, source) { return MutVoidPtr::null(); }
+    dispatch_retain(env, source);
+    source
+}
+
+fn dispatch_data_create_map(env: &mut Environment, source: dispatch_data_t, out: MutPtr<ConstVoidPtr>, size: MutPtr<u32>) -> dispatch_data_t {
+    if !out.is_null() { env.mem.write(out, ConstVoidPtr::null()); }
+    if !size.is_null() { env.mem.write(size, 0); }
+    let Some(bytes) = get_state(env).data_objects.get(&source.to_bits()).cloned() else { return MutVoidPtr::null(); };
+    let len = bytes.len() as u32;
+    let result = new_data(env, bytes.clone());
+    if len != 0 && !out.is_null() {
+        let ptr = env.mem.alloc(len);
+        env.mem.bytes_at_mut(ptr.cast::<u8>(), len).copy_from_slice(&bytes);
+        get_state(env).mapped_data.insert(result.to_bits(), ptr);
+        env.mem.write(out, ptr.cast_const());
+    }
+    if !size.is_null() { env.mem.write(size, len); }
+    result
+}
+
+fn dispatch_activate(env: &mut Environment, object: MutVoidPtr) {
+    dispatch_resume(env, object);
+}
+
+#[derive(Clone, Copy)]
+struct IoChannel {
+    fd: i32,
+    kind: u32,
+    queue: dispatch_queue_t,
+    cleanup: dispatch_block_t,
+    interval: u64,
+}
+
+fn call_io_cleanup(env: &mut Environment, queue: dispatch_queue_t, block: dispatch_block_t, error: i32) {
+    if block.is_null() { return; }
+    let invoke = env.mem.read(block.cast::<u32>() + 3u32);
+    if invoke != 0 {
+        let function = GuestFunction::from_addr_with_thumb_bit(invoke);
+        with_current_queue(env, queue, |env| {
+            let _: () = function.call_from_host(env, (block, error));
+        });
+    }
+}
+
+fn new_io(env: &mut Environment, kind: u32, fd: i32, queue: dispatch_queue_t, cleanup: dispatch_block_t) -> MutVoidPtr {
+    if fd < 0 || kind > 1 {
+        let error = if fd < 0 { crate::libc::errno::get_errno(env) } else {
+            crate::libc::posix_io::close(env, fd);
+            crate::libc::errno::EINVAL
+        };
+        call_io_cleanup(env, queue, cleanup, error);
+        return MutVoidPtr::null();
+    }
+    let cleanup = crate::libc::blocks::_Block_copy(env, cleanup.cast_const()).cast_mut();
+    let handle = alloc_dispatch_object(env, "OS_dispatch_io");
+    get_state(env).io_channels.insert(handle.to_bits(), IoChannel { fd, kind, queue, cleanup, interval: 0 });
+    handle
+}
+
+fn dispatch_io_create(env: &mut Environment, kind: u32, fd: i32, queue: dispatch_queue_t, cleanup: dispatch_block_t) -> MutVoidPtr {
+    let fd = crate::libc::posix_io::dup(env, fd);
+    new_io(env, kind, fd, queue, cleanup)
+}
+
+fn dispatch_io_create_with_path(env: &mut Environment, kind: u32, path: crate::mem::ConstPtr<u8>, flags: i32,
+    mode: u32, queue: dispatch_queue_t, cleanup: dispatch_block_t) -> MutVoidPtr {
+    let fd = crate::libc::posix_io::open_with_mode(env, path, flags, mode as _);
+    new_io(env, kind, fd, queue, cleanup)
+}
+
+fn dispatch_io_create_with_io(env: &mut Environment, kind: u32, source: MutVoidPtr, queue: dispatch_queue_t, cleanup: dispatch_block_t) -> MutVoidPtr {
+    let fd = get_state(env).io_channels.get(&source.to_bits()).map_or(-1, |channel| channel.fd);
+    dispatch_io_create(env, kind, fd, queue, cleanup)
+}
+
+fn dispatch_io_close(env: &mut Environment, handle: MutVoidPtr, _flags: u32) {
+    let Some(channel) = get_state(env).io_channels.get_mut(&handle.to_bits()) else { return; };
+    if channel.fd < 0 { return; }
+    let fd = std::mem::replace(&mut channel.fd, -1);
+    let cleanup = std::mem::replace(&mut channel.cleanup, MutVoidPtr::null());
+    let queue = channel.queue;
+    let result = crate::libc::posix_io::close(env, fd);
+    let error = if result < 0 { crate::libc::errno::get_errno(env) } else { 0 };
+    call_io_cleanup(env, queue, cleanup, error);
+    crate::libc::blocks::_Block_release(env, cleanup.cast_const());
+}
+
+fn dispatch_io_set_interval(env: &mut Environment, handle: MutVoidPtr, interval: u64, _flags: u32) {
+    if let Some(channel) = get_state(env).io_channels.get_mut(&handle.to_bits()) {
+        channel.interval = interval;
+    }
+}
+
+fn dispatch_io_read(env: &mut Environment, handle: MutVoidPtr, offset: i64, len: u32,
+    queue: dispatch_queue_t, handler: dispatch_block_t) {
+    let channel = get_state(env).io_channels.get(&handle.to_bits()).copied();
+    let Some(channel) = channel.filter(|c| c.fd >= 0) else {
+        with_current_queue(env, queue, |env| call_io_handler(env, handler, MutVoidPtr::null(), crate::libc::errno::EBADF));
+        return;
+    };
+    let mut bytes = Vec::new();
+    let mut error = 0;
+    let chunk = len.min(64 * 1024);
+    if chunk != 0 {
+        let buffer = env.mem.alloc(chunk);
+        while bytes.len() < len as usize {
+            let count = chunk.min(len - bytes.len() as u32);
+            let read = if channel.kind == 0 {
+                crate::libc::posix_io::read(env, channel.fd, buffer, count)
+            } else {
+                crate::libc::posix_io::pread(env, channel.fd, buffer, count, offset.saturating_add(bytes.len() as i64))
+            };
+            if read <= 0 {
+                if read < 0 { error = crate::libc::errno::get_errno(env); }
+                break;
+            }
+            bytes.extend_from_slice(env.mem.bytes_at(buffer.cast::<u8>().cast_const(), read as u32));
+            if channel.kind == 0 && read < count as i32 { break; }
+        }
+        env.mem.free(buffer);
+    }
+    let data = new_data(env, bytes);
+    with_current_queue(env, queue, |env| call_io_handler(env, handler, data, error));
+    dispatch_release(env, data);
+}
+
+fn dispatch_io_write(env: &mut Environment, handle: MutVoidPtr, offset: i64, data: dispatch_data_t,
+    queue: dispatch_queue_t, handler: dispatch_block_t) {
+    let channel = get_state(env).io_channels.get(&handle.to_bits()).copied();
+    let Some(channel) = channel.filter(|c| c.fd >= 0) else {
+        with_current_queue(env, queue, |env| call_io_handler(env, handler, data, crate::libc::errno::EBADF));
+        return;
+    };
+    let mut error = 0;
+    let mut sent = 0u32;
+    let size = dispatch_data_get_size(env, data);
+    if size != 0 {
+        let bytes = get_state(env).data_objects[&data.to_bits()].clone();
+        let buffer = env.mem.alloc(size);
+        env.mem.bytes_at_mut(buffer.cast::<u8>(), size).copy_from_slice(&bytes);
+        while sent < size {
+            let ptr = (buffer.cast::<u8>() + sent).cast_const().cast();
+            let written = if channel.kind == 0 {
+                crate::libc::posix_io::write(env, channel.fd, ptr, size - sent)
+            } else {
+                crate::libc::posix_io::pwrite(env, channel.fd, ptr, size - sent, offset.saturating_add(i64::from(sent)))
+            };
+            if written <= 0 {
+                error = if written < 0 { crate::libc::errno::get_errno(env) } else { crate::libc::errno::EIO };
+                break;
+            }
+            sent += written as u32;
+        }
+        env.mem.free(buffer);
+    }
+    let rest = if sent < size { dispatch_data_create_subrange(env, data, sent, size - sent) } else { MutVoidPtr::null() };
+    with_current_queue(env, queue, |env| call_io_handler(env, handler, rest, error));
+    if !rest.is_null() { dispatch_release(env, rest); }
+}
+
+// These asynchronous file APIs are not backed by a dispatch I/O engine yet.
+// Complete their handlers deterministically with ENOTSUP rather than binding
+// them to the generic return-zero import trampoline.
+fn dispatch_read(
+    env: &mut Environment,
+    _fd: i32,
+    _length: u32,
+    _queue: dispatch_queue_t,
+    handler: dispatch_block_t,
+) {
+    call_io_handler(env, handler, MutVoidPtr::null(), 45);
+}
+
+fn dispatch_write(
+    env: &mut Environment,
+    _fd: i32,
+    _data: dispatch_data_t,
+    _queue: dispatch_queue_t,
+    handler: dispatch_block_t,
+) {
+    call_io_handler(env, handler, MutVoidPtr::null(), 45);
+}
+
+fn call_io_handler(
+    env: &mut Environment,
+    handler: dispatch_block_t,
+    data: dispatch_data_t,
+    error: i32,
+) {
+    if handler.is_null() {
+        return;
+    }
+    let invoke_ptr = env.mem.read(handler.cast::<u32>() + 3u32);
+    if invoke_ptr != 0 {
+        let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_ptr);
+        let _: () = invoke.call_from_host(env, (handler, true, data, error));
+    }
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(dispatch_data_create_concat(_, _)),
+    export_c_func!(dispatch_data_create_map(_, _, _)),
+    export_c_func!(dispatch_data_create_subrange(_, _, _)),
+    export_c_func!(dispatch_data_copy_region(_, _, _)),
+    export_c_func!(dispatch_activate(_)),
+    export_c_func!(dispatch_io_create(_, _, _, _)),
+    export_c_func!(dispatch_io_create_with_path(_, _, _, _, _, _)),
+    export_c_func!(dispatch_io_create_with_io(_, _, _, _)),
+    export_c_func!(dispatch_io_close(_, _)),
+    export_c_func!(dispatch_io_set_interval(_, _, _)),
+    export_c_func!(dispatch_io_read(_, _, _, _, _)),
+    export_c_func!(dispatch_io_write(_, _, _, _, _)),
+
     // once
     export_c_func!(dispatch_once(_, _)),
     export_c_func!(dispatch_once_f(_, _, _)),
@@ -1346,8 +1698,17 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(dispatch_get_specific(_)),
     export_c_func!(dispatch_set_finalizer_f(_, _)),
     export_c_func!(dispatch_set_target_queue(_, _)),
+    // blocks
+    export_c_func!(dispatch_block_create(_, _)),
+    export_c_func!(dispatch_block_cancel(_)),
     // main
     export_c_func!(dispatch_main()),
+    // immutable data and asynchronous file I/O
+    export_c_func!(dispatch_data_create(_, _, _, _)),
+    export_c_func!(dispatch_data_apply(_, _)),
+    export_c_func!(dispatch_data_get_size(_)),
+    export_c_func!(dispatch_read(_, _, _, _)),
+    export_c_func!(dispatch_write(_, _, _, _)),
     // debug
     export_c_func!(dispatch_debug(_, _)),
 ];

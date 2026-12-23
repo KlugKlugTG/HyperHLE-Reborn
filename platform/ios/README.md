@@ -55,7 +55,7 @@ Tap **Import Game** and pick a decrypted 32-bit `.ipa` from Files. The app reads
 its name and icon and adds it to the library. Saves and imported games live in
 the app's Documents folder, which the Files app shows under **On My iPhone**.
 
-Per-game options from `touchHLE_default_options.txt` apply as on other
+Per-game options from `HyperHLE_default_options.txt` apply as on other
 platforms. On iOS, `--ios-es2-direct-present` additionally presents an OpenGL
 ES 2.0 drawable directly even when it is not the fullscreen layer (The Sims
 Medieval needs it).

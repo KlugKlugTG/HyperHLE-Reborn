@@ -52,6 +52,7 @@ struct NSOperationQueueHostObject {
     suspended: bool,
     max_concurrent_operations: i32,
     name: id,
+    underlying_queue: id,
 }
 
 impl HostObject for NSOperationQueueHostObject {}
@@ -522,15 +523,27 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let (operations, name) = {
+    let (operations, name, queue) = {
         let host_object = env.objc.borrow::<NSOperationQueueHostObject>(this);
-        (host_object.operations, host_object.name)
+        (host_object.operations, host_object.name, host_object.underlying_queue)
     };
 
     release(env, operations);
     release(env, name);
+    release(env, queue);
 
     env.objc.dealloc_object(this, &mut env.mem)
+}
+
+- (id)underlyingQueue {
+    env.objc.borrow::<NSOperationQueueHostObject>(this).underlying_queue
+}
+- (())setUnderlyingQueue:(id)queue {
+    retain(env, queue);
+    let old = env.objc.borrow::<NSOperationQueueHostObject>(this).underlying_queue;
+    env.objc.borrow_mut::<NSOperationQueueHostObject>(this).underlying_queue = queue;
+    release(env, old);
+    // Operations remain synchronous in this HLE.
 }
 
 // MARK: - Adding operations

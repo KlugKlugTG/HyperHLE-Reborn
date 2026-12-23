@@ -311,7 +311,12 @@ fn rewinddir(env: &mut Environment, dirp: MutPtr<DIR>) {
     log_dbg!("rewinddir({:?}) - stream reset to beginning", dirp);
 }
 
+fn __opendir2(env: &mut Environment, filename: ConstPtr<u8>, _flags: i32) -> MutPtr<DIR> {
+    opendir(env, filename)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(__opendir2(_, _)),
     export_c_func!(opendir(_)),
     export_c_func!(readdir(_)),
     export_c_func!(readdir_r(_, _, _)),

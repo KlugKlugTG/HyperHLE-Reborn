@@ -219,12 +219,9 @@ fn mutex_id(env: &mut Environment, mutex: MutPtr<pthread_mutex_t>) -> Option<Mut
     }
     let data = env.mem.read(mutex);
     let type_ = match data.magic {
-        MAGIC_MUTEX => {
-            return env
-                .mutex_state
-                .contains_mutex(data.mutex_id)
-                .then_some(data.mutex_id)
-        }
+        // Lock, unlock and destroy validate the ID as part of their mutable
+        // lookup. A separate membership check doubles the hot path's work.
+        MAGIC_MUTEX => return Some(data.mutex_id),
         MAGIC_MUTEX_STATIC | MAGIC_MUTEX_STATIC_FIRSTFIT => MutexType::PTHREAD_MUTEX_NORMAL,
         MAGIC_MUTEX_STATIC_ERRORCHECK => MutexType::PTHREAD_MUTEX_ERRORCHECK,
         MAGIC_MUTEX_STATIC_RECURSIVE => MutexType::PTHREAD_MUTEX_RECURSIVE,

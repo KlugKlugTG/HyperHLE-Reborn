@@ -2380,7 +2380,69 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+fn _CFURLComponentsGetURLFragmentAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLFragmentAllowedCharacterSet]
+}
+
+fn _CFURLComponentsGetURLHostAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLHostAllowedCharacterSet]
+}
+
+fn _CFURLComponentsGetURLPasswordAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLPasswordAllowedCharacterSet]
+}
+
+fn _CFURLComponentsGetURLPathAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLPathAllowedCharacterSet]
+}
+
+fn _CFURLComponentsGetURLUserAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLUserAllowedCharacterSet]
+}
+
+fn CFHashBytes(env: &mut Environment, bytes: ConstPtr<u8>, length: super::CFIndex) -> u32 {
+    if bytes.is_null() || length <= 0 { return 0; }
+    env.mem.bytes_at(bytes, length as u32).iter().fold(0u32, |acc, &byte| {
+        let hash = (acc << 4) + u32::from(byte);
+        let high = hash & 0xf000_0000;
+        (hash ^ (high >> 24)) & !high
+    })
+}
+
+fn CFStringHashNSString(env: &mut Environment, string: id) -> u32 {
+    msg![env; string hash]
+}
+
+fn CFStringHashCString(env: &mut Environment, bytes: ConstPtr<u8>, length: super::CFIndex) -> u32 {
+    if bytes.is_null() || length < 0 { return 0; }
+    let text = env.mem.bytes_at(bytes, length as u32).iter().map(|&byte| char::from(byte)).collect();
+    let string = ns_string::from_rust_string(env, text);
+    let hash = CFStringHashNSString(env, string);
+    crate::objc::release(env, string);
+    hash
+}
+
+fn __CFStringMakeConstantString(env: &mut Environment, bytes: ConstPtr<u8>) -> id {
+    if bytes.is_null() { return crate::objc::nil; }
+    let s = String::from_utf8_lossy(env.mem.cstr_at(bytes)).into_owned();
+    ns_string::from_rust_string(env, s)
+}
+fn _CFURLComponentsGetURLQueryAllowedCharacterSet(env: &mut Environment) -> id {
+    msg_class![env; NSCharacterSet URLQueryAllowedCharacterSet]
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(__CFStringMakeConstantString(_)),
+    export_c_func!(_CFURLComponentsGetURLQueryAllowedCharacterSet()),
+    export_c_func!(CFHashBytes(_, _)),
+    export_c_func!(CFStringHashNSString(_)),
+    export_c_func!(CFStringHashCString(_, _)),
+    export_c_func!(_CFURLComponentsGetURLFragmentAllowedCharacterSet()),
+    export_c_func!(_CFURLComponentsGetURLHostAllowedCharacterSet()),
+    export_c_func!(_CFURLComponentsGetURLPasswordAllowedCharacterSet()),
+    export_c_func!(_CFURLComponentsGetURLPathAllowedCharacterSet()),
+    export_c_func!(_CFURLComponentsGetURLUserAllowedCharacterSet()),
+
     // Lifecycle
     export_c_func!(CFStringRetain(_)),
     export_c_func!(CFStringRelease(_)),

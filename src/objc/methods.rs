@@ -256,6 +256,21 @@ impl ObjC {
         }
     }
 
+    /// The Rust signature of the method that actually handles this selector.
+    pub(crate) fn class_get_host_method_type(&self, mut class: Class, sel: SEL) -> Option<TypeId> {
+        while class != nil {
+            let host = self.get_host_object(class)?.as_any().downcast_ref::<ClassHostObject>()?;
+            if let Some(method) = host.methods.get(&sel) {
+                return match method {
+                    IMP::Host(imp) => Some(imp.type_info().0),
+                    IMP::Guest(_) => None,
+                };
+            }
+            class = host.superclass;
+        }
+        None
+    }
+
     /// Same as [Self::class_has_method], but using a named selector
     /// (rather than a pointer).
     #[allow(dead_code)]

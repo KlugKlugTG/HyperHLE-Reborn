@@ -15,8 +15,8 @@ use crate::frameworks::carbon_core::{eofErr, paramErr, OSStatus};
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatAppleIMA4, kAudioFormatFlagIsAlignedHigh,
     kAudioFormatFlagIsBigEndian, kAudioFormatFlagIsFloat, kAudioFormatFlagIsPacked,
-    kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM, kAudioFormatMPEG4AAC, AudioFormatID,
-    AudioStreamBasicDescription,
+    kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM, kAudioFormatMPEG4AAC,
+    kAudioFormatMPEGLayer3, AudioFormatID, AudioStreamBasicDescription,
 };
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
@@ -524,12 +524,19 @@ pub fn AudioFileOpenURL(
     let host_object = match audio::AudioFile::open_for_reading(path.clone(), &env.fs) {
         Ok(audio_file) => AudioFileHostObject::Real(audio_file),
         Err(error) => {
-            log!(
-                "Внимание: AudioFileOpenURL() для пути {:?} завершился ошибкой: \
-                 {:?}. Подставляем Dummy AudioFile.",
-                path,
-                error
-            );
+            let status = match &error {
+                audio::AudioFileOpenError::FileReadError => kAudioFileFileNotFoundError,
+                audio::AudioFileOpenError::FileDecodeError => kAudioFileUnsupportedFileTypeError,
+            };
+            log!("Audio: AudioFileOpenURL({:?}) failed: {:?}, status={} ({})",
+                path, error, status, debug_fourcc(status as u32));
+            if !audiofile_dummy_on_error_enabled() {
+                if !out_audio_file.is_null() {
+                    env.mem.write(out_audio_file, MutPtr::null());
+                }
+                return status;
+            }
+            log!("Audio: TOUCHHLE_AUDIOFILE_DUMMY_ON_ERROR enabled; returning silent dummy file");
             create_dummy_audio_file()
         }
     };
@@ -567,6 +574,7 @@ pub fn AudioFileOpenWithCallbacks(
     let size: u32 = size.try_into().unwrap_or(0);
 
     if size == 0 {
+        log!("Audio: AudioFileOpenWithCallbacks reported an empty or invalid file size");
         if !out_audio_file.is_null() {
             env.mem.write(out_audio_file, MutPtr::null());
         }
@@ -604,6 +612,12 @@ pub fn AudioFileOpenWithCallbacks(
         }
 
         let actual_read = env.mem.read(bytes_read_ptr);
+        if actual_read > to_read {
+            log!("Audio: AudioFileOpenWithCallbacks read callback returned {} bytes, requested {}",
+                actual_read, to_read);
+            final_status = paramErr;
+            break;
+        }
         if actual_read == 0 {
             break; // Конец файла
         }
@@ -618,6 +632,10 @@ pub fn AudioFileOpenWithCallbacks(
     env.mem.free(data_ptr.cast());
     env.mem.free(bytes_read_ptr.cast());
 
+    if final_status != 0 {
+        log!("Audio: AudioFileOpenWithCallbacks read failed at offset {} with status {}",
+            current_offset, final_status);
+    }
     if final_status != 0 && data_vec.is_empty() {
         if !out_audio_file.is_null() {
             env.mem.write(out_audio_file, MutPtr::null());
@@ -1220,6 +1238,7 @@ fn AudioFileGetPropertyInfo(
     let req_size = property_size(in_property_id);
 
     if req_size == 0 {
+        super::report_unimplemented_property("AudioFileGetPropertyInfo", in_property_id);
         if !out_data_size.is_null() {
             env.mem.write(out_data_size, 0);
         }
@@ -1253,6 +1272,7 @@ pub fn AudioFileGetProperty(
 
     let required_size = property_size(in_property_id);
     if required_size == 0 {
+        super::report_unimplemented_property("AudioFileGetProperty", in_property_id);
         return kAudioFileUnsupportedPropertyError;
     }
 
@@ -1991,8 +2011,9 @@ pub fn AudioFileGetGlobalInfoSize(
             kAudioFileSuccess
         }
         None => {
-            log_dbg!(
-                "AudioFileGetGlobalInfoSize: unimplemented global info property {}",
+            log_once!(
+                "Warning: AudioFileGetGlobalInfoSize: unimplemented global info \
+                 property {}",
                 debug_fourcc(in_property_id)
             );
             kAudioFileUnsupportedPropertyError
@@ -2012,8 +2033,9 @@ pub fn AudioFileGetGlobalInfo(
         return paramErr;
     }
     let Some(required_size) = global_info_size(env, in_property_id, in_specifier) else {
-        log_dbg!(
-            "AudioFileGetGlobalInfo: unimplemented global info property {}",
+        log_once!(
+            "Warning: AudioFileGetGlobalInfo: unimplemented global info \
+             property {}",
             debug_fourcc(in_property_id)
         );
         return kAudioFileUnsupportedPropertyError;
@@ -2081,65 +2103,232 @@ pub fn AudioFileOptimize(env: &mut Environment, in_audio_file: AudioFileID) -> O
 }
 
 // =========================================================================
-// MARK: - AudioFileStreamOpen (Устаревшее / Streaming)
+// MARK: - AudioFormat Properties (AudioFormat.h)
 // =========================================================================
+
+const kAudioFormatProperty_FormatInfo: AudioFilePropertyID = fourcc(b"fmti");
+const kAudioFormatProperty_FormatIsVBR: AudioFilePropertyID = fourcc(b"fvbr");
+const kAudioFormatProperty_FormatIsExternallyFramed: AudioFilePropertyID = fourcc(b"fexf");
+const kAudioFormatProperty_Decoders: AudioFilePropertyID = fourcc(b"adec");
+const kAudioFormatProperty_DecodeFormatIDs: AudioFilePropertyID = fourcc(b"deco");
+
+const DECODE_FORMAT_IDS: [AudioFormatID; 4] = [
+    kAudioFormatLinearPCM,
+    kAudioFormatAppleIMA4,
+    kAudioFormatMPEGLayer3,
+    kAudioFormatMPEG4AAC,
+];
+
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct AudioClassDescription {
+    mType: u32,
+    mSubType: u32,
+    mManufacturer: u32,
+}
+unsafe impl SafeRead for AudioClassDescription {}
+
+fn fill_format_info(mut asbd: AudioStreamBasicDescription) -> AudioStreamBasicDescription {
+    if asbd.sample_rate <= 0.0 {
+        asbd.sample_rate = 44100.0;
+    }
+    if asbd.channels_per_frame == 0 {
+        asbd.channels_per_frame = 2;
+    }
+    match asbd.format_id {
+        kAudioFormatLinearPCM => {
+            if asbd.bits_per_channel == 0 {
+                asbd.bits_per_channel = 16;
+            }
+            asbd.frames_per_packet = 1;
+            if asbd.bytes_per_frame == 0 {
+                let is_non_interleaved = (asbd.format_flags & (1 << 5)) != 0;
+                let ch = if is_non_interleaved {
+                    1
+                } else {
+                    asbd.channels_per_frame
+                };
+                asbd.bytes_per_frame = (asbd.bits_per_channel / 8) * ch;
+            }
+            asbd.bytes_per_packet = asbd.bytes_per_frame;
+        }
+        kAudioFormatAppleIMA4 => {
+            asbd.frames_per_packet = 64;
+            asbd.bytes_per_packet = 34 * asbd.channels_per_frame;
+            asbd.bytes_per_frame = 0;
+            asbd.bits_per_channel = 0;
+        }
+        kAudioFormatMPEGLayer3 => {
+            asbd.frames_per_packet = 1152;
+        }
+        kAudioFormatMPEG4AAC => {
+            asbd.frames_per_packet = 1024;
+        }
+        _ => {}
+    }
+    asbd
+}
+
+fn decoders_for_specifier(
+    env: &Environment,
+    specifier_size: u32,
+    specifier: crate::mem::ConstPtr<u8>,
+) -> Vec<AudioClassDescription> {
+    let ids: &[AudioFormatID] = if !specifier.is_null() && specifier_size >= 4 {
+        let wanted = env.mem.read(specifier.cast::<AudioFormatID>());
+        if DECODE_FORMAT_IDS.contains(&wanted) {
+            return vec![AudioClassDescription {
+                mType: kAudioFormatProperty_Decoders,
+                mSubType: wanted,
+                mManufacturer: fourcc(b"appl"),
+            }];
+        }
+        &[]
+    } else {
+        &DECODE_FORMAT_IDS
+    };
+    ids.iter()
+        .map(|&id| AudioClassDescription {
+            mType: kAudioFormatProperty_Decoders,
+            mSubType: id,
+            mManufacturer: fourcc(b"appl"),
+        })
+        .collect()
+}
 
 pub fn AudioFormatGetPropertyInfo(
     env: &mut Environment,
     property_id: AudioFilePropertyID,
-    _specifier_size: u32,
-    _specifier: crate::mem::ConstPtr<u8>,
+    specifier_size: u32,
+    specifier: crate::mem::ConstPtr<u8>,
     out_property_data_size: MutPtr<u32>,
 ) -> OSStatus {
-    // kAudioFormatProperty_Encoders = 'aenc' (0x61656E63)
-    // kAudioFormatProperty_Decoders = 'adec' (0x61646563)
-    // kAudioFormatProperty_FormatList = 'flst'
-    // kAudioFormatProperty_FormatInfo = 'fmti'
-    //
-    // Apple docs: AudioFormatGetPropertyInfo returns the size in bytes of
-    // the data for the given property. When the property is a list of items,
-    // the number of items = size / sizeof(one_item).
-    //
-    // For Encoders/Decoders we return size=0 indicating no encoders/decoders
-    // are available on this (emulated) device. This is a valid response that
-    // apps handle gracefully — they simply skip encoding or fall back to
-    // raw PCM.
-    let prop_name = crate::frameworks::core_audio_types::debug_fourcc(property_id);
-    log_dbg!(
-        "AudioFormatGetPropertyInfo(property='{}') => size=0 (no codecs available)",
-        prop_name
-    );
+    let size = match property_id {
+        kAudioFormatProperty_FormatInfo => guest_size_of::<AudioStreamBasicDescription>(),
+        kAudioFormatProperty_FormatIsVBR | kAudioFormatProperty_FormatIsExternallyFramed => 4,
+        kAudioFormatProperty_DecodeFormatIDs => {
+            (DECODE_FORMAT_IDS.len() as u32) * guest_size_of::<AudioFormatID>()
+        }
+        kAudioFormatProperty_Decoders => {
+            (decoders_for_specifier(env, specifier_size, specifier).len() as u32)
+                * guest_size_of::<AudioClassDescription>()
+        }
+        _ => {
+            let prop_name = debug_fourcc(property_id);
+            log_once!(
+                "Warning: AudioFormatGetPropertyInfo(property='{}') unimplemented; \
+                 returning size=0",
+                prop_name
+            );
+            0
+        }
+    };
 
     if !out_property_data_size.is_null() {
-        env.mem.write(out_property_data_size, 0u32);
+        env.mem.write(out_property_data_size, size);
     }
     kAudioFileSuccess
 }
 
 /// `AudioFormatGetProperty` — retrieve audio format property data.
-///
-/// Apple docs: Gets the value of an audio format property.
-/// Since we report size=0 for most properties in GetPropertyInfo, callers
-/// typically won't call this with a non-zero buffer. If they do, we return
-/// noErr with an empty result.
 pub fn AudioFormatGetProperty(
     env: &mut Environment,
     property_id: AudioFilePropertyID,
-    _specifier_size: u32,
-    _specifier: crate::mem::ConstPtr<u8>,
+    specifier_size: u32,
+    specifier: crate::mem::ConstPtr<u8>,
     io_property_data_size: MutPtr<u32>,
-    _out_property_data: MutVoidPtr,
+    out_property_data: MutVoidPtr,
 ) -> OSStatus {
-    let prop_name = crate::frameworks::core_audio_types::debug_fourcc(property_id);
-    log_dbg!(
-        "AudioFormatGetProperty(property='{}') => returning empty",
-        prop_name
-    );
-    // Set output size to 0 — no data written
-    if !io_property_data_size.is_null() {
-        env.mem.write(io_property_data_size, 0u32);
+    if io_property_data_size.is_null() {
+        return paramErr;
     }
-    kAudioFileSuccess
+    let available = env.mem.read(io_property_data_size);
+    match property_id {
+        kAudioFormatProperty_FormatInfo => {
+            let needed = guest_size_of::<AudioStreamBasicDescription>();
+            if available < needed || out_property_data.is_null() {
+                return kAudioFileBadPropertySizeError;
+            }
+            let asbd = env
+                .mem
+                .read(out_property_data.cast::<AudioStreamBasicDescription>());
+            env.mem
+                .write(out_property_data.cast(), fill_format_info(asbd));
+            env.mem.write(io_property_data_size, needed);
+            kAudioFileSuccess
+        }
+        kAudioFormatProperty_FormatIsVBR => {
+            if available < 4 || out_property_data.is_null() {
+                return kAudioFileBadPropertySizeError;
+            }
+            let is_vbr = if !specifier.is_null()
+                && specifier_size >= guest_size_of::<AudioStreamBasicDescription>()
+            {
+                let asbd = env
+                    .mem
+                    .read(specifier.cast::<AudioStreamBasicDescription>());
+                u32::from(asbd.bytes_per_packet == 0 || asbd.frames_per_packet == 0)
+            } else {
+                0
+            };
+            env.mem.write(out_property_data.cast(), is_vbr);
+            env.mem.write(io_property_data_size, 4u32);
+            kAudioFileSuccess
+        }
+        kAudioFormatProperty_FormatIsExternallyFramed => {
+            if available < 4 || out_property_data.is_null() {
+                return kAudioFileBadPropertySizeError;
+            }
+            let ext = if !specifier.is_null()
+                && specifier_size >= guest_size_of::<AudioStreamBasicDescription>()
+            {
+                let asbd = env
+                    .mem
+                    .read(specifier.cast::<AudioStreamBasicDescription>());
+                u32::from(asbd.format_id != kAudioFormatLinearPCM)
+            } else {
+                0
+            };
+            env.mem.write(out_property_data.cast(), ext);
+            env.mem.write(io_property_data_size, 4u32);
+            kAudioFileSuccess
+        }
+        kAudioFormatProperty_DecodeFormatIDs => {
+            let needed = (DECODE_FORMAT_IDS.len() as u32) * guest_size_of::<AudioFormatID>();
+            if available < needed || out_property_data.is_null() {
+                return kAudioFileBadPropertySizeError;
+            }
+            let out = out_property_data.cast::<AudioFormatID>();
+            for (i, &id) in DECODE_FORMAT_IDS.iter().enumerate() {
+                env.mem.write(out + i as GuestUSize, id);
+            }
+            env.mem.write(io_property_data_size, needed);
+            kAudioFileSuccess
+        }
+        kAudioFormatProperty_Decoders => {
+            let decoders = decoders_for_specifier(env, specifier_size, specifier);
+            let needed = (decoders.len() as u32) * guest_size_of::<AudioClassDescription>();
+            if available < needed || out_property_data.is_null() {
+                return kAudioFileBadPropertySizeError;
+            }
+            let out = out_property_data.cast::<AudioClassDescription>();
+            for (i, &desc) in decoders.iter().enumerate() {
+                env.mem.write(out + i as GuestUSize, desc);
+            }
+            env.mem.write(io_property_data_size, needed);
+            kAudioFileSuccess
+        }
+        _ => {
+            let prop_name = debug_fourcc(property_id);
+            log_once!(
+                "Warning: AudioFormatGetProperty(property='{}') unimplemented; \
+                 returning empty",
+                prop_name
+            );
+            env.mem.write(io_property_data_size, 0u32);
+            kAudioFileSuccess
+        }
+    }
 }
 
 // =========================================================================
@@ -2240,5 +2429,39 @@ mod format_list_tests {
         assert_eq!(channel_layout_tag(1), 0x0064_0001);
         assert_eq!(channel_layout_tag(2), 0x0065_0002);
         assert_eq!(channel_layout_tag(6), 0xFFFF_0006);
+    }
+
+    #[test]
+    fn fill_format_info_populates_ima4_and_lpcm_fields() {
+        assert_eq!(guest_size_of::<AudioClassDescription>(), 12);
+        let lpcm = fill_format_info(AudioStreamBasicDescription {
+            sample_rate: 0.0,
+            format_id: kAudioFormatLinearPCM,
+            format_flags: 0,
+            bytes_per_packet: 0,
+            frames_per_packet: 0,
+            bytes_per_frame: 0,
+            channels_per_frame: 2,
+            bits_per_channel: 16,
+            _reserved: 0,
+        });
+        assert_eq!({ lpcm.sample_rate }, 44100.0);
+        assert_eq!({ lpcm.frames_per_packet }, 1);
+        assert_eq!({ lpcm.bytes_per_frame }, 4);
+        assert_eq!({ lpcm.bytes_per_packet }, 4);
+
+        let ima = fill_format_info(AudioStreamBasicDescription {
+            sample_rate: 22050.0,
+            format_id: kAudioFormatAppleIMA4,
+            format_flags: 0,
+            bytes_per_packet: 0,
+            frames_per_packet: 0,
+            bytes_per_frame: 0,
+            channels_per_frame: 2,
+            bits_per_channel: 0,
+            _reserved: 0,
+        });
+        assert_eq!({ ima.frames_per_packet }, 64);
+        assert_eq!({ ima.bytes_per_packet }, 68);
     }
 }

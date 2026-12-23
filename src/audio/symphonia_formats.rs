@@ -23,12 +23,13 @@
 //!   taking `&AudioCodecParameters` and [`AudioDecoderOptions`].
 //! - `FormatReader::next_packet()` returns `Result<Option<Packet>>`; `Ok(None)`
 //!   signals the end of the stream.
-//! - Decoded audio is a [`GenericAudioBufferRef`], which exposes
-//!   `copy_bytes_to_vec_interleaved_as::<i16>()` to produce interleaved
-//!   little-endian 16-bit PCM bytes directly.
-//! - The signal specification type is [`AudioSpec`] (with `rate()` and
-//!   `channels()` accessors), replacing 0.5's `SignalSpec`.
+//! - Decoded audio is a [`symphonia::core::audio::GenericAudioBufferRef`],
+//!   which exposes `copy_bytes_to_vec_interleaved_as::<i16>()` to produce
+//!   interleaved little-endian 16-bit PCM bytes directly.
+//! - The signal specification type is [`symphonia::core::audio::AudioSpec`]
+//!   (with `rate()` and `channels()` accessors), replacing 0.5's `SignalSpec`.
 
+use crate::audio::{adts_header_for_stream, AudioFormat, CompressedPackets};
 use std::io::Cursor;
 use symphonia::core::audio::{Channels, Position};
 use symphonia::core::codecs::audio::well_known::{CODEC_ID_AAC, CODEC_ID_MP3};
@@ -44,6 +45,8 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::packet::PacketRef;
 use symphonia::core::units::{Duration, Timestamp};
 
+const MAX_CONSECUTIVE_DEMUX_ERRORS: usize = 256;
+
 /// PCM data decoded from a miscellaneous format file.
 #[derive(Clone)]
 pub struct SymphoniaDecodedToPcm {
@@ -57,6 +60,18 @@ pub struct SymphoniaDecodedToPcm {
 }
 
 pub fn decode_symphonia_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm, ()> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        decode_symphonia_to_pcm_inner(file)
+    })) {
+        Ok(res) => res,
+        Err(_) => {
+            log!("Symphonia container demux/decode panicked");
+            Err(())
+        }
+    }
+}
+
+fn decode_symphonia_to_pcm_inner(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecodedToPcm, ()> {
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
 
     let hint = Hint::new();
@@ -115,16 +130,31 @@ pub fn decode_symphonia_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecoded
     let mut packet_bytes = Vec::<u8>::new();
     let mut out_rate: Option<u32> = None;
     let mut out_channels: Option<usize> = None;
+    let mut consecutive_demux_errors: usize = 0;
 
     loop {
         // `next_packet()` returns `Ok(None)` at the end of the stream. An
-        // `IoError` is also treated as a normal end-of-stream.
+        // `IoError` is also treated as a normal end-of-stream. Recoverable
+        // `DecodeError`s (e.g. resyncing across junk/tag padding mid-MP3)
+        // skip the bad packet rather than truncating the rest of the track.
         let packet = match format.next_packet() {
-            Ok(Some(packet)) => packet,
+            Ok(Some(packet)) => {
+                consecutive_demux_errors = 0;
+                packet
+            }
             Ok(None) => break,
             Err(SymphoniaError::IoError(_)) => break,
             // Chained OGG and similar formats — just stop here.
             Err(SymphoniaError::ResetRequired) => break,
+            Err(SymphoniaError::DecodeError(e)) => {
+                consecutive_demux_errors += 1;
+                if consecutive_demux_errors > MAX_CONSECUTIVE_DEMUX_ERRORS {
+                    log!("Symphonia demux error limit reached: {:?}", e);
+                    break;
+                }
+                log_dbg!("Symphonia recoverable demux error: {:?}", e);
+                continue;
+            }
             Err(e) => {
                 log!("Symphonia packet read error: {:?} (stopping decode)", e);
                 break;
@@ -200,6 +230,118 @@ pub fn decode_symphonia_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecoded
     })
 }
 
+/// Demuxes an ISO-MP4 / M4A container into compressed AAC-LC (ADTS-framed) or
+/// MP3 packets via Symphonia without decoding the audio to PCM up front.
+pub fn demux_isomp4_to_packets(bytes: &[u8]) -> Option<(AudioFormat, CompressedPackets)> {
+    if bytes.len() < 12 || &bytes[4..8] != b"ftyp" {
+        return None;
+    }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        demux_isomp4_to_packets_inner(bytes)
+    }))
+    .ok()
+    .flatten()
+}
+
+fn has_adts_sync(buf: &[u8]) -> bool {
+    buf.len() >= 7 && buf[0] == 0xFF && (buf[1] & 0xF6) == 0xF0
+}
+
+fn demux_isomp4_to_packets_inner(bytes: &[u8]) -> Option<(AudioFormat, CompressedPackets)> {
+    let mss = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
+    let mut format = symphonia::default::get_probe()
+        .probe(
+            &Hint::new(),
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .ok()?;
+
+    let (track_id, params) = format.tracks().iter().find_map(|track| {
+        let Some(CodecParameters::Audio(ref a)) = track.codec_params else {
+            return None;
+        };
+        if a.codec == CODEC_ID_AAC || a.codec == CODEC_ID_MP3 {
+            Some((track.id, a.clone()))
+        } else {
+            None
+        }
+    })?;
+
+    let sample_rate = params.sample_rate?;
+    let channels_per_frame = params
+        .channels
+        .as_ref()
+        .map(|c| c.count() as u32)
+        .unwrap_or(2);
+    let is_aac = params.codec == CODEC_ID_AAC;
+    let frames_per_packet = params
+        .max_frames_per_packet
+        .map(|n| n as u32)
+        .unwrap_or(if is_aac { 1024 } else { 1152 });
+    let magic_cookie = params
+        .extra_data
+        .as_ref()
+        .map(|b| b.to_vec())
+        .unwrap_or_default();
+
+    let mut packet_bytes = Vec::new();
+    let mut packet_offsets = vec![0usize];
+    let mut consecutive_errors = 0usize;
+
+    loop {
+        let packet = match format.next_packet() {
+            Ok(Some(packet)) => {
+                consecutive_errors = 0;
+                packet
+            }
+            Ok(None) => break,
+            Err(SymphoniaError::IoError(_)) => break,
+            Err(SymphoniaError::ResetRequired) => break,
+            Err(SymphoniaError::DecodeError(_)) => {
+                consecutive_errors += 1;
+                if consecutive_errors > MAX_CONSECUTIVE_DEMUX_ERRORS {
+                    break;
+                }
+                continue;
+            }
+            Err(_) => break,
+        };
+        if packet.track_id != track_id || packet.data.is_empty() {
+            continue;
+        }
+        if is_aac && !has_adts_sync(&packet.data) {
+            let header =
+                adts_header_for_stream(sample_rate, channels_per_frame, packet.data.len())?;
+            packet_bytes.extend_from_slice(&header);
+        }
+        packet_bytes.extend_from_slice(&packet.data);
+        packet_offsets.push(packet_bytes.len());
+    }
+
+    if packet_offsets.len() < 2 {
+        return None;
+    }
+
+    let audio_format = if is_aac {
+        AudioFormat::Mpeg4Aac
+    } else {
+        AudioFormat::MpegLayer3
+    };
+    Some((
+        audio_format,
+        CompressedPackets {
+            sample_rate: f64::from(sample_rate),
+            channels_per_frame,
+            frames_per_packet,
+            packet_bytes,
+            packet_offsets,
+            magic_cookie,
+        },
+    ))
+}
+
 /// MP3 or AAC decoder fed one frame at a time, keeping its state between
 /// frames.
 ///
@@ -211,17 +353,18 @@ pub fn decode_symphonia_to_pcm(file: Cursor<Vec<u8>>) -> Result<SymphoniaDecoded
 pub struct FrameDecoder {
     decoder: Box<dyn AudioDecoder>,
     packet_bytes: Vec<u8>,
+    is_aac: bool,
 }
 
 impl FrameDecoder {
     pub fn new_mp3() -> Option<Self> {
         let mut params = AudioCodecParameters::new();
         params.for_codec(CODEC_ID_MP3);
-        Self::with_params(&params, "MP3")
+        Self::with_params(&params, "MP3", false)
     }
 
-    /// AAC-LC decoder for raw access units (no ADTS header) of a stream with
-    /// the given sample rate and channel count.
+    /// AAC-LC decoder for raw access units (or ADTS-wrapped AAC frames) of a
+    /// stream with the given sample rate and channel count.
     pub fn new_aac(sample_rate: u32, channels: u32) -> Option<Self> {
         let channels = match channels {
             1 => Position::FRONT_CENTER,
@@ -236,10 +379,10 @@ impl FrameDecoder {
             .for_codec(CODEC_ID_AAC)
             .with_sample_rate(sample_rate)
             .with_channels(Channels::Positioned(channels));
-        Self::with_params(&params, "AAC")
+        Self::with_params(&params, "AAC", true)
     }
 
-    fn with_params(params: &AudioCodecParameters, name: &str) -> Option<Self> {
+    fn with_params(params: &AudioCodecParameters, name: &str, is_aac: bool) -> Option<Self> {
         let decoder = symphonia::default::get_codecs()
             .make_audio_decoder(params, &AudioDecoderOptions::default())
             .map_err(|e| log!("Symphonia failed to create {} decoder: {:?}", name, e))
@@ -247,16 +390,31 @@ impl FrameDecoder {
         Some(FrameDecoder {
             decoder,
             packet_bytes: Vec::new(),
+            is_aac,
         })
     }
 
+    pub fn reset(&mut self) {
+        self.decoder.reset();
+        self.packet_bytes.clear();
+    }
+
     /// Decodes a single frame (an MPEG audio frame with its header, or a raw
-    /// AAC access unit) to 16-bit little-endian interleaved PCM. Returns the
-    /// PCM with its sample rate and channel count, or [None] if the frame
-    /// couldn't be decoded, which is normal for the first frames after a
-    /// discontinuity.
+    /// or ADTS-wrapped AAC access unit) to 16-bit little-endian interleaved
+    /// PCM. Returns the PCM with its sample rate and channel count, or [None]
+    /// if the frame couldn't be decoded, which is normal for the first frames
+    /// after a discontinuity.
     pub fn decode_frame(&mut self, frame: &[u8]) -> Option<(&[u8], u32, u32)> {
-        let packet = PacketRef::new(0, Timestamp::new(0), Duration::new(0), frame);
+        let payload = if self.is_aac && has_adts_sync(frame) {
+            let hdr_len = if (frame[1] & 0x01) != 0 { 7 } else { 9 };
+            frame.get(hdr_len..)?
+        } else {
+            frame
+        };
+        if payload.is_empty() {
+            return None;
+        }
+        let packet = PacketRef::new(0, Timestamp::new(0), Duration::new(0), payload);
         let decoder = &mut self.decoder;
         let packet_bytes = &mut self.packet_bytes;
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -279,5 +437,36 @@ impl FrameDecoder {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_mp3_fixture_both_whole_and_frame_by_frame() {
+        let mp3 = include_bytes!("../../tests/fixtures/sine-440hz-mono.mp3").to_vec();
+        let whole = decode_symphonia_to_pcm(Cursor::new(mp3.clone())).unwrap();
+        assert_eq!(whole.sample_rate, 44100);
+        assert_eq!(whole.channels, 1);
+        assert!(whole.bytes.len() > 20_000);
+        assert!(whole.bytes.iter().any(|&b| b != 0));
+
+        let file = crate::audio::AudioFile::read_mp3_packets_from_vec(mp3).unwrap();
+        let packets = file.compressed_packets().unwrap();
+        let mut frame_dec = FrameDecoder::new_mp3().unwrap();
+        let mut streamed_pcm = Vec::new();
+        for idx in 0..packets.packet_count() {
+            let (off, sz) = packets.packet_info(idx).unwrap();
+            let slice = &packets.packet_bytes[off as usize..(off as usize + sz as usize)];
+            if let Some((pcm, rate, ch)) = frame_dec.decode_frame(slice) {
+                assert_eq!(rate, 44100);
+                assert_eq!(ch, 1);
+                streamed_pcm.extend_from_slice(pcm);
+            }
+        }
+        assert!(streamed_pcm.len() > 20_000);
+        assert!(streamed_pcm.iter().any(|&b| b != 0));
     }
 }

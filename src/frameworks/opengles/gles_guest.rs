@@ -62,6 +62,31 @@ fn trace_draw_enabled() -> bool {
     crate::env_flag_cached!("TOUCHHLE_TRACE_DRAW") && trace_draw_delay_elapsed()
 }
 
+/// `TOUCHHLE_TRACE_FBO=1`: log the renderbuffer/framebuffer set-up calls
+/// and what the driver answered. Apps that fail to get a depth or stencil
+/// buffer usually find out through `glGetRenderbufferParameterivOES` or
+/// `glCheckFramebufferStatusOES`, so the answer has to be in the log.
+/// Capped so a game that rebuilds its framebuffers every frame can't flood
+/// the log.
+fn fbo_trace_log(args: std::fmt::Arguments) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let n = COUNT.fetch_add(1, Ordering::Relaxed);
+    if n < 400 {
+        log!("FBO-TRACE {}", args);
+    } else if n == 400 {
+        log!("FBO-TRACE (further lines suppressed)");
+    }
+}
+
+macro_rules! fbo_trace {
+    ($($arg:tt)+) => {
+        if crate::env_flag_cached!("TOUCHHLE_TRACE_FBO") {
+            fbo_trace_log(format_args!($($arg)+));
+        }
+    };
+}
+
 fn trace_debug_draw_enabled() -> bool {
     crate::env_flag_cached!("TOUCHHLE_DEBUG_ES2_DRAW") && trace_draw_delay_elapsed()
 }
@@ -319,6 +344,10 @@ where
     };
     let caller = std::panic::Location::caller();
     let trace = env.options.trace_gl_errors;
+    // With `--legacy-gles-buffers` the buffer calls behave as they did before
+    // the mapping rework: errors raised inside them never reached the app's
+    // glGetError, because that error queue did not exist for this path.
+    let legacy = buffer_mapping::legacy();
     let host = env.objc.borrow_mut::<EAGLContextHostObject>(current_ctx);
     let Some(context) = host.gles_ctx.as_deref_mut() else {
         return U::default();
@@ -345,10 +374,22 @@ where
     let result = match result {
         Ok(value) => value,
         Err(error) => {
-            shadow.record_error(error);
-            if trace {
-                log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
-                    error, caller.file(), caller.line());
+            if legacy {
+                log_dbg!(
+                    "buffer call reported glGetError() = {:#x}; suppressed \
+                     (--legacy-gles-buffers)",
+                    error
+                );
+                if trace {
+                    log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
+                        error, caller.file(), caller.line());
+                }
+            } else {
+                shadow.record_error(error);
+                if trace {
+                    log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
+                        error, caller.file(), caller.line());
+                }
             }
             U::default()
         }
@@ -358,7 +399,15 @@ where
         if error == gles11::NO_ERROR {
             break;
         }
-        shadow.record_error(error);
+        if legacy {
+            log_dbg!(
+                "buffer call reported glGetError() = {:#x}; suppressed \
+                 (--legacy-gles-buffers)",
+                error
+            );
+        } else {
+            shadow.record_error(error);
+        }
         if trace {
             log!("[--trace-gl-errors] buffer call reported glGetError() = {:#x} dispatched from {}:{}",
                 error, caller.file(), caller.line());
@@ -483,6 +532,12 @@ fn glClientActiveTexture(env: &mut Environment, texture: GLenum) {
 }
 fn glEnableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state
@@ -492,6 +547,12 @@ fn glEnableClientState(env: &mut Environment, array: GLenum) {
 }
 fn glDisableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        // Fixed-function client arrays do not exist on ES 2/3.
+        // Do not mutate the ES 1 shadow or shader attribute bindings.
+        if gles.is_es2() {
+            shadow.record_error(gles11::INVALID_OPERATION);
+            return;
+        }
         let unit = shadow.client_active_texture;
         shadow
             .vertex_array_state
@@ -680,8 +741,8 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
     //     resulting frames look torn / overlapped on screen.
     //
     // We therefore branch on the *currently-bound context's* API instead of
-    // hard-coding the ES 1.1 strings. The cache is keyed by `(is_es2, name)`
-    // because the two profiles share the same `name` enum values.
+    // hard-coding the ES 1.1 strings. Different ES 1.1 backends may also
+    // expose different extensions.
     let Some(context) = *env
         .framework_state
         .opengles
@@ -691,8 +752,12 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
     };
     let api = env.objc.borrow::<EAGLContextHostObject>(context).api;
     let is_es2 = api >= 2;
+    let matrix_palette = !is_es2
+        && name == gles11::EXTENSIONS
+        && with_ctx_and_mem(env, |gles, _mem| gles.supports_matrix_palette());
+    let cache_key = (api, name, matrix_palette);
 
-    if let Some(&str) = env.framework_state.opengles.strings_cache.get(&(api, name)) {
+    if let Some(&str) = env.framework_state.opengles.strings_cache.get(&cache_key) {
         return str;
     }
 
@@ -716,12 +781,7 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
             gles11::VENDOR => b"Imagination Technologies",
             gles11::RENDERER => b"PowerVR MBXLite with VGPLite",
             gles11::VERSION => b"OpenGL ES-CM 1.1 (76)",
-            // Includes GL_OES_matrix_palette: the real PowerVR SGX in the
-            // iPhone 3GS exposes it, and touchHLE now emulates palette
-            // skinning CPU-side (see gles1_on_gl2's skin_vertices). Games such
-            // as LEGO Ninjago: Rise of the Snakes feature-test this string and
-            // use the palette path for skinned character meshes.
-            gles11::EXTENSIONS => b"GL_APPLE_texture_max_level GL_EXT_discard_framebuffer GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_blend_subtract GL_OES_compressed_paletted_texture GL_OES_depth24 GL_OES_draw_texture GL_OES_framebuffer_object GL_OES_mapbuffer GL_OES_matrix_palette GL_OES_point_size_array GL_OES_point_sprite GL_OES_read_format GL_OES_rgb8_rgba8 GL_OES_texture_mirrored_repeat GL_OES_vertex_array_object ",
+            gles11::EXTENSIONS => b"GL_APPLE_texture_max_level GL_EXT_discard_framebuffer GL_EXT_texture_filter_anisotropic GL_EXT_texture_lod_bias GL_IMG_read_format GL_IMG_texture_compression_pvrtc GL_IMG_texture_format_BGRA8888 GL_OES_blend_subtract GL_OES_compressed_paletted_texture GL_OES_depth24 GL_OES_draw_texture GL_OES_framebuffer_object GL_OES_mapbuffer GL_OES_point_size_array GL_OES_point_sprite GL_OES_read_format GL_OES_rgb8_rgba8 GL_OES_texture_mirrored_repeat GL_OES_vertex_array_object ",
             _ => b"Unknown",
         }
     } else {
@@ -763,14 +823,19 @@ fn glGetString(env: &mut Environment, name: GLenum) -> ConstPtr<GLubyte> {
         });
         return Ptr::null();
     }
+    let palette_prefix: &[u8] = if matrix_palette {
+        b"GL_OES_matrix_palette "
+    } else {
+        b""
+    };
     let new_str = env
         .mem
-        .alloc_and_write_cstr(&[npot_prefix, s].concat())
+        .alloc_and_write_cstr(&[npot_prefix, palette_prefix, s].concat())
         .cast_const();
     env.framework_state
         .opengles
         .strings_cache
-        .insert((api, name), new_str);
+        .insert(cache_key, new_str);
     new_str
 }
 
@@ -867,6 +932,16 @@ fn glScissor(env: &mut Environment, x: GLint, y: GLint, width: GLsizei, height: 
             );
         }
     }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static SEEN_SCISSORS: std::sync::Mutex<Vec<(GLint, GLint, GLsizei, GLsizei)>> =
+            std::sync::Mutex::new(Vec::new());
+        let mut seen = SEEN_SCISSORS.lock().unwrap();
+        let vp = (x, y, width, height);
+        if !seen.contains(&vp) && seen.len() < 40 {
+            log!("ROTATION-DIAG glScissor({}, {}, {}, {})", x, y, width, height);
+            seen.push(vp);
+        }
+    }
     let factor = env.options.scale_hack.get() as GLsizei;
     let (x, y) = (x * factor, y * factor);
     let (width, height) = (width * factor, height * factor);
@@ -943,6 +1018,16 @@ pub(crate) fn glViewport(
                 width,
                 height
             );
+        }
+    }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        static SEEN_VIEWPORTS: std::sync::Mutex<Vec<(GLint, GLint, GLsizei, GLsizei)>> =
+            std::sync::Mutex::new(Vec::new());
+        let mut seen = SEEN_VIEWPORTS.lock().unwrap();
+        let vp = (x, y, width, height);
+        if !seen.contains(&vp) && seen.len() < 40 {
+            log!("ROTATION-DIAG glViewport({}, {}, {}, {})", x, y, width, height);
+            seen.push(vp);
         }
     }
     let factor = env.options.scale_hack.get() as GLsizei;
@@ -1261,7 +1346,19 @@ fn glBufferData(
     usage: GLenum,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, shadow, objects| unsafe {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        // The legacy behaviour forwarded the call whatever the binding was:
+        // a buffer object was not required for glBufferData to reach the
+        // driver, and the resulting driver error stayed out of the app's
+        // error queue (see `with_ctx_mem_and_buffers`).
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => Some(buffer),
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                None
+            }
+        };
         if size < 0 {
             return Err(gles11::INVALID_VALUE);
         }
@@ -1330,10 +1427,16 @@ fn glBufferData(
         };
         gles.BufferData(target, size as HostGLsizeiptr, data, usage);
         let error = gles.GetError();
-        if error != gles11::NO_ERROR {
+        // The legacy behaviour never inspected the driver's error state: a
+        // refused re-specification still let the app carry on with whatever
+        // storage it had, which is what the games written against Apple's
+        // forgiving drivers expect.
+        if error != gles11::NO_ERROR && !buffer_mapping::legacy() {
             return Err(error);
         }
-        objects.data(gles, mem, buffer, size, guest_data);
+        if let Some(buffer) = buffer {
+            objects.data(gles, mem, buffer, size, guest_data);
+        }
         if bound_buffer > 0 && size >= 0 {
             crate::gles::perf_overlay::record_gl_buffer_allocation(
                 shadow.resource_group_token,
@@ -1352,8 +1455,26 @@ fn glBufferSubData(
     data: ConstPtr<GLvoid>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| unsafe {
-        let buffer = buffer_mapping::binding(gles, target)?;
-        let range = objects.validate_sub_data(gles, target, buffer, offset, size)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => Some(buffer),
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                None
+            }
+        };
+        // The old code never validated the range itself; the driver did. A
+        // failed validation must not stop the call in the legacy mode, only
+        // keep the shadow copy from being updated at a bogus offset.
+        let range = match buffer {
+            Some(buffer) => match objects.validate_sub_data(gles, target, buffer, offset, size) {
+                Ok(range) => Some(range),
+                Err(error) if !buffer_mapping::legacy() => return Err(error),
+                Err(_) => None,
+            },
+            None => None,
+        };
         let guest_data = data;
         debug_log_buffer_upload(gles, mem, "BufferSubData", target, offset, size, data);
         if crate::env_flag_cached!("TOUCHHLE_TRACE_DRAW")
@@ -1386,15 +1507,17 @@ fn glBufferSubData(
         };
         gles.BufferSubData(target, offset as HostGLintptr, size as HostGLsizeiptr, data);
         let error = gles.GetError();
-        if error != gles11::NO_ERROR {
+        if error != gles11::NO_ERROR && !buffer_mapping::legacy() {
             return Err(error);
         }
-        if !guest_data.is_null() {
-            objects.sub_data(
-                buffer,
-                range.start,
-                mem.bytes_at(guest_data.cast(), size as GuestUSize),
-            );
+        if let (Some(buffer), Some(range)) = (buffer, range) {
+            if !guest_data.is_null() {
+                objects.sub_data(
+                    buffer,
+                    range.start,
+                    mem.bytes_at(guest_data.cast(), size as GuestUSize),
+                );
+            }
         }
         Ok(())
     })
@@ -3158,7 +3281,15 @@ fn glMatrixMode(env: &mut Environment, mode: GLenum) {
         }
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.MatrixMode(mode) });
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        match mode {
+            gles11::MODELVIEW | gles11::PROJECTION | gles11::TEXTURE | gles11::MATRIX_PALETTE_OES => {
+                shadow.matrix_mode = mode;
+                gles.MatrixMode(mode);
+            }
+            _ => shadow.record_error(gles11::INVALID_ENUM),
+        }
+    });
 }
 fn glLoadIdentity(env: &mut Environment) {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.LoadIdentity() });
@@ -3187,12 +3318,95 @@ fn glMultMatrixx(env: &mut Environment, m: ConstPtr<GLfixed>) {
         unsafe { gles.MultMatrixx(m) };
     });
 }
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glPushMatrix.xml
+// A rejected operation leaves the matrix and stack depth unchanged.
+fn next_matrix_depth(depth: GLint, limit: GLint, push: bool) -> Result<GLint, GLenum> {
+    match push {
+        true if depth >= limit => Err(gles11::STACK_OVERFLOW),
+        false if depth <= 1 => Err(gles11::STACK_UNDERFLOW),
+        true => Ok(depth + 1),
+        false => Ok(depth - 1),
+    }
+}
+
+fn change_matrix_stack(env: &mut Environment, push: bool) {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        let (slot, query) = match shadow.matrix_mode {
+            gles11::MODELVIEW => (0, gles11::MAX_MODELVIEW_STACK_DEPTH),
+            gles11::PROJECTION => (1, gles11::MAX_PROJECTION_STACK_DEPTH),
+            gles11::TEXTURE => (2, gles11::MAX_TEXTURE_STACK_DEPTH),
+            _ => {
+                shadow.record_error(gles11::INVALID_OPERATION);
+                return;
+            }
+        };
+        let limit = &mut shadow.matrix_limits[slot];
+        if *limit == 0 {
+            gles.GetIntegerv(query, limit);
+        }
+        let mut texture_depth = 0;
+        let depth = if let Some(depth) = shadow.matrix_depth.get_mut(slot) {
+            depth
+        } else {
+            gles.GetIntegerv(gles11::TEXTURE_STACK_DEPTH, &mut texture_depth);
+            &mut texture_depth
+        };
+        match next_matrix_depth(*depth, *limit, push) {
+            Ok(next) => {
+                *depth = next;
+                if push {
+                    gles.PushMatrix();
+                } else {
+                    gles.PopMatrix();
+                }
+            }
+            Err(error) => shadow.record_error(error),
+        }
+    });
+}
+
 fn glPushMatrix(env: &mut Environment) {
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.PushMatrix() });
+    change_matrix_stack(env, true);
 }
 fn glPopMatrix(env: &mut Environment) {
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.PopMatrix() });
+    change_matrix_stack(env, false);
 }
+
+#[test]
+fn matrix_stack_includes_the_current_matrix() {
+    assert_eq!(next_matrix_depth(1, 2, true), Ok(2));
+    assert_eq!(next_matrix_depth(2, 2, true), Err(gles11::STACK_OVERFLOW));
+    assert_eq!(next_matrix_depth(2, 2, false), Ok(1));
+    assert_eq!(next_matrix_depth(1, 2, false), Err(gles11::STACK_UNDERFLOW));
+}
+
+// Reject invalid projections before they reach the host. Otherwise
+// presentation can consume the error before the guest calls glGetError.
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glFrustum.xml
+// https://registry.khronos.org/OpenGL-Refpages/es1.1/glOrtho.xml
+fn invalid_projection<T: PartialOrd + Default>(
+    [left, right, bottom, top, near, far]: [T; 6],
+    perspective: bool,
+) -> bool {
+    left == right
+        || bottom == top
+        || near == far
+        || (perspective && (near <= T::default() || far <= T::default()))
+}
+
+#[test]
+fn projection_bounds_obey_es1_depth_rules() {
+    assert!(invalid_projection([-1, 1, -1, 1, 0, 1], true));
+    assert!(invalid_projection([-1.0, 1.0, -1.0, 1.0, 1.0, -1.0], true));
+    assert!(!invalid_projection([-1, 1, -1, 1, -1, 1], false));
+    assert!(!invalid_projection([1, -1, 1, -1, 2, 1], true));
+    for perspective in [true, false] {
+        assert!(invalid_projection([1, 1, -1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, 1, 1, 1, 2], perspective));
+        assert!(invalid_projection([-1, 1, -1, 1, 1, 1], perspective));
+    }
+}
+
 fn glOrthof(
     env: &mut Environment,
     left: GLfloat,
@@ -3214,7 +3428,11 @@ fn glOrthof(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthof(left, right, bottom, top, near, far)
     });
 }
@@ -3239,7 +3457,11 @@ fn glOrthox(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], false) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Orthox(left, right, bottom, top, near, far)
     });
 }
@@ -3264,7 +3486,11 @@ fn glFrustumf(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumf(left, right, bottom, top, near, far)
     });
 }
@@ -3289,7 +3515,11 @@ fn glFrustumx(
         );
     }
 
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
+        if invalid_projection([left, right, bottom, top, near, far], true) {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
         gles.Frustumx(left, right, bottom, top, near, far)
     });
 }
@@ -4278,7 +4508,14 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at_mut(framebuffers, n_usize);
-        unsafe { gles.GenFramebuffersOES(n, framebuffers) }
+        unsafe { gles.GenFramebuffersOES(n, framebuffers) };
+        fbo_trace!(
+            "GenFramebuffers n={} => {:?}",
+            n,
+            (0..n_usize)
+                .map(|i| unsafe { *framebuffers.add(i as usize) })
+                .collect::<Vec<_>>()
+        );
     })
 }
 fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPtr<GLuint>) {
@@ -4297,7 +4534,14 @@ fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPt
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let renderbuffers = mem.ptr_at_mut(renderbuffers, n_usize);
-        unsafe { gles.GenRenderbuffersOES(n, renderbuffers) }
+        unsafe { gles.GenRenderbuffersOES(n, renderbuffers) };
+        fbo_trace!(
+            "GenRenderbuffers n={} => {:?}",
+            n,
+            (0..n_usize)
+                .map(|i| unsafe { *renderbuffers.add(i as usize) })
+                .collect::<Vec<_>>()
+        );
     })
 }
 fn glIsFramebufferOES(env: &mut Environment, framebuffer: GLuint) -> GLboolean {
@@ -4340,6 +4584,7 @@ fn bioshock_framebuffer(env: &mut Environment, framebuffer: GLuint) -> GLuint {
 
 fn glBindFramebufferOES(env: &mut Environment, target: GLenum, framebuffer: GLuint) {
     let framebuffer = bioshock_framebuffer(env, framebuffer);
+    fbo_trace!("BindFramebuffer target={:#x} framebuffer={}", target, framebuffer);
     let thread = env.current_thread;
     env.framework_state
         .opengles
@@ -4370,6 +4615,7 @@ fn glBindFramebufferOES(env: &mut Environment, target: GLenum, framebuffer: GLui
     })
 }
 fn glBindRenderbufferOES(env: &mut Environment, target: GLenum, renderbuffer: GLuint) {
+    fbo_trace!("BindRenderbuffer target={:#x} renderbuffer={}", target, renderbuffer);
     if crate::env_flag_cached!("TOUCHHLE_TRACE_NATIVE_GL_STATE") {
         use std::sync::atomic::{AtomicU32, Ordering};
         static BINDS: AtomicU32 = AtomicU32::new(0);
@@ -4394,6 +4640,13 @@ fn glRenderbufferStorageOES(
 ) {
     let factor = env.options.scale_hack.get() as GLsizei;
     let (width, height) = (width * factor, height * factor);
+    fbo_trace!(
+        "RenderbufferStorage target={:#x} internalformat={:#x} {}x{}",
+        target,
+        internalformat,
+        width,
+        height
+    );
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.RenderbufferStorageOES(target, internalformat, width, height)
     })
@@ -4405,6 +4658,12 @@ fn glFramebufferRenderbufferOES(
     renderbuffertarget: GLenum,
     renderbuffer: GLuint,
 ) {
+    fbo_trace!(
+        "FramebufferRenderbuffer target={:#x} attachment={:#x} renderbuffer={}",
+        target,
+        attachment,
+        renderbuffer
+    );
     if attachment == gles11::COLOR_ATTACHMENT0_OES {
         // Renderbuffers are enlarged by the scale hack, so a viewport aimed at
         // this framebuffer should be scaled as usual.
@@ -4454,6 +4713,12 @@ fn glFramebufferRenderbufferOES(
                     gles11::RENDERBUFFER_OES,
                     gles11::RENDERBUFFER_HEIGHT_OES,
                     &mut h,
+                );
+                fbo_trace!(
+                    "FramebufferRenderbuffer: auto-attaching depth, existing={} {}x{}",
+                    depth_attached,
+                    w,
+                    h
                 );
                 if w > 0 && h > 0 {
                     let mut depth_rb: GLuint = 0;
@@ -4512,7 +4777,15 @@ fn glGetFramebufferAttachmentParameterivOES(
 ) {
     with_ctx_and_mem(env, |gles, mem| {
         let params = mem.ptr_at_mut(params, 1);
-        unsafe { gles.GetFramebufferAttachmentParameterivOES(target, attachment, pname, params) }
+        unsafe { gles.GetFramebufferAttachmentParameterivOES(target, attachment, pname, params) };
+        fbo_trace!(
+            "GetFramebufferAttachmentParameteriv target={:#x} attachment={:#x} \
+             pname={:#x} => {}",
+            target,
+            attachment,
+            pname,
+            unsafe { params.read_unaligned() }
+        );
     })
 }
 fn glGetRenderbufferParameterivOES(
@@ -4525,15 +4798,23 @@ fn glGetRenderbufferParameterivOES(
     with_ctx_and_mem(env, |gles, mem| {
         let params = mem.ptr_at_mut(params, 1);
         unsafe { gles.GetRenderbufferParameterivOES(target, pname, params) };
+        fbo_trace!(
+            "GetRenderbufferParameteriv target={:#x} pname={:#x} => {}",
+            target,
+            pname,
+            unsafe { params.read_unaligned() }
+        );
         if pname == gles11::RENDERBUFFER_WIDTH_OES || pname == gles11::RENDERBUFFER_HEIGHT_OES {
             unsafe { params.write_unaligned(params.read_unaligned() / factor) }
         }
     })
 }
 fn glCheckFramebufferStatusOES(env: &mut Environment, target: GLenum) -> GLenum {
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
+    let status = with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.CheckFramebufferStatusOES(target)
-    })
+    });
+    fbo_trace!("CheckFramebufferStatus target={:#x} => {:#x}", target, status);
+    status
 }
 fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: ConstPtr<GLuint>) {
     with_ctx_and_mem(env, |gles, mem| {
@@ -4692,7 +4973,17 @@ fn glGetBufferParameteriv(
     params: MutPtr<GLint>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        // A target with no bound buffer is an error the extension defines;
+        // the legacy mode let the driver raise it and answered the query.
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                0
+            }
+        };
         if let Some(value) = objects.parameter(buffer, pname) {
             mem.write(params, value as GLint);
         } else {
@@ -4711,7 +5002,16 @@ fn glMapBufferOES(env: &mut Environment, target: GLenum, access: GLenum) -> MutP
 
 fn unmap_buffer(env: &mut Environment, target: GLenum, _oes: bool) -> GLboolean {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                // Unmapping a target with no bound buffer was a no-op.
+                return Ok(gles11::TRUE);
+            }
+        };
         if trace_draw_enabled() && target == ARRAY_BUFFER {
             if let Some(mapping) = objects.mapping(buffer) {
                 if mapping.offset + mapping.length <= 4_194_304 {
@@ -5240,6 +5540,56 @@ fn glGetShaderInfoLog(
         }
     });
 }
+/// Uniform queries return one scalar, vector or matrix (at most 16
+/// components), not the entire uniform array. Like glGetUniformuiv below,
+/// let the driver determine how many elements to write into guest memory.
+fn glGetUniformfv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLfloat>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformfv(program, location, params);
+    });
+}
+
+fn glGetUniformiv(env: &mut Environment, program: GLuint, location: GLint, params: MutPtr<GLint>) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if params.is_null() {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let params = mem.ptr_at_mut(params, 16);
+        gles.GetUniformiv(program, location, params);
+    });
+}
+
+fn glGetAttachedShaders(
+    env: &mut Environment, program: GLuint, max_count: GLsizei,
+    count: MutPtr<GLsizei>, shaders: MutPtr<GLuint>,
+) {
+    with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
+        if max_count < 0 || max_count as u32 > u32::MAX / 4
+            || (max_count > 0 && shaders.is_null())
+        {
+            shadow.record_error(gles11::INVALID_VALUE);
+            return;
+        }
+        let count = if count.is_null() {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(count, 1)
+        };
+        let shaders = if max_count == 0 {
+            std::ptr::null_mut()
+        } else {
+            mem.ptr_at_mut(shaders, max_count as GuestUSize)
+        };
+        gles.GetAttachedShaders(program, max_count, count, shaders);
+    });
+}
+
 fn glGetProgramiv(env: &mut Environment, program: GLuint, pname: GLenum, params: MutPtr<GLint>) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let mut val: GLint = 0;
@@ -5904,14 +6254,14 @@ fn rewrite_global_declaration(
         let mut function = false;
         for (j, &c) in p.as_bytes().iter().enumerate() {
             match c {
+                b'(' if depth == 0 => {
+                    function = true;
+                    break;
+                }
                 b'(' | b'[' => depth += 1,
                 b')' | b']' => depth -= 1,
                 b'=' if depth == 0 => {
                     eq = Some(j);
-                    break;
-                }
-                b'(' if depth == 0 => {
-                    function = true;
                     break;
                 }
                 _ => {}
@@ -6170,9 +6520,8 @@ fn parse_varying_declarations(source: &str) -> Vec<(String, String)> {
 /// `glCreateShader` / `glShaderSource` / `glAttachShader` / `glDetachShader` /
 /// `glDeleteShader` / `glDeleteProgram` hooks below. `fix_fragment_only_varyings`
 /// reads this instead of calling `glGetAttachedShaders` / `glGetShaderSource`
-/// on the host backend — those entry points are optional and some backends
-/// (notably `GLES2Native`, whose `GetAttachedShaders` default panics) do not
-/// implement them.
+/// on the host backend — this avoids a driver round trip and preserves
+/// the original normalized guest shader sources.
 #[derive(Default)]
 struct ShaderBookkeeping {
     shader_types: HashMap<GLuint, GLuint>,
@@ -7131,8 +7480,7 @@ fn glShaderSource(
     let ptr = cs.as_ptr();
     // Remember what we submitted so `fix_fragment_only_varyings` can rewrite
     // the vertex shader at link time without depending on optional backend
-    // entry points (GetShaderSource / GetAttachedShaders are unimplemented
-    // on some backends, e.g. GLES2Native's GetAttachedShaders panics).
+    // entry points or depending on shader source round-trips through the driver.
     record_shader_source(shader, String::from_utf8_lossy(cs.as_bytes()).into_owned());
     if crate::env_flag_cached!("TOUCHHLE_DUMP_SHADER_SOURCE") {
         let _ = std::fs::write(format!("shader_dump_{}.glsl", shader), cs.as_bytes());
@@ -8585,7 +8933,15 @@ fn glGetBufferParameteri64v(
     params: MutPtr<i64>,
 ) {
     with_ctx_mem_and_buffers(env, |gles, mem, _shadow, objects| {
-        let buffer = buffer_mapping::binding(gles, target)?;
+        let buffer = match buffer_mapping::binding(gles, target) {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                if !buffer_mapping::legacy() {
+                    return Err(error);
+                }
+                0
+            }
+        };
         if let Some(value) = objects.parameter(buffer, pname) {
             mem.write(params, value);
         } else {
@@ -9741,6 +10097,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(glBindAttribLocation(_, _, _)),
     export_c_func!(glGetAttribLocation(_, _)),
     export_c_func!(glGetUniformLocation(_, _)),
+    export_c_func!(glGetUniformfv(_, _, _)),
+    export_c_func!(glGetUniformiv(_, _, _)),
+    export_c_func!(glGetAttachedShaders(_, _, _, _)),
     export_c_func!(glUniformMatrix2fv(_, _, _, _)),
     export_c_func!(glUniformMatrix3fv(_, _, _, _)),
     export_c_func!(glUniformMatrix4fv(_, _, _, _)),

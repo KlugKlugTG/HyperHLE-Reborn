@@ -98,7 +98,7 @@ impl AudioStreamBasicDescription {
                 let is_packed = (bits_per_channel * channels_per_frame * frames_per_packet)
                     == (bytes_per_packet * 8);
                 let format_flags = (u32::from(is_float) * kAudioFormatFlagIsFloat)
-                    | (u32::from((!is_float) && matches!(bits_per_channel, 16 | 24))
+                    | (u32::from((!is_float) && matches!(bits_per_channel, 16 | 24 | 32))
                         * kAudioFormatFlagIsSignedInteger)
                     | (u32::from(is_packed) * kAudioFormatFlagIsPacked)
                     | (u32::from(!is_little_endian) * kAudioFormatFlagIsBigEndian);
@@ -108,7 +108,11 @@ impl AudioStreamBasicDescription {
                     format_flags,
                     bytes_per_packet,
                     frames_per_packet,
-                    bytes_per_frame: bytes_per_packet / frames_per_packet,
+                    bytes_per_frame: if frames_per_packet > 0 {
+                        bytes_per_packet / frames_per_packet
+                    } else {
+                        bytes_per_packet
+                    },
                     channels_per_frame,
                     bits_per_channel,
                     _reserved: 0,

@@ -35,6 +35,10 @@ const NSLocaleQuotationBeginDelimiterKey: &str = "NSLocaleQuotationBeginDelimite
 const NSLocaleQuotationEndDelimiterKey: &str = "NSLocaleQuotationEndDelimiterKey";
 
 pub const CONSTANTS: ConstantExports = &[
+    ("_NSLocaleExemplarCharacterSet", HostConstant::NSString("NSLocaleExemplarCharacterSet")),
+    ("_NSLocaleAlternateQuotationBeginDelimiterKey", HostConstant::NSString("NSLocaleAlternateQuotationBeginDelimiterKey")),
+    ("_NSLocaleAlternateQuotationEndDelimiterKey", HostConstant::NSString("NSLocaleAlternateQuotationEndDelimiterKey")),
+
     (
         "_NSLocaleCountryCode",
         HostConstant::NSString(NSLocaleCountryCode),

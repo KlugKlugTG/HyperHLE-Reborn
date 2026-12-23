@@ -10,6 +10,7 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
 };
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};
+use super::ui_control::{UIControlEventTouchUpInside, UIControlStateNormal};
 use crate::objc::{
     id, msg, msg_class, msg_super, nil, objc_classes, release, retain, Class, ClassExports,
     HostObject, NSZonePtr,
@@ -41,6 +42,7 @@ pub struct UIAlertViewHostObject {
     text_field: id,
     /// Panel of real views that hosts the text field while the alert is up.
     panel: id,
+    text_panel_shown: bool,
     /// `-isHidden` / `-setHidden:`. The alert is not a real view, so this is
     /// only stored, and forwarded to the text-input panel when one exists.
     hidden: bool,
@@ -52,8 +54,6 @@ impl HostObject for UIAlertViewHostObject {}
 #[derive(Default)]
 pub struct State {
     /// The alert whose text field is currently the first responder, if any.
-    /// The soft keyboard's return key dismisses that alert (see
-    /// [handle_return]), because the alert's own buttons are not rendered.
     pub active_text_alert: Option<id>,
 }
 
@@ -98,11 +98,15 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
                 .copied()
         });
 
-    if let Some(window) = alert_window {
+    if let Some(window) = alert_window.filter(|_| env.window.is_some()) {
         let window_bounds: CGRect = msg![env; window bounds];
 
         let panel_width = (window_bounds.size.width - 32.0).clamp(180.0, 280.0);
-        let panel_height = 132.0;
+        let content_height = 132.0;
+        let button_count: NSUInteger = msg![env; alert numberOfButtons];
+        let columns = if button_count == 2 { 2 } else { 1 };
+        let button_rows = button_count.div_ceil(columns);
+        let panel_height = content_height + button_rows as CGFloat * 40.0;
         let panel_rect = CGRect {
             origin: CGPoint {
                 x: ((window_bounds.size.width - panel_width) / 2.0).max(0.0),
@@ -159,7 +163,7 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
         let field_rect = CGRect {
             origin: CGPoint {
                 x: 12.0,
-                y: panel_height - field_height - 14.0,
+                y: content_height - field_height - 14.0,
             },
             size: CGSize {
                 width: inner_width,
@@ -172,6 +176,36 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
         // would keep an empty label frame (and therefore draw no text).
         let _: () = msg![env; text_field layoutSubviews];
         let _: () = msg![env; panel addSubview:text_field];
+        if button_count != 0 {
+            let action = env.objc.register_host_selector(
+                "_touchHLE_textAlertButtonTapped:".to_string(), &mut env.mem
+            );
+            let button_width = (inner_width - 8.0 * (columns - 1) as CGFloat)
+                / columns as CGFloat;
+            let background: id = msg_class![env; UIColor colorWithWhite:0.24 alpha:1.0];
+            let white: id = msg_class![env; UIColor whiteColor];
+            for index in 0..button_count {
+                let button_frame = CGRect {
+                    origin: CGPoint {
+                        x: 12.0 + (index % columns) as CGFloat * (button_width + 8.0),
+                        y: content_height + (index / columns) as CGFloat * 40.0,
+                    },
+                    size: CGSize { width: button_width, height: 32.0 },
+                };
+                let button: id = msg_class![env; UIButton alloc];
+                let button: id = msg![env; button initWithFrame:button_frame];
+                let index = index as NSInteger;
+                let title: id = msg![env; alert buttonTitleAtIndex:index];
+                () = msg![env; button setTitle:title forState:UIControlStateNormal];
+                () = msg![env; button setTitleColor:white forState:UIControlStateNormal];
+                () = msg![env; button setBackgroundColor:background];
+                () = msg![env; button setTag:index];
+                () = msg![env; button addTarget:alert action:action
+                                      forControlEvents:UIControlEventTouchUpInside];
+                () = msg![env; panel addSubview:button];
+                release(env, button);
+            }
+        }
 
         // The window's coordinate space is the device's *portrait* space even
         // when the app runs in landscape: the app rotates its own drawing and
@@ -188,7 +222,6 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
 
         let _: () = msg![env; window addSubview:panel];
 
-        retain(env, panel);
         env.objc.borrow_mut::<UIAlertViewHostObject>(alert).panel = panel;
         log!(
             "UIAlertView: hosting the text field {:?} in a panel {:?} so the host keyboard can be used",
@@ -202,11 +235,15 @@ fn show_text_alert(env: &mut crate::Environment, alert: id) -> bool {
         );
     }
 
+    retain(env, alert);
+    env.objc.borrow_mut::<UIAlertViewHostObject>(alert).text_panel_shown = true;
     env.framework_state.uikit.ui_alert_view.active_text_alert = Some(alert);
     let became: bool = msg![env; text_field becomeFirstResponder];
-    if !became {
+    if !became && env.framework_state.uikit.ui_alert_view.active_text_alert == Some(alert) {
         log!("UIAlertView: the text field refused to become the first responder");
-        env.framework_state.uikit.ui_alert_view.active_text_alert = None;
+        env.objc.borrow_mut::<UIAlertViewHostObject>(alert).text_panel_shown = false;
+        teardown_text_alert(env, alert);
+        release(env, alert);
         return false;
     }
     true
@@ -238,12 +275,15 @@ fn teardown_text_alert(env: &mut crate::Environment, alert: id) {
     };
     if env.framework_state.uikit.ui_alert_view.active_text_alert == Some(alert) {
         env.framework_state.uikit.ui_alert_view.active_text_alert = None;
+        if text_field != nil && env.framework_state.uikit.ui_responder.first_responder == text_field
+        {
+            let _: bool = msg![env; text_field resignFirstResponder];
+        }
     }
     if panel == nil {
         return;
     }
     if text_field != nil {
-        let _: () = msg![env; text_field resignFirstResponder];
         let _: () = msg![env; text_field removeFromSuperview];
     }
     let _: () = msg![env; panel removeFromSuperview];
@@ -321,32 +361,26 @@ pub fn is_active_text_field(env: &mut crate::Environment, responder: id) -> bool
     env.objc.borrow::<UIAlertViewHostObject>(alert).text_field == responder
 }
 
-/// Treats the return key as "the user pressed the alert's default button" for
-/// an alert that is waiting for text. Alerts are rendered by the host, so they
-/// have no buttons to tap; without this the app would never learn that the
-/// user finished typing. Returns true if the event was consumed.
-pub fn handle_return(env: &mut crate::Environment, responder: id) -> bool {
+/// Activates the text alert's default button after the field accepts Return.
+pub fn handle_return(env: &mut crate::Environment, responder: id) {
     let Some(alert) = env.framework_state.uikit.ui_alert_view.active_text_alert else {
-        return false;
+        return;
     };
     if env.objc.borrow::<UIAlertViewHostObject>(alert).text_field != responder {
-        return false;
+        return;
     }
-    let cancel_button_index = env
-        .objc
-        .borrow::<UIAlertViewHostObject>(alert)
-        .cancel_button_index;
-    let button_index = if cancel_button_index >= 0 {
-        cancel_button_index
+    let first_other: NSInteger = msg![env; alert firstOtherButtonIndex];
+    let button_index = if first_other >= 0 {
+        first_other
     } else {
-        0
+        let cancel: NSInteger = msg![env; alert cancelButtonIndex];
+        cancel.max(0)
     };
     log!(
         "UIAlertView: return key confirmed the text-input alert; dismissing with button index {}",
         button_index
     );
     let _: () = msg![env; alert dismissWithClickedButtonIndex:button_index animated:false];
-    true
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -368,6 +402,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         subviews:            Vec::new(),
         text_field:          nil,
         panel:               nil,
+        text_panel_shown:    false,
         hidden:              false,
         alpha:               1.0,
     });
@@ -590,6 +625,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())show {
+    if env.objc.borrow::<UIAlertViewHostObject>(this).visible {
+        return;
+    }
     log!("UIAlertView show");
     env.objc.borrow_mut::<UIAlertViewHostObject>(this).visible = true;
 
@@ -598,7 +636,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // receive the typed characters, and the emulator has no way to render a
     // text field inside a native message box. Host the app's own text field in
     // a small panel of real views instead, so the host keyboard opens, the
-    // text is delivered to the guest as usual, and the return key confirms.
+    // text and button actions are delivered to the guest as usual.
     if env.objc.borrow::<UIAlertViewHostObject>(this).text_field != nil {
         if show_text_alert(env, this) {
             return;
@@ -665,7 +703,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     let _: () = msg![env; this dismissWithClickedButtonIndex:dismiss_index animated:false];
 }
 
+- (())_touchHLE_textAlertButtonTapped:(id)sender {
+    let button_index: NSInteger = msg![env; sender tag];
+    () = msg![env; this dismissWithClickedButtonIndex:button_index animated:false];
+}
+
 - (())dismissWithClickedButtonIndex:(NSInteger)button_index animated:(bool)_animated {
+    retain(env, this);
+    let was_text_alert = {
+        let host = env.objc.borrow_mut::<UIAlertViewHostObject>(this);
+        std::mem::take(&mut host.text_panel_shown)
+    };
     teardown_text_alert(env, this);
     env.objc.borrow_mut::<UIAlertViewHostObject>(this).visible = false;
     let delegate = env.objc.borrow::<UIAlertViewHostObject>(this).delegate;
@@ -688,6 +736,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         }
     }
+    if was_text_alert {
+        release(env, this);
+    }
+    release(env, this);
 }
 
 - (id)description {

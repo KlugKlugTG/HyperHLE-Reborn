@@ -41,6 +41,37 @@ use crate::objc::{
 };
 use crate::Environment;
 
+/// DIAG (TOUCHHLE_TRACE_ROTATION=1): log geometry changes of views backed by
+/// a `CAEAGLLayer`, so we can see how an app sets up its OpenGL view when it
+/// switches orientation or renderer.
+fn rotation_diag_eagl_view(env: &mut Environment, this: id, what: &str) {
+    if !crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        return;
+    }
+    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+    if layer == nil {
+        return;
+    }
+    let layer_class: Class = msg![env; layer class];
+    if env.objc.get_class_name(layer_class) != "CAEAGLLayer" {
+        return;
+    }
+    let view_class: Class = msg![env; this class];
+    let view_class_name = env.objc.get_class_name(view_class).to_owned();
+    let bounds: CGRect = msg![env; this bounds];
+    let frame: CGRect = msg![env; this frame];
+    let transform: CGAffineTransform = msg![env; this transform];
+    log!(
+        "ROTATION-DIAG [{} {:?} {}] bounds={:?} frame={:?} transform={:?}",
+        view_class_name,
+        this,
+        what,
+        bounds,
+        frame,
+        transform
+    );
+}
+
 /// Selector configuration for a `UIView` class-level animation block.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub(super) enum SelectorSetting {
@@ -84,31 +115,35 @@ impl Default for AnimationBlockState {
 }
 
 pub struct State {
-    pub(super) views: Vec<id>,
     pub ui_image_view: ui_image_view::State,
     pub ui_window: ui_window::State,
     pub(super) animation_blocks: Vec<AnimationBlockState>,
     pub(super) animations_enabled: bool,
+    layout_pending: bool,
     pub(super) doodle_jump_popup_dismissed: bool,
 }
 impl Default for State {
     fn default() -> State {
         State {
-            views: Vec::new(),
             ui_image_view: Default::default(),
             ui_window: Default::default(),
             animation_blocks: Vec::new(),
             animations_enabled: true,
+            layout_pending: false,
             doodle_jump_popup_dismissed: false,
         }
     }
 }
 
 pub(crate) struct UIViewHostObject {
+    appearance_applied: bool,
     pub(crate) layer: id,
     pub(crate) subviews: Vec<id>,
     pub(crate) superview: id,
     view_controller: id,
+    needs_layout: bool,
+    laying_out: bool,
+    interface_rotation: Option<crate::window::DeviceOrientation>,
     /// Only used by UIWindow. Strong reference for the iOS 4
     /// rootViewController property.
     root_view_controller: id,
@@ -162,10 +197,14 @@ impl HostObject for UIViewHostObject {}
 impl Default for UIViewHostObject {
     fn default() -> UIViewHostObject {
         UIViewHostObject {
+            appearance_applied: false,
             layer: nil,
             subviews: Vec::new(),
             superview: nil,
             view_controller: nil,
+            needs_layout: true,
+            laying_out: false,
+            interface_rotation: None,
             root_view_controller: nil,
             tag: 0,
             content_mode: 0,      // UIViewContentModeScaleToFill
@@ -295,8 +334,64 @@ fn resize_subviews_with_old_size(env: &mut Environment, view: id, old_size: CGSi
             bounds.size
         };
         if new_subview_size != old_subview_size {
-            () = msg![env; subview layoutSubviews];
+            layout_if_needed(env, subview);
         }
+    }
+}
+
+fn set_needs_layout(env: &mut Environment, view: id) {
+    env.objc.borrow_mut::<UIViewHostObject>(view).needs_layout = true;
+    env.framework_state.uikit.ui_view.layout_pending = true;
+}
+
+/// Run a layout pass even if the view's size has not changed since init.
+/// https://developer.apple.com/documentation/uikit/uiview/layoutifneeded()
+fn layout_if_needed(env: &mut Environment, view: id) {
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
+    if host.laying_out {
+        return;
+    }
+    host.laying_out = true;
+    if !host.appearance_applied {
+        let window: id = msg![env; view window];
+        if window != nil {
+            env.objc.borrow_mut::<UIViewHostObject>(view).appearance_applied = true;
+            super::ui_appearance::apply(env, view);
+        }
+    }
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
+    if std::mem::take(&mut host.needs_layout) {
+        let controller = host.view_controller;
+        retain(env, controller);
+        () = msg![env; controller viewWillLayoutSubviews];
+        () = msg![env; view layoutSubviews];
+        () = msg![env; controller viewDidLayoutSubviews];
+        release(env, controller);
+    }
+    let subviews = env.objc.borrow::<UIViewHostObject>(view).subviews.clone();
+    for &child in &subviews {
+        retain(env, child);
+    }
+    for child in subviews {
+        if env.objc.borrow::<UIViewHostObject>(child).superview == view {
+            layout_if_needed(env, child);
+        }
+        release(env, child);
+    }
+    env.objc.borrow_mut::<UIViewHostObject>(view).laying_out = false;
+}
+
+pub(crate) fn layout_windows_if_needed(env: &mut Environment) {
+    if env.current_thread != 0 || !std::mem::take(&mut env.framework_state.uikit.ui_view.layout_pending) {
+        return;
+    }
+    let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+    for &window in &windows {
+        retain(env, window);
+    }
+    for window in windows {
+        layout_if_needed(env, window);
+        release(env, window);
     }
 }
 
@@ -307,6 +402,48 @@ pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
         .clone()
 }
 
+// A legacy controller can move a full-window GL canvas under an otherwise
+// empty root after UIKit has rotated that root. In this case the renderer
+// already rotates its projection. Keep the container in window coordinates:
+// counter-rotating the child would change the frame queried by the engine.
+fn preserve_window_canvas(env: &mut Environment, parent: id, child: id) {
+    use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransformIdentity;
+    let root = env.objc.borrow::<UIViewHostObject>(parent);
+    let Some(pose) = root.interface_rotation else {
+        return;
+    };
+    if env.options.interface_oriented_screen || !pose.is_landscape()
+        || root.superview == nil || !root.subviews.is_empty()
+    {
+        return;
+    }
+    let window = root.superview;
+    let view = env.objc.borrow::<UIViewHostObject>(child);
+    // The drawable follows both edges without any flexible margins.
+    if view.autoresizing_mask != ((1 << 1) | (1 << 4)) || view.layer == nil {
+        return;
+    }
+    let class = ObjC::read_isa(view.layer, &env.mem);
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    let plain = env.objc.get_known_class("UIView", &mut env.mem);
+    if !env.objc.class_is_subclass_of(class, eagl) || ObjC::read_isa(parent, &env.mem) != plain {
+        return;
+    }
+    let screen: CGRect = msg![env; window bounds];
+    let frame: CGRect = msg![env; child frame];
+    let transform: CGAffineTransform = msg![env; child transform];
+    let bounds: CGRect = msg![env; parent bounds];
+    let parent_transform: CGAffineTransform = msg![env; parent transform];
+    let (oriented, center, rotation) = super::ui_orientation::oriented_view_geometry(screen, pose);
+    if bounds == oriented && parent_transform == rotation
+        && frame == screen && transform == CGAffineTransformIdentity
+    {
+        () = msg![env; parent setTransform:CGAffineTransformIdentity];
+        () = msg![env; parent setCenter:center];
+        () = msg![env; parent setBounds:screen];
+    }
+}
+
 fn init_common(env: &mut Environment, this: id) -> id {
     let view_class: Class = msg![env; this class];
     let layer_class: Class = msg![env; view_class layerClass];
@@ -315,7 +452,10 @@ fn init_common(env: &mut Environment, this: id) -> id {
     () = msg![env; layer setOpaque:true];
     // OpenGL ES views opt in to Retina drawing by setting contentScaleFactor.
     // https://developer.apple.com/library/archive/documentation/2DDrawing/Conceptual/DrawingPrintingiOS/SupportingHiResScreensInViews/SupportingHiResScreensInViews.html
-    let scale: CGFloat = if env.bins.first().is_some_and(|app| app.linked_before_ios_4) {
+    let eagl = env.objc.get_known_class("CAEAGLLayer", &mut env.mem);
+    let scale: CGFloat = if env.objc.class_is_subclass_of(layer_class, eagl)
+        || env.bins.first().is_some_and(|app| app.linked_before_ios_4)
+    {
         1.0
     } else {
         let screen: id = msg_class![env; UIScreen mainScreen];
@@ -331,7 +471,6 @@ fn init_common(env: &mut Environment, this: id) -> id {
 
     // A view's backing layer is not retained by the view.
     env.objc.borrow_mut::<UIViewHostObject>(this).layer = layer;
-    env.framework_state.uikit.ui_view.views.push(this);
 
     this
 }
@@ -480,7 +619,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (Class)layerClass {
-    env.objc.get_known_class("CAEAGLLayer", &mut env.mem)
+    env.objc.get_known_class("CALayer", &mut env.mem)
 }
 
 // MARK: - Class-level animation block API
@@ -1263,7 +1402,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setTranslatesAutoresizingMaskIntoConstraints:(bool)_translates { }
 - (bool)translatesAutoresizingMaskIntoConstraints { true }
-- (())setNeedsLayout { }
+- (())setNeedsLayout { set_needs_layout(env, this); }
 // Apple's
 // <https://developer.apple.com/documentation/uikit/uiview/1622450-setneedsupdateconstraints>:
 // "Sets whether the view needs to update its constraints." Auto Layout is not
@@ -1313,6 +1452,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())layoutSubviews {
+    rotation_diag_eagl_view(env, this, "layoutSubviews");
     // Apple docs: "The default implementation uses any constraints you have
     // set to determine the size and position of any subviews." For legacy
     // autoresizing mask-based layout (iOS ≤ 5 era), the default implementation
@@ -1433,9 +1573,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // Per Apple docs: "Use this method to force the view to update its layout
 // immediately. [...] This method acts on the root view of the receiver's
 // subtree, laying out the entire subtree starting from that root."
-// In our simplified implementation, we just call layoutSubviews.
 - (())layoutIfNeeded {
-    () = msg![env; this layoutSubviews];
+    retain(env, this);
+    layout_if_needed(env, this);
+    release(env, this);
 }
 
 // MARK: - Gesture recognizers
@@ -1596,6 +1737,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         retain(env, view);
         () = msg![env; view removeFromSuperview];
+        preserve_window_canvas(env, this, view);
         let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
         subview_obj.superview = this;
         let subview_layer = subview_obj.layer;
@@ -1603,6 +1745,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         this_obj.subviews.push(view);
         let this_layer = this_obj.layer;
         () = msg![env; this_layer addSublayer:subview_layer];
+        set_needs_layout(env, this);
+        set_needs_layout(env, view);
     }
 }
 
@@ -1745,6 +1889,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some(idx) = subviews.iter().position(|&subview| subview == this) {
         let subview = subviews.remove(idx);
         assert!(subview == this);
+        set_needs_layout(env, superview);
         release(env, this);
     }
 }
@@ -1787,11 +1932,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, accessibility_identifier);
     release(env, accessibility_language);
 
-    let state = &mut env.framework_state.uikit.ui_view.views;
-    if let Some(pos) = state.iter().position(|&v| v == this) {
-        state.swap_remove(pos);
-    }
-
     env.objc.dealloc_object(this, &mut env.mem);
 }
 
@@ -1807,7 +1947,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)clipsToBounds { env.objc.borrow::<UIViewHostObject>(this).clips_to_bounds }
-- (())setClipsToBounds:(bool)clips { env.objc.borrow_mut::<UIViewHostObject>(this).clips_to_bounds = clips; }
+- (())setClipsToBounds:(bool)clips {
+    let host = env.objc.borrow_mut::<UIViewHostObject>(this);
+    host.clips_to_bounds = clips;
+    let layer = host.layer;
+    () = msg![env; layer setMasksToBounds:clips];
+}
 
 - (())setStyle:(u32)_style { }
 - (id)context { nil }
@@ -1939,6 +2084,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer bounds]
 }
 - (())setBounds:(CGRect)bounds {
+    rotation_diag_eagl_view(env, this, "setBounds: (before)");
     let mut bounds = touchhle_cocos_sanitize_rect(bounds);
 
     if crate::env_flag_cached!("TOUCHHLE_FORCE_LANDSCAPE_VIEW_BOUNDS") {
@@ -1968,7 +2114,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setBounds:bounds];
+    if bounds != old_bounds {
+        set_needs_layout(env, this);
+    }
     resize_subviews_with_old_size(env, this, old_bounds.size);
+    rotation_diag_eagl_view(env, this, "setBounds: (after)");
 }
 - (CGPoint)center {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
@@ -1989,6 +2139,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer frame]
 }
 - (())setFrame:(CGRect)frame {
+    rotation_diag_eagl_view(env, this, "setFrame: (before)");
     // ULTRAHLE_MINIONJUMP_SETFRAME_BEGIN
     let frame = if ultrahle_minionjump_force_landscape_ccglview(env, this) {
         touchhle_cocos_landscape_rect(env)
@@ -2026,15 +2177,22 @@ pub const CLASSES: ClassExports = objc_classes! {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     let old_bounds: CGRect = msg![env; layer bounds];
     () = msg![env; layer setFrame:frame];
+    let bounds: CGRect = msg![env; layer bounds];
+    if bounds != old_bounds {
+        set_needs_layout(env, this);
+    }
     resize_subviews_with_old_size(env, this, old_bounds.size);
+    rotation_diag_eagl_view(env, this, "setFrame: (after)");
 }
 - (CGAffineTransform)transform {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     msg![env; layer affineTransform]
 }
 - (())setTransform:(CGAffineTransform)transform {
+    rotation_diag_eagl_view(env, this, "setTransform: (before)");
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    msg![env; layer setAffineTransform:transform]
+    () = msg![env; layer setAffineTransform:transform];
+    rotation_diag_eagl_view(env, this, "setTransform: (after)");
 }
 
 - (bool)clearsContextBeforeDrawing { env.objc.borrow::<UIViewHostObject>(this).clears_context_before_drawing }
@@ -2247,6 +2405,39 @@ pub const CLASSES: ClassExports = objc_classes! {
 // call is accepted instead of hitting the "does not respond" path.
 - (())setNeedsUpdateOfHomeIndicatorAutoHidden {
 }
+@end
+
+// Legacy transition container. Like transitionFromView:toView: above,
+// perform the hierarchy change synchronously without a visual effect.
+// https://github.com/MP0w/iOS-Headers/blob/master/iOS6.0/Frameworks/UIKit/UITransitionView.h
+@implementation UITransitionView: UIView
+
+- (bool)transition:(i32)kind toView:(id)to {
+    let from: id = env.objc.borrow::<UIViewHostObject>(this)
+        .subviews.last().copied().unwrap_or(nil);
+    msg![env; this transition:kind fromView:from toView:to]
+}
+
+- (bool)transition:(i32)kind fromView:(id)from toView:(id)to {
+    msg![env; this transition:kind fromView:from toView:to removeFromView:true]
+}
+
+- (bool)transition:(i32)_kind fromView:(id)from toView:(id)to removeFromView:(bool)remove {
+    if from != to {
+        if to != nil {
+            () = msg![env; this addSubview:to];
+        }
+        if remove && from != nil {
+            () = msg![env; from removeFromSuperview];
+        }
+    }
+    true
+}
+
+- (f64)durationForTransition:(i32)_kind {
+    0.0
+}
+
 @end
 
 };

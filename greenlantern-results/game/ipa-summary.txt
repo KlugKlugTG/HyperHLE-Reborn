@@ -1,0 +1,269 @@
+APP DIR: Payload/GreenLantern.app/
+FILES: 1838 UNCOMPRESSED: 140725352
+EXTENSIONS: png=618, oot=500, xml=145, (none)=108, nib=105, pfx=82, pod=70, fnt=60, wav=58, fx=27, mtr=12, man=10, ima=9, act=9, plist=8, jpg=8, strings=5, ttf=2, ogg=1, csv=1
+=== BUNDLE ROOT
+   AchievementID.plist
+   CharacterSelectionController.nib
+   CharacterSelectionController~ipad.nib
+   CreditsViewController.nib
+   CreditsViewController~ipad.nib
+   CustomMoviePlayerController.nib
+   CustomMoviePlayerController~ipad.nib
+   Default.png
+   Default~ipad.png
+   EpisodeSelection.nib
+   EpisodeSelection~ipad.nib
+   EpisodeViewController.nib
+   EpisodeViewController~ipad.nib
+   Episodes.plist
+   EpisodesData.plist
+   FrontEndMainController.nib
+   FrontEndMainController~ipad.nib
+   GLM_Regular_Italic_1_0.ttf
+   GL_DCsplashscreen.jpg
+   GL_DCsplashscreen_ipad.jpg
+   GL_OOIsplashscreen.jpg
+   GL_OOIsplashscreen_ipad.jpg
+   GL_ROTManhunters_splashscreen.jpg
+   GL_ROTManhunters_splashscreen_ipad.jpg
+   GL_WBsplashscreen.jpg
+   GL_WBsplashscreen_ipad.jpg
+   GL_legal_lines_ipad.png
+   GreenLantern
+   GreenLantern-InfoMac.plist
+   HAL_ipad.png
+   InAppPurchasing.plist
+   Info.plist
+   OA_BG_ipad.png
+   PkgInfo
+   TestGameCenterAchievement.nib
+   UpgradeItemController.nib
+   UpgradeItemController~ipad.nib
+   YourHandwriting.ttf
+   achievements_off_ipad.png
+   achievements_on_ipad.png
+   credits.png
+   dist.plist
+   gl_abilities_1.png
+   gl_abilities_1_ipad.png
+   gl_abilities_1_off.png
+   gl_abilities_1_off_ipad.png
+   gl_abilities_2.png
+   gl_abilities_2_ipad.png
+   gl_abilities_2_off.png
+   gl_abilities_2_off_ipad.png
+   gl_achievements_hlight.PNG
+   gl_achievements_hlight_ipad.PNG
+   gl_achievements_lock.PNG
+   gl_achievements_lock_ipad.PNG
+   gl_app_store_blue_off.PNG
+   gl_app_store_blue_on.PNG
+   gl_app_store_green_off.PNG
+   gl_app_store_green_on.PNG
+   gl_back_btn.png
+   gl_back_btn_ipad.png
+   gl_back_btn_on.png
+   gl_back_btn_on_ipad.png
+   gl_character_select_base2.PNG
+   gl_character_select_base_ipad.png
+   gl_character_select_hal2.png
+   gl_character_select_hal2_on.PNG
+   gl_character_select_hal_ipad.png
+   gl_character_select_hal_on_ipad.png
+   gl_character_select_sin2.png
+   gl_character_select_sin2_grey.png
+   gl_character_select_sin2_lock.png
+   gl_character_select_sin2_on.png
+   gl_character_select_sin_grey_ipad.png
+   gl_character_select_sin_ipad.png
+   gl_character_select_sin_lock_ipad.png
+   gl_character_select_sin_on_ipad.png
+   gl_episode_1.png
+   gl_episode_1_ipad.png
+   gl_episode_2.png
+   gl_episode_2_grey_ipad.png
+   gl_episode_2_ipad.png
+   gl_episode_2_locked.png
+   gl_episode_3.png
+   gl_episode_3_grey_ipad.png
+   gl_episode_3_ipad.png
+   gl_episode_3_locked.png
+   gl_hal_mainmenu.png
+   gl_health_1.png
+   gl_health_1_ipad.png
+   gl_health_1_off.png
+   gl_health_1_off_ipad.png
+   gl_health_2.png
+   gl_health_2_ipad.png
+   gl_health_2_off.png
+   gl_health_2_off_ipad.png
+   gl_health_3.png
+   gl_health_3_ipad.png
+   gl_health_3_off.png
+   gl_health_3_off_ipad.png
+   gl_leader_bar.PNG
+   gl_leader_bar_hlight.PNG
+   gl_leader_bar_ipad.PNG
+   gl_lvl_1.png
+   gl_lvl_1_on.png
+   gl_lvl_2.png
+   gl_lvl_2_on.png
+   gl_lvl_3.png
+   gl_lvl_3_on.png
+   gl_m_menu_button.png
+   gl_m_menu_button_ipad.png
+   gl_m_menu_button_on.png
+   gl_m_menu_button_on_ipad.png
+   gl_menu_button_sml.png
+   gl_menu_button_sml_off.png
+   gl_menu_button_sml_on.png
+   gl_mission_lock.PNG
+   gl_options_btn.png
+   gl_options_btn_on.png
+   gl_padlock.png
+   gl_play_btn.PNG
+   gl_play_btn_on.PNG
+   gl_play_purchase_option_ipad.png
+   gl_play_purchase_option_off_ipad.png
+   gl_play_purchase_option_on_ipad.png
+   gl_points_base.PNG
+   gl_r_energy_1.png
+   gl_r_energy_1_ipad.png
+   gl_r_energy_1_off.png
+   gl_r_energy_1_off_ipad.png
+   gl_r_energy_2.png
+   gl_r_energy_2_ipad.png
+   gl_r_energy_2_off.png
+   gl_r_energy_2_off_ipad.png
+   gl_r_energy_3.png
+   gl_r_energy_3_ipad.png
+   gl_r_energy_3_off.png
+   gl_r_energy_3_off_ipad.png
+   gl_ring_charge.png
+   gl_ring_charge_ipad.png
+   gl_ring_charge_off.png
+   gl_ring_charge_off_ipad.png
+   gl_stars_base.PNG
+   gl_strike_1.png
+   gl_strike_1_ipad.png
+   gl_strike_1_off.png
+   gl_strike_1_off_ipad.png
+   gl_strike_2.png
+   gl_strike_2_ipad.png
+   gl_strike_2_off.png
+   gl_strike_2_off_ipad.png
+   gl_tick_off.png
+   gl_tick_on.png
+   gl_tick_on_glow.png
+   gl_tick_on_sml.png
+   gl_title_bar.png
+   gl_title_bar_sml.png
+   gl_ui_achievements.png
+   gl_ui_achievements_on.png
+   gl_ui_leaderboards.png
+   gl_ui_leaderboards_on.png
+   gl_ui_level_star.PNG
+   gl_ui_mainmenu_bg.png
+   gl_ui_mission_complete.png
+   gl_ui_popup_box_ipad.png
+   gl_ui_popup_box_mission_complete_ipad.png
+   gl_upgrade_scrn_textbox.png
+   gl_will_point_box_ipad.png
+   gl_x_off.png
+   gl_x_on.png
+   gl_x_on_glow.png
+   icon-72.png
+   icon.png
+   icon@2x.png
+   leader_off_ipad.png
+   leader_on_ipad.png
+   options_off_ipad.png
+   options_on_ipad.png
+   pop_up_panel.png
+   upgrades.plist
+=== SUBDIRECTORIES (one level)
+   English.lproj                            20 files
+   French.lproj                             20 files
+   German.lproj                             20 files
+   Italian.lproj                            20 files
+   apprsrc                                  1556 files
+   es.lproj                                 20 files
+=== FRAMEWORKS / DYLIBS
+=== INFO.PLIST
+   BuildMachineOSBuild = '10K540'
+   CFBundleDevelopmentRegion = 'English'
+   CFBundleDisplayName = 'Green Lantern'
+   CFBundleExecutable = 'GreenLantern'
+   CFBundleIconFile = 'icon.png'
+   CFBundleIconFiles = ['icon.png', 'icon@2x.png', 'icon-72.png']
+   CFBundleIdentifier = 'com.wb.GreenLantern'
+   CFBundleInfoDictionaryVersion = '6.0'
+   CFBundleName = 'GreenLantern'
+   CFBundlePackageType = 'APPL'
+   CFBundleResourceSpecification = 'ResourceRules.plist'
+   CFBundleSignature = '????'
+   CFBundleSupportedPlatforms = ['iPhoneOS']
+   CFBundleVersion = '1.3'
+   DTCompiler = '4.2'
+   DTPlatformBuild = '8F190'
+   DTPlatformName = 'iphoneos'
+   DTPlatformVersion = '4.3'
+   DTSDKBuild = '8F190'
+   DTSDKName = 'iphoneos4.3'
+   DTXcode = '0400'
+   DTXcodeBuild = '10M2518'
+   LSRequiresIPhoneOS = True
+   MinimumOSVersion = '4.1'
+   UIAppFonts = ['GLM_Regular_Italic_1_0.ttf', 'YourHandwriting.ttf']
+   UIDeviceFamily = [1, 2]
+   UIInterfaceOrientation = 'UIInterfaceOrientationLandscapeRight'
+   UIPrerenderedIcon = False
+   UIRequiredDeviceCapabilities = ['armv7', 'opengles-2']
+   UIStatusBarHidden = True
+=== MACH-O Payload/GreenLantern.app/GreenLantern 3708496 bytes
+--- slice at 4096: arm (sub 6) filetype 2 ncmds 29 flags 0x10085
+    segment __PAGEZERO       vm 0x00000000+0x00001000 file 0x00000000+0x00000000 sects 0
+    segment __TEXT           vm 0x00001000+0x000f0000 file 0x00000000+0x000f0000 sects 9
+    segment __DATA           vm 0x000f1000+0x0001c000 file 0x000f0000+0x0000b000 sects 17
+    segment __LINKEDIT       vm 0x0010d000+0x000d8000 file 0x000fb000+0x000d7890 sects 0
+    encryption: off 0x1000 size 0xef000 cryptid 0
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /usr/lib/libgcc_s.1.dylib
+    dylib (cmd 0xc) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+--- slice at 1916928: arm (sub 9) filetype 2 ncmds 29 flags 0x10085
+    segment __PAGEZERO       vm 0x00000000+0x00001000 file 0x00000000+0x00000000 sects 0
+    segment __TEXT           vm 0x00001000+0x000d3000 file 0x00000000+0x000d3000 sects 9
+    segment __DATA           vm 0x000d4000+0x0001c000 file 0x000d3000+0x0000b000 sects 17
+    segment __LINKEDIT       vm 0x000f0000+0x000d8000 file 0x000de000+0x000d7650 sects 0
+    encryption: off 0x1000 size 0xd2000 cryptid 0
+    dylib (cmd 0xc) /System/Library/Frameworks/Foundation.framework/Foundation
+    dylib (cmd 0xc) /System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenAL.framework/OpenAL
+    dylib (cmd 0xc) /System/Library/Frameworks/OpenGLES.framework/OpenGLES
+    dylib (cmd 0xc) /System/Library/Frameworks/UIKit.framework/UIKit
+    dylib (cmd 0xc) /System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    dylib (cmd 0xc) /System/Library/Frameworks/GameKit.framework/GameKit
+    dylib (cmd 0xc) /System/Library/Frameworks/StoreKit.framework/StoreKit
+    dylib (cmd 0xc) /System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration
+    dylib (cmd 0xc) /System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+    dylib (cmd 0xc) /System/Library/Frameworks/CFNetwork.framework/CFNetwork
+    dylib (cmd 0xc) /usr/lib/libstdc++.6.dylib
+    dylib (cmd 0xc) /usr/lib/libgcc_s.1.dylib
+    dylib (cmd 0xc) /usr/lib/libSystem.B.dylib
+    dylib (cmd 0xc) /usr/lib/libobjc.A.dylib
+    dylib (cmd 0xc) /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation

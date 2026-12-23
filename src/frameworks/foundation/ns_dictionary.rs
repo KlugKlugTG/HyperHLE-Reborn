@@ -14,7 +14,7 @@ use super::{
     _nib_archive_decoder, ns_array, ns_keyed_archiver, ns_keyed_unarchiver, ns_string, ns_url,
     NSComparisonResult, NSUInteger,
 };
-use crate::abi::{CallFromHost, GuestFunction, VaList};
+use crate::abi::{CallFromHost, DotDotDot, GuestFunction, VaList};
 use crate::frameworks::core_foundation::{CFHashCode, CFIndex};
 use crate::frameworks::foundation::ns_enumerator::{
     fast_enumeration_helper, NSFastEnumerationState,
@@ -22,6 +22,7 @@ use crate::frameworks::foundation::ns_enumerator::{
 use crate::frameworks::foundation::ns_file_manager::{
     NSFileModificationDate, NSFileSize, NSFileType,
 };
+use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::GuestPath;
 use crate::libc::stdlib::qsort::qsort_generic;
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, Ptr, SafeRead};
@@ -80,6 +81,7 @@ impl DictionaryHostObject {
             if candidate_key == key || msg![env; candidate_key isEqual:key] {
                 release(env, *existing_value);
                 *existing_value = value;
+                release(env, key);
                 return;
             }
         }
@@ -257,7 +259,7 @@ impl CFDictionaryHostObject {
             key_retain_func.call_from_host(env, (nil, key))
         }
     }
-    fn release_key(&mut self, env: &mut Environment, key: id) {
+    fn release_key(&self, env: &mut Environment, key: id) {
         let key_release_func = self.key_callbacks.release;
         if !key_release_func.to_ptr().is_null() {
             // TODO: custom dict allocator
@@ -273,7 +275,7 @@ impl CFDictionaryHostObject {
             value_retain_func.call_from_host(env, (nil, value))
         }
     }
-    fn release_value(&mut self, env: &mut Environment, value: id) {
+    fn release_value(&self, env: &mut Environment, value: id) {
         let value_release_func = self.value_callbacks.release;
         if !value_release_func.to_ptr().is_null() {
             // TODO: custom dict allocator
@@ -335,28 +337,63 @@ pub fn init_with_objects_and_keys(
     this
 }
 
-/// Helper function to share `initWithDictionary:` implementations
-fn init_with_dictionary_common(env: &mut Environment, this: id, other_dict: id) -> id {
-    // Apple's `-[NSDictionary initWithDictionary:nil]` returns an empty
-    // dictionary instead of crashing. Guard against guest code calling us
-    // with `nil` (or a non-dictionary object that has no host record)
-    // before we try to swap host objects, so we don't have to rely on the
-    // objc phantom-fallback path producing a valid empty `HashMap`.
-    if other_dict == nil {
-        *env.objc.borrow_mut(this) = <DictionaryHostObject as Default>::default();
-        return this;
+/// Shared initializer for immutable and mutable Objective-C dictionaries.
+/// Dictionary keys are copied in both modes. With copyItems:YES, each value
+/// receives -copy too; this is a one-level copy, not recursive deep copying.
+fn init_with_dictionary_common(
+    env: &mut Environment,
+    this: id,
+    other_dict: id,
+    copy_items: bool,
+) -> id {
+    let mut host_object = DictionaryHostObject::default();
+
+    // Enumerate through NSDictionary's public primitives instead of taking
+    // the source's backing store away. This also supports dictionary
+    // subclasses, and leaves the source intact during guest copy callbacks.
+    if other_dict != nil {
+        let enumerator: id = msg![env; other_dict keyEnumerator];
+        retain(env, enumerator);
+        loop {
+            let key: id = msg![env; enumerator nextObject];
+            if key == nil {
+                break;
+            }
+            let value: id = msg![env; other_dict objectForKey:key];
+            if value == nil {
+                continue;
+            }
+
+            // Hold the key and value while invoking guest methods: a custom
+            // copy implementation may call back into the source dictionary.
+            retain(env, key);
+            retain(env, value);
+            if copy_items {
+                let copied: id = msg![env; value copy];
+                if copied == nil {
+                    log!("Warning: initWithDictionary:copyItems: value {:?} could not be copied", value);
+                    release(env, value);
+                    release(env, key);
+                    release(env, enumerator);
+                    host_object.release(env);
+                    release(env, this);
+                    return nil;
+                }
+                host_object.insert(env, key, copied, /* copy_key: */ true);
+                // insert retains the value; balance the +1 from -copy.
+                release(env, copied);
+            } else {
+                host_object.insert(env, key, value, /* copy_key: */ true);
+            }
+            release(env, value);
+            release(env, key);
+        }
+        release(env, enumerator);
     }
 
-    let other_host_object: DictionaryHostObject = std::mem::take(env.objc.borrow_mut(other_dict));
-    let mut host_object = <DictionaryHostObject as Default>::default();
-
-    for key in other_host_object.iter_keys() {
-        let object = other_host_object.lookup(env, key);
-        host_object.insert(env, key, object, /* copy_key: */ true);
-    }
-
-    *env.objc.borrow_mut(this) = host_object;
-    *env.objc.borrow_mut(other_dict) = other_host_object;
+    // Replace only after enumerating, including when other_dict == this.
+    let mut previous = std::mem::replace(env.objc.borrow_mut::<DictionaryHostObject>(this), host_object);
+    previous.release(env);
     this
 }
 
@@ -1106,7 +1143,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 // Category method used by some ad/analytics SDKs (Burstly-era
 // "NSDictionary+JSON"): serialize the receiver to a JSON string, dropping
@@ -1372,7 +1413,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithDictionary:(id)dictionary {
-    init_with_dictionary_common(env, this, dictionary)
+    init_with_dictionary_common(env, this, dictionary, false)
+}
+
+- (id)initWithDictionary:(id)dictionary copyItems:(bool)copy_items {
+    init_with_dictionary_common(env, this, dictionary, copy_items)
 }
 
 - (id)init {
@@ -1744,23 +1789,22 @@ pub const CLASSES: ClassExports = objc_classes! {
 // our custom init, not a part of API
 - (id)initWithKeyCallbacks:(ConstPtr<CFDictionaryKeyCallBacks>)key_callbacks
          andValueCallbacks:(ConstPtr<CFDictionaryValueCallBacks>)value_callbacks {
+    let host = env.objc.borrow_mut::<CFDictionaryHostObject>(this);
     if !key_callbacks.is_null() {
-        if value_callbacks.is_null() {
-            log!(
-                "Warning: _touchHLE_NSMutableDictionary_non_retaining initWithKeyCallbacks: \
-                 value_callbacks is NULL while key_callbacks is set; using default value callbacks."
-            );
-        } else {
-            let host_object = env.objc.borrow_mut::<CFDictionaryHostObject>(this);
-            host_object.value_callbacks = env.mem.read(value_callbacks);
-        }
-        let host_object = env.objc.borrow_mut::<CFDictionaryHostObject>(this);
-        host_object.key_callbacks = env.mem.read(key_callbacks);
+        host.key_callbacks = env.mem.read(key_callbacks);
+    }
+    if !value_callbacks.is_null() {
+        host.value_callbacks = env.mem.read(value_callbacks);
     }
     this
 }
 
 - (())dealloc {
+    let host: CFDictionaryHostObject = std::mem::take(env.objc.borrow_mut(this));
+    for &(key, value) in host.superclass.map.values().flatten() {
+        host.release_key(env, key);
+        host.release_value(env, value);
+    }
     env.objc.dealloc_object(this, &mut env.mem)
 }
 
@@ -1923,3 +1967,19 @@ fn build_description(env: &mut Environment, dict: id) -> id {
     release(env, desc);
     autorelease(env, desc_imm)
 }
+
+/// `NSDictionary *NSDictionaryOfVariableBindings(id firstObject, ...)`
+///
+/// On Apple platforms this is a *macro*: it expands at compile time into
+/// `[NSDictionary dictionaryWithObjectsAndKeys: &name1, @"name1", ..., nil]`,
+/// pairing every variable with a string literal holding its own name. A
+/// symbol of this name only reaches the runtime from binaries built against
+/// SDKs that shipped an out-of-line implementation, and the variable names are
+/// not recoverable at run time, so HyperHLE returns an empty (but valid)
+/// dictionary rather than pairs with meaningless keys.
+fn NSDictionaryOfVariableBindings(env: &mut Environment, _args: DotDotDot) -> id {
+    log_dbg!("NSDictionaryOfVariableBindings: variable names are unavailable at run time; returning an empty dictionary");
+    msg_class![env; NSDictionary dictionary]
+}
+
+pub const FUNCTIONS: FunctionExports = &[export_c_func!(NSDictionaryOfVariableBindings(_))];

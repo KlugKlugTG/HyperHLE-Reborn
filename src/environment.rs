@@ -99,6 +99,9 @@ pub struct Thread {
     /// Address range of this thread's stack, used to check if addresses are in
     /// range while producing a stack trace.
     pub stack: Option<std::ops::RangeInclusive<u32>>,
+    /// Whether the emulator may free the stack after the thread exits.
+    owns_stack: bool,
+    pub(crate) signals: libc::signal::ThreadSignals,
 }
 
 impl Thread {
@@ -351,6 +354,9 @@ enum GuestTrapRecovery {
 pub enum ThreadBlock {
     // Default state. (thread is not blocked)
     NotBlocked,
+    PipeRead(crate::libc::posix_io::FileDescriptor),
+    // Thread is waiting for an unmasked signal.
+    Signal,
     // Thread is sleeping. (until Instant)
     Sleeping(Instant),
     // Guest deadline, rescaled dynamically by the game clock.
@@ -361,6 +367,8 @@ pub enum ThreadBlock {
     TimedMutex(MutexId, Instant),
     // Thread is waiting on a semaphore.
     Semaphore(Rc<libc::semaphore::SemaphoreWaiter>),
+    // Thread is waiting on a Linux futex word.
+    LinuxFutex(Rc<libc::linux_arm::FutexWaiter>),
     // Thread is waiting on a condition variable
     Condition(MutPtr<pthread_cond_t>, Option<Duration>),
     // Thread is waiting for another thread to finish (joining).
@@ -568,63 +576,6 @@ impl Environment {
             return Err("Only one (real) Environment can exist at a time!".to_string());
         }
 
-        // Certain apps need to launch in a non-portrait orientation, and this
-        // should be handled before creating the window because handling of
-        // window rotation after-the-fact is somewhat glitchy.
-        // This also ensures the splash screen is correctly oriented.
-        //
-        // Only force a non-portrait orientation when the app explicitly
-        // does NOT advertise portrait support. Storyboard apps (and any
-        // other modern UIKit binary) routinely declare every orientation
-        // they can run in via `UISupportedInterfaceOrientations`, and
-        // picking the first non-portrait entry would force them into
-        // landscape even when portrait is perfectly fine. Apple's own
-        // launch logic uses portrait by default whenever it's listed, so
-        // mirror that.
-        let portrait_supported = bundle
-            .supported_interface_orientations()
-            .contains(&"UIInterfaceOrientationPortrait");
-        if options.initial_orientation == window::DeviceOrientation::Portrait && !portrait_supported
-        {
-            if let Some(&non_portrait_orientation) = bundle
-                .supported_interface_orientations()
-                .iter()
-                .find(|&&o| o != "UIInterfaceOrientationPortrait")
-            {
-                // TODO: Overwriting the options might not be ideal; do we need
-                //       to distinguish this kind of orientation change from
-                //       others?
-                options.initial_orientation = match non_portrait_orientation {
-                    // UIInterfaceOrientation values are flipped relative to
-                    // (UI)DeviceOrientation values (content has to rotate in
-                    // the opposite direction to how the device rotates).
-                    "UIInterfaceOrientationLandscapeLeft" => {
-                        window::DeviceOrientation::LandscapeRight
-                    }
-                    "UIInterfaceOrientationLandscapeRight" => {
-                        window::DeviceOrientation::LandscapeLeft
-                    }
-                    // This appears to be an older way set the orientation.
-                    // From testing, it seems to correspond to left.
-                    "UIInterfaceOrientationLandscape" => window::DeviceOrientation::LandscapeLeft,
-
-                    // ДОБАВЛЯЕМ СЮДА ПРИВЯЗКУ К ОБЫЧНОМУ ПОРТРЕТУ:
-                    "UIInterfaceOrientationPortraitUpsideDown" => {
-                        window::DeviceOrientation::Portrait
-                    }
-
-                    other => {
-                        log!(
-                            "Warning: Unsupported startup orientation: {:?}; defaulting to Portrait.",
-                            other
-                        );
-                        window::DeviceOrientation::Portrait
-                    }
-                };
-                log!("App needs non-portrait user interface orientation {:?}, applying device orientation {:?}.", non_portrait_orientation, options.initial_orientation);
-            }
-        }
-
         let device_family_override = options.device_family;
         // `--device-family=auto`: when the user hasn't pinned a specific family,
         // probe the host display and pick the closest-matching emulated device.
@@ -706,6 +657,13 @@ impl Environment {
         log!("{:?} device family is chosen.", device_family);
         options.device_family = Some(device_family);
 
+        // Resolve the device-specific plist before creating the splash window
+        // or starting the guest. Preserve explicit emulator launch overrides.
+        if options.initial_orientation == window::DeviceOrientation::Portrait {
+            options.initial_orientation = bundle.initial_interface_orientation(device_family);
+        }
+        log_dbg!("Initial virtual device pose: {:?}", options.initial_orientation);
+
         // Read the executable before constructing the Mach-O image below;
         // this lets us reuse the bytes instead of reading the file twice.
         let executable_path = bundle.executable_path();
@@ -731,8 +689,8 @@ impl Environment {
                 None
             } else {
                 bundle
-                    .launch_image_path(&fs, device_family)
-                    .and_then(|path| {
+                    .launch_image_path(&fs, device_family, options.initial_orientation)
+                    .and_then(|(path, orientation_specific)| {
                         let res = fs
                             .read(path)
                             .map_err(|_| "Could not read launch image file".to_string())
@@ -743,7 +701,7 @@ impl Environment {
                         if let Err(ref e) = res {
                             log!("Warning: {}", e);
                         };
-                        res.ok()
+                        res.ok().map(|image| (image, orientation_specific))
                     })
             };
             Some(Box::new(window::Window::new(
@@ -760,7 +718,7 @@ impl Environment {
                     super::VERSION
                 ),
                 icon.ok(),
-                launch_image.map(|image| (image, false)),
+                launch_image,
                 &options,
                 /* is_app_picker: */ false,
             )?))
@@ -788,72 +746,16 @@ impl Environment {
             ),
         }
 
-        let is_spore = bundle.bundle_identifier().starts_with("com.ea.spore");
-        let is_critter_crunch = bundle
-            .bundle_identifier()
-            .starts_with("com.capybaragames.CritterCrunch")
-            || bundle
-                .bundle_identifier()
-                .starts_with("com.go.starwave.CritterCrunch");
-        let is_geometry_dash = bundle
-            .bundle_identifier()
-            .starts_with("com.robtop.geometryjump");
-        let is_wheres_my_water = bundle.bundle_identifier() == "com.disney.SwampyGame";
-        let is_gravity_guy = bundle.bundle_identifier() == "com.miniclip.gravityguy";
-        // We always reset this flag depending on which game is launched.
-        mem.zero_memory_on_free = !is_spore
-            && !is_critter_crunch
-            && !is_geometry_dash
-            && !is_wheres_my_water
-            && !is_gravity_guy
-            && !options.zero_memory_on_alloc;
-        if options.zero_memory_on_alloc {
-            log!("Heap compatibility: preserving freed bytes until reuse; zeroing memory on allocation.");
+        mem.zero_memory_on_free = !options.zero_memory_on_alloc;
+        if mem.zero_memory_on_free {
+            log!("Guest heap clearing on free is enabled.");
         }
-        if is_spore {
-            log!("Applying game-specific hack for Spore Origins: zeroing memory on alloc instead of free.");
-        }
-        if is_critter_crunch {
-            // Without this hack, every time a critter 'explodes',
-            // the game crashes with a null page access error.
-            log!("Applying game-specific hack for Critter Crunch: zeroing memory on alloc instead of free.");
-        }
-        if is_geometry_dash {
-            // Geometry Dash plays its music as FMOD streams fed from a memory
-            // buffer that the game frees as soon as createStream() has
-            // returned. Scrubbing freed memory (the default) therefore wipes
-            // the song out from under FMOD's streamer, which then decodes
-            // silence and the game retries loading the track, while one-shot
-            // samples — decoded before the buffer is freed — keep working.
-            // That is exactly the reported symptom: sound effects are audible,
-            // music never is. Real malloc leaves freed bytes in place until the
-            // chunk is reused, so zero on alloc instead, as for Spore Origins
-            // and Critter Crunch above.
-            log!("Applying game-specific hack for Geometry Dash: zeroing memory on alloc instead of free.");
-        }
-        if is_wheres_my_water {
-            // When a finger is lifted, Where's My Water's
-            // Widget_FingerCatcher::lostFingerHandled() walks a std::list
-            // through a node that has already been freed. With freed memory
-            // scrubbed, the node's `next` pointer reads as NULL and the walk
-            // loops forever on the null page, freezing the game on the first
-            // dig. Real malloc leaves the stale link in place.
-            log!("Applying game-specific hack for Where's My Water: zeroing memory on alloc instead of free.");
-        }
-        if is_gravity_guy {
-            // Gravity Guy reads memory it has already freed while the first
-            // level starts. With freed memory scrubbed, the camera usually
-            // races tens of thousands of points ahead within a few frames, so
-            // the player is never on screen and the tutorial never appears.
-            // Real malloc leaves the freed bytes in place. (This makes a good
-            // start much more likely but not certain yet.)
-            log!("Applying game-specific hack for Gravity Guy: zeroing memory on alloc instead of free.");
-        }
-        let mut executable = mach_o::MachO::load_from_bytes(
+        let mut executable = mach_o::MachO::load_for_device(
             &executable_bytes,
             &mut mem,
             executable_name,
-            /* slide: */ 0,
+            Some(0),
+            Some(device_family),
         )
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
@@ -975,6 +877,7 @@ impl Environment {
         let mut objc = objc::ObjC::new();
 
         let mut dyld = dyld::Dyld::new();
+        dyld.require_atomic_host_calls = options.zero_stack_after_guest_to_host_call.is_some();
         dyld.do_initial_linking(
             &bundle,
             &bins,
@@ -1051,6 +954,36 @@ impl Environment {
                         () = objc::msg_send_no_initialize(env, (class, load_sel));
                     }
 
+                    let bin_path = env.bundle.executable_path().to_owned();
+
+                    let envp_list: Vec<String> = env
+                        .env_vars
+                        .clone()
+                        .iter_mut()
+                        .map(|tuple| {
+                            [
+                                std::str::from_utf8(tuple.0).unwrap(),
+                                "=",
+                                env.mem.cstr_at_utf8(*tuple.1).unwrap(),
+                            ]
+                            .concat()
+                        })
+                        .collect();
+
+                    let envp_ref_list: Vec<&str> =
+                        envp_list.iter().map(|keyvalue| keyvalue.as_str()).collect();
+
+                    let bin_path_apple_key = format!("executable_path={}", bin_path.as_str());
+
+                    let argv = Vec::from_iter(
+                        std::iter::once(bin_path.as_str())
+                            .chain(app_args.iter().map(|s| s.as_str())),
+                    );
+
+                    let envp = envp_ref_list.as_slice();
+                    let apple = &[bin_path_apple_key.as_str()];
+                    crate::libc::stdlib::prepare_process_arguments(env, &argv, envp);
+
                     // Static initializers for libraries must be run before
                     // the initializer in the app binary.
                     for bin_idx in env.get_sorted_bin_indices().unwrap() {
@@ -1084,44 +1017,14 @@ impl Environment {
                         log_dbg!("Static initialization done");
                     }
 
-                    {
-                        let bin_path = env.bundle.executable_path();
-
-                        let envp_list: Vec<String> = env
-                            .env_vars
-                            .clone()
-                            .iter_mut()
-                            .map(|tuple| {
-                                [
-                                    std::str::from_utf8(tuple.0).unwrap(),
-                                    "=",
-                                    env.mem.cstr_at_utf8(*tuple.1).unwrap(),
-                                ]
-                                .concat()
-                            })
-                            .collect();
-
-                        let envp_ref_list: Vec<&str> =
-                            envp_list.iter().map(|keyvalue| keyvalue.as_str()).collect();
-
-                        let bin_path_apple_key = format!("executable_path={}", bin_path.as_str());
-
-                        let argv = Vec::from_iter(
-                            std::iter::once(bin_path.as_str())
-                                .chain(app_args.iter().map(|s| s.as_str())),
-                        );
-
-                        let envp = envp_ref_list.as_slice();
-                        let apple = &[bin_path_apple_key.as_str()];
-                        stack::prep_stack_for_start(
-                            &mut env.mem,
-                            &mut env.cpu,
-                            &argv,
-                            envp,
-                            apple,
-                            entry_point_is_lc_main,
-                        );
-                    }
+                    stack::prep_stack_for_start(
+                        &mut env.mem,
+                        &mut env.cpu,
+                        &argv,
+                        envp,
+                        apple,
+                        entry_point_is_lc_main,
+                    );
 
                     // Manually call here, since running call_from_host pushes
                     // a stack frame and disrupts abi for _start.
@@ -1160,6 +1063,8 @@ impl Environment {
             guest_context: None,
             host_context: Some(main_thread_init_routine),
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
+            owns_stack: false,
+            signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1226,6 +1131,11 @@ impl Environment {
         if env.options.dumping_options.any() {
             env.dump_file =
                 Some(std::fs::File::create(&env.options.dumping_file).map_err(|e| e.to_string())?);
+        }
+
+        env.options.interface_oriented_screen = frameworks::uikit::use_interface_oriented_screen(&env);
+        if let Some(window) = env.window.as_mut() {
+            window.set_interface_oriented_screen(env.options.interface_oriented_screen);
         }
 
         env.set_up_initial_env_vars();
@@ -1381,6 +1291,8 @@ impl Environment {
             guest_context: None,
             host_context: None,
             stack: Some(mem::Mem::MAIN_THREAD_STACK_LOW_END..=mem::Mem::MAIN_THREAD_STACK_HIGH_END),
+            owns_stack: false,
+            signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         };
@@ -1562,6 +1474,22 @@ impl Environment {
         )
     }
 
+    /// The emulated device family, also available in headless mode.
+    ///
+    /// Many UIKit/Foundation getters (e.g. `+[UIDevice model]`,
+    /// `+[UIDevice systemVersion]`, `uname()`) only need the device family,
+    /// not the window. They must not go through [Self::window] because that
+    /// panics when there is no window: headless sessions (and TestApp) call
+    /// these APIs all the time, and a host panic kills the guest even though
+    /// the call is perfectly answerable. `--device-family` is resolved into
+    /// `Options::device_family` before the guest starts, so this always has a
+    /// sensible answer.
+    pub fn device_family(&self) -> DeviceFamily {
+        self.options
+            .device_family
+            .unwrap_or(DeviceFamily::iPhone3GS)
+    }
+
     /// Get a mutable reference to the window. Panics if touchHLE is running
     /// in headless mode.
     pub fn window_mut(&mut self) -> &mut window::Window {
@@ -1645,6 +1573,7 @@ impl Environment {
             }
         }
         self.stack_trace_all();
+        crate::objc::dump_stall_diag_messages(self);
     }
 
     fn dump_all_regs(&self) {
@@ -1792,8 +1721,9 @@ impl Environment {
         start_routine: abi::GuestFunction,
         user_data: mem::MutVoidPtr,
         stack_size: GuestUSize,
+        stack_base: Option<MutVoidPtr>,
     ) -> ThreadId {
-        let stack_alloc = self.mem.alloc(stack_size);
+        let stack_alloc = stack_base.unwrap_or_else(|| self.mem.alloc(stack_size));
         let stack_high_addr = stack_alloc.to_bits() + stack_size;
         assert!(stack_high_addr.is_multiple_of(4));
 
@@ -1835,6 +1765,8 @@ impl Environment {
             guest_context: Some(Box::new(cpu::CpuContext::new())),
             host_context: Some(thread_routine),
             stack: Some(stack_alloc.to_bits()..=(stack_high_addr - 1)),
+            owns_stack: stack_base.is_none(),
+            signals: self.threads[self.current_thread].signals.inherit_mask(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
         });
@@ -2207,6 +2139,7 @@ impl Environment {
                         ThreadBlock::Sleeping(due) => Some(due),
                         ThreadBlock::GuestSleeping(due) | ThreadBlock::TimedMutex(_, due) => Some(self.guest_clock.host_deadline_at(due, scan_now)),
                         ThreadBlock::Semaphore(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
+                        ThreadBlock::LinuxFutex(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
                         _ => None,
                     };
                     deadline.is_some_and(|due| due < scan_deadline)
@@ -2301,11 +2234,11 @@ impl Environment {
                 self.threads[self.current_thread].active = false;
                 let finished_thread = self.current_thread;
                 libc::pthread::key::release_thread_tsd(&mut self, finished_thread);
-                let stack = self.threads[self.current_thread].stack.take().unwrap();
-                let stack: mem::MutVoidPtr = mem::Ptr::from_bits(*stack.start());
-                log_dbg!("Freeing thread {} stack {:?}", self.current_thread, stack);
-                // The main stack is a fixed mapping, not a heap allocation.
-                if self.current_thread != 0 {
+                let thread = &mut self.threads[finished_thread];
+                let stack = thread.stack.take().unwrap();
+                if thread.owns_stack {
+                    let stack = mem::Ptr::from_bits(*stack.start());
+                    log_dbg!("Freeing thread {} stack {:?}", finished_thread, stack);
                     self.mem.free(stack);
                 }
                 None
@@ -2699,18 +2632,7 @@ impl Environment {
         {
             return true;
         }
-        self.bins.iter().any(|bin| {
-            bin.sections.iter().any(|section| {
-                let is_code_section = section.type_ == mach_o::SectionType::SymbolStubs
-                    || matches!(
-                        &*section.name,
-                        "__text" | "__textcoal_nt" | "__stub_helper" | "__StaticInit"
-                    );
-                is_code_section
-                    && addr >= section.addr
-                    && addr.wrapping_sub(section.addr) < section.size
-            })
-        })
+        self.bins.iter().any(|bin| bin.is_code_address(addr))
     }
 
     /// Best-effort recovery for a guest that jumped into garbage: scan the
@@ -2724,8 +2646,12 @@ impl Environment {
     /// skips whatever the abandoned call was supposed to do.
     fn validated_stack_return_address(&self, sp: u32) -> Option<(u32, u32)> {
         const MAX_SCAN_WORDS: u32 = 64;
+        let stack = self.threads[self.current_thread].stack.as_ref()?;
         let mut addr = sp;
         for _ in 0..MAX_SCAN_WORDS {
+            if !stack.contains(&addr) || addr.checked_add(3)? > *stack.end() {
+                return None;
+            }
             let word = self.read_guest_u32_fallible(addr)?;
             let candidate = word & !1;
             if self.is_guest_code_address(candidate)
@@ -3130,6 +3056,19 @@ impl Environment {
             (next_pc, assumed_instruction_len)
         };
 
+        // In the dedicated diagnostic mode include even instructions recovered
+        // by the software fallback. Limit repeated traps at the same location.
+        if is_undefined_instruction
+            && crate::log::log_filter() == crate::log::LogFilter::UndefinedInstruction
+        {
+            static LAST_UDF_PC: std::sync::atomic::AtomicU32 =
+                std::sync::atomic::AtomicU32::new(u32::MAX);
+            if LAST_UDF_PC.swap(fault_pc, std::sync::atomic::Ordering::Relaxed) != fault_pc {
+                log_no_panic!("UndefinedInstruction at {fault_pc:#010x}, LR={:#010x}, Thumb={is_thumb}",
+                    self.cpu.regs()[cpu::Cpu::LR]);
+            }
+        }
+
         if is_recoverable {
             // Rewind the PC so that it's at the instruction where the error
             // occurred, rather than the next instruction. This is necessary for
@@ -3400,6 +3339,31 @@ impl Environment {
                 // `pc` above may point into the middle of a Thumb-2 encoding.
                 let pc = fault_pc;
                 let trap_kind = self.classify_guest_trap(pc, is_thumb, instruction_len);
+
+                if matches!(trap_kind, GuestTrapKind::OutsideCode)
+                    && (lr & !1) < self.mem.null_segment_size().max(1)
+                {
+                    if let Some(frame) = self.validated_guest_frame_record() {
+                        self.apply_guest_trap_recovery(
+                            GuestTrapRecovery::UnwindFrame {
+                                frame,
+                                reason: "the return register points into the null page",
+                            },
+                            pc,
+                            instruction_len,
+                        );
+                    } else {
+                        log_no_panic!(
+                            "Guest {error:?} at {pc:#x} has no return frame and LR={lr:#x} \
+                             points into the null page."
+                        );
+                        self.stack_trace_current();
+                        self.request_guest_termination(GuestTermination::Signal(
+                            libc::signal::SIGILL,
+                        ));
+                    }
+                    return;
+                }
 
                 // A real instruction in a code section that dynarmic simply
                 // could not decode (unsupported/unimplemented encoding) is
@@ -4054,9 +4018,20 @@ impl Environment {
                 .remaining_ticks
                 .is_none_or(|remaining_ticks| remaining_ticks > 0)
             {
+                if self
+                    .libc_state
+                    .signal
+                    .has_deliverable_signal(&self.threads[initial_thread].signals)
+                {
+                    libc::signal::deliver_pending_signals(self);
+                    if self.is_guest_termination_requested() {
+                        return;
+                    }
+                }
                 let state = {
                     let _profile = crate::runtime_profile::scope(self.current_thread, "guest.cpu");
-                    self.cpu.run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
+                    self.cpu
+                        .run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
                 };
                 let diag_pc = self.cpu.regs()[crate::cpu::Cpu::PC];
                 std::sync::atomic::AtomicU32::store(
@@ -4212,6 +4187,9 @@ impl Environment {
                     ThreadNextAction::ReturnToHost => return,
                     ThreadNextAction::DebugCpuError(e) => {
                         self.debug_cpu_error(e);
+                        if self.is_guest_termination_requested() {
+                            return;
+                        }
                     }
                 }
                 if self.remaining_ticks.is_none() {
@@ -4232,8 +4210,28 @@ impl Environment {
             self.current_thread,
             thread_block
         );
+        let thread_id = self.current_thread;
+        self.threads[thread_id].blocked_by = thread_block;
+        loop {
+            self.suspend_current_thread();
+            if !self.threads[thread_id].is_blocked() {
+                return;
+            }
+
+            // The scheduler resumed this coroutine to run a signal handler.
+            // Keep the original wait registered so a notification during the
+            // handler can still wake it, even if the handler also suspends.
+            let wait = std::mem::replace(
+                &mut self.threads[thread_id].blocked_by,
+                ThreadBlock::NotBlocked,
+            );
+            libc::signal::deliver_pending_signals(self);
+            self.threads[thread_id].blocked_by = wait;
+        }
+    }
+
+    fn suspend_current_thread(&mut self) {
         unsafe {
-            self.threads[self.current_thread].blocked_by = thread_block;
             // The yielder is set up by `with_yielder` when a coroutine starts
             // executing this thread. If we ever reach `yield_thread` without
             // an active yielder (for example when host code invokes us
@@ -4278,7 +4276,6 @@ impl Environment {
                 }
             }
         }
-        assert!(!self.threads[self.current_thread].is_blocked());
     }
 
     /// Find the next thread to execute, and set it up to be switched to.
@@ -4312,7 +4309,21 @@ impl Environment {
                 if !candidate.active {
                     continue;
                 }
+                let has_signal = self.libc_state.signal.has_deliverable_signal(&candidate.signals);
                 match candidate.blocked_by {
+                    ThreadBlock::Signal => {
+                        if has_signal {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                    }
+                    ThreadBlock::PipeRead(fd) => {
+                        if self.libc_state.posix_io.pipe_read_ready(fd) {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                    }
+
                     ThreadBlock::Sleeping(sleeping_until) => {
                         if sleeping_until <= now {
                             log_dbg!("Thread {} finished sleeping.", thread_id);
@@ -4365,6 +4376,18 @@ impl Environment {
                             let host_due = self.guest_clock.host_deadline_at(due, now);
                             next_awakening =
                                 Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
+                        }
+                    }
+                    ThreadBlock::LinuxFutex(ref waiter) => {
+                        let interrupted = has_signal
+                            && self.libc_state.signal.interrupts_restartable_syscall(&candidate.signals);
+                        if waiter.is_ready(guest_now, interrupted) {
+                            candidate.blocked_by = ThreadBlock::NotBlocked;
+                            return thread_id;
+                        }
+                        if let Some(due) = waiter.deadline {
+                            let host_due = self.guest_clock.host_deadline_at(due, now);
+                            next_awakening = Some(next_awakening.map_or(host_due, |d| d.min(host_due)));
                         }
                     }
                     ThreadBlock::Condition(cond, deadline) => {
@@ -4474,6 +4497,7 @@ impl Environment {
                     ThreadBlock::Suspended(cnt, _) => {
                         // Original enforced assertion
                         assert!(cnt > 0);
+                        continue;
                     }
                     ThreadBlock::KeymgrLock(key) => {
                         if self.libc_state.keymgr_processwide_ptr_is_unlocked(key) {
@@ -4481,6 +4505,11 @@ impl Environment {
                             return thread_id;
                         }
                     }
+                }
+                if has_signal {
+                    // The normal wake condition is unresolved. Leave the
+                    // wait in place and let the coroutine run the handler.
+                    return thread_id;
                 }
             }
 
@@ -4570,25 +4599,42 @@ impl Environment {
         // the coroutine boundary so it's ok.
         unsafe impl Send for WindowWrapper<'_> {}
 
-        const NO_WINDOW_MSG: &str =
-            "on_parent_stack_in_coroutine() was called while touchHLE is running in \
-             headless mode (no window). This function is only for code paths that \
-             need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe \
-             callers must check env.window.is_none() first and skip the window-only \
-             work instead of routing through here.";
+        // A headless call here is a bug in a caller, so say which one: without
+        // this the panic names only this function and every caller is a
+        // suspect. `TOUCHHLE_TRACE_HEADLESS_CALLERS=1` adds a host backtrace.
+        fn no_window_msg() -> String {
+            let mut msg = String::from(
+                "on_parent_stack_in_coroutine() was called while touchHLE is running in \
+                 headless mode (no window). This function is only for code paths that \
+                 need a real window (e.g. OpenGL ES, text input, dialogs); headless-safe \
+                 callers must check env.window.is_none() first and skip the window-only \
+                 work instead of routing through here.",
+            );
+            if crate::env_flag_cached!("TOUCHHLE_TRACE_HEADLESS_CALLERS") {
+                msg.push_str("\nCall stack:\n");
+                msg.push_str(&std::backtrace::Backtrace::force_capture().to_string());
+            }
+            msg
+        }
 
         if !self.yielder.is_null() {
             unsafe {
                 let yielder = self.yielder.as_ref().unwrap();
                 let wrapped = WindowWrapper {
-                    window: self.window.as_mut().expect(NO_WINDOW_MSG),
+                    window: self
+                        .window
+                        .as_mut()
+                        .unwrap_or_else(|| panic!("{}", no_window_msg())),
                 };
                 let res = yielder.on_parent_stack(|| {
                     let wrapped = wrapped;
                     wrapped.window.on_main_stack = true;
                     f(wrapped.window, self.options.as_mut())
                 });
-                self.window.as_mut().expect(NO_WINDOW_MSG).on_main_stack = false;
+                self.window
+                    .as_mut()
+                    .unwrap_or_else(|| panic!("{}", no_window_msg()))
+                    .on_main_stack = false;
                 res
             }
         } else {
@@ -4596,7 +4642,7 @@ impl Environment {
                 w.on_main_stack = true;
             }
             f(
-                self.window.as_mut().expect(NO_WINDOW_MSG),
+                self.window.as_mut().unwrap_or_else(|| panic!("{}", no_window_msg())),
                 self.options.as_mut(),
             )
         }
@@ -4867,7 +4913,8 @@ mod shutdown_tests {
             env.new_thread(
                 worker,
                 mem::MutVoidPtr::null(),
-                mem::Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE
+                mem::Mem::SECONDARY_THREAD_DEFAULT_STACK_SIZE,
+                None,
             ),
             1
         );

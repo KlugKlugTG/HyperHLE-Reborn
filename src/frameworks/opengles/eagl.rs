@@ -9,7 +9,7 @@ use super::software_vao::VertexArrayState;
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_animation::ca_eagl_layer::{
     find_fullscreen_eagl_layer, get_pixels_vec_for_presenting, layer_screen_rotation,
-    mark_presented_directly, present_pixels,
+    mark_presented_directly, present_pixels, rotated_root_for_drawable,
 };
 use crate::frameworks::core_graphics::{CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -49,9 +49,47 @@ struct EaglPresentOptions {
     skip_rotation: bool,
     /// Rotation, in radians, that Core Animation would have applied to the
     /// presented layer before it reached the screen (its `affineTransform`
-    /// plus those of its ancestors). Zero when the layer is not transformed or
-    /// when the drawable is not the layer that is being presented as fullscreen.
+    /// plus those of its ancestors).
     layer_rotation: f32,
+}
+
+// A fixed angle describes the final frame. Only automatic presentation
+// reconstructs Core Animation's rotation of the drawable and its parents.
+fn presentation_rotation(
+    screen: crate::matrix::Matrix<2>,
+    layer: f32,
+    skip: bool,
+    fixed: Option<u32>,
+) -> crate::matrix::Matrix<2> {
+    use crate::matrix::Matrix;
+    use std::f32::consts::{FRAC_PI_2, PI};
+    match fixed {
+        Some(0) => Matrix::identity(),
+        Some(90) => Matrix::z_rotation(FRAC_PI_2),
+        Some(180) => Matrix::z_rotation(PI),
+        Some(270) => Matrix::z_rotation(-FRAC_PI_2),
+        _ if skip => Matrix::identity(),
+        _ if layer != 0.0 => screen.multiply(&Matrix::z_rotation(layer)),
+        _ => screen,
+    }
+}
+
+#[test]
+fn direct_presentation_rotates_legacy_frames_once_and_respects_overrides() {
+    use crate::matrix::Matrix;
+    use std::f32::consts::FRAC_PI_2;
+    let upright = Matrix::<2>::identity();
+    for angle in [FRAC_PI_2, -FRAC_PI_2] {
+        let screen = Matrix::z_rotation(angle);
+        assert_eq!(presentation_rotation(screen, 0.0, false, None), screen);
+        assert_eq!(presentation_rotation(screen, -angle, false, None), upright);
+        assert_eq!(presentation_rotation(screen, angle, false, Some(0)), upright);
+        assert_eq!(presentation_rotation(screen, angle, true, None), upright);
+        assert_eq!(
+            presentation_rotation(screen, angle, true, Some(90)),
+            Matrix::z_rotation(FRAC_PI_2)
+        );
+    }
 }
 
 // EAGL drawables belong to the Core Animation layer tree. A movie layer
@@ -273,6 +311,11 @@ mod no_gles3_tests {
 /// context (the presenter) always restores what it found, so the mirror stays
 /// valid across presents.
 pub(super) struct GLShadowState {
+    pub(super) matrix_mode: GLenum,
+    // Model-view and projection start with one identity matrix each.
+    // Texture stack depth is queried per active texture unit.
+    pub(super) matrix_depth: [GLint; 2],
+    pub(super) matrix_limits: [GLint; 3],
     /// Errors raised while emulating operations outside the host driver.
     pub(super) errors: std::collections::VecDeque<GLenum>,
     pub(super) resource_group_token: usize,
@@ -319,6 +362,9 @@ pub(super) struct GLShadowState {
 impl Default for GLShadowState {
     fn default() -> Self {
         GLShadowState {
+            matrix_mode: gles11::MODELVIEW,
+            matrix_depth: [1; 2],
+            matrix_limits: [0; 3],
             errors: std::collections::VecDeque::new(),
             resource_group_token: 0,
             array_buffer: 0,
@@ -1064,6 +1110,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         });
     }
 
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        let bounds: CGRect = msg![env; drawable bounds];
+        let transform: crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform =
+            msg![env; drawable affineTransform];
+        log!(
+            "ROTATION-DIAG renderbufferStorage:fromDrawable: layer={:?} bounds={:?} transform={:?}",
+            drawable,
+            bounds,
+            transform
+        );
+    }
     let (width, height) = {
         // ULTRAHLE_MINIONJUMP_RENDERBUFFER_BEGIN
         if matches!(
@@ -1112,8 +1169,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             };
             // A full-screen EAGL layer sized in points gets its backing
             // pixel resolution from the layer's `contentsScale` (which
-            // init_common in ui_view.rs seeds with UIScreen.scale, and which
-            // apps may override via setContentsScale:). Without honouring it,
+            // defaults to 1 until the app opts in). Without honouring it,
             // retina devices (iPhone 4/5/5c, iPad 3/4/5, iPad mini 2/3,
             // iPod touch 4/5) would allocate a half-size renderbuffer and the
             // app would render zoomed-in and cropped. `scale_hack` is a
@@ -1653,11 +1709,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                     .borrow::<EAGLContextHostObject>(this)
                     .drawable_framebuffer,
                 skip_rotation: use_ios_es2_direct_path,
-                layer_rotation: if drawable == fullscreen_layer {
-                    layer_screen_rotation(env, drawable)
-                } else {
-                    0.0
-                },
+                layer_rotation: layer_screen_rotation(env, drawable),
             };
             // Tell the Core Animation compositor this layer is live, so it
             // takes its CAEAGLLayer fast path instead of compositing (and
@@ -1785,6 +1837,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         }
         present_pixels(env, drawable, pixels_vec, width, height);
+        crate::frameworks::core_animation::note_eagl_readback(env, drawable);
 
         // The slow path stores the freshly rendered frame in `presented_pixels`
         // on the drawable, but the *screen* is only updated when the Core
@@ -1805,6 +1858,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         // NSRunLoop-driven ticks remain rate-limited.
         crate::frameworks::core_animation::recomposite_if_necessary(env, true);
     }
+
+    // Report the runtime profile from every presentation route, not only the
+    // direct one: a game that renders through the readback/compositor path
+    // is exactly the kind of run where the profile is needed.
+    crate::runtime_profile::report();
 
     if let Some(frame_due) = frame_due {
         let _profile = crate::runtime_profile::scope(env.current_thread, "eagl.frame-sync");
@@ -1891,6 +1949,7 @@ unsafe fn present_renderbuffer_readback(env: &mut Environment, renderbuffer: GLu
     };
     dump_readback_ppm(&pixels, width, height);
     present_pixels(env, drawable, pixels, width, height);
+    crate::frameworks::core_animation::note_eagl_readback(env, drawable);
     let force_composition = env.options.force_composition;
     env.options.force_composition = true;
     crate::frameworks::core_animation::recomposite_if_necessary(env, true);
@@ -2102,11 +2161,15 @@ mod presentation_buffer_tests {
             };
         }
         unsafe fn GetFramebufferAttachmentParameterivOES(
-            &mut self, _target: GLenum, attachment: GLenum, _pname: GLenum, value: *mut GLint,
+            &mut self, _target: GLenum, attachment: GLenum, pname: GLenum, value: *mut GLint,
         ) {
             assert_eq!(self.framebuffer, 10);
             assert_eq!(attachment, gles11::COLOR_ATTACHMENT0_OES);
-            *value = 1;
+            *value = match pname {
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES => gles11::RENDERBUFFER_OES as GLint,
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES => 1,
+                _ => panic!("unexpected attachment query {pname:#x}"),
+            };
         }
         unsafe fn CheckFramebufferStatusOES(&mut self, _target: GLenum) -> GLenum {
             gles11::FRAMEBUFFER_COMPLETE_OES
@@ -2145,6 +2208,8 @@ mod presentation_buffer_tests {
         read: GLuint,
         draw: GLuint,
         attached: GLuint,
+        guest_texture: Option<GLuint>,
+        finishes: usize,
     }
 
     #[allow(non_snake_case)]
@@ -2165,11 +2230,22 @@ mod presentation_buffer_tests {
             *value = 1;
         }
         unsafe fn GetFramebufferAttachmentParameterivOES(
-            &mut self, target: GLenum, _attachment: GLenum, _pname: GLenum,
+            &mut self, target: GLenum, _attachment: GLenum, pname: GLenum,
             value: *mut GLint,
         ) {
             assert_eq!(target, 0x8ca8);
-            *value = if self.read == 10 { 2 } else { self.attached as GLint };
+            let texture = self.guest_texture.filter(|_| self.read == 10);
+            *value = match pname {
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES => if texture.is_some() {
+                    gles11::TEXTURE as GLint
+                } else {
+                    gles11::RENDERBUFFER_OES as GLint
+                },
+                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES => {
+                    (if self.read == 10 { texture.unwrap_or(2) } else { self.attached }) as GLint
+                }
+                _ => panic!("unexpected attachment query {pname:#x}"),
+            };
         }
         unsafe fn CheckFramebufferStatusOES(&mut self, target: GLenum) -> GLenum {
             assert_eq!(target, 0x8ca8);
@@ -2191,7 +2267,10 @@ mod presentation_buffer_tests {
         unsafe fn DeleteFramebuffersOES(&mut self, _n: GLsizei, framebuffer: *const GLuint) {
             assert_eq!(*framebuffer, 30);
         }
-        unsafe fn Finish(&mut self) {}
+        unsafe fn Finish(&mut self) {
+            assert_eq!(self.read, 10);
+            self.finishes += 1;
+        }
         unsafe fn ReadPixels(
             &mut self, _x: GLint, _y: GLint, _w: GLsizei, _h: GLsizei,
             _format: GLenum, _type: GLenum, pixels: *mut GLvoid,
@@ -2201,18 +2280,74 @@ mod presentation_buffer_tests {
         }
     }
 
+    // All five window sample points are outside the 320x480 guest FBO.
+    // A real black window must still fail even if the guest FBO is bright.
+    #[test]
+    fn probe_reads_the_window_and_restores_the_guest_read_target() {
+        struct Probe {
+            read: GLuint,
+            window: GLuint,
+            brightness: u8,
+        }
+        #[allow(non_snake_case)]
+        impl GLES for Probe {
+            fn supports_separate_framebuffer_bindings(&self) -> bool { true }
+            unsafe fn GetIntegerv(&mut self, name: GLenum, out: *mut GLint) {
+                assert_eq!(name, 0x8caa);
+                *out = self.read as GLint;
+            }
+            unsafe fn BindFramebufferOES(&mut self, target: GLenum, id: GLuint) {
+                assert_eq!(target, 0x8ca8);
+                self.read = id;
+            }
+            unsafe fn GetError(&mut self) -> GLenum { 0 }
+            unsafe fn ReadPixels(
+                &mut self, _x: GLint, y: GLint, w: GLsizei, h: GLsizei,
+                _format: GLenum, _ty: GLenum, pixels: *mut GLvoid,
+            ) {
+                assert_eq!((w, h), (1, 1));
+                assert!(y >= 480);
+                assert_eq!(self.read, self.window);
+                *pixels.cast::<u8>() = self.brightness;
+            }
+        }
+        for (window, brightness) in [(0, 253), (7, 0)] {
+            let mut gl = Probe { read: 10, window, brightness };
+            let result = unsafe { probe_window_max(&mut gl, (0, 312, 1080, 1620), window) };
+            assert_eq!(result, brightness);
+            assert_eq!(gl.read, 10);
+        }
+    }
+
     // The read framebuffer can be multisampled even when the draw framebuffer
     // contains the drawable. The presenter must select the drawable for reads
     // and preserve both independent bindings.
     // https://registry.khronos.org/OpenGL/extensions/APPLE/APPLE_framebuffer_multisample.txt
     #[test]
     fn readback_uses_drawable_and_preserves_separate_framebuffer_bindings() {
-        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0 };
+        let mut backend = SplitFramebufferBackend { read: 10, draw: 20, attached: 0, guest_texture: None, finishes: 0 };
         let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
         assert_eq!((width, height), (1, 1));
         assert_eq!(pixels, [255, 0, 0, 255]);
         assert_eq!((backend.read, backend.draw), (10, 20));
+        assert_eq!(backend.finishes, 1);
         assert_eq!(presentation_framebuffer_targets(&backend), (0x8ca8, 0x8caa, 0x8ca9));
+    }
+
+    #[test]
+    fn readback_rejects_a_texture_named_like_the_drawable_renderbuffer() {
+        let mut backend = SplitFramebufferBackend {
+            read: 10,
+            draw: 20,
+            attached: 0,
+            guest_texture: Some(1),
+            finishes: 0,
+        };
+        let (pixels, width, height) = unsafe { read_renderbuffer(&mut backend, 1, Vec::new()) };
+        assert_eq!((width, height), (1, 1));
+        assert_eq!(pixels, [255, 0, 0, 255]);
+        assert_eq!((backend.read, backend.draw), (10, 20));
+        assert_eq!(backend.finishes, 1);
     }
 
     #[test]
@@ -2261,7 +2396,7 @@ unsafe fn get_renderbuffer_size(gles: &mut dyn GLES, renderbuffer: GLuint) -> (G
 
 /// `GL_RENDERBUFFER_INTERNAL_FORMAT` (spelled `..._OES` in the ES 1.1 headers;
 /// the value is the same in both APIs).
-const GL_RENDERBUFFER_INTERNAL_FORMAT: GLenum = 0x8d41;
+const GL_RENDERBUFFER_INTERNAL_FORMAT: GLenum = 0x8d44;
 /// `GL_RGBA4`. Required as both a renderbuffer and a texture format.
 const GL_RGBA4: GLenum = 0x8056;
 /// `GL_RGB5_A1`. Required as both a renderbuffer and a texture format.
@@ -2395,6 +2530,49 @@ fn presentation_framebuffer_targets(gles: &dyn GLES) -> (GLenum, GLenum, GLenum)
     }
 }
 
+/// The framebuffer's colour attachment has both a type and a name. A
+/// texture can have the same numeric name as the drawable renderbuffer.
+unsafe fn bound_color_renderbuffer(
+    gles: &mut dyn GLES,
+    target: GLenum,
+    framebuffer: GLuint,
+    drawable: GLuint,
+) -> (GLuint, GLenum) {
+    if framebuffer == 0 {
+        return (0, gles11::FRAMEBUFFER_COMPLETE_OES);
+    }
+
+    let mut kind = 0;
+    gles.GetFramebufferAttachmentParameterivOES(
+        target,
+        gles11::COLOR_ATTACHMENT0_OES,
+        gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE_OES,
+        &mut kind,
+    );
+    let mut name = 0;
+    if kind as GLenum == gles11::RENDERBUFFER_OES
+        || (kind as GLenum == gles11::TEXTURE
+            && crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT_ROUTE"))
+    {
+        gles.GetFramebufferAttachmentParameterivOES(
+            target,
+            gles11::COLOR_ATTACHMENT0_OES,
+            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
+            &mut name,
+        );
+    }
+
+    let renderbuffer = if kind as GLenum == gles11::RENDERBUFFER_OES {
+        name as GLuint
+    } else {
+        if name != 0 && name as GLuint == drawable {
+            log_once!("EAGL presenter: texture attachment has the drawable renderbuffer's name; selecting the drawable by type");
+        }
+        0
+    };
+    (renderbuffer, gles.CheckFramebufferStatusOES(target))
+}
+
 /// Copies the selected colour renderbuffer to a provided [Vec], trying to avoid
 /// noticeably modifying OpenGL ES state while doing so.
 ///
@@ -2418,31 +2596,16 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     // just as wrong as the old unconditional temporary-FBO path.
     let (read_target, read_binding, _) = presentation_framebuffer_targets(gles);
     let old_framebuffer: GLuint = get_int(gles, read_binding) as _;
-    let (attached_renderbuffer, framebuffer_status) = if old_framebuffer != 0 {
-        let mut attached = 0;
-        gles.GetFramebufferAttachmentParameterivOES(
-            read_target,
-            gles11::COLOR_ATTACHMENT0_OES,
-            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
-            &mut attached,
-        );
-        (
-            attached as GLuint,
-            gles.CheckFramebufferStatusOES(read_target),
-        )
-    } else {
-        (0, gles11::FRAMEBUFFER_COMPLETE_OES)
-    };
+    let (attached_renderbuffer, framebuffer_status) =
+        bound_color_renderbuffer(gles, read_target, old_framebuffer, renderbuffer);
     let use_bound_framebuffer = old_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
+    // Resolve tile-local color while the guest's read target is still bound.
+    // The fallback only reattaches the completed image before reading it.
+    gles.Finish();
     let mut src_framebuffer: GLuint = 0;
     if !use_bound_framebuffer {
-        // Resolve the guest's current draw target before any fallback bind.
-        // Binding another FBO first is exactly what can discard tile-local
-        // contents on Adreno/Mali when the guest left framebuffer zero (or a
-        // different FBO) bound.
-        gles.Finish();
         gles.GenFramebuffersOES(1, &mut src_framebuffer);
         gles.BindFramebufferOES(read_target, src_framebuffer);
         gles.FramebufferRenderbufferOES(
@@ -2452,14 +2615,6 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
             renderbuffer,
         );
     }
-
-    // On tile-based GPUs (Mali, Adreno, PowerVR) the per-tile color buffer
-    // isn't guaranteed to be resolved to the renderbuffer's main memory
-    // until the driver decides to flush. glReadPixels is supposed to imply
-    // a flush, but some drivers don't kick off the resolve aggressively
-    // enough and we end up reading uninitialized (black) pixels. Force the
-    // tile resolve here while the application's FBO is still bound.
-    gles.Finish();
 
     // Read the pixels
     let size = (width_u32 as usize)
@@ -2517,10 +2672,9 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
 /// underlying driver is a real OpenGL ES 2.0 driver (no fixed-function
 /// pipeline available).
 ///
-/// This is intentionally simpler than the fixed-function version: we save the
-/// minimum amount of ES 2.0 state, draw the textured quad with a small
-/// dedicated shader program, and restore. The app's matrices, vertex pointers
-/// etc. are not part of ES 2.0 state and thus need no save/restore.
+/// The quad and overlays all use DrawArrays and texture unit zero. Keep the
+/// guest's element buffer and other texture units untouched. Vertex attribute
+/// pointers do need restoring, including their individual buffer bindings.
 unsafe fn present_renderbuffer_es2(
     gles: &mut dyn GLES,
     renderbuffer: GLuint,
@@ -2538,31 +2692,26 @@ unsafe fn present_renderbuffer_es2(
     gles.GetIntegerv(gles2::CURRENT_PROGRAM, &mut old_program);
     let mut old_array_buffer: GLint = 0;
     gles.GetIntegerv(gles2::ARRAY_BUFFER_BINDING, &mut old_array_buffer);
-    let mut old_elem_buffer: GLint = 0;
-    gles.GetIntegerv(gles2::ELEMENT_ARRAY_BUFFER_BINDING, &mut old_elem_buffer);
     let mut old_active_texture: GLint = 0;
     gles.GetIntegerv(gles2::ACTIVE_TEXTURE, &mut old_active_texture);
-    let mut old_active_texture_binding: GLint = 0;
-    gles.GetIntegerv(gles2::TEXTURE_BINDING_2D, &mut old_active_texture_binding);
-    gles.ActiveTexture(gles2::TEXTURE0);
+    if old_active_texture as GLenum != gles2::TEXTURE0 {
+        gles.ActiveTexture(gles2::TEXTURE0);
+    }
     let mut old_texture0_binding: GLint = 0;
     gles.GetIntegerv(gles2::TEXTURE_BINDING_2D, &mut old_texture0_binding);
-    gles.ActiveTexture(old_active_texture as GLenum);
     let (read_target, read_binding, draw_target) = presentation_framebuffer_targets(gles);
     let mut old_framebuffer: GLint = 0;
     gles.GetIntegerv(gles2::FRAMEBUFFER_BINDING, &mut old_framebuffer);
-    let mut old_read_framebuffer: GLint = 0;
-    gles.GetIntegerv(read_binding, &mut old_read_framebuffer);
+    let mut old_read_framebuffer = old_framebuffer;
+    if read_target != draw_target {
+        gles.GetIntegerv(read_binding, &mut old_read_framebuffer);
+    }
     let mut old_viewport = [0i32; 4];
     gles.GetIntegerv(gles2::VIEWPORT, old_viewport.as_mut_ptr());
     let mut old_clear_color = [0.0f32; 4];
     gles.GetFloatv(gles2::COLOR_CLEAR_VALUE, old_clear_color.as_mut_ptr());
     let mut old_color_mask = [0u8; 4];
     gles.GetBooleanv(gles2::COLOR_WRITEMASK, old_color_mask.as_mut_ptr());
-    let mut old_depth_mask = 0u8;
-    gles.GetBooleanv(gles2::DEPTH_WRITEMASK, &mut old_depth_mask);
-    let mut old_stencil_mask: GLint = 0;
-    gles.GetIntegerv(gles2::STENCIL_WRITEMASK, &mut old_stencil_mask);
     let depth_test_was_on = gles.IsEnabled(gles2::DEPTH_TEST) != 0;
     let stencil_test_was_on = gles.IsEnabled(gles2::STENCIL_TEST) != 0;
     let cull_was_on = gles.IsEnabled(gles2::CULL_FACE) != 0;
@@ -2575,6 +2724,12 @@ unsafe fn present_renderbuffer_es2(
     let (width, height) = get_renderbuffer_size(gles, renderbuffer);
 
     let present_objects = ensure_present_objects(gles);
+    // Keep these settings for both the copy and the window draw. A guest
+    // scissor rectangle must not clip either operation.
+    if scissor_was_on {
+        gles.Disable(gles2::SCISSOR_TEST);
+    }
+    gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
     // Filled in by the copy step below (the source framebuffer is bound there)
     // and consumed after the quad is drawn, for the GPU present check.
     let mut probe_source_max: Option<u8> = None;
@@ -2585,21 +2740,8 @@ unsafe fn present_renderbuffer_es2(
         // black even though the guest just rendered a valid frame. Keep the
         // cached source FBO as a fallback only when the bound FBO cannot be
         // verified to contain this drawable.
-        let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
-            let mut attached = 0;
-            gles.GetFramebufferAttachmentParameteriv(
-                read_target,
-                gles2::COLOR_ATTACHMENT0,
-                gles2::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
-                &mut attached,
-            );
-            (
-                attached as GLuint,
-                gles.CheckFramebufferStatus(read_target),
-            )
-        } else {
-            (0, gles2::FRAMEBUFFER_COMPLETE)
-        };
+        let (attached_renderbuffer, framebuffer_status) =
+            bound_color_renderbuffer(gles, read_target, old_read_framebuffer as GLuint, renderbuffer);
         let use_bound_framebuffer = old_read_framebuffer != 0
             && attached_renderbuffer == renderbuffer
             && framebuffer_status == gles2::FRAMEBUFFER_COMPLETE;
@@ -2646,14 +2788,6 @@ unsafe fn present_renderbuffer_es2(
         if present_finish {
             gles.Finish();
         }
-        // The guest's scissor test clips glCopyTexSubImage2D readouts the
-        // same way it clips the ES 1.1 path's copies (2D engines that keep
-        // scissor enabled at present time produce glitched frames). Save the
-        // enable state, copy with the test disabled, restore.
-        let es2_scissor_was_on = gles.IsEnabled(gles2::SCISSOR_TEST) != 0;
-        gles.Disable(gles2::SCISSOR_TEST);
-        gles.ActiveTexture(gles2::TEXTURE0);
-        gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
         // Sample the source frame for the GPU present check below, while the
         // framebuffer the copy reads from is still bound.
         probe_source_max = if direct_present_probe_pending() {
@@ -2687,19 +2821,15 @@ unsafe fn present_renderbuffer_es2(
             });
             DIRECT_PRESENT_BROKEN.store(true, Ordering::Relaxed);
         }
-        if es2_scissor_was_on {
-            gles.Enable(gles2::SCISSOR_TEST);
+        if !use_bound_framebuffer {
+            gles.BindFramebuffer(read_target, old_read_framebuffer as _);
         }
-        gles.BindFramebuffer(read_target, old_read_framebuffer as _);
         static LOGGED: std::sync::Once = std::sync::Once::new();
         LOGGED.call_once(|| {
             log!("GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path")
         });
     }
 
-    gles.ActiveTexture(gles2::TEXTURE0);
-    gles.BindTexture(gles2::TEXTURE_2D, present_objects.texture);
-    gles.BindBuffer(gles2::ARRAY_BUFFER, present_objects.quad_vbo);
     gles.BindFramebuffer(draw_target, window_framebuffer);
 
     // Configure the destination viewport (the window) and clear.
@@ -2710,17 +2840,21 @@ unsafe fn present_renderbuffer_es2(
         viewport.3 as _,
     );
     gles.ClearColor(0.0, 0.0, 0.0, 1.0);
-    gles.Disable(gles2::DEPTH_TEST);
-    gles.Disable(gles2::STENCIL_TEST);
-    gles.Disable(gles2::CULL_FACE);
-    gles.Disable(gles2::BLEND);
-    gles.Disable(gles2::SCISSOR_TEST);
+    if depth_test_was_on {
+        gles.Disable(gles2::DEPTH_TEST);
+    }
+    if stencil_test_was_on {
+        gles.Disable(gles2::STENCIL_TEST);
+    }
+    if cull_was_on {
+        gles.Disable(gles2::CULL_FACE);
+    }
+    if blend_was_on {
+        gles.Disable(gles2::BLEND);
+    }
     gles.ColorMask(gles2::TRUE, gles2::TRUE, gles2::TRUE, gles2::TRUE);
-    gles.DepthMask(gles2::TRUE);
-    gles.StencilMask(!0);
-    // The window has no depth/stencil attachments (see window.rs) and the
-    // quad is drawn with depth/stencil testing off; only colour needs
-    // clearing (for the letterbox area).
+    // Only colour is cleared. With both tests off, leave depth and stencil
+    // write masks alone, including distinct front and back stencil masks.
     gles.Clear(gles2::COLOR_BUFFER_BIT);
 
     // Compile the present shader program once and cache it. If the shader
@@ -2735,12 +2869,11 @@ unsafe fn present_renderbuffer_es2(
             0
         });
         gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
-        gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
         gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
-        gles.ActiveTexture(gles2::TEXTURE0);
         gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
-        gles.ActiveTexture(old_active_texture as GLenum);
-        gles.BindTexture(gles2::TEXTURE_2D, old_active_texture_binding as GLuint);
+        if old_active_texture as GLenum != gles2::TEXTURE0 {
+            gles.ActiveTexture(old_active_texture as GLenum);
+        }
         gles.Viewport(
             old_viewport[0],
             old_viewport[1],
@@ -2759,8 +2892,6 @@ unsafe fn present_renderbuffer_es2(
             old_color_mask[2],
             old_color_mask[3],
         );
-        gles.DepthMask(old_depth_mask);
-        gles.StencilMask(old_stencil_mask as _);
         if depth_test_was_on {
             gles.Enable(gles2::DEPTH_TEST);
         }
@@ -2832,7 +2963,7 @@ unsafe fn present_renderbuffer_es2(
     // producing a black window while the source frame has content, mark the
     // GPU path as broken so the next frames present through readback.
     if let Some(source_max) = probe_source_max {
-        probe_direct_present(gles, viewport, source_max);
+        probe_direct_present(gles, viewport, source_max, window_framebuffer);
     }
 
     // Cheat Engine-style trainer overlay (floating button + panel), drawn
@@ -2875,12 +3006,12 @@ unsafe fn present_renderbuffer_es2(
         0
     });
     gles.BindBuffer(gles2::ARRAY_BUFFER, old_array_buffer as GLuint);
-    gles.BindBuffer(gles2::ELEMENT_ARRAY_BUFFER, old_elem_buffer as GLuint);
     gles.BindFramebuffer(draw_target, old_framebuffer as GLuint);
-    gles.ActiveTexture(gles2::TEXTURE0);
+    // The overlays restore the active unit they received (unit zero).
     gles.BindTexture(gles2::TEXTURE_2D, old_texture0_binding as GLuint);
-    gles.ActiveTexture(old_active_texture as GLenum);
-    gles.BindTexture(gles2::TEXTURE_2D, old_active_texture_binding as GLuint);
+    if old_active_texture as GLenum != gles2::TEXTURE0 {
+        gles.ActiveTexture(old_active_texture as GLenum);
+    }
     gles.Viewport(
         old_viewport[0],
         old_viewport[1],
@@ -2899,8 +3030,6 @@ unsafe fn present_renderbuffer_es2(
         old_color_mask[2],
         old_color_mask[3],
     );
-    gles.DepthMask(old_depth_mask);
-    gles.StencilMask(old_stencil_mask as _);
     if depth_test_was_on {
         gles.Enable(gles2::DEPTH_TEST);
     }
@@ -2930,7 +3059,7 @@ unsafe fn present_renderbuffer_es2(
     // `OpenGLES error 0x0502 in .../GlesHelper.mm` flood seen on Unity titles.
     // Drain the queue so the guest only ever observes errors it actually
     // caused, matching the real-device contract.
-    while gles.GetError() != 0 {}
+    drain_gl_errors(gles);
 }
 
 #[derive(Copy, Clone)]
@@ -3060,9 +3189,8 @@ unsafe fn drain_gl_errors(gles: &mut dyn GLES) -> bool {
 // repeatedly has content while the window stays black, the GPU path is
 // considered broken and the session switches to readback.
 //
-// Only native ES 1.1 backends are probed (the desktop GL fallback and the ES
-// 2.0 shader presenter never used readback), and only while the decision is
-// pending, so the probe costs nothing in steady state.
+// Both native ES 1.1 and the shader presenter probe only while the decision
+// is pending, so the check costs nothing in steady state.
 
 /// Frames on which the source was too dark to draw a conclusion do count, so
 /// the probe can't run forever on a game with a long black loading screen.
@@ -3149,19 +3277,44 @@ unsafe fn probe_max_channel(
     max
 }
 
-/// Second half of the detector: called after the present quad was drawn into
-/// the window (framebuffer 0 bound), with the source sample from before.
+/// The present quad targets DRAW_FRAMEBUFFER. With separate bindings,
+/// ReadPixels would still sample the guest FBO at window coordinates,
+/// often entirely outside the smaller guest image on a phone.
+/// https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glBindFramebuffer.xhtml
+unsafe fn probe_window_max(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    window_framebuffer: GLuint,
+) -> u8 {
+    let (read, binding, draw) = presentation_framebuffer_targets(gles);
+    let saved = if read != draw {
+        let old = get_int(gles, binding) as GLuint;
+        gles.BindFramebufferOES(read, window_framebuffer);
+        Some(old)
+    } else {
+        // Binding the window for drawing already selected it for reads.
+        None
+    };
+    let (x, y, w, h) = viewport;
+    let max = probe_max_channel(gles, x as GLint, y as GLint, w as GLint, h as GLint);
+    if let Some(old) = saved {
+        gles.BindFramebufferOES(read, old);
+    }
+    max
+}
+
+/// Compare the presented window with the source sampled before the draw.
 unsafe fn probe_direct_present(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
     source_max: u8,
+    window_framebuffer: GLuint,
 ) {
     if source_max < DIRECT_PRESENT_PROBE_CONTENT_THRESHOLD {
         // Nothing (bright enough) to compare against; try again later.
         return;
     }
-    let (vx, vy, vw, vh) = viewport;
-    let window_max = probe_max_channel(gles, vx as GLint, vy as GLint, vw as GLint, vh as GLint);
+    let window_max = probe_window_max(gles, viewport, window_framebuffer);
     let (failures, successes) = if window_max <= DIRECT_PRESENT_PROBE_BLACK_THRESHOLD {
         (
             DIRECT_PRESENT_PROBE_FAILURES.fetch_add(1, Ordering::Relaxed) + 1,
@@ -3438,101 +3591,38 @@ unsafe fn present_renderbuffer(
     context_token: usize,
 ) {
     let _profile = crate::runtime_profile::scope(env.current_thread, "eagl.presentation");
-    crate::runtime_profile::report();
 
     // Capture this up front because the env borrow is moved into the GL
     // context machinery below.
     let trace_gl_errors = options.trace_gl_errors;
 
+    env.window.as_mut().unwrap().set_landscape_readback(false);
+
     // Save these for when we need to draw the frame
-    let viewport = env.window.as_mut().unwrap().viewport();
-    let device_family = env.window.as_mut().unwrap().device_family();
-    let device_orientation = env.window.as_mut().unwrap().current_rotation();
-    // For iPad apps in a non-portrait orientation, the UIKit auto-rotation
-    // path (`UIWindow addSubview:` in ui_window.rs) applies a rotation
-    // transform to the rootViewController's view so that the app, which
-    // typically draws content "upright" inside the EAGL layer's portrait
-    // bounds, ends up rotated for landscape display when Core Animation
-    // composites it. touchHLE bypasses CA composition for EAGL apps that
-    // call `presentRenderbuffer:` directly, so we have to replicate that
-    // additional rotation here. Without it, iPad landscape games (e.g.
-    // Plants vs. Zombies HD) render upside-down. iPhone-only landscape
-    // games (e.g. Plants vs. Zombies, the iPhone version) typically rotate
-    // their drawing themselves, so we must NOT apply the extra rotation
-    // for them.
-    // By default, retain the legacy iPad/non-portrait heuristic. The opt-in
-    // `--rotation-fix` path instead checks whether UIKit actually applied the
-    // autorotation transform, avoiding an extra 180-degree turn for apps that
-    // do not rotate their root view.
-    //
-    // This is only a fallback: `layer_rotation` is the rotation Core Animation
-    // itself would apply, measured from the layer tree. An extra 180 degrees
-    // cannot stand in for it, because the tree can be rotated by a quarter turn
-    // (and the two answers differ by 90 degrees, not 0 or 180).
-    let rotation_compensation_trigger = if env.options.rotation_fix {
-        env.framework_state.uikit.autorotation_transform_applied
-    } else {
-        device_family.is_ipad()
-    };
-    let needs_autorotation_compensation = rotation_compensation_trigger
-        && !matches!(
-            device_orientation,
-            crate::window::DeviceOrientation::Portrait
-        )
-        && options.layer_rotation == 0.0;
-    // PERF: cached read-once flag; present_renderbuffer runs every frame.
+    let viewport = env.window().gl_viewport();
+    let device_orientation = env.window().current_rotation();
     let rotation_matrix = if crate::env_flag_cached!("TOUCHHLE_DISABLE_PRESENT_ROTATION") {
-        log_once!(
-            "TOUCHHLE_DISABLE_PRESENT_ROTATION=1: presenting EAGL renderbuffer without texture rotation"
-        );
+        log_once!("TOUCHHLE_DISABLE_PRESENT_ROTATION=1: disabling EAGL window rotation");
         crate::matrix::Matrix::<2>::identity()
-    } else if needs_autorotation_compensation {
-        env.window
-            .as_mut()
-            .unwrap()
-            .rotation_matrix()
-            .multiply(&crate::matrix::Matrix::z_rotation(std::f32::consts::PI))
     } else {
-        env.window.as_mut().unwrap().rotation_matrix()
+        env.window().screen_rotation_matrix()
     };
-    // Fixed present-rotation override: the `--present-rotate=N` option (per-app
-    // via the default options file) takes precedence, then the live
-    // TOUCHHLE_PRESENT_ROTATE env var, else the orientation-derived matrix.
-    let rotate_override = env
-        .options
-        .present_rotate
-        .map(|d| d.to_string())
-        .or_else(|| crate::env_var_cached!("TOUCHHLE_PRESENT_ROTATE").map(|s| s.to_string()));
-    let rotation_matrix = match rotate_override.as_deref() {
-        Some("0") => crate::matrix::Matrix::<2>::identity(),
-        Some("90") => crate::matrix::Matrix::z_rotation(std::f32::consts::FRAC_PI_2),
-        Some("180") => crate::matrix::Matrix::z_rotation(std::f32::consts::PI),
-        Some("270") => crate::matrix::Matrix::z_rotation(-std::f32::consts::FRAC_PI_2),
-        _ => rotation_matrix,
-    };
-    // The iOS ES 2.0 direct presenter bypasses Core Animation, which is where
-    // the rotation would otherwise have been applied, and the guest has already
-    // drawn in display orientation, so rotating again would turn it sideways.
-    let rotation_matrix = if options.skip_rotation && rotate_override.is_none() {
-        crate::matrix::Matrix::<2>::identity()
-    } else if options.layer_rotation != 0.0 {
-        // The layer transform is what Core Animation would have applied, so
-        // compose it with the window's rotation instead of guessing.
-        rotation_matrix.multiply(&crate::matrix::Matrix::z_rotation(options.layer_rotation))
-    } else {
-        rotation_matrix
-    };
+    let rotate_override = env.options.present_rotate.or_else(|| {
+        crate::env_var_cached!("TOUCHHLE_PRESENT_ROTATE").and_then(|s| s.parse().ok())
+    });
+    let rotation_matrix = presentation_rotation(
+        rotation_matrix,
+        options.layer_rotation,
+        options.skip_rotation,
+        rotate_override,
+    );
     let virtual_cursor_visible_at = env.window.as_mut().unwrap().virtual_cursor_visible_at();
 
     if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
         static GEOM_LOGGED: std::sync::Once = std::sync::Once::new();
         GEOM_LOGGED.call_once(|| {
             log!(
-                "PRESENT-GEOM viewport={:?} device_family_ipad={} orientation={:?} needs_autorot={} layer_rotation={}",
-                viewport,
-                device_family.is_ipad(),
-                device_orientation,
-                needs_autorotation_compensation,
+                "PRESENT-GEOM viewport={viewport:?} orientation={device_orientation:?} layer_rotation={}",
                 options.layer_rotation
             );
         });
@@ -3763,21 +3853,8 @@ unsafe fn present_renderbuffer(
     // bind a temporary depth/post-processing FBO immediately before present.
     // Out of paranoia we keep a fallback that creates a temporary FBO and
     // attaches the renderbuffer when no suitable app FBO is bound.
-    let (attached_renderbuffer, framebuffer_status) = if old_read_framebuffer != 0 {
-        let mut attached = 0;
-        gles.GetFramebufferAttachmentParameterivOES(
-            read_target,
-            gles11::COLOR_ATTACHMENT0_OES,
-            gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
-            &mut attached,
-        );
-        (
-            attached as GLuint,
-            gles.CheckFramebufferStatusOES(read_target),
-        )
-    } else {
-        (0, gles11::FRAMEBUFFER_COMPLETE_OES)
-    };
+    let (attached_renderbuffer, framebuffer_status) =
+        bound_color_renderbuffer(gles, read_target, old_read_framebuffer, renderbuffer);
     let used_app_fbo = old_read_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
@@ -4258,9 +4335,16 @@ unsafe fn present_renderbuffer(
         );
     }
     let old_matrix_mode: GLenum = get_int(gles, gles11::MATRIX_MODE) as _;
-    for mode in [gles11::MODELVIEW, gles11::PROJECTION, gles11::TEXTURE] {
-        gles.MatrixMode(mode);
-        gles.PushMatrix();
+    // The guest may already be at maximum stack depth. A failed push
+    // followed by a pop would overwrite and remove a guest matrix.
+    let matrices = [
+        (gles11::MODELVIEW, gles11::MODELVIEW_MATRIX),
+        (gles11::PROJECTION, gles11::PROJECTION_MATRIX),
+        (gles11::TEXTURE, gles11::TEXTURE_MATRIX),
+    ]
+    .map(|(mode, query)| (mode, get_floats::<16>(gles, query)));
+    for (mode, _) in &matrices {
+        gles.MatrixMode(*mode);
         gles.LoadIdentity();
     }
     {
@@ -4270,7 +4354,7 @@ unsafe fn present_renderbuffer(
             gles,
             trace_gl_errors,
             &SEEN,
-            "after matrix push+identity for all 3 stacks",
+            "after matrix save+identity for all 3 stacks",
         );
     }
     let old_color: [GLfloat; 4] = get_floats(gles, gles11::CURRENT_COLOR);
@@ -4387,7 +4471,7 @@ unsafe fn present_renderbuffer(
     // Black-frame detector, part 2: compare what ended up in the window
     // with what the source looked like.
     if let Some(source_max) = probe_source_max {
-        probe_direct_present(gles, viewport, source_max);
+        probe_direct_present(gles, viewport, source_max, options.window_framebuffer);
     }
 
     // PERF: the present texture is cached across frames
@@ -4414,15 +4498,15 @@ unsafe fn present_renderbuffer(
             gles.Disable(name);
         }
     }
-    for mode in [gles11::MODELVIEW, gles11::PROJECTION, gles11::TEXTURE] {
-        gles.MatrixMode(mode);
-        gles.PopMatrix();
+    for (mode, matrix) in &matrices {
+        gles.MatrixMode(*mode);
+        gles.LoadMatrixf(matrix.as_ptr());
     }
     gles.MatrixMode(old_matrix_mode);
     {
         static SEEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-        present_check(gles, trace_gl_errors, &SEEN, "after matrix pop+restore");
+        present_check(gles, trace_gl_errors, &SEEN, "after matrix restore");
     }
     gles.Color4f(old_color[0], old_color[1], old_color[2], old_color[3]);
     gles.Viewport(
@@ -4680,6 +4764,15 @@ fn attach_orphaned_eagl_view_to_root(env: &mut Environment, drawable: id) -> boo
         {
             continue;
         }
+        // Older apps install a rotated root without a rootViewController.
+        // Attaching a landscape drawable beside it clips the frame and
+        // forces readback. Use its coordinate space when both frames fit.
+        let parent = if parent == window && rotated_orientation && !same_orientation {
+            rotated_root_for_drawable(env, window, drawable, parent_bounds, ui_view_class)
+                .unwrap_or(window)
+        } else {
+            parent
+        };
         let _: () = msg![env; parent addSubview:view];
         let attached_superview: id = msg![env; view superview];
         if attached_superview == parent {

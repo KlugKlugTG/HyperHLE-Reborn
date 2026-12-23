@@ -1,3 +1,10 @@
+Option priority (lowest to highest):
+    Built-in defaults, global Settings, bundled HyperHLE_default_options.txt,
+    user HyperHLE_options.txt, explicit command-line arguments.
+    Game profiles override global Settings for the selected app only. A bundled
+    profile cannot enable network access when Settings explicitly disables it;
+    use a user profile or command-line argument to grant access explicitly.
+
 View options:
     --fullscreen
     --no-fullscreen
@@ -12,8 +19,9 @@ View options:
 
     --preserve-aspect-ratio / --no-preserve-aspect-ratio
         On desktop systems, choose whether resizing a window preserves the
-        emulated display's aspect ratio. By default, the display stretches to
-        fill the window. The app picker also exposes this in Graphics settings.
+        emulated display's aspect ratio. By default, the display fits the
+        window with black bars where needed. Disable this option to stretch
+        the picture. The app picker also exposes this in Graphics settings.
 
     --landscape-left
     --landscape-right
@@ -24,10 +32,22 @@ View options:
         --landscape-left means rotate 90° counterclockwise from portrait.
         --landscape-right means rotate 90° clockwise from portrait.
         --upside-down means rotate 180° from portrait (portrait upside-down).
+        Press F3 to rotate the virtual device clockwise during play on desktop.
 
         Usually apps that require landscape mode will tell HyperHLE about this,
         and it will automatically rotate the window, but some apps neglect to
         do this. These options may be useful in that case.
+
+    --landscape-uiscreen-bounds
+        Report landscape UIScreen bounds for apps whose renderer allocates
+        buffers before its view is attached to a window. This is a legacy
+        per-app compatibility override, not a way to rotate the device.
+        Leave it off unless needed to fix a clipped or stretched game.
+
+    --present-rotate=0|90|180|270
+        Override the EAGL presenter's automatic rotation with an explicit
+        angle in degrees. Use --present-rotate=0 when an app already draws
+        its framebuffer in the correct orientation. Normally automatic.
 
     --scale-hack=...
         Set a scaling factor for the window. HyperHLE will attempt to run the
@@ -187,7 +207,7 @@ Game controller options:
         For example, --button-to-touch=A,470,310 will make the A button simulate
         tapping in the bottom-right corner of the screen, for a landscape game.
 
-        Except where specified in touchHLE_default_options.txt, this is not used
+        Except where specified in HyperHLE_default_options.txt, this is not used
         by default. There is however a virtual cursor that is controlled by the
         right analog stick (tap/hold by pressing the stick or right shoulder
         button).
@@ -208,7 +228,7 @@ Game controller options:
         Note that this option takes precedence over any D-pad buttons defined
         with --button-to-touch.
 
-        Except where specified in touchHLE_default_options.txt, this is not used
+        Except where specified in HyperHLE_default_options.txt, this is not used
         by default. There is however a virtual cursor that is controlled by the
         right analog stick (tap/hold by pressing the stick or right shoulder
         button).
@@ -227,7 +247,7 @@ Game controller options:
         stick to control a touch within a 100x100 pixel region starting at
         (10,10) on the screen.
 
-        Except where specified in touchHLE_default_options.txt, this is not used
+        Except where specified in HyperHLE_default_options.txt, this is not used
         by default. There is however a virtual cursor that is controlled by the
         right analog stick (tap/hold by pressing the stick or right shoulder
         button).
@@ -259,23 +279,55 @@ Graphics driver options:
         OpenGL 2.1 compatibility backend. This is an app-specific option and
         is not a complete implementation of OpenGL ES 2.0.
 
+    --ios-es2-direct-present / --no-ios-es2-direct-present
+        On iOS hosts, present an OpenGL ES 2.0 renderbuffer directly even
+        when its CAEAGLLayer is not fullscreen. This can fix missing frames,
+        but requires a synchronous readback and re-upload, which may slow
+        the UI. Disabled by default; enable only for apps that need it.
+
+    --force-gles1-context
+        Force EAGL to use an OpenGL ES 1.1 context instead of a newer one.
+        Intended for engines with an ES 1.1 fallback when their ES 2.0 path
+        renders incorrectly. ES 2.0-only apps may fail to create a context.
+        Can also be enabled with TOUCHHLE_FORCE_GLES1_CONTEXT=1.
+
     --gles1=...
         Force HyperHLE to use a particular OpenGL ES 1.1 implementation.
         This may be useful for troubleshooting graphics driver issues.
 
         --gles1=gles1_on_gl2 will use HyperHLE's GLES1-on-GL2 layer.
+        --gles1=gles1_on_gles2 will use HyperHLE's GLES1-on-GLES2 translator.
         --gles1=gles1_native will use native OpenGL ES 1.1.
 
         When this option isn't in use, HyperHLE will try each in order and use
-        the first one that works.
+        the first compatible implementation. Apps that import the matrix
+        palette entry points can use a translator when the native driver
+        lacks the extension.
 
 Debugging options:
+
+    --debug-log / --no-debug-log
+        Enable or disable verbose log_dbg! output from all modules, even in
+        release builds. Available in Settings > Emulation > Debug log.
+        Off by default; enabling it can slow down games and grow log files.
+        Existing per-module logging, warnings and errors remain unchanged.
+
+    --log-filter=default|unimplemented|undefined-instruction|audio|graphics|errors
+        Filter lines written to the emulator's log file. The default retains
+        all messages. Other modes keep matching diagnostic lines only:
+        unimplemented APIs and missing symbols, undefined CPU instructions,
+        audio, graphics, or errors. Available as "Select log" in
+        Settings > Emulation. Console output (stderr/logcat) is not filtered.
+        Selecting a non-default mode starts a fresh filtered log file.
+
+    --verbose-gles
+        Log every guest OpenGL ES call via the logging GLES wrapper.
+        Much more verbose than --trace-gl-errors and can slow rendering.
+        Disabled by default; use only for diagnosis.
+
     --zero-memory-on-alloc / --zero-memory-on-free
-        Zero heap bytes when allocating instead of when freeing them, for
-        legacy apps that read freed objects during cleanup. Freed allocations
-        are still reclaimed immediately and weak references are still cleared.
-        BackStab enables this through its bundled defaults. The second option
-        restores the usual zero-on-free policy for apps without older overrides.
+        Clear heap bytes on allocation (the default) or immediately on free.
+        Select the second option to diagnose apps that access freed memory.
 
     --ignore-main-runloop-stop / --no-ignore-main-runloop-stop
         Ignore CFRunLoopStop calls that would end the application's main run
@@ -294,6 +346,11 @@ Debugging options:
     --dladdr / --no-dladdr
         Resolve addresses to their loaded image and nearest symbol (default).
         Use --no-dladdr to select the legacy failure stub.
+
+    --linux-arm-syscalls / --no-linux-arm-syscalls
+        Use the Linux ARM ABI when embedded Android code obtains libSystem's
+        syscall() through dlsym(). Supports futex wait/wake and CPU affinity.
+        Linked iOS syscall() imports continue to use the Darwin ABI.
 
     --disable-direct-memory-access
         Force dynarmic to always access guest memory via the memory access
@@ -325,6 +382,19 @@ Debugging options:
         file will get truncated (deleted) if it already exists!
 
 Other options:
+    --fix-music
+        Enable the experimental Geometry Dash FMOD music-streaming bypass.
+        Disabled by default; intended only for affected Geometry Dash
+        sessions, not as a general audio workaround. Can also be enabled
+        with TOUCHHLE_GD_MUSIC_BYPASS=1.
+
+    --affinity=all|off|big|CPU-LIST
+        On Android, select the emulator thread's CPU affinity policy.
+        The default uses the big cores. Use "all" for all available cores,
+        "off" to leave affinity unrestricted, "big" for big cores, or an
+        explicit CPU list such as 4-7. Actual CPU availability depends on
+        the host device.
+
     --audio-unit-render-thread / --no-audio-unit-render-thread
         Drive Audio Unit render callbacks on a guest audio thread so they keep
         running while the main event loop is blocked. Enabled for Minecraft:
@@ -364,7 +434,7 @@ Other options:
     --args
         All arguments following this option will be passed to the app (via C's
         argc/argv) rather than processed by HyperHLE. This option can't be used
-        via HyperHLE_options.txt or touchHLE_default_options.txt.
+        via HyperHLE_options.txt or HyperHLE_default_options.txt.
 
     --overlay=on|off
         Start the performance display enabled or hidden. It is enabled by
@@ -449,6 +519,10 @@ Other options:
         of the heap and do not count against the cap, and the cap does not
         change how much RAM the app thinks the device has: that still comes
         from the Device model.
+
+    --trainer / --no-trainer
+        Enable or disable the in-game memory trainer overlay. The trainer
+        is disabled by default; --trainer opts in.
 
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
@@ -589,7 +663,7 @@ Other options:
         The environment variable TOUCHHLE_PRESENT_MODE accepts the same
         values; the option takes precedence over it.
 
-    --present-finish
+    --present-finish / --no-present-finish
         Insert a glFinish() before the presented renderbuffer is copied to the
         window. Only useful for host drivers that fail to order that copy after
         the app's draws (symptom: stale or partially drawn frames). It costs a
@@ -597,7 +671,8 @@ Other options:
         enabled with TOUCHHLE_PRESENT_FINISH=1; --no-present-finish turns it
         off again.
 
-    --vsync=...
+    --vsync=auto|on|off
+    --vsync / --no-vsync
         Whether presenting a frame waits for the display's vertical refresh.
         One of:
 
@@ -614,7 +689,7 @@ Other options:
         option takes precedence over it. --vsync and --no-vsync are shorthands
         for 'on' and 'off'.
 
-    --no-perf-hints
+    --perf-hints / --no-perf-hints
         (Android only.) Don't raise the emulator thread's scheduling priority
         and don't report its per-frame CPU time to the system's performance
         hint manager (ADPF, Android 13+). By default both are done so that the
@@ -677,6 +752,30 @@ Other options:
         Apps that are ES 3.0-only keep failing to create a context, exactly
         as they would on the real hardware this option emulates.
 
+    --legacy-gles-buffers / --no-legacy-gles-buffers
+        Use the older, lenient emulation of OpenGL ES buffer objects, as it
+        was before the buffer-mapping rework. Also available as the
+        "Legacy GLES buffers" switch in Settings > Graphics.
+
+        By default HyperHLE follows the GL_EXT_map_buffer_range and
+        GL_OES_mapbuffer rules strictly: glMapBufferOES only accepts
+        GL_WRITE_ONLY_OES, mapping a buffer that is already mapped reports
+        GL_INVALID_OPERATION, a driver that refuses a range mapping makes the
+        call return NULL, re-specifying or deleting a buffer drops its
+        mapping, an unbalanced glUnmapBuffer* is an error, and errors raised
+        inside those calls are handed to the app's glGetError. The streaming
+        loaders of many Gameloft titles (Gangstar Vegas story mode, and the
+        Jet engine games in general) were written for lenient PowerVR drivers,
+        assume the calls cannot fail, and write geometry through the returned
+        pointer without checking it. When the strict path refuses the mapping
+        they end up with a NULL pointer, so nothing is uploaded, the screen
+        stays black and the log stays quiet.
+
+        With this option those calls behave the way they did before the
+        rework: any access mode is accepted, an already mapped buffer is
+        re-mapped, a refused mapping falls back to a CPU copy so the app still
+        gets a usable pointer, and an unbalanced unmap succeeds silently.
+
     --allow-network-access
     --no-network-access
         Allow apps running in HyperHLE to access the Internet and the local network,
@@ -719,11 +818,13 @@ Other options:
         ANGLE's stricter shader validation, which breaks some apps (e.g.
         Gangstar), but it differs a lot between devices, so it is opt-in.
 
-        ANGLE is never used on some known-bad configurations regardless of
-        this option: PowerVR BXM-8-256 (ANGLE startup crash) and Qualcomm
-        Adreno 610 (e.g. the Snapdragon 665-class parts). On those devices
-        the native OpenGL ES driver is used instead, and the "GLES Native"
-        switch is disabled in the picker.
+        ANGLE is never used on some configurations regardless of this option:
+        any Imagination PowerVR GPU (ANGLE's Vulkan backend has crashed the
+        whole process at startup on some PowerVR parts, so the GPU is
+        identified through the vendor's native driver before ANGLE is loaded,
+        and ANGLE never starts) and Qualcomm Adreno 610 (e.g. the Snapdragon
+        665-class parts). On those devices the native OpenGL ES driver is
+        used instead, and the "GLES Native" switch is disabled in the picker.
 
     --fix-texture-min-filter
         Workaround for apps that rely on the default ES 1.1
@@ -759,6 +860,13 @@ Other options:
         no reason to enable this option. The number of bytes must be
         chosen carefully on a per-app basis.
 
+    --skip-movie-player / --no-skip-movie-player
+        Skip video playback and deliver normal completion notifications
+        so apps can continue past a movie. Disabled by default. Available
+        as "Skip movie player" in Settings > Graphics. --no-skip-movie-player
+        restores normal playback. Games that depend on the movie's timing
+        or frames may not behave correctly when skipping is enabled.
+
     --fix-movie-player
         Opt in to the newer MPMoviePlayerController lifecycle and fullscreen
         view handling. This fixes GTA III's fullscreen movie rendering and
@@ -769,13 +877,12 @@ Other options:
         flag after the app path. For example:
         HyperHLE GTA3.app --fix-movie-player
         Also available as "Movie player fix" in Settings > Graphics. The
-        switch is off on a fresh install: leaving it alone keeps the
-        app-specific defaults, flipping it (on or off) overrides them.
+        switch sets the global preference; app-specific options take priority.
 
     --no-fix-movie-player
-        Use the legacy MPMoviePlayerController behavior, even if the fix was
-        enabled by an app-specific options file. Turning the "Movie player
-        fix" Settings switch off passes this flag.
+        Use the legacy MPMoviePlayerController behavior. Set this in the user
+        app profile or on the command line to override a bundled fix. Turning
+        the Settings switch off sets the global preference only.
 
     --fix-text
         Use the newer Core Text/Core Graphics text handling: application fonts
@@ -785,14 +892,14 @@ Other options:
         change that fixed the text in some Unity titles (Brawl Stars), but it
         also made text disappear in many other Unity games, so it is off by
         default. Also available as "Fix text" in Settings > Graphics. Leaving
-        the switch alone keeps the legacy behavior; turning it on is an
-        explicit per-app override.
+        the switch alone keeps the legacy behavior for apps without a profile;
+        turning it on sets the global preference.
 
     --no-fix-text
         Use the legacy text handling (bundled-font fallbacks and the original
         1.125x font size metric), even if --fix-text was enabled by an
-        app-specific options file. Turning the "Fix text" Settings switch off
-        passes this flag.
+        app-specific options file when passed in a user profile or on the
+        command line. Turning the Settings switch off sets the global preference.
 
     --reverse-attrib-locations
         When an OpenGL ES 2.0 app binds no attribute locations itself, give
@@ -807,20 +914,9 @@ Other options:
         was enabled by an app-specific options file.
 
     --rotation-fix
-        Use UIKit's actual autorotation state to decide whether EAGL needs an
-        extra 180-degree presentation compensation. This fixes iPad games that
-        should only get the compensation when UIKit really rotated their root
-        view. Without this flag, HyperHLE keeps the legacy iPad/non-portrait
-        heuristic. Disabled globally; the bundled default-options file enables
-        this together with --fix-movie-player for GTA III. Also available as
-        "Rotation fix" in Settings > Graphics. The switch is off on a fresh
-        install: leaving it alone keeps the app-specific defaults, flipping
-        it (on or off) overrides them.
-
     --no-rotation-fix
-        Explicitly use the legacy iPad/non-portrait rotation heuristic, even if
-        the fix was enabled by an app-specific options file. Turning the
-        "Rotation fix" Settings switch off passes this flag.
+        Accepted for existing configurations. The EAGL presenter derives
+        orientation from the layer transform and the virtual display.
 
     --manual-ui-rotation
         Keep the root view in portrait coordinates for engines that rotate

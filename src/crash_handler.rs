@@ -37,6 +37,14 @@ fn write_size_t(n: usize) -> libc::c_uint {
 
 pub fn append_to_log(msg: &str) {
     use std::io::Write;
+    if !crate::log::file_log_accepts(msg) {
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = std::io::stderr().write_all(msg.as_bytes());
+            let _ = std::io::stderr().write_all(b"\n");
+        }
+        return;
+    }
     // First try the normal locked path...
     if let Ok(mut log_file) = crate::log::get_log_file().try_lock() {
         let _ = log_file.write_all(msg.as_bytes());
@@ -470,7 +478,7 @@ mod imp {
             // async-signal-safe.
             let _ = libc::write(2, bytes.as_ptr() as *const libc::c_void, bytes.len());
             let fd = LOG_FD.load(Ordering::SeqCst);
-            if fd >= 0 {
+            if fd >= 0 && matches!(crate::log::log_filter(), crate::log::LogFilter::Default | crate::log::LogFilter::Errors) {
                 let _ = libc::write(fd, bytes.as_ptr() as *const libc::c_void, bytes.len());
             }
             // On Android, the most common cause of this abort is a JNI
@@ -479,7 +487,7 @@ mod imp {
             // `logcat -d --pid=<ours>` to append our own log entries (the
             // JNI error text included) to the log file before dying.
             #[cfg(target_os = "android")]
-            {
+            if crate::log::log_filter() == crate::log::LogFilter::Default {
                 let my_pid = libc::getpid();
                 let child = libc::fork();
                 if child == 0 {

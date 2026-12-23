@@ -14,13 +14,13 @@ use crate::audio::openal as al;
 use crate::audio::openal::al_types::*;
 use crate::audio::openal::{OpenAL, OpenALManager};
 
-use super::audio_queue::decode_buffer;
+use super::audio_queue::decode_buffer_from_bytes;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::carbon_core::{paramErr, OSStatus};
 use crate::frameworks::core_audio_types::{debug_fourcc, fourcc, AudioStreamBasicDescription};
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
-use crate::mem::{ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
+use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
 type AudioServicesPropertyID = u32;
@@ -68,6 +68,7 @@ pub struct State {
     pub system_sounds: HashMap<SystemSoundID, SoundEntry>,
     pub next_sound_id: SystemSoundID,
     pub completions: HashMap<SystemSoundID, SoundCompletion>,
+    completion_blocks: Vec<(SystemSoundID, MutVoidPtr)>,
 }
 
 impl Default for State {
@@ -76,6 +77,7 @@ impl Default for State {
             system_sounds: Default::default(),
             next_sound_id: INITIAL_SYSTEM_SOUND_ID,
             completions: Default::default(),
+            completion_blocks: Default::default(),
         }
     }
 }
@@ -130,7 +132,78 @@ fn AudioServicesSetProperty(
         "AudioServicesSetProperty: property {} is unimplemented",
         debug_fourcc(in_property_id)
     );
-    0
+    kAudioServicesUnsupportedPropertyError
+}
+
+fn upload_sound(
+    context: &OpenAL<'_>,
+    al_format: ALenum,
+    al_frequency: ALsizei,
+    decoded_data: &[u8],
+    name: &impl std::fmt::Debug,
+) -> SoundEntry {
+    let mut al_source = 0;
+    let mut al_buffer = 0;
+    let err = unsafe {
+        // Drain any pre-existing OpenAL error before checking ours.
+        let _ = context.GetError();
+        context.GenSources(1, &mut al_source);
+        let src_err = context.GetError();
+        if src_err != 0 || al_source == 0 {
+            src_err
+        } else {
+            context.GenBuffers(1, &mut al_buffer);
+            context.BufferData(
+                al_buffer,
+                al_format,
+                decoded_data.as_ptr() as *const ALvoid,
+                decoded_data.len().try_into().unwrap(),
+                al_frequency,
+            );
+            context.Sourcei(al_source, al::AL_BUFFER, al_buffer.try_into().unwrap());
+            context.GetError()
+        }
+    };
+    if err != 0 || al_source == 0 || al_buffer == 0 {
+        log!(
+            "Warning: OpenAL error {:#x} creating system sound {:?}; \
+                         falling back to Dummy entry.",
+            err,
+            name
+        );
+        unsafe {
+            if al_source != 0 {
+                context.DeleteSources(1, &al_source);
+            }
+            if al_buffer != 0 {
+                context.DeleteBuffers(1, &al_buffer);
+            }
+            let _ = context.GetError();
+        }
+        SoundEntry::Dummy
+    } else {
+        SoundEntry::Real(SystemSoundData {
+            al_source,
+            al_buffer,
+        })
+    }
+}
+
+// System sound 1104 is the built-in keyboard click (Tock). Synthesize
+// a brief damped pulse so no system audio files need to be distributed.
+// https://github.com/Thxsry/unixnu-elden/blob/main/drivers/haptics-p2/EldenHapticsPatterns.h
+const KEY_CLICK: SystemSoundID = 1104;
+const CLICK_RATE: ALsizei = 22050;
+
+fn key_click() -> Vec<u8> {
+    (0..CLICK_RATE / 32)
+        .flat_map(|i| {
+            let t = i as f32 / CLICK_RATE as f32;
+            let phase = 2.0 * std::f32::consts::PI * t;
+            let pulse = (phase * 910.0).sin() + 0.5 * (phase * 2350.0).sin();
+            ((pulse * (-230.0 * t).exp() * 7000.0) as i16).to_ne_bytes()
+        })
+        .collect()
 }
 
 fn AudioServicesCreateSystemSoundID(
@@ -158,46 +231,28 @@ fn AudioServicesCreateSystemSoundID(
             let format =
                 AudioStreamBasicDescription::from_audio_description(audio_file.audio_description());
             let size = audio_file.read_bytes(0, data.as_mut_slice()).unwrap();
-            let tmp = env.mem.alloc(size as GuestUSize);
-            env.mem
-                .bytes_at_mut(tmp.cast(), size as GuestUSize)
-                .copy_from_slice(data.as_slice());
-
             let (al_format, al_frequency, decoded_data) =
-                decode_buffer(&env.mem, &format, tmp.cast(), size as GuestUSize, &[]);
-            env.mem.free(tmp.cast());
+                decode_buffer_from_bytes(&format, &data[..size as usize], &[]);
             log!(
                 "AudioServicesCreateSystemSoundID: {:?} -> al_format=0x{:x}, al_freq={}, pcm_bytes={}",
                 path, al_format, al_frequency, decoded_data.len()
             );
 
-            let (_, context) =
-                State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
-
-            let mut al_source = 0;
-            unsafe {
-                context.GenSources(1, &mut al_source);
-                assert!(context.GetError() == 0);
-            }
-
-            let mut al_buffer = 0;
-            unsafe {
-                context.GenBuffers(1, &mut al_buffer);
-                context.BufferData(
-                    al_buffer,
-                    al_format,
-                    decoded_data.as_ptr() as *const ALvoid,
-                    decoded_data.len().try_into().unwrap(),
+            if al_frequency <= 0 || decoded_data.is_empty() {
+                log!(
+                    "Warning: AudioServicesCreateSystemSoundID({:?}) produced empty \
+                     or invalid audio (freq={}, bytes={}); using Dummy entry.",
+                    path,
                     al_frequency,
+                    decoded_data.len()
                 );
-                context.Sourcei(al_source, al::AL_BUFFER, al_buffer.try_into().unwrap());
-                assert!(context.GetError() == 0);
-            }
+                SoundEntry::Dummy
+            } else {
+                let (_, context) =
+                    State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
 
-            SoundEntry::Real(SystemSoundData {
-                al_source,
-                al_buffer,
-            })
+                upload_sound(&context, al_format, al_frequency, &decoded_data, &path)
+            }
         }
         Err(_) => {
             log!("Warning: AudioServicesCreateSystemSoundID failed to open file {:?}. Generating silent/dummy sound ID.", path);
@@ -238,10 +293,18 @@ fn AudioServicesDisposeSystemSoundID(
         }) = entry
         {
             unsafe {
+                let _ = context.GetError();
                 context.SourceStop(al_source);
                 context.DeleteSources(1, &al_source as *const ALuint);
                 context.DeleteBuffers(1, &al_buffer as *const ALuint);
-                assert!(context.GetError() == 0);
+                let err = context.GetError();
+                if err != 0 {
+                    log!(
+                        "Warning: OpenAL error {:#x} disposing system sound {}",
+                        err,
+                        in_system_sound_id
+                    );
+                }
             }
         }
         0
@@ -270,6 +333,17 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
     let (state, context) =
         State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
 
+    if in_system_sound_id == KEY_CLICK {
+        state.system_sounds.entry(KEY_CLICK).or_insert_with(|| {
+            upload_sound(
+                &context,
+                al::AL_FORMAT_MONO16,
+                CLICK_RATE,
+                &key_click(),
+                &"Tock",
+            )
+        });
+    }
     if let Some(entry) = state.system_sounds.get(&in_system_sound_id) {
         match entry {
             SoundEntry::Real(SystemSoundData {
@@ -282,16 +356,29 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
                 );
                 unsafe {
                     let al_source = *al_source;
+                    let _ = context.GetError();
                     context.SourcePlay(al_source);
-                    assert!(context.GetError() == 0);
+                    let play_err = context.GetError();
                     let mut al_state: i32 = 0;
                     context.GetSourcei(al_source, al::AL_SOURCE_STATE, &mut al_state as *mut i32);
-                    assert!(context.GetError() == 0);
-                    assert!(
-                        al_state == al::AL_PLAYING,
-                        "Expected AL_PLAYING after SourcePlay, got {:#x}",
-                        al_state
-                    );
+                    let state_err = context.GetError();
+                    if play_err != 0 || state_err != 0 {
+                        log!(
+                            "Warning: OpenAL error playing system sound {} \
+                             (play={:#x}, state_query={:#x}, state={:#x})",
+                            in_system_sound_id,
+                            play_err,
+                            state_err,
+                            al_state
+                        );
+                    } else if al_state != al::AL_PLAYING {
+                        log!(
+                            "Warning: system sound {} expected AL_PLAYING after \
+                             SourcePlay, got {:#x}",
+                            in_system_sound_id,
+                            al_state
+                        );
+                    }
                 }
                 // If the guest registered a completion callback for this
                 // sound, mark it as "playback has actually started" so the
@@ -371,7 +458,42 @@ fn AudioServicesRemoveSystemSoundCompletion(
 /// `(SystemSoundID, void *clientData)` exactly as documented by Apple,
 /// then arm the registration for the next play (real Audio Services
 /// completion callbacks persist until explicitly removed).
+fn AudioServicesPlaySystemSoundWithCompletion(env: &mut Environment, sound: SystemSoundID, block: MutVoidPtr) {
+    AudioServicesPlaySystemSound(env, sound);
+    if !block.is_null() {
+        let copy = crate::libc::blocks::_Block_copy(env, block.cast_const()).cast_mut();
+        State::get(&mut env.framework_state).completion_blocks.push((sound, copy));
+    }
+}
+
+fn tick_completion_blocks(env: &mut Environment) {
+    let pending = std::mem::take(&mut State::get(&mut env.framework_state).completion_blocks);
+    if pending.is_empty() { return; }
+    let mut finished = Vec::new();
+    {
+        let (state, context) = State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
+        for (sound, block) in pending {
+            let playing = if let Some(SoundEntry::Real(data)) = state.system_sounds.get(&sound) {
+                let mut status = 0;
+                unsafe { context.GetSourcei(data.al_source, al::AL_SOURCE_STATE, &mut status); }
+                status == al::AL_PLAYING || status == al::AL_PAUSED
+            } else { false };
+            if playing { state.completion_blocks.push((sound, block)); }
+            else { finished.push(block); }
+        }
+    }
+    for block in finished {
+        let invoke = env.mem.read(block.cast::<u32>() + 3);
+        if invoke != 0 {
+            let f = GuestFunction::from_addr_with_thumb_bit(invoke);
+            let _: () = f.call_from_host(env, (block,));
+        }
+        crate::libc::blocks::_Block_release(env, block.cast_const());
+    }
+}
+
 pub fn tick_system_sound_completions(env: &mut Environment) {
+    tick_completion_blocks(env);
     // Build a list of (sound_id, al_source) for sounds that have an armed
     // completion. We can't hold a borrow on `state` while invoking the
     // guest callback (the callback can recursively call into Audio
@@ -434,6 +556,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioServicesCreateSystemSoundID(_, _)),
     export_c_func!(AudioServicesDisposeSystemSoundID(_)),
     export_c_func!(AudioServicesPlaySystemSound(_)),
+    export_c_func!(AudioServicesPlaySystemSoundWithCompletion(_, _)),
     export_c_func!(AudioServicesPlayAlertSound(_)),
     export_c_func!(AudioServicesAddSystemSoundCompletion(_, _, _, _, _)),
     export_c_func!(AudioServicesRemoveSystemSoundCompletion(_)),

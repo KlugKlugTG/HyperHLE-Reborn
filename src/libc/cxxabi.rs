@@ -9,7 +9,7 @@
 //! - [Itanium C++ ABI specification](https://itanium-cxx-abi.github.io/cxx-abi/abi.html)
 //! - [SjLj-style exception unwinding overview](https://gcc.gnu.org/wiki/SjLjEH)
 
-use crate::abi::{GuestFunction, FRAME_POINTER};
+use crate::abi::{CallFromHost, GuestFunction, FRAME_POINTER};
 use crate::cpu::Cpu;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr};
@@ -18,37 +18,53 @@ use std::sync::Mutex;
 
 // === atexit / finalize ===
 
-static ATEXIT_HANDLERS: Mutex<Vec<(GuestFunction, MutVoidPtr, MutVoidPtr)>> =
-    Mutex::new(Vec::new());
-
-fn __cxa_atexit(_env: &mut Environment, func: GuestFunction, p: MutVoidPtr, d: MutVoidPtr) -> i32 {
-    if let Ok(mut handlers) = ATEXIT_HANDLERS.lock() {
-        handlers.push((func, p, d));
-        0
-    } else {
-        -1
-    }
+#[derive(Default)]
+pub struct State {
+    atexit_handlers: Vec<ExitHandler>,
 }
 
-fn __cxa_finalize(_env: &mut Environment, d: MutVoidPtr) {
-    let mut to_run = Vec::new();
-    if let Ok(mut handlers) = ATEXIT_HANDLERS.lock() {
-        if d.is_null() {
-            to_run = handlers.drain(..).collect();
+struct ExitHandler {
+    function: GuestFunction,
+    argument: Option<MutVoidPtr>,
+    dso: MutVoidPtr,
+}
+
+pub(super) fn register_atexit(env: &mut Environment, function: GuestFunction) {
+    env.libc_state.cxxabi.atexit_handlers.push(ExitHandler {
+        function,
+        argument: None,
+        dso: MutVoidPtr::null(),
+    });
+}
+
+fn __cxa_atexit(env: &mut Environment, function: GuestFunction, arg: MutVoidPtr, dso: MutVoidPtr) -> i32 {
+    env.libc_state.cxxabi.atexit_handlers.push(ExitHandler {
+        function,
+        argument: Some(arg),
+        dso,
+    });
+    0
+}
+
+pub(super) fn __cxa_finalize(env: &mut Environment, dso: MutVoidPtr) {
+    // Remove each entry before calling guest code. A callback can register
+    // another callback or recursively finalize the same DSO.
+    while let Some(index) = env
+        .libc_state
+        .cxxabi
+        .atexit_handlers
+        .iter()
+        .rposition(|handler| dso.is_null() || handler.dso == dso)
+    {
+        let handler = env.libc_state.cxxabi.atexit_handlers.remove(index);
+        if let Some(argument) = handler.argument {
+            let _: () = handler.function.call_from_host(env, (argument,));
         } else {
-            let mut i = 0;
-            while i < handlers.len() {
-                if handlers[i].2 == d {
-                    to_run.push(handlers.remove(i));
-                } else {
-                    i += 1;
-                }
-            }
+            let _: () = handler.function.call_from_host(env, ());
         }
-    }
-    for (_func, _p, _d) in to_run.into_iter().rev() {
-        // touchHLE relies on host-process exit for cleanup; we just drop
-        // the registered destructors.
+        if env.is_guest_termination_requested() {
+            return;
+        }
     }
 }
 
@@ -133,15 +149,6 @@ pub(crate) fn frame_record_caller_sp(
     Some(caller_sp)
 }
 
-fn address_is_in_image(env: &Environment, address: u32) -> bool {
-    let address = address & !1;
-    address != 0
-        && env
-            .bins
-            .iter()
-            .any(|image| (image.text_base..image.last_segment_end).contains(&address))
-}
-
 #[cfg(test)]
 mod frame_record_tests {
     use super::frame_record_caller_sp;
@@ -166,15 +173,6 @@ mod frame_record_tests {
             None
         );
     }
-}
-
-fn address_is_in_main_executable(env: &Environment, address: u32) -> bool {
-    let address = address & !1;
-    address != 0
-        && env
-            .bins
-            .first()
-            .is_some_and(|image| (image.text_base..image.last_segment_end).contains(&address))
 }
 
 /// Best-effort non-local return to an app frame.
@@ -232,7 +230,22 @@ pub(crate) fn unwind_to_app_frame(env: &mut Environment) -> Option<GuestFunction
             break;
         }
 
-        if address_is_in_main_executable(env, saved_lr) {
+        if let Some(image) = env
+            .bins
+            .first()
+            .filter(|image| image.is_code_address(saved_lr))
+        {
+            // A noreturn call can end a function immediately. Its saved LR
+            // then lands in a different function whose arguments and frame
+            // were never set up.
+            if image
+                .function_starts
+                .binary_search(&(saved_lr & !1))
+                .is_ok()
+            {
+                log!("Cannot unwind guest termination to function entry {saved_lr:#010x}.");
+                return None;
+            }
             // Returning from the selected frame later needs the selected
             // caller's LR, not the LR left behind by the host-function stub.
             // If that value cannot be validated, use thread-exit as the safe
@@ -244,7 +257,10 @@ pub(crate) fn unwind_to_app_frame(env: &mut Environment) -> Option<GuestFunction
                 let candidate: u32 = env.mem.read(ConstPtr::<u32>::from_bits(previous_fp + 4));
                 if candidate == return_to_host
                     || candidate == thread_exit
-                    || address_is_in_image(env, candidate)
+                    || env
+                        .bins
+                        .iter()
+                        .any(|image| image.is_code_address(candidate))
                 {
                     candidate
                 } else {
@@ -872,6 +888,69 @@ fn __dynamic_cast(
 // are no-ops. `_Unwind_SjLj_RaiseException` and `_Unwind_SjLj_Resume`
 // fall through to the same frame-pointer bypass as __cxa_throw.
 
+// ARM Darwin uses the SjLj function context. Words 0..7 are the
+// previous frame, call site, four landing-pad arguments, personality
+// and LSDA. The personality sees the call site plus one as the IP.
+// https://github.com/llvm/llvm-project/blob/main/libunwind/src/Unwind-sjlj.c
+#[allow(non_snake_case)]
+fn _Unwind_GetIP(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    if forward_to_guest_cxxabi(env, "__Unwind_GetIP", &[ctx.to_bits()]) || ctx.is_null() {
+        return 0;
+    }
+    env.mem.read(ctx + 1).wrapping_add(1)
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_SetIP(env: &mut Environment, ctx: MutPtr<u32>, ip: u32) {
+    if !forward_to_guest_cxxabi(env, "__Unwind_SetIP", &[ctx.to_bits(), ip]) && !ctx.is_null() {
+        env.mem.write(ctx + 1, ip.wrapping_sub(1));
+    }
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_SetGR(env: &mut Environment, ctx: MutPtr<u32>, index: u32, value: u32) {
+    if !forward_to_guest_cxxabi(env, "__Unwind_SetGR", &[ctx.to_bits(), index, value])
+        && !ctx.is_null()
+        && index < 4
+    {
+        env.mem.write(ctx + (2 + index), value);
+    }
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_GetLanguageSpecificData(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    if forward_to_guest_cxxabi(env, "__Unwind_GetLanguageSpecificData", &[ctx.to_bits()])
+        || ctx.is_null()
+    {
+        return 0;
+    }
+    env.mem.read(ctx + 7)
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_GetRegionStart(env: &mut Environment, ctx: ConstPtr<u32>) -> u32 {
+    // SjLj tables use call site indices, with no region base.
+    forward_to_guest_cxxabi(env, "__Unwind_GetRegionStart", &[ctx.to_bits()]);
+    0
+}
+
+#[allow(non_snake_case)]
+fn _Unwind_DeleteException(env: &mut Environment, exception: MutPtr<u32>) {
+    if forward_to_guest_cxxabi(env, "__Unwind_DeleteException", &[exception.to_bits()])
+        || exception.is_null()
+    {
+        return;
+    }
+    // The cleanup callback follows the 64-bit exception class. It owns
+    // disposal of the object, which need not be a malloc allocation.
+    let cleanup = env.mem.read(exception + 2);
+    if cleanup != 0 {
+        const URC_FOREIGN_EXCEPTION_CAUGHT: i32 = 1;
+        let function = GuestFunction::from_addr_with_thumb_bit(cleanup);
+        let _: () = function.call_from_host(env, (URC_FOREIGN_EXCEPTION_CAUGHT, exception));
+    }
+}
+
 #[allow(non_snake_case)]
 fn _Unwind_SjLj_Register(env: &mut Environment, jmpbuf: MutVoidPtr) {
     // The guest libgcc registers its SjLj frames itself. A host-side no-op
@@ -960,6 +1039,12 @@ fn _Unwind_SjLj_Resume_or_Rethrow(env: &mut Environment, exc: MutVoidPtr) -> i32
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(_Unwind_GetIP(_)),
+    export_c_func!(_Unwind_SetIP(_, _)),
+    export_c_func!(_Unwind_SetGR(_, _, _)),
+    export_c_func!(_Unwind_GetLanguageSpecificData(_)),
+    export_c_func!(_Unwind_GetRegionStart(_)),
+    export_c_func!(_Unwind_DeleteException(_)),
     export_c_func!(__cxa_atexit(_, _, _)),
     export_c_func!(__cxa_finalize(_)),
     export_c_func!(__cxa_guard_acquire(_)),
@@ -983,6 +1068,28 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(_Unwind_SjLj_Resume(_)),
     export_c_func!(_Unwind_SjLj_Resume_or_Rethrow(_)),
 ];
+
+#[test]
+fn host_sjlj_accessors_use_the_darwin_function_context() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let ctx = env.mem.calloc(32).cast::<u32>();
+    env.mem.write(ctx + 7, 0x1234);
+
+    _Unwind_SetIP(&mut env, ctx, 23);
+    _Unwind_SetGR(&mut env, ctx, 1, 42);
+    assert_eq!(_Unwind_GetIP(&mut env, ctx.cast_const()), 23);
+    assert_eq!(env.mem.read(ctx + 1), 22);
+    assert_eq!(env.mem.read(ctx + 3), 42);
+    assert_eq!(_Unwind_GetRegionStart(&mut env, ctx.cast_const()), 0);
+    assert_eq!(_Unwind_GetLanguageSpecificData(&mut env, ctx.cast_const()), 0x1234);
+}
 
 #[cfg(test)]
 mod dynamic_cast_tests {

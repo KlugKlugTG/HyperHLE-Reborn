@@ -1,5 +1,6 @@
 /new_release
 /*.app
-/touchHLE_windows_bundle
+/HyperHLE_windows_bundle
+/HyperHLE_linux_bundle
 /*.icns
 /*.iconset

@@ -11,7 +11,8 @@ use crate::dyld::FunctionExports;
 use crate::export_c_func;
 use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect};
-use crate::mem::MutVoidPtr;
+use crate::mem::{ConstPtr, MutVoidPtr, GuestUSize};
+use super::cg_affine_transform::CGAffineTransform;
 use crate::objc::{objc_classes, ClassExports, HostObject};
 use crate::Environment;
 
@@ -39,6 +40,52 @@ pub(crate) enum PathElement {
         to: CGPoint,
     },
     Close,
+}
+
+/// Approximate a circular arc with cubic segments no longer than 90°.
+pub(crate) fn arc_elements(
+    center: CGPoint,
+    radius: CGFloat,
+    start: CGFloat,
+    end: CGFloat,
+    positive: bool,
+    connect: bool,
+) -> Vec<PathElement> {
+    use std::f32::consts::{FRAC_PI_2, TAU};
+    if radius < 0.0 || ![center.x, center.y, radius, start, end].iter().all(|v| v.is_finite()) {
+        return Vec::new();
+    }
+    let angle = end - start;
+    let sweep = if angle.abs() >= TAU {
+        if positive { TAU } else { -TAU }
+    } else if positive {
+        angle.rem_euclid(TAU)
+    } else {
+        -(-angle).rem_euclid(TAU)
+    };
+    let point = |angle: CGFloat| CGPoint {
+        x: center.x + radius * angle.cos(),
+        y: center.y + radius * angle.sin(),
+    };
+    let mut elements = vec![if connect {
+        PathElement::LineTo(point(start))
+    } else {
+        PathElement::MoveTo(point(start))
+    }];
+    let steps = (sweep.abs() / FRAC_PI_2).ceil() as u32;
+    for index in 0..steps {
+        let a = start + sweep * index as f32 / steps as f32;
+        let b = start + sweep * (index + 1) as f32 / steps as f32;
+        let k = radius * (4.0 / 3.0) * ((b - a) / 4.0).tan();
+        let from = point(a);
+        let to = point(b);
+        elements.push(PathElement::CurveTo {
+            c1: CGPoint { x: from.x - k * a.sin(), y: from.y + k * a.cos() },
+            c2: CGPoint { x: to.x + k * b.sin(), y: to.y - k * b.cos() },
+            to,
+        });
+    }
+    elements
 }
 
 #[derive(Default)]
@@ -111,7 +158,7 @@ fn CGPathCreateMutable(env: &mut Environment) -> CGMutablePathRef {
     alloc_path(env, true)
 }
 
-fn CGPathCreateCopy(env: &mut Environment, path: CGPathRef) -> CGPathRef {
+pub(crate) fn CGPathCreateCopy(env: &mut Environment, path: CGPathRef) -> CGPathRef {
     if path.is_null() {
         return path;
     }
@@ -476,6 +523,143 @@ fn CGPathAddPath(
 
 // MARK: - Query
 
+fn append_transformed(
+    env: &mut Environment,
+    path: CGMutablePathRef,
+    transform: ConstPtr<CGAffineTransform>,
+    mut elements: Vec<PathElement>,
+) {
+    if !transform.is_null() {
+        let t = env.mem.read(transform);
+        for element in &mut elements {
+            match element {
+                PathElement::MoveTo(p) | PathElement::LineTo(p) => *p = t.apply_to_point(*p),
+                PathElement::QuadCurveTo { control, to } => {
+                    *control = t.apply_to_point(*control);
+                    *to = t.apply_to_point(*to);
+                }
+                PathElement::CurveTo { c1, c2, to } => {
+                    *c1 = t.apply_to_point(*c1);
+                    *c2 = t.apply_to_point(*c2);
+                    *to = t.apply_to_point(*to);
+                }
+                PathElement::Close => {}
+            }
+        }
+    }
+    env.objc.borrow_mut::<CGPathHostObject>(path).elements.extend(elements);
+}
+
+fn CGPathAddRects(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    rects: ConstPtr<CGRect>, count: GuestUSize,
+) {
+    for index in 0..count {
+        let rect = env.mem.read(rects + index);
+        let shape = CGPathCreateWithRect(env, rect, MutVoidPtr::null());
+        let elements = env.objc.borrow::<CGPathHostObject>(shape).elements.clone();
+        CGPathRelease(env, shape);
+        append_transformed(env, path, transform, elements);
+    }
+}
+
+fn CGPathAddLines(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    points: ConstPtr<CGPoint>, count: GuestUSize,
+) {
+    let elements = (0..count).map(|index| {
+        let point = env.mem.read(points + index);
+        if index == 0 { PathElement::MoveTo(point) } else { PathElement::LineTo(point) }
+    }).collect();
+    append_transformed(env, path, transform, elements);
+}
+
+fn CGPathAddEllipseInRect(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    rect: CGRect,
+) {
+    let shape = CGPathCreateWithEllipseInRect(env, rect, MutVoidPtr::null());
+    let elements = env.objc.borrow::<CGPathHostObject>(shape).elements.clone();
+    CGPathRelease(env, shape);
+    append_transformed(env, path, transform, elements);
+}
+
+fn CGPathAddArc(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    x: CGFloat, y: CGFloat, radius: CGFloat, start: CGFloat, end: CGFloat, clockwise: bool,
+) {
+    let connect = !CGPathIsEmpty(env, path);
+    let elements = arc_elements(CGPoint { x, y }, radius, start, end, !clockwise, connect);
+    append_transformed(env, path, transform, elements);
+}
+
+fn CGPathAddRelativeArc(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    x: CGFloat, y: CGFloat, radius: CGFloat, start: CGFloat, delta: CGFloat,
+) {
+    CGPathAddArc(env, path, transform, x, y, radius, start, start + delta, delta < 0.0);
+}
+
+fn CGPathAddRoundedRect(
+    env: &mut Environment, path: CGMutablePathRef, transform: ConstPtr<CGAffineTransform>,
+    rect: CGRect, corner_width: CGFloat, corner_height: CGFloat,
+) {
+    let (x, y, w, h) = (rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
+    let rx = corner_width.clamp(0.0, w.max(0.0) * 0.5);
+    let ry = corner_height.clamp(0.0, h.max(0.0) * 0.5);
+    let corners = [
+        (x + w - rx, y + ry, -1.0),
+        (x + w - rx, y + h - ry, 0.0),
+        (x + rx, y + h - ry, 1.0),
+        (x + rx, y + ry, 2.0),
+    ];
+    let mut elements = Vec::new();
+    for (cx, cy, quarter) in corners {
+        use std::f32::consts::FRAC_PI_2;
+        let segment = arc_elements(
+            CGPoint::default(), 1.0, quarter * FRAC_PI_2, (quarter + 1.0) * FRAC_PI_2,
+            true, !elements.is_empty(),
+        );
+        let map = |p: CGPoint| CGPoint { x: cx + p.x * rx, y: cy + p.y * ry };
+        elements.extend(segment.into_iter().map(|element| match element {
+            PathElement::MoveTo(p) => PathElement::MoveTo(map(p)),
+            PathElement::LineTo(p) => PathElement::LineTo(map(p)),
+            PathElement::CurveTo { c1, c2, to } => PathElement::CurveTo { c1: map(c1), c2: map(c2), to: map(to) },
+            _ => unreachable!(),
+        }));
+    }
+    elements.push(PathElement::Close);
+    append_transformed(env, path, transform, elements);
+}
+
+fn CGPathCreateCopyByDashingPath(
+    env: &mut Environment, path: CGPathRef, transform: ConstPtr<CGAffineTransform>,
+    phase: CGFloat, lengths: ConstPtr<CGFloat>, count: GuestUSize,
+) -> CGPathRef {
+    if path.is_null() { return path; }
+    let elements = env.objc.borrow::<CGPathHostObject>(path).elements.clone();
+    let result = alloc_path(env, false);
+    let lengths: Vec<_> = if lengths.is_null() { Vec::new() } else {
+        (0..count).map(|i| env.mem.read(lengths + i)).collect()
+    };
+    if lengths.is_empty() {
+        append_transformed(env, result, transform, elements);
+        return result;
+    }
+    let contours = super::path_geometry::stroke_ranges(super::path_geometry::flatten(&elements), (0.0, 1.0), phase, &lengths);
+    let mut elements = Vec::new();
+    for contour in contours {
+        let mut points = contour.points.into_iter();
+        if let Some(first) = points.next() {
+            elements.push(PathElement::MoveTo(first));
+            elements.extend(points.map(PathElement::LineTo));
+            if contour.closed { elements.push(PathElement::Close); }
+        }
+    }
+    append_transformed(env, result, transform, elements);
+    result
+}
+
 fn CGPathIsEmpty(env: &mut Environment, path: CGPathRef) -> bool {
     if path.is_null() {
         return true;
@@ -616,6 +800,13 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGPathAddCurveToPoint(_, _, _, _, _, _, _, _)),
     export_c_func!(CGPathCloseSubpath(_)),
     export_c_func!(CGPathAddRect(_, _, _)),
+    export_c_func!(CGPathAddRects(_, _, _, _)),
+    export_c_func!(CGPathAddLines(_, _, _, _)),
+    export_c_func!(CGPathAddEllipseInRect(_, _, _)),
+    export_c_func!(CGPathAddArc(_, _, _, _, _, _, _, _)),
+    export_c_func!(CGPathAddRelativeArc(_, _, _, _, _, _, _)),
+    export_c_func!(CGPathCreateCopyByDashingPath(_, _, _, _, _)),
+    export_c_func!(CGPathAddRoundedRect(_, _, _, _, _)),
     export_c_func!(CGPathAddArcToPoint(_, _, _, _, _, _, _)),
     export_c_func!(CGPathAddPath(_, _, _)),
     export_c_func!(CGPathIsEmpty(_)),

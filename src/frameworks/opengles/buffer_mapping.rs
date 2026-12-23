@@ -11,11 +11,34 @@
 //! must not be replaced with a whole-buffer upload at unmap.
 //! <https://registry.khronos.org/OpenGL/extensions/EXT/EXT_map_buffer_range.txt>
 //! <https://registry.khronos.org/OpenGL/extensions/OES/OES_mapbuffer.txt>
+//!
+//! `--legacy-gles-buffers` switches to the pre-rework emulation instead, which
+//! never fails a buffer call the app can observe and never holds a driver
+//! pointer across guest code: see [BufferObjects::map_legacy].
 
 use crate::gles::{gles30_raw as gl, GLES};
 use crate::mem::{ConstVoidPtr, GuestISize, GuestUSize, Mem, MutVoidPtr, Ptr};
 use std::collections::HashMap;
 use std::ops::Range;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Is the old, lenient buffer-object emulation (`--legacy-gles-buffers`)
+/// active?
+///
+/// This layer has no [`crate::options::Options`] access of its own: the
+/// options parser, the settings screen and the app launcher all go through
+/// [`set_legacy`], and each app launch re-applies the setting because the
+/// same process can launch another app afterwards.
+pub(crate) fn legacy() -> bool {
+    LEGACY.load(Ordering::Relaxed)
+}
+
+/// Set or clear the legacy buffer behaviour; see [`legacy`].
+pub(crate) fn set_legacy(enabled: bool) {
+    LEGACY.store(enabled, Ordering::Relaxed);
+}
+
+static LEGACY: AtomicBool = AtomicBool::new(false);
 
 /// A buffer object's mapping, independent of the target used to bind it.
 #[derive(Clone, Copy)]
@@ -34,6 +57,10 @@ pub(super) struct BufferObjects {
     /// Their buffers only receive CPU uploads, so a shadow preserves the
     /// unwritten bytes required by OES_mapbuffer. Backends with real range
     /// mapping read the actual store, including GPU-generated buffer data.
+    ///
+    /// The legacy mode keeps this shadow for every backend, because it seeds
+    /// mappings when the driver refuses them and it is what a streamed buffer
+    /// falls back to after being re-specified.
     contents: HashMap<u32, Vec<u8>>,
 }
 
@@ -62,6 +89,17 @@ fn buffer_size(gles: &mut dyn GLES, target: u32) -> usize {
     let mut size = 0;
     unsafe { gles.GetBufferParameteriv(target, gl::BUFFER_SIZE, &mut size) };
     usize::try_from(size).unwrap_or(0)
+}
+
+/// Like [range], for callers that already converted the arguments: the
+/// legacy mapping paths clamp instead of failing and must not see a negative
+/// value wrapped around by the conversion.
+fn checked_range(offset: usize, length: usize, limit: usize) -> Result<Range<usize>, u32> {
+    let end = offset
+        .checked_add(length)
+        .filter(|&end| end <= limit)
+        .ok_or(gl::INVALID_VALUE)?;
+    Ok(offset..end)
 }
 
 fn range(offset: GuestISize, length: GuestISize, limit: usize) -> Result<Range<usize>, u32> {
@@ -113,6 +151,25 @@ impl BufferObjects {
         size: GuestISize,
         data: ConstVoidPtr,
     ) {
+        self.data_impl(gles, mem, buffer, size, data, legacy())
+    }
+
+    fn data_impl(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        buffer: u32,
+        size: GuestISize,
+        data: ConstVoidPtr,
+        legacy: bool,
+    ) {
+        if legacy {
+            // The old code kept no shadow on this path at all: re-specifying
+            // storage neither touched pending mappings nor duplicated the
+            // buffer in guest memory. Only the driver mapping is dropped, by
+            // the driver itself.
+            return;
+        }
         self.delete_mapping(mem, buffer);
         if gles.supports_map_buffer_range() {
             self.contents.remove(&buffer);
@@ -128,7 +185,9 @@ impl BufferObjects {
 
     pub fn sub_data(&mut self, buffer: u32, offset: usize, data: &[u8]) {
         if let Some(contents) = self.contents.get_mut(&buffer) {
-            contents[offset..offset + data.len()].copy_from_slice(data);
+            if let Some(slice) = contents.get_mut(offset..offset + data.len()) {
+                slice.copy_from_slice(data);
+            }
         }
     }
 
@@ -140,7 +199,19 @@ impl BufferObjects {
         offset: GuestISize,
         length: GuestISize,
     ) -> Result<Range<usize>, u32> {
-        if self.mappings.contains_key(&buffer) {
+        self.validate_sub_data_impl(gles, target, buffer, offset, length, legacy())
+    }
+
+    fn validate_sub_data_impl(
+        &self,
+        gles: &mut dyn GLES,
+        target: u32,
+        buffer: u32,
+        offset: GuestISize,
+        length: GuestISize,
+        legacy: bool,
+    ) -> Result<Range<usize>, u32> {
+        if self.mappings.contains_key(&buffer) && !legacy {
             return Err(gl::INVALID_OPERATION);
         }
         range(offset, length, buffer_size(gles, target))
@@ -151,9 +222,15 @@ impl BufferObjects {
         self.contents.remove(&buffer);
     }
 
-    fn delete_mapping(&mut self, mem: &mut Mem, buffer: u32) {
-        if let Some(mapping) = self.mappings.remove(&buffer) {
-            mem.free(mapping.guest);
+    /// Forget a buffer's mapping, freeing the guest mirror if there is one.
+    /// Returns whether a mapping existed.
+    fn delete_mapping(&mut self, mem: &mut Mem, buffer: u32) -> bool {
+        match self.mappings.remove(&buffer) {
+            Some(mapping) => {
+                mem.free(mapping.guest);
+                true
+            }
+            None => false,
         }
     }
 
@@ -171,6 +248,20 @@ impl BufferObjects {
         target: u32,
         access: u32,
     ) -> Result<MutVoidPtr, u32> {
+        self.map_oes_impl(gles, mem, target, access, legacy())
+    }
+
+    fn map_oes_impl(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        target: u32,
+        access: u32,
+        legacy: bool,
+    ) -> Result<MutVoidPtr, u32> {
+        if legacy {
+            return self.map_oes_legacy(gles, mem, target, access);
+        }
         // OES_mapbuffer explicitly restricts access to WRITE_ONLY_OES.
         if access != 0x88b9 {
             return Err(gl::INVALID_ENUM);
@@ -179,6 +270,105 @@ impl BufferObjects {
         let size =
             GuestISize::try_from(buffer_size(gles, target)).map_err(|_| gl::OUT_OF_MEMORY)?;
         self.map(gles, mem, target, 0, size, gl::MAP_WRITE_BIT)
+    }
+
+    /// `glMapBufferOES` before the buffer-mapping rework.
+    ///
+    /// The guest is handed a plain guest-memory mirror of the whole buffer;
+    /// no driver mapping is held across guest code (that was the fix for the
+    /// heap corruption that killed the emulator on Republique). The contents
+    /// are seeded from the driver when the app is allowed to read them, which
+    /// is also how Asphalt 8's drift events stopped writing through a NULL
+    /// page after the access-mode leniency was added (ab1ca1c7).
+    fn map_oes_legacy(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        target: u32,
+        access: u32,
+    ) -> Result<MutVoidPtr, u32> {
+        // Real iPhone-era drivers accepted every access mode, not just
+        // GL_WRITE_ONLY_OES; returning NULL for the others made callers write
+        // vertex/index data through a NULL pointer without checking.
+        const WRITE_ONLY_OES: u32 = 0x88b9;
+        let buffer = binding(gles, target)?;
+        // The old helper returned 0 for a size the driver could not report,
+        // which is treated like a buffer without a data store below.
+        let size = buffer_size(gles, target);
+        if size == 0 {
+            // A buffer without a data store cannot be mapped. Give the app a
+            // scratch page to write into instead of a NULL pointer it will
+            // not check; the data has nowhere valid to go, but nothing
+            // crashes and the draw that would use it is already broken.
+            log_dbg!(
+                "glMapBufferOES(target={:#x}, access={:#x}) on buffer {} with an empty data \
+                 store; handing out a scratch mapping (--legacy-gles-buffers)",
+                target,
+                access,
+                buffer
+            );
+            self.delete_mapping(mem, buffer);
+            let scratch: MutVoidPtr = mem.alloc(4096).cast();
+            self.mappings.insert(
+                buffer,
+                Mapping {
+                    guest: scratch,
+                    driver: None,
+                    offset: 0,
+                    length: 0,
+                    access: gl::MAP_WRITE_BIT,
+                },
+            );
+            return Ok(scratch);
+        }
+        let guest: MutVoidPtr = mem.alloc(size as GuestUSize).cast();
+        if access != WRITE_ONLY_OES {
+            let driver = if gles.supports_map_buffer_range() {
+                unsafe {
+                    gles.MapBufferRange(
+                        target,
+                        0,
+                        size as _,
+                        gl::MAP_READ_BIT | gl::MAP_WRITE_BIT,
+                    )
+                }
+            } else {
+                unsafe { gles.MapBufferOES(target, access) }
+            };
+            if !driver.is_null() {
+                // SAFETY: the driver mapping covers the buffer's whole data
+                // store and asks for read access.
+                let source = unsafe { std::slice::from_raw_parts(driver.cast::<u8>(), size) };
+                mem.bytes_at_mut(guest.cast(), size as GuestUSize)
+                    .copy_from_slice(source);
+                if gles.supports_map_buffer_range() {
+                    unsafe { gles.UnmapBuffer(target) };
+                } else {
+                    unsafe { gles.UnmapBufferOES(target) };
+                }
+            }
+        }
+        // Re-mapping without unmapping first: the old implementation dropped
+        // the stale guest mirror and installed the new one, so the app could
+        // keep uploading instead of failing (ZAS did this on every upload).
+        if self.delete_mapping(mem, buffer) {
+            log_dbg!(
+                "glMapBufferOES on buffer {} that is already mapped; replacing the mapping \
+                 (--legacy-gles-buffers)",
+                buffer
+            );
+        }
+        self.mappings.insert(
+            buffer,
+            Mapping {
+                guest,
+                driver: None,
+                offset: 0,
+                length: size,
+                access: gl::MAP_WRITE_BIT,
+            },
+        );
+        Ok(guest)
     }
 
     pub fn map(
@@ -190,7 +380,23 @@ impl BufferObjects {
         length: GuestISize,
         access: u32,
     ) -> Result<MutVoidPtr, u32> {
+        self.map_impl(gles, mem, target, offset, length, access, legacy())
+    }
+
+    fn map_impl(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        target: u32,
+        offset: GuestISize,
+        length: GuestISize,
+        access: u32,
+        legacy: bool,
+    ) -> Result<MutVoidPtr, u32> {
         let buffer = binding(gles, target)?;
+        if legacy {
+            return self.map_range_legacy(gles, mem, target, buffer, offset, length, access);
+        }
         validate_access(access)?;
         let mapped = range(offset, length, buffer_size(gles, target))?;
         if mapped.is_empty() || self.mappings.contains_key(&buffer) {
@@ -240,6 +446,119 @@ impl BufferObjects {
         Ok(guest)
     }
 
+    /// `glMapBufferRange` before the buffer-mapping rework.
+    ///
+    /// The old implementation mapped the range on the driver, copied it into
+    /// guest memory and immediately unmapped, then uploaded the guest mirror
+    /// with `glBufferSubData` on unmap. Nothing the app does can make the
+    /// call fail, and a driver that refuses the range still leaves the app
+    /// with a valid pointer to write through.
+    fn map_range_legacy(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        target: u32,
+        buffer: u32,
+        offset: GuestISize,
+        length: GuestISize,
+        access: u32,
+    ) -> Result<MutVoidPtr, u32> {
+        // The old code accepted every access mask the app passed and let the
+        // driver decide, so an unusual mask never turned into a NULL pointer.
+        let _ = validate_access(access);
+        let length = usize::try_from(length).unwrap_or(0);
+        let offset = usize::try_from(offset).unwrap_or(0);
+        let store_size = buffer_size(gles, target);
+        let (mapped, in_store) = match checked_range(offset, length, store_size) {
+            Ok(mapped) => (mapped, true),
+            Err(_) => {
+                // Out of range: serve the requested span from guest memory
+                // anyway rather than returning NULL. The draw that uses it was
+                // already broken, but the app must not write through NULL.
+                log_dbg!(
+                    "glMapBufferRange(target={:#x}, offset={}, length={}) is out of range; \
+                     using a scratch mapping (--legacy-gles-buffers)",
+                    target,
+                    offset,
+                    length
+                );
+                (0..length, false)
+            }
+        };
+        let guest_size = length.max(mapped.len());
+        let guest: MutVoidPtr = mem.alloc(guest_size as GuestUSize).cast();
+        // A scratch mapping covers nothing the buffer actually stores, so it
+        // has nothing to seed and nothing to upload at unmap.
+        if in_store && !mapped.is_empty() {
+            // Seed the mirror from the driver when it can produce a readable
+            // mapping; the old code did this for every mapping and copied the
+            // writes back at unmap regardless.
+            let driver = if gles.supports_map_buffer_range() {
+                unsafe {
+                    gles.MapBufferRange(
+                        target,
+                        mapped.start as _,
+                        mapped.len() as _,
+                        gl::MAP_READ_BIT | gl::MAP_WRITE_BIT,
+                    )
+                }
+            } else if mapped.start == 0 && mapped.len() == store_size {
+                // No range mapping, but the request covers the whole buffer:
+                // GL_OES_mapbuffer can still produce a readable mapping.
+                unsafe { gles.MapBufferOES(target, gl::MAP_WRITE_BIT) }
+            } else {
+                std::ptr::null_mut()
+            };
+            let seeded = if !driver.is_null() {
+                // SAFETY: the driver mapping covers the range and asks for
+                // read access; its size was checked above.
+                let source =
+                    unsafe { std::slice::from_raw_parts(driver.cast::<u8>(), mapped.len()) };
+                mem.bytes_at_mut(guest.cast(), mapped.len() as GuestUSize)
+                    .copy_from_slice(source);
+                // A backend without range mapping got here through
+                // GL_OES_mapbuffer, so that is the call used to release it.
+                if gles.supports_map_buffer_range() {
+                    unsafe { gles.UnmapBuffer(target) };
+                } else {
+                    unsafe { gles.UnmapBufferOES(target) };
+                }
+                true
+            } else {
+                false
+            };
+            if !seeded {
+                if let Some(contents) = self.contents.get(&buffer) {
+                    if let Some(source) = contents.get(mapped.clone()) {
+                        let count = source.len();
+                        mem.bytes_at_mut(guest.cast(), count as GuestUSize)
+                            .copy_from_slice(source);
+                    }
+                }
+            }
+        }
+        // Re-mapping without unmapping first: the old code replaced the stale
+        // guest mirror instead of failing the call (ZAS did this constantly).
+        if self.delete_mapping(mem, buffer) {
+            log_dbg!(
+                "glMapBufferRange on buffer {} that is already mapped; replacing the mapping \
+                 (--legacy-gles-buffers)",
+                buffer
+            );
+        }
+        self.mappings.insert(
+            buffer,
+            Mapping {
+                guest,
+                driver: None,
+                offset: if in_store { mapped.start } else { 0 },
+                length: if in_store { mapped.len() } else { 0 },
+                access,
+            },
+        );
+        Ok(guest)
+    }
+
     fn upload(
         &mut self,
         gles: &mut dyn GLES,
@@ -281,12 +600,43 @@ impl BufferObjects {
         offset: GuestISize,
         length: GuestISize,
     ) -> Result<(), u32> {
+        self.flush_impl(gles, mem, target, offset, length, legacy())
+    }
+
+    fn flush_impl(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &Mem,
+        target: u32,
+        offset: GuestISize,
+        length: GuestISize,
+        legacy: bool,
+    ) -> Result<(), u32> {
         let buffer = binding(gles, target)?;
-        let mapping = self.mapping(buffer).ok_or(gl::INVALID_OPERATION)?;
-        if mapping.access & gl::MAP_FLUSH_EXPLICIT_BIT == 0 {
+        let mapping = match self.mapping(buffer) {
+            Some(mapping) => mapping,
+            None => {
+                // The old code forwarded the flush and let the driver raise
+                // GL_INVALID_OPERATION, which only poisoned the app's error
+                // queue. Nothing to flush if the mapping is gone.
+                return if legacy {
+                    Ok(())
+                } else {
+                    Err(gl::INVALID_OPERATION)
+                };
+            }
+        };
+        if mapping.access & gl::MAP_FLUSH_EXPLICIT_BIT == 0 && !legacy {
             return Err(gl::INVALID_OPERATION);
         }
-        let subrange = range(offset, length, mapping.length)?;
+        let subrange = match range(offset, length, mapping.length) {
+            Ok(subrange) => subrange,
+            Err(_) if legacy => {
+                // Flush everything rather than failing the call.
+                0..mapping.length
+            }
+            Err(error) => return Err(error),
+        };
         self.upload(gles, mem, target, buffer, mapping, subrange);
         if mapping.driver.is_some() {
             unsafe { gles.FlushMappedBufferRange(target, offset as _, length as _) };
@@ -295,15 +645,51 @@ impl BufferObjects {
     }
 
     pub fn unmap(&mut self, gles: &mut dyn GLES, mem: &mut Mem, target: u32) -> Result<u8, u32> {
+        self.unmap_impl(gles, mem, target, legacy())
+    }
+
+    fn unmap_impl(
+        &mut self,
+        gles: &mut dyn GLES,
+        mem: &mut Mem,
+        target: u32,
+        legacy: bool,
+    ) -> Result<u8, u32> {
         let buffer = binding(gles, target)?;
-        let mapping = self.mappings.remove(&buffer).ok_or(gl::INVALID_OPERATION)?;
-        if mapping.access & gl::MAP_WRITE_BIT != 0
-            && mapping.access & gl::MAP_FLUSH_EXPLICIT_BIT == 0
-        {
+        let Some(mapping) = self.mappings.remove(&buffer) else {
+            // An unbalanced unmap (`glUnmapBufferOES` with no mapping) is what
+            // every older Jet engine game does after a failed map. Forwarding
+            // it raised a spurious GL_INVALID_OPERATION the app could not act
+            // on, so the old code reported success; keep that.
+            return if legacy {
+                Ok(gl::TRUE)
+            } else {
+                Err(gl::INVALID_OPERATION)
+            };
+        };
+        // A scratch mapping (empty data store, out-of-range request) has no
+        // bytes to upload and must not emit a zero-length glBufferSubData.
+        let writable = legacy || mapping.access & gl::MAP_WRITE_BIT != 0;
+        let explicitly_flushed =
+            !legacy && mapping.access & gl::MAP_FLUSH_EXPLICIT_BIT != 0;
+        if mapping.length != 0 && writable && !explicitly_flushed {
             self.upload(gles, mem, target, buffer, mapping, 0..mapping.length);
         }
         let result = if mapping.driver.is_some() {
-            unsafe { gles.UnmapBuffer(target) }
+            let result = if gles.supports_map_buffer_range() {
+                unsafe { gles.UnmapBuffer(target) }
+            } else {
+                unsafe { gles.UnmapBufferOES(target) }
+            };
+            if result == gl::FALSE && legacy {
+                // A driver that refuses to release the mapping would leave a
+                // dangling pointer behind; report success, as the old code did
+                // (it also purged whatever error the unmap raised).
+                let _ = unsafe { gles.GetError() };
+                gl::TRUE
+            } else {
+                result
+            }
         } else {
             gl::TRUE
         };
@@ -339,6 +725,9 @@ mod tests {
         map_access: u32,
         flushes: Vec<(isize, isize)>,
         unmaps: usize,
+        /// Refuse every range mapping, like the strict drivers that made the
+        /// old `glMapBufferRange` return NULL.
+        refuse_map: bool,
     }
     #[allow(non_snake_case)]
     impl GLES for Driver {
@@ -359,6 +748,9 @@ mod tests {
             access: u32,
         ) -> *mut std::ffi::c_void {
             self.map_access = access;
+            if self.refuse_map {
+                return std::ptr::null_mut();
+            }
             self.data.as_mut_ptr().add(offset as usize).cast()
         }
         unsafe fn FlushMappedBufferRange(&mut self, _: u32, offset: isize, length: isize) {
@@ -386,6 +778,7 @@ mod tests {
             map_access: 0,
             flushes: Vec::new(),
             unmaps: 0,
+            refuse_map: false,
         }
     }
     fn setup(native: bool) -> (Driver, Mem, BufferObjects) {
@@ -626,6 +1019,169 @@ mod tests {
         assert_eq!(buffers.mapping(7).unwrap().guest, pointer);
         buffers
             .unmap(&mut driver, &mut mem, gl::ARRAY_BUFFER)
+            .unwrap();
+    }
+
+    // ---- `--legacy-gles-buffers` ------------------------------------------
+    //
+    // The legacy paths are exercised through the `*_impl` entry points so the
+    // tests do not depend on the process-wide environment variable (tests run
+    // in parallel in one process).
+
+    #[test]
+    fn legacy_oes_mapping_accepts_any_access_mode() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        for access in [0x88b9, 0x88b8, 0x88ba, 0xdead_beef] {
+            let pointer = buffers
+                .map_oes_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, access, true)
+                .unwrap();
+            assert!(!pointer.is_null());
+            buffers
+                .unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true)
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn legacy_oes_remap_replaces_the_previous_mapping_instead_of_failing() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        let first = buffers
+            .map_oes_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, 0x88b9, true)
+            .unwrap();
+        let second = buffers
+            .map_oes_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, 0x88b9, true)
+            .unwrap();
+        assert_ne!(first, second);
+        assert_eq!(buffers.mapping(7).unwrap().guest, second);
+        mem.bytes_at_mut(second.cast(), 4).fill(0x77);
+        assert_eq!(
+            buffers.unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true),
+            Ok(gl::TRUE)
+        );
+        assert_eq!(&driver.data[..4], &[0x77; 4]);
+    }
+
+    #[test]
+    fn legacy_map_never_returns_null_when_the_driver_refuses() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        driver.refuse_map = true;
+        let pointer = buffers
+            .map_impl(
+                &mut driver,
+                &mut mem,
+                gl::ARRAY_BUFFER,
+                0,
+                16,
+                gl::MAP_WRITE_BIT | gl::MAP_INVALIDATE_BUFFER_BIT,
+                true,
+            )
+            .unwrap();
+        assert!(!pointer.is_null());
+        // The app writes through the pointer it was given, and unmap uploads
+        // the whole guest mirror with glBufferSubData.
+        mem.bytes_at_mut(pointer.cast(), 16).fill(0x33);
+        buffers
+            .unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true)
+            .unwrap();
+        assert_eq!(&driver.data[..16], &[0x33; 16]);
+        // The strict path still reports the failure the extension defines.
+        // It runs once the buffer is unmapped again: mapping a buffer that
+        // is already mapped is GL_INVALID_OPERATION, not a driver refusal.
+        assert_eq!(
+            buffers.map_impl(
+                &mut driver,
+                &mut mem,
+                gl::ARRAY_BUFFER,
+                0,
+                16,
+                gl::MAP_WRITE_BIT,
+                false
+            ),
+            Ok(Ptr::null())
+        );
+        assert!(buffers.mapping(7).is_none());
+    }
+
+    #[test]
+    fn legacy_out_of_range_mapping_is_served_from_scratch_memory() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        let pointer = buffers
+            .map_impl(
+                &mut driver,
+                &mut mem,
+                gl::ARRAY_BUFFER,
+                24,
+                64,
+                gl::MAP_WRITE_BIT,
+                true,
+            )
+            .unwrap();
+        assert!(!pointer.is_null());
+        // Nothing was mapped on the driver, so nothing may be unmapped either.
+        assert_eq!(driver.unmaps, 0);
+        assert_eq!(
+            buffers.unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true),
+            Ok(gl::TRUE)
+        );
+    }
+
+    #[test]
+    fn legacy_unbalanced_unmap_reports_success() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        assert_eq!(
+            buffers.unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true),
+            Ok(gl::TRUE)
+        );
+        // The strict behaviour is unchanged.
+        assert_eq!(
+            buffers.unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, false),
+            Err(gl::INVALID_OPERATION)
+        );
+    }
+
+    #[test]
+    fn legacy_sub_data_while_mapped_is_allowed() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        let pointer = buffers
+            .map_oes_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, 0x88b9, true)
+            .unwrap();
+        assert!(buffers
+            .validate_sub_data_impl(&mut driver, gl::ARRAY_BUFFER, 7, 0, 4, true)
+            .is_ok());
+        // Re-specifying storage keeps the pending mapping alive, so `unmap`
+        // still frees the mirror the app was handed instead of leaking it.
+        buffers.data_impl(&mut driver, &mut mem, 7, 32, Ptr::null(), true);
+        assert_eq!(buffers.mapping(7).unwrap().guest, pointer);
+        assert_eq!(
+            buffers.unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true),
+            Ok(gl::TRUE)
+        );
+        assert!(buffers.mapping(7).is_none());
+    }
+
+    #[test]
+    fn legacy_flush_without_explicit_flush_bit_is_a_no_op() {
+        let (mut driver, mut mem, mut buffers) = setup(true);
+        let pointer = buffers
+            .map_impl(
+                &mut driver,
+                &mut mem,
+                gl::ARRAY_BUFFER,
+                0,
+                8,
+                gl::MAP_WRITE_BIT,
+                true,
+            )
+            .unwrap();
+        mem.bytes_at_mut(pointer.cast(), 8).fill(0x11);
+        assert_eq!(
+            buffers.flush_impl(&mut driver, &mem, gl::ARRAY_BUFFER, 0, 8, true),
+            Ok(())
+        );
+        assert_eq!(&driver.data[..8], &[0x11; 8]);
+        assert!(driver.flushes.is_empty());
+        buffers
+            .unmap_impl(&mut driver, &mut mem, gl::ARRAY_BUFFER, true)
             .unwrap();
     }
 }

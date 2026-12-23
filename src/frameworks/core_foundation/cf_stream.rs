@@ -12,8 +12,8 @@ use crate::frameworks::core_foundation::cf_url::{kCFURLPOSIXPathStyle, CFURLCopy
 use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
 use crate::frameworks::foundation::ns_string;
 use crate::fs::GuestPath;
-use crate::mem::{ConstPtr, MutPtr, MutVoidPtr, Ptr};
-use crate::objc::{id, msg, nil, objc_classes, ClassExports, HostObject};
+use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
+use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, HostObject};
 use crate::Environment;
 
 pub type CFReadStreamRef = CFTypeRef;
@@ -287,6 +287,7 @@ struct CFReadStreamHostObject {
     offset: usize,
     data: Vec<u8>,
     buffer: Option<MutPtr<u8>>,
+    offline_http: bool,
 }
 impl HostObject for CFReadStreamHostObject {}
 
@@ -312,9 +313,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<CFReadStreamHostObject>(this).status
 }
 - (())open {
-    let host = env.objc.borrow_mut::<CFReadStreamHostObject>(this);
-    host.status = kCFStreamStatusOpen;
-    host.offset = 0;
+    CFReadStreamOpen(env, this);
+}
+- (id)streamError {
+    let error = CFReadStreamCopyError(env, this);
+    if error == nil { nil } else { crate::objc::autorelease(env, error) }
 }
 - (())close {
     env.objc.borrow_mut::<CFReadStreamHostObject>(this).status = kCFStreamStatusClosed;
@@ -364,6 +367,7 @@ fn alloc_read_stream(env: &mut Environment) -> CFReadStreamRef {
             offset: 0,
             data: Vec::new(),
             buffer: None,
+            offline_http: false,
         }),
         &mut env.mem,
     )
@@ -560,6 +564,38 @@ fn CFStreamCreatePairWithSocketToHost(
     }
 }
 
+/// `void CFStreamCreateBoundPair(CFAllocatorRef alloc,
+///     CFReadStreamRef *readStream, CFWriteStreamRef *writeStream,
+///     CFIndex transferBufferSize)` — creates a read/write stream pair that
+/// transfers bytes between two parts of an app in memory.
+///
+/// HyperHLE has no in-memory stream buffer to connect the two ends to, so the
+/// pair is stubbed with two valid but non-functional streams: the read stream
+/// reports end-of-stream and the write stream accepts and discards bytes. That
+/// keeps callers that never nil-check the result (the common case) working,
+/// matching `CFStreamCreatePairWithSocketToHost()`.
+/// <https://developer.apple.com/documentation/corefoundation/1536949-cfstreamcreateboundpair>
+fn CFStreamCreateBoundPair(
+    env: &mut Environment,
+    _allocator: CFAllocatorRef,
+    read_stream: MutPtr<CFReadStreamRef>,
+    write_stream: MutPtr<CFWriteStreamRef>,
+    transfer_buffer_size: i32,
+) {
+    log_dbg!(
+        "CFStreamCreateBoundPair({}) — stubbed, returning dummy streams",
+        transfer_buffer_size
+    );
+    if !read_stream.is_null() {
+        let rs = alloc_read_stream(env);
+        env.mem.write(read_stream, rs);
+    }
+    if !write_stream.is_null() {
+        let ws = alloc_write_stream(env);
+        env.mem.write(write_stream, ws);
+    }
+}
+
 // MARK: - Open / Close
 
 fn CFReadStreamOpen(env: &mut Environment, stream: CFReadStreamRef) -> bool {
@@ -567,6 +603,13 @@ fn CFReadStreamOpen(env: &mut Environment, stream: CFReadStreamRef) -> bool {
         return false;
     }
     let host = env.objc.borrow_mut::<CFReadStreamHostObject>(stream);
+    // No HTTP transport is available. Reporting a successful open here
+    // leaves scheduled clients waiting for events that can never arrive.
+    // https://github.com/apple-oss-distributions/CF/blob/main/CFStream.c
+    if host.offline_http {
+        host.status = kCFStreamStatusError;
+        return false;
+    }
     host.status = kCFStreamStatusOpen;
     host.offset = 0;
     true
@@ -574,34 +617,12 @@ fn CFReadStreamOpen(env: &mut Environment, stream: CFReadStreamRef) -> bool {
 
 // MARK: - CFNetwork bridge (real host objects instead of dummy handles)
 
-/// Allocate a `_touchHLE_CFReadStream` for CFNetwork's dummy handle.
-pub(crate) fn alloc_read_stream_for_cf_network(env: &mut Environment) -> u32 {
-    alloc_read_stream(env).to_bits() as _
-}
-
-pub(crate) fn cf_network_read_stream_open(env: &mut Environment, stream: u32) -> bool {
-    CFReadStreamOpen(env, Ptr::from_bits(stream as _))
-}
-
-pub(crate) fn cf_network_read_stream_has_bytes_available(
-    env: &mut Environment,
-    stream: u32,
-) -> bool {
-    // No real networking: report "no bytes" so app polling loops terminate.
-    CFReadStreamHasBytesAvailable(env, Ptr::from_bits(stream as _))
-}
-
-pub(crate) fn cf_network_read_stream_read(
-    env: &mut Environment,
-    stream: u32,
-    buffer: MutPtr<u8>,
-    buffer_length: i32,
-) -> i32 {
-    CFReadStreamRead(env, Ptr::from_bits(stream as _), buffer, buffer_length)
-}
-
-pub(crate) fn cf_network_read_stream_close(env: &mut Environment, stream: u32) {
-    CFReadStreamClose(env, Ptr::from_bits(stream as _))
+pub(crate) fn alloc_read_stream_for_cf_network(env: &mut Environment) -> CFReadStreamRef {
+    let stream = alloc_read_stream(env);
+    env.objc
+        .borrow_mut::<CFReadStreamHostObject>(stream)
+        .offline_http = true;
+    stream
 }
 
 fn CFReadStreamClose(env: &mut Environment, stream: CFReadStreamRef) {
@@ -658,10 +679,22 @@ fn CFWriteStreamGetStatus(env: &mut Environment, stream: CFWriteStreamRef) -> CF
     env.objc.borrow::<CFWriteStreamHostObject>(stream).status
 }
 
-fn CFReadStreamGetError(_env: &mut Environment, _stream: CFReadStreamRef) -> u64 {
-    // CFStreamError (two i32 fields packed)
-    // domain=kCFStreamErrorDomainCustom, error=-1
-    ((kCFStreamErrorDomainCustom as u64) & 0xFFFF_FFFF) | ((-1i32 as u32 as u64) << 32)
+fn CFReadStreamGetError(env: &mut Environment, stream: CFReadStreamRef) -> u64 {
+    if stream == nil || CFReadStreamGetStatus(env, stream) != kCFStreamStatusError {
+        return 0;
+    }
+    // CFStreamError is two 32-bit fields returned in r0 and r1.
+    (kCFStreamErrorDomainPOSIX as u64) | ((crate::libc::errno::ENETDOWN as u64) << 32)
+}
+
+fn CFReadStreamCopyError(env: &mut Environment, stream: CFReadStreamRef) -> id {
+    if CFReadStreamGetError(env, stream) == 0 {
+        return nil;
+    }
+    let domain = ns_string::get_static_str(env, "NSPOSIXErrorDomain");
+    let error: id = msg_class![env; NSError alloc];
+    let code = crate::libc::errno::ENETDOWN;
+    msg![env; error initWithDomain:domain code:code userInfo:nil]
 }
 
 fn CFWriteStreamGetError(_env: &mut Environment, _stream: CFWriteStreamRef) -> u64 {
@@ -940,6 +973,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFWriteStreamCreateWithFile(_, _)),
     export_c_func!(CFWriteStreamCreateWithAllocatedBuffers(_, _)),
     export_c_func!(CFStreamCreatePairWithSocket(_, _, _, _)),
+    export_c_func!(CFStreamCreateBoundPair(_, _, _, _)),
     export_c_func!(CFStreamCreatePairWithPeerSocketSignature(_, _, _, _)),
     export_c_func!(CFStreamCreatePairWithSocketToHost(_, _, _, _, _)),
     // Open / Close
@@ -951,6 +985,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFReadStreamGetStatus(_)),
     export_c_func!(CFWriteStreamGetStatus(_)),
     export_c_func!(CFReadStreamGetError(_)),
+    export_c_func!(CFReadStreamCopyError(_)),
     export_c_func!(CFWriteStreamGetError(_)),
     // Read
     export_c_func!(CFReadStreamRead(_, _, _)),
@@ -973,3 +1008,36 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFWriteStreamUnscheduleFromRunLoop(_, _, _)),
     export_c_func!(CFStreamCreatePairWithSocketToCFHost(_, _, _, _, _)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offline_http_fails_at_open_without_affecting_memory_streams() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let stream = alloc_read_stream_for_cf_network(&mut env);
+        assert_eq!(CFReadStreamGetError(&mut env, stream), 0);
+        assert!(!CFReadStreamOpen(&mut env, stream));
+        assert_eq!(CFReadStreamGetStatus(&mut env, stream), kCFStreamStatusError);
+        let error = CFReadStreamCopyError(&mut env, stream);
+        assert_ne!(error, nil);
+        let code: i32 = msg![&mut env; error code];
+        assert_eq!(code, crate::libc::errno::ENETDOWN);
+        CFRelease(&mut env, error);
+        CFRelease(&mut env, stream);
+
+        let memory = alloc_read_stream(&mut env);
+        assert!(CFReadStreamOpen(&mut env, memory));
+        assert_eq!(CFReadStreamGetError(&mut env, memory), 0);
+        assert_eq!(CFReadStreamCopyError(&mut env, memory), nil);
+        CFRelease(&mut env, memory);
+    }
+}

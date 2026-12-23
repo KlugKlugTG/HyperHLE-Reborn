@@ -1922,6 +1922,28 @@ fn cryptor_process_block(state: &mut CryptorState, block: &mut [u8]) {
 }
 
 #[allow(non_snake_case)]
+fn CCCryptorCreateWithMode(env: &mut Environment, op: u32, mode: u32, alg: u32,
+    padding: u32, iv: ConstVoidPtr, key: ConstVoidPtr, key_length: GuestUSize,
+    tweak: ConstVoidPtr, tweak_length: GuestUSize, rounds: i32, options: u32,
+    output: MutPtr<MutVoidPtr>) -> i32 {
+    if output.is_null() || key.is_null() || op > 1 { return kCCParamError; }
+    env.mem.write(output, MutVoidPtr::null());
+    if !tweak.is_null() || tweak_length != 0 || rounds != 0 || options != 0 {
+        return kCCUnimplemented;
+    }
+    let mode_options = match (mode, alg, padding) {
+        (1, 0 | 1, 0 | 1) => 2 | padding,
+        (2, 0 | 1, 0 | 1) => padding,
+        (9, 4, 0) => 0,
+        _ => {
+            log!("CCCryptorCreateWithMode: unimplemented mode={mode}, algorithm={alg}, padding={padding}");
+            return kCCUnimplemented;
+        }
+    };
+    CCCryptorCreate(env, op, alg, mode_options, key, key_length, iv, output)
+}
+
+#[allow(non_snake_case)]
 fn CCCryptorCreate(
     env: &mut Environment,
     op: u32,
@@ -2260,6 +2282,7 @@ fn CCCryptorRelease(env: &mut Environment, cryptor_ref: MutVoidPtr) -> i32 {
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CCCrypt(_, _, _, _, _, _, _, _, _, _, _)),
     export_c_func!(CCCryptorCreate(_, _, _, _, _, _, _)),
+    export_c_func!(CCCryptorCreateWithMode(_, _, _, _, _, _, _, _, _, _, _, _)),
     export_c_func!(CCCryptorUpdate(_, _, _, _, _, _)),
     export_c_func!(CCCryptorFinal(_, _, _, _)),
     export_c_func!(CCCryptorGetOutputLength(_, _, _)),
@@ -2300,6 +2323,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     aliases: &[
         "/System/Library/Frameworks/Security.framework/Security",
         "/usr/lib/libCommonCrypto.dylib",
+        "/usr/lib/system/libcommonCrypto.dylib",
     ],
     class_exports: &[],
     constant_exports: &[],

@@ -6,7 +6,7 @@
 //! `UIRotationGestureRecognizer`.
 //!
 //! Базовый класс `UIGestureRecognizer` уже определён в
-//! `ui_pinch_gesture_recognizer.rs`, поэтому здесь объявлен только подкласс
+//! `ui_gesture_recognizer.rs`, поэтому здесь объявлен только подкласс
 //! `UIRotationGestureRecognizer`. Он наследует базовое состояние, обработку
 //! `target/action` и т. п. от родителя.
 //!

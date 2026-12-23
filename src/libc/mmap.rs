@@ -7,10 +7,10 @@
 use crate::dyld::FunctionExports;
 use crate::environment::Environment;
 use crate::export_c_func;
-use crate::libc::errno::{set_errno, EINVAL, EIO, ENOMEM};
+use crate::libc::errno::{set_errno, EFAULT, EINVAL, EIO, ENOMEM};
 use crate::libc::posix_io;
 use crate::libc::posix_io::{off_t, open_direct, FileDescriptor, SEEK_SET};
-use crate::mem::{ConstPtr, GuestUSize, Mem, MutVoidPtr, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK};
+use crate::mem::{ConstPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK};
 use std::collections::{HashMap, VecDeque};
 
 #[allow(dead_code)]
@@ -767,6 +767,66 @@ fn madvise(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize, advice: i32
     0
 }
 
+// XNU reports one byte per page. Guest memory is not demand-paged,
+// but a range released by a partial munmap is no longer resident.
+// https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_mman.c
+fn page_is_mapped(mem: &Mem, state: &State, page: u32) -> bool {
+    page >= mem.null_segment_size()
+        && !mem.is_range_free(page, PAGE_SIZE)
+        && !is_fully_unmapped(&state.unmapped, &state.allocations, page, page + PAGE_SIZE)
+}
+
+fn mincore(
+    env: &mut Environment,
+    addr: MutVoidPtr,
+    len: GuestUSize,
+    vector: MutPtr<u8>,
+) -> i32 {
+    if len == 0 {
+        return 0;
+    }
+    let Some((start, end)) = page_range(addr, len) else {
+        set_errno(env, EINVAL);
+        return -1;
+    };
+    let count = (end - start) / PAGE_SIZE;
+    if vector.is_null()
+        || vector.to_bits() < env.mem.null_segment_size()
+        || vector.to_bits().checked_add(count - 1).is_none()
+    {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    for i in 0..count {
+        let resident = page_is_mapped(&env.mem, &env.libc_state.mmap, start + i * PAGE_SIZE);
+        env.mem.write(vector + i, u8::from(resident));
+    }
+    0
+}
+
+// Unlike madvise, return the error number without changing errno.
+fn posix_madvise(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize, advice: i32) -> i32 {
+    if !(MADV_NORMAL..=MADV_DONTNEED).contains(&advice)
+        || addr.to_bits() & PAGE_SIZE_ALIGN_MASK != 0
+    {
+        return EINVAL;
+    }
+    if len == 0 {
+        return 0;
+    }
+    let Some((start, end)) = page_range(addr, len) else {
+        return ENOMEM;
+    };
+    if (start..end)
+        .step_by(PAGE_SIZE as usize)
+        .all(|page| page_is_mapped(&env.mem, &env.libc_state.mmap, page))
+    {
+        0
+    } else {
+        ENOMEM
+    }
+}
+
 fn shm_open(env: &mut Environment, name: ConstPtr<u8>, oflag: i32, mode: u32) -> i32 {
     set_errno(env, 0);
 
@@ -868,6 +928,8 @@ fn msync(env: &mut Environment, addr: MutVoidPtr, len: GuestUSize, flags: i32) -
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(posix_madvise(_, _, _)),
+    export_c_func!(mincore(_, _, _)),
     export_c_func!(mmap(_, _, _, _, _, _)),
     export_c_func!(munmap(_, _)),
     export_c_func!(msync(_, _, _)),
@@ -1043,6 +1105,20 @@ mod partial_munmap_tests {
         .unwrap();
         record_unmapped_range(&mut unmapped, mapping, PAGE_SIZE * 3, start, end);
         (mem, allocations, unmapped, mapping)
+    }
+
+    #[test]
+    fn residency_respects_partial_unmaps() {
+        let (mem, allocations, unmapped, mapping) = three_page_mapping_with_hole();
+        let state = State {
+            allocations,
+            unmapped,
+            ..Default::default()
+        };
+        let base = mapping.to_bits();
+        assert!(page_is_mapped(&mem, &state, base));
+        assert!(!page_is_mapped(&mem, &state, base + PAGE_SIZE));
+        assert!(page_is_mapped(&mem, &state, base + 2 * PAGE_SIZE));
     }
 
     #[test]

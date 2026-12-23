@@ -3,166 +3,197 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! `CFAllocator`.
-//!
-//! Only kCFAllocatorDefault and kCFAllocatorSystemDefault allocators are
-//! currently supported. Both are essentially the same thing for us for now,
-//! but the default one is an alias for NULL.
+//! Core Foundation guest allocators and their callback contexts.
 
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
 use crate::environment::Environment;
 use crate::export_c_func;
-use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutVoidPtr, Ptr, SafeRead};
+use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr, SafeRead};
+use crate::objc::{id, objc_classes, release, retain, ClassExports, HostObject};
 
-// CFAllocator is an opaque struct.
-// It doesn't need to be a CFTypeRef compatible (seems so?),
-// so it's just a struct without Obj-C counterpart.
-pub struct CFAllocatorHostObject(CFAllocatorType);
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub struct CFAllocatorHostObject(u32);
 unsafe impl SafeRead for CFAllocatorHostObject {}
 
 impl CFAllocatorHostObject {
     pub fn is_system_default(&self) -> bool {
-        self.0 == CFAllocatorType::SystemDefault
+        self.0 == 1
     }
 }
 
-// TODO: support other types
-#[repr(i32)]
-#[derive(PartialEq)]
-enum CFAllocatorType {
-    /// For us, same as Default one, but not a NULL ptr.
-    SystemDefault = 1,
+#[derive(Clone, Copy, Default)]
+#[repr(C, packed)]
+struct AllocatorContext {
+    version: i32,
+    info: MutVoidPtr,
+    retain: GuestFunction,
+    release: GuestFunction,
+    copy_description: GuestFunction,
+    allocate: GuestFunction,
+    reallocate: GuestFunction,
+    deallocate: GuestFunction,
+    preferred_size: GuestFunction,
 }
+unsafe impl SafeRead for AllocatorContext {}
+impl HostObject for AllocatorContext {}
 
 pub type CFAllocatorRef = ConstPtr<CFAllocatorHostObject>;
-
 pub const kCFAllocatorDefault: CFAllocatorRef = Ptr::null();
+
+fn constant_allocator(env: &mut Environment, marker: u32) -> ConstVoidPtr {
+    let allocator = env.mem.alloc_and_write(CFAllocatorHostObject(marker)).cast_const();
+    env.mem.alloc_and_write(allocator).cast().cast_const()
+}
 
 pub const CONSTANTS: ConstantExports = &[
     ("_kCFAllocatorDefault", HostConstant::NullPtr),
-    (
-        "_kCFAllocatorSystemDefault",
-        HostConstant::Custom(|env| {
-            let allocator_ptr = env
-                .mem
-                .alloc_and_write(CFAllocatorHostObject(CFAllocatorType::SystemDefault));
-            env.mem.alloc_and_write(allocator_ptr).cast().cast_const()
-        }),
-    ),
-    // CFAllocator variants that touchHLE treats as aliases for the system
-    // default. CFDataCreateWithBytesNoCopy etc. use kCFAllocatorNull to mean
-    // "do not free the backing bytes", which is fine because touchHLE always
-    // copies anyway.
-    ("_kCFAllocatorMalloc", HostConstant::NullPtr),
-    ("_kCFAllocatorMallocZone", HostConstant::NullPtr),
-    ("_kCFAllocatorNull", HostConstant::NullPtr),
-    ("_kCFAllocatorUseContext", HostConstant::NullPtr),
+    ("_kCFAllocatorSystemDefault", HostConstant::Custom(|env| constant_allocator(env, 1))),
+    ("_kCFAllocatorMalloc", HostConstant::Custom(|env| constant_allocator(env, 1))),
+    ("_kCFAllocatorMallocZone", HostConstant::Custom(|env| constant_allocator(env, 1))),
+    ("_kCFAllocatorNull", HostConstant::Custom(|env| constant_allocator(env, 2))),
+    ("_kCFAllocatorUseContext", HostConstant::Custom(|env| constant_allocator(env, 3))),
 ];
 
-/// `CFAllocatorAllocate(allocator, size, hint)` — allocate `size` bytes of
-/// guest memory. `hint` is informational and ignored here (matches Apple's
-/// behaviour: the CF docs say the hint is currently reserved and must be 0).
-/// Returns `NULL` on failure. For `kCFAllocatorNull` (a null pointer) the
-/// contract is to fail every allocation; we honour that so callers with
-/// "no-op" allocators don't accidentally get real memory back.
-fn CFAllocatorAllocate(
-    env: &mut Environment,
-    allocator: ConstPtr<CFAllocatorHostObject>,
-    size: GuestUSize,
-    _hint: i32,
-) -> MutVoidPtr {
-    // Treat kCFAllocatorDefault (NULL) and kCFAllocatorSystemDefault as the
-    // system allocator. kCFAllocatorNull is also NULL in our export table,
-    // but callers always pass a real allocator reference here, so we can't
-    // distinguish them — fall back to the system allocator.
-    let _ = allocator;
+fn effective_allocator(env: &Environment, allocator: CFAllocatorRef) -> CFAllocatorRef {
+    if allocator.is_null() {
+        env.framework_state.core_foundation.default_allocators
+            .get(&env.current_thread).copied().unwrap_or(kCFAllocatorDefault)
+    } else {
+        allocator
+    }
+}
+
+fn allocator_context(env: &Environment, allocator: CFAllocatorRef) -> Option<AllocatorContext> {
+    let object = id::from_bits(allocator.to_bits());
+    env.objc.get_host_object(object)
+        .and_then(|host| host.as_any().downcast_ref::<AllocatorContext>()).copied()
+}
+
+fn CFAllocatorCreate(env: &mut Environment, _allocator: CFAllocatorRef, context: ConstPtr<AllocatorContext>) -> CFAllocatorRef {
+    if context.is_null() { return kCFAllocatorDefault; }
+    let mut context = env.mem.read(context);
+    if context.version != 0 { return kCFAllocatorDefault; }
+    let retain_callback = context.retain;
+    if !retain_callback.to_ptr().is_null() {
+        context.info = retain_callback.call_from_host(env, (context.info,));
+    }
+    let class = env.objc.get_known_class("_touchHLE_CFAllocator", &mut env.mem);
+    let object = env.objc.alloc_object(class, Box::new(context), &mut env.mem);
+    CFAllocatorRef::from_bits(object.to_bits())
+}
+
+fn CFAllocatorSetDefault(env: &mut Environment, allocator: CFAllocatorRef) {
+    if allocator.is_null() { return; }
+    if allocator_context(env, allocator).is_some() {
+        retain(env, id::from_bits(allocator.to_bits()));
+    }
+    let old = env.framework_state.core_foundation.default_allocators.insert(env.current_thread, allocator);
+    if let Some(old) = old {
+        if allocator_context(env, old).is_some() {
+            release(env, id::from_bits(old.to_bits()));
+        }
+    }
+}
+
+fn CFAllocatorAllocate(env: &mut Environment, allocator: CFAllocatorRef, size: i32, hint: u32) -> MutVoidPtr {
+    if size <= 0 { return Ptr::null(); }
+    let allocator = effective_allocator(env, allocator);
+    if let Some(ctx) = allocator_context(env, allocator) {
+        let allocate_callback = ctx.allocate;
+        if allocate_callback.to_ptr().is_null() { return Ptr::null(); }
+        return allocate_callback.call_from_host(env, (size, hint, ctx.info));
+    }
+    if allocator.is_null() || env.mem.read(allocator).is_system_default() {
+        env.mem.alloc(size as u32)
+    } else {
+        Ptr::null()
+    }
+}
+
+fn CFAllocatorDeallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: MutVoidPtr) {
+    if ptr.is_null() { return; }
+    let allocator = effective_allocator(env, allocator);
+    if let Some(ctx) = allocator_context(env, allocator) {
+        let deallocate_callback = ctx.deallocate;
+        if !deallocate_callback.to_ptr().is_null() {
+            let _: () = deallocate_callback.call_from_host(env, (ptr, ctx.info));
+        }
+    } else if allocator.is_null() || env.mem.read(allocator).is_system_default() {
+        env.mem.free(ptr);
+    }
+}
+
+fn CFAllocatorReallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: MutVoidPtr, size: i32, hint: u32) -> MutVoidPtr {
+    if size < 0 { return Ptr::null(); }
+    if ptr.is_null() { return CFAllocatorAllocate(env, allocator, size, hint); }
     if size == 0 {
-        // CF contract: allocating 0 bytes returns NULL. Many callers rely
-        // on this to mean "no allocation performed".
-        return Ptr::null();
-    }
-    env.mem.alloc(size)
-}
-
-/// `CFAllocatorDeallocate(allocator, ptr)` — free memory previously obtained
-/// from `CFAllocatorAllocate`. NULL pointer is a no-op, as per the CF docs.
-fn CFAllocatorDeallocate(
-    env: &mut Environment,
-    _allocator: ConstPtr<CFAllocatorHostObject>,
-    ptr: MutVoidPtr,
-) {
-    if ptr.is_null() {
-        return;
-    }
-    env.mem.free(ptr)
-}
-
-/// `CFAllocatorReallocate(allocator, ptr, newsize, hint)` — grow or shrink
-/// an allocation. Matches `realloc` semantics: `ptr==NULL` behaves like
-/// `alloc`, `newsize==0` behaves like `free` and returns NULL.
-fn CFAllocatorReallocate(
-    env: &mut Environment,
-    allocator: ConstPtr<CFAllocatorHostObject>,
-    ptr: MutVoidPtr,
-    newsize: GuestUSize,
-    hint: i32,
-) -> MutVoidPtr {
-    if newsize == 0 {
         CFAllocatorDeallocate(env, allocator, ptr);
         return Ptr::null();
     }
-    if ptr.is_null() {
-        return CFAllocatorAllocate(env, allocator, newsize, hint);
+    let allocator = effective_allocator(env, allocator);
+    if let Some(ctx) = allocator_context(env, allocator) {
+        let reallocate_callback = ctx.reallocate;
+        if reallocate_callback.to_ptr().is_null() { return Ptr::null(); }
+        return reallocate_callback.call_from_host(env, (ptr, size, hint, ctx.info));
     }
-    env.mem.realloc(ptr, newsize)
+    if allocator.is_null() || env.mem.read(allocator).is_system_default() {
+        env.mem.realloc(ptr, size as u32)
+    } else {
+        Ptr::null()
+    }
 }
 
-/// `CFAllocatorGetDefault()` — returns the currently-installed default
-/// allocator. `kCFAllocatorDefault` is documented as the NULL allocator
-/// handle, which callers are expected to pass unchanged back to other CF
-/// functions. We don't have per-thread allocator overrides, so just return
-/// NULL.
-fn CFAllocatorGetDefault(_env: &mut Environment) -> ConstPtr<CFAllocatorHostObject> {
+fn CFAllocatorGetDefault(env: &mut Environment) -> CFAllocatorRef {
+    effective_allocator(env, kCFAllocatorDefault)
+}
+
+fn CFAllocatorGetContext(env: &mut Environment, allocator: CFAllocatorRef, context: MutPtr<AllocatorContext>) {
+    if !context.is_null() {
+        let ctx = allocator_context(env, effective_allocator(env, allocator)).unwrap_or_default();
+        env.mem.write(context, ctx);
+    }
+}
+
+fn CFGetAllocator(_env: &mut Environment, _cf: ConstVoidPtr) -> CFAllocatorRef {
     kCFAllocatorDefault
 }
 
-/// `CFAllocatorGetContext(allocator, context)` — Apple stores user data in
-/// custom allocators. We don't support custom allocators, so write zeros.
-fn CFAllocatorGetContext(
-    env: &mut Environment,
-    _allocator: ConstPtr<CFAllocatorHostObject>,
-    context: MutVoidPtr,
-) {
-    if context.is_null() {
-        return;
+fn CFAllocatorGetPreferredSizeForSize(env: &mut Environment, allocator: CFAllocatorRef, size: i32, hint: u32) -> i32 {
+    if size <= 0 { return 0; }
+    if let Some(ctx) = allocator_context(env, effective_allocator(env, allocator)) {
+        let preferred_size_callback = ctx.preferred_size;
+        if !preferred_size_callback.to_ptr().is_null() {
+            let preferred: i32 = preferred_size_callback.call_from_host(env, (size, hint, ctx.info));
+            return preferred.max(size);
+        }
     }
-    // `CFAllocatorContext` is a 6-word struct on 32-bit platforms. Zero it
-    // out so the app sees an "empty" context.
-    let zero = [0u8; 24];
-    env.mem
-        .bytes_at_mut(context.cast::<u8>(), zero.len() as GuestUSize)
-        .copy_from_slice(&zero);
-}
-
-/// `CFGetAllocator(cf)` — object introspection. Every object in touchHLE
-/// uses the system default allocator.
-fn CFGetAllocator(env: &mut Environment, _cf: ConstVoidPtr) -> ConstPtr<CFAllocatorHostObject> {
-    CFAllocatorGetDefault(env)
-}
-
-/// `CFAllocatorGetPreferredSizeForSize(allocator, size, hint)` — returns the
-/// size the allocator would actually allocate for the requested size. Our
-/// system allocator doesn't round up, so return `size` unchanged.
-fn CFAllocatorGetPreferredSizeForSize(
-    _env: &mut Environment,
-    _allocator: ConstPtr<CFAllocatorHostObject>,
-    size: GuestUSize,
-    _hint: i32,
-) -> GuestUSize {
     size
 }
 
+pub const CLASSES: ClassExports = objc_classes! {
+
+(env, this, _cmd);
+
+@implementation _touchHLE_CFAllocator: NSObject
+
+- (())dealloc {
+    let ctx = *env.objc.borrow::<AllocatorContext>(this);
+    let release_callback = ctx.release;
+    if !release_callback.to_ptr().is_null() {
+        let _: () = release_callback.call_from_host(env, (ctx.info,));
+    }
+    env.objc.dealloc_object(this, &mut env.mem);
+}
+
+@end
+
+};
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFAllocatorCreate(_, _)),
+    export_c_func!(CFAllocatorSetDefault(_)),
     export_c_func!(CFAllocatorAllocate(_, _, _)),
     export_c_func!(CFAllocatorDeallocate(_, _)),
     export_c_func!(CFAllocatorReallocate(_, _, _, _)),

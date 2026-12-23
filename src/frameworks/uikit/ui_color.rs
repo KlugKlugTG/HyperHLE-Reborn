@@ -238,8 +238,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Component accessors
 
 - (bool)getWhite:(MutPtr<CGFloat>)white alpha:(MutPtr<CGFloat>)alpha {
-    let color = env.objc.borrow::<UIColorHostObject>(this).cg_color;
-    let (r, g, b, a) = cg_color::to_rgba(&env.objc, color);
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return false; };
     // Return luminance as white component.
     let w = 0.299 * r + 0.587 * g + 0.114 * b;
     if !white.is_null() { env.mem.write(white, w); }
@@ -251,8 +250,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     saturation:(MutPtr<CGFloat>)saturation
     brightness:(MutPtr<CGFloat>)brightness
          alpha:(MutPtr<CGFloat>)alpha {
-    let color = env.objc.borrow::<UIColorHostObject>(this).cg_color;
-    let (r, g, b, a) = cg_color::to_rgba(&env.objc, color);
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return false; };
     let (h, s, v) = rgb_to_hsb(r, g, b);
     if !hue.is_null()        { env.mem.write(hue, h); }
     if !saturation.is_null() { env.mem.write(saturation, s); }
@@ -267,22 +265,39 @@ pub const CLASSES: ClassExports = objc_classes! {
     use crate::frameworks::core_graphics::cg_context::CGContextSetRGBStrokeColor;
     let context = UIGraphicsGetCurrentContext(env);
     if context == nil { return; }
-    let (r, g, b, a) = get_rgba(&env.objc, this);
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return; };
     CGContextSetRGBStrokeColor(env, context, r, g, b, a);
 }
 
-// MARK: - Equality / description
+// MARK: - Copying / equality / description
+
+// NSDictionary copies keys. Immutable colors can share the backing CGColor
+// and any pattern image by retaining the UIColor itself.
+// https://developer.apple.com/documentation/foundation/nscopying
+- (id)copyWithZone:(NSZonePtr)_zone {
+    retain(env, this)
+}
 
 - (bool)isEqual:(id)other {
     if this == other { return true; }
-    if other == nil { return false; }
-    let (r1, g1, b1, a1) = get_rgba(&env.objc, this);
-    let (r2, g2, b2, a2) = get_rgba(&env.objc, other);
-    r1 == r2 && g1 == g2 && b1 == b2 && a1 == a2
+    let Some(left) = try_get_rgba(&env.objc, this) else { return false; };
+    let Some(right) = try_get_rgba(&env.objc, other) else { return false; };
+    left == right &&
+        get_pattern_image(&env.objc, this) == get_pattern_image(&env.objc, other)
+}
+
+- (u32)hash {
+    // Equal colors must hash alike, including positive and negative zero.
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return this.to_bits(); };
+    [r, g, b, a].into_iter().fold(0u32, |hash, component| {
+        hash.rotate_left(7) ^ if component == 0.0 { 0 } else { component.to_bits() }
+    })
 }
 
 - (id)description {
-    let (r, g, b, a) = get_rgba(&env.objc, this);
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else {
+        return get_static_str(env, "UIColor");
+    };
     let s = format!("UIDeviceRGBColorSpace {} {} {} {}", r, g, b, a);
     let ns = crate::frameworks::foundation::ns_string::from_rust_string(env, s);
     autorelease(env, ns)
@@ -431,6 +446,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         // fall back to clear color.
         // ----------------------------------------------------------------
         _ => {
+            let key = get_static_str(env, "UIPatternSelector");
+            if msg![env; coder containsValueForKey:key] {
+                let name: id = msg![env; coder decodeObjectForKey:key];
+                if name != nil {
+                    let name = crate::frameworks::foundation::ns_string::to_rust_string(env, name);
+                    let (r, g, b, alpha) = system_color_rgba(&name, 1.0);
+                    return msg![env; this initWithRed:r green:g blue:b alpha:alpha];
+                }
+            }
             let key_sys = get_static_str(env, "UISystemColorName");
             let has_name: bool = msg![env; coder containsValueForKey:key_sys];
 
@@ -467,12 +491,11 @@ pub const CLASSES: ClassExports = objc_classes! {
          green:(MutPtr<CGFloat>)g
           blue:(MutPtr<CGFloat>)b
          alpha:(MutPtr<CGFloat>)a {
-    let color = env.objc.borrow::<UIColorHostObject>(this).cg_color;
-    let (r_, g_, b_, a_) = cg_color::to_rgba(&env.objc, color);
-    env.mem.write(r, r_);
-    env.mem.write(g, g_);
-    env.mem.write(b, b_);
-    env.mem.write(a, a_);
+    let Some((r_, g_, b_, a_)) = try_get_rgba(&env.objc, this) else { return false; };
+    if !r.is_null() { env.mem.write(r, r_); }
+    if !g.is_null() { env.mem.write(g, g_); }
+    if !b.is_null() { env.mem.write(b, b_); }
+    if !a.is_null() { env.mem.write(a, a_); }
     true
 }
 
@@ -482,8 +505,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setFill {
     let context = UIGraphicsGetCurrentContext(env);
-    assert_ne!(context, nil);
-    let (r, g, b, a) = get_rgba(&env.objc, this);
+    if context == nil { return; }
+    let Some((r, g, b, a)) = try_get_rgba(&env.objc, this) else { return; };
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 }
 
@@ -508,7 +531,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)colorWithAlphaComponent:(CGFloat)a {
     let a = a.clamp(0.0, 1.0);
-    let (r, g, b, _) = get_rgba(&env.objc, this);
+    let Some((r, g, b, _)) = try_get_rgba(&env.objc, this) else { return nil; };
     msg_class![env; UIColor colorWithRed:r green:g blue:b alpha:a]
 }
 
@@ -539,9 +562,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
-pub fn get_rgba(objc: &ObjC, ui_color: id) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
-    let color = objc.borrow::<UIColorHostObject>(ui_color).cg_color;
-    cg_color::to_rgba(objc, color)
+pub fn try_get_rgba(objc: &ObjC, ui_color: id) -> Option<(CGFloat, CGFloat, CGFloat, CGFloat)> {
+    let color = objc
+        .get_host_object(ui_color)?
+        .as_any()
+        .downcast_ref::<UIColorHostObject>()?;
+    cg_color::try_rgba(objc, color.cg_color)
 }
 
 fn hsb_to_rgb(h: CGFloat, s: CGFloat, v: CGFloat) -> (CGFloat, CGFloat, CGFloat) {

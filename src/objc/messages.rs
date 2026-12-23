@@ -221,6 +221,82 @@ enum SuperCall {
     Superclass(Class),
 }
 
+/// One `objc_msgSend` as recorded for the stall diagnostics.
+#[derive(Clone, Copy)]
+struct StallDiagMessage {
+    class: u32,
+    selector: u32,
+    receiver: u32,
+    lr: u32,
+    thread: u32,
+}
+
+/// How many recent messages the stall diagnostics remember.
+const STALL_DIAG_CAPACITY: usize = 512;
+
+static STALL_DIAG_MESSAGES: std::sync::Mutex<Vec<StallDiagMessage>> =
+    std::sync::Mutex::new(Vec::new());
+
+fn record_stall_diag_message(message: StallDiagMessage) {
+    let Ok(mut ring) = STALL_DIAG_MESSAGES.lock() else {
+        return;
+    };
+    if ring.len() == STALL_DIAG_CAPACITY {
+        ring.remove(0);
+    }
+    ring.push(message);
+}
+
+/// Print what the guest's Objective-C code has been doing lately: a
+/// histogram of the last [STALL_DIAG_CAPACITY] message sends and the most
+/// recent ones in order. A guest that stops presenting frames is usually
+/// either spinning in a polling loop or sitting in a run-loop callback that
+/// returns early, and the selectors it sends say which.
+pub fn dump_stall_diag_messages(env: &Environment) {
+    let Ok(ring) = STALL_DIAG_MESSAGES.lock() else {
+        return;
+    };
+    if ring.is_empty() {
+        echo_no_panic!("STALL-DIAG recent objc_msgSend: none recorded");
+        return;
+    }
+    let describe = |message: &StallDiagMessage| -> String {
+        let class = Class::from_bits(message.class);
+        format!(
+            "[{} {}] receiver={:#x} lr={:#x} t{}",
+            env.objc.get_class_name(class),
+            SEL::from_bits(message.selector).as_str(&env.mem),
+            message.receiver,
+            message.lr,
+            message.thread
+        )
+    };
+    let mut counts: std::collections::HashMap<(u32, u32), u32> = Default::default();
+    for message in ring.iter() {
+        *counts.entry((message.class, message.selector)).or_default() += 1;
+    }
+    let mut counts: Vec<_> = counts.into_iter().collect();
+    counts.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
+    echo_no_panic!(
+        "STALL-DIAG recent objc_msgSend: {} recorded, {} distinct",
+        ring.len(),
+        counts.len()
+    );
+    for ((class, selector), count) in counts.iter().take(12) {
+        echo_no_panic!(
+            "STALL-DIAG   {}x [{} {}]",
+            count,
+            env.objc.get_class_name(Class::from_bits(*class)),
+            SEL::from_bits(*selector).as_str(&env.mem)
+        );
+    }
+    let mut recent: Vec<String> = ring.iter().rev().take(8).map(describe).collect();
+    recent.reverse();
+    for line in recent {
+        echo_no_panic!("STALL-DIAG   last: {}", line);
+    }
+}
+
 #[allow(non_snake_case)]
 fn objc_msgSend_inner(
     env: &mut Environment,
@@ -235,6 +311,19 @@ fn objc_msgSend_inner(
         selector.as_str(&env.mem),
         receiver
     );
+    // Remember the last few sends for `Environment::stall_diag()`. Only
+    // active with TOUCHHLE_STALL_DIAG=1, so normal runs pay one cached flag
+    // check per send.
+    if crate::env_flag_cached!("TOUCHHLE_STALL_DIAG") && receiver != nil {
+        let class = ObjC::read_isa(receiver, &env.mem);
+        record_stall_diag_message(StallDiagMessage {
+            class: class.to_bits(),
+            selector: selector.to_bits(),
+            receiver: receiver.to_bits(),
+            lr: env.cpu.regs()[crate::cpu::Cpu::LR],
+            thread: env.current_thread as u32,
+        });
+    }
     // One combined gate for the three per-send trace flags: a single cached
     // flag check (two relaxed loads) instead of three (six) on the hottest
     // function in the emulator. Behavior is unchanged whenever any flag is
@@ -682,6 +771,16 @@ fn objc_msgSend_inner(
                 return;
             }
 
+            // Core Data managed objects expose their model's attributes as
+            // ordinary accessors (`-guitarSkill`, `-setGuitarSkill:`), which
+            // iOS derives from the entity description. Guests read and write
+            // save data through them, so route them through the object's KVC
+            // storage instead of dropping the values on the floor.
+            if !is_metaclass && try_managed_object_attribute_accessor(env, receiver, &missing_selector_name)
+            {
+                return;
+            }
+
             // --- ИСПРАВЛЕНИЕ ЗДЕСЬ: заменили panic! на log! (мягкий фейл
             // форка) ---
             //
@@ -1039,13 +1138,15 @@ Type mismatch when sending message {} to {:?}!
                 env.cpu.regs_mut()[0..2].fill(0);
                 return;
             }
-            log!(
-                "Class \"{}\" ({:?}) is unimplemented. Call to {} method \"{}\".",
-                class_name_for_log,
-                class,
-                if is_metaclass { "class" } else { "instance" },
-                sel_name,
-            );
+            if env.objc.reported_stubs.insert((class, selector)) {
+                log!(
+                    "Class \"{}\" ({:?}) is unimplemented. Call to {} method \"{}\".",
+                    class_name_for_log,
+                    class,
+                    if is_metaclass { "class" } else { "instance" },
+                    sel_name,
+                );
+            }
             env.cpu.regs_mut()[0..2].fill(0);
             return;
         } else if let Some((class_name_for_log, is_metaclass)) = host_object
@@ -1070,29 +1171,19 @@ Type mismatch when sending message {} to {:?}!
             ) {
                 return;
             }
-            if let Some(result) =
-                fake_class_message_result(&class_name_for_log, is_metaclass, &sel_name)
-            {
+            let result = fake_class_message_result(&class_name_for_log, is_metaclass, &sel_name);
+            if env.objc.reported_stubs.insert((class, selector)) {
                 log!(
                     "Call to faked class \"{}\" ({:?}) {} method \"{}\". Returning {}.",
                     class_name_for_log,
                     class,
                     if is_metaclass { "class" } else { "instance" },
                     sel_name,
-                    result,
+                    result.unwrap_or(0),
                 );
-                env.cpu.regs_mut()[0] = result;
-                env.cpu.regs_mut()[1] = 0;
-                return;
             }
-            log!(
-                "Call to faked class \"{}\" ({:?}) {} method \"{}\". Behaving as if message was sent to nil.",
-                class_name_for_log,
-                class,
-                if is_metaclass { "class" } else { "instance" },
-                sel_name,
-            );
-            env.cpu.regs_mut()[0..2].fill(0);
+            env.cpu.regs_mut()[0] = result.unwrap_or(0);
+            env.cpu.regs_mut()[1] = 0;
             return;
         } else {
             let sel_name = selector.as_str(&env.mem).to_owned();
@@ -3036,4 +3127,34 @@ mod fake_class_tests {
             None
         );
     }
+}
+
+/// Core Data turns every attribute in an entity into a KVC accessor pair.
+/// Provide `-<key>`/`-set<Key>:` for `NSManagedObject` receivers, so save-data
+/// code that uses the generated accessors works the same as code that uses
+/// `-valueForKey:`; otherwise those writes were dropped and the reads returned
+/// nil, and the guest saw every attribute as unset.
+fn try_managed_object_attribute_accessor(
+    env: &mut Environment,
+    receiver: id,
+    selector_name: &str,
+) -> bool {
+    use crate::frameworks::foundation::ns_persistent_store_coordinator;
+    if !ns_persistent_store_coordinator::is_managed_object(env, receiver) {
+        return false;
+    }
+    let Some((key, is_setter)) =
+        ns_persistent_store_coordinator::attribute_key_for_accessor(selector_name)
+    else {
+        return false;
+    };
+    if is_setter {
+        let value = id::from_bits(env.cpu.regs()[2]);
+        ns_persistent_store_coordinator::set_attribute_object(env, receiver, &key, value);
+    } else {
+        let value = ns_persistent_store_coordinator::attribute_object(env, receiver, &key);
+        env.cpu.regs_mut()[0] = value.to_bits();
+        env.cpu.regs_mut()[1] = 0;
+    }
+    true
 }

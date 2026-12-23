@@ -1,0 +1,189 @@
+### lint.log (365 lines) - errors and warnings
+103:src/audio/openal.rs:188:                    // used after the selected OpenAL device failed to create a context.
+245:src/frameworks/core_graphics/cg_data_provider.rs:428:        // Note: position is off_t (i64 on Darwin ARM32), passed in r2:r3 register pair
+340:src/frameworks/opengles/eagl.rs:1340:    // `None` means either no GL context was available, or storage allocation failed.
+
+### lint.log (error context: 14 lines after each error)
+103:src/audio/openal.rs:188:                    // used after the selected OpenAL device failed to create a context.
+104-src/window.rs:41:/// Whether Quick Options may offer ANGLE; unknown support stays enabled until a context probe fails.
+105-src/window.rs:831:    /// SDL's vertical mouse-wheel delta (including the host's natural-scroll setting).
+106-src/window.rs:1456:    /// Create the window, retrying with native GLES if bundled ANGLE is unavailable
+107-src/window.rs:1598:        // SDL_TOUCH_MOUSE_EVENTS=0 stops touch input from also generating mouse input.
+108-src/window.rs:1599:        // SDL_MOUSE_TOUCH_EVENTS=0 stops mouse input from also generating touch input.
+109-src/window.rs:1600:        // Without both, one physical press can become two UIKit touches on some hosts.
+110-src/window.rs:1974:    /// The cached `GL_VERSION / GL_VENDOR / GL_RENDERER` string for the internal
+111-src/window.rs:2061:            // `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1` (e.g. Asphalt Xtreme) makes
+112-src/window.rs:2062:            // UIScreen.bounds report the interface-oriented size, and the window
+113-src/window.rs:2084:                // Logged above; the presented frame is already in interface space.
+114-src/window.rs:2474:                                // Outer arm only matches ControllerButton{Up,Down}.
+115-src/trainer_ui.rs:1637:        // Results header + counts, drawn between the header and the result rows.
+116-src/audio.rs:243:        // Only accept WAV files that the rest of the pipeline (`audio_description`
+117-src/audio.rs:246:        // `audio_toolbox::audio_queue::decode_buffer`) emit 8-bit or 16-bit LPCM
+--
+340:src/frameworks/opengles/eagl.rs:1340:    // `None` means either no GL context was available, or storage allocation failed.
+341-src/frameworks/opengles/eagl.rs:2287:/// Drawables normally use RGBA8 storage; RGBA4 is a possible allocation fallback.
+342-src/frameworks/opengles/eagl.rs:2289:/// This is used only by the native ES 2.0 presenter; ES 1.1-shaped backends keep
+343-src/frameworks/opengles/eagl.rs:2353:            // Occupy the storage with the right format *and* perform the copy in
+344-src/frameworks/opengles/eagl.rs:2989:    /// The format is part of the key because a renderbuffer whose format changes
+345-src/frameworks/opengles/eagl.rs:3323:/// Returns the reusable framebuffer + texture used by [present_renderbuffer_es2]
+346-src/frameworks/libxml2_wrapper/build.rs:13://! third-party dependencies (iconv, icu, lzma, zlib, http, ftp, modules, python)
+347-src/frameworks/libxml2_wrapper/build.rs:163:        // (rt is folded into libc on modern glibc but Android sometimes needs it).
+348-src/frameworks/libxml2_wrapper/build.rs:168:        // HTTP/FTP are disabled, because of the public xmlNanoHTTP* declarations).
+349-src/frameworks/system_configuration/sc_network_reachability.rs:48:/// The caller may put this on its stack. Store a COPY, never that stack address.
+350-src/frameworks/system_configuration/sc_network_reachability.rs:233:/// Unity and common Reachability wrappers check Reachable and ConnectionRequired
+351-src/frameworks/social.rs:65:// `+ (SLComposeViewController *)composeViewControllerForServiceType:(NSString *)serviceType`
+352-src/frameworks/core_location.rs:469:// - (id)initWithCoordinate:altitude:horizontalAccuracy:verticalAccuracy:timestamp:
+353-src/frameworks/core_image/pipeline.rs:155:    // Refuse unreasonable workloads explicitly rather than silently changing radius.
+354-src/frameworks/foundation.rs:342:/// `if (kCFCoreFoundationVersionNumber >= kCFCoreFoundationVersionNumber_iPhoneOS_4_0)`
+
+### lint.log (last 150 lines)
+src/frameworks/uikit.rs:709:    // UITableViewAutomaticDimension (CGFloat = -1.0) — self-sizing rows/headers.
+src/frameworks/uikit.rs:1070:    // so guard explicitly instead of unwrapping the absent window and panicking.
+src/frameworks/uikit/ui_screen.rs:70:    // set via `--screen-size=WxH` or `--device-family=auto` (`host_screen_size`)
+src/frameworks/uikit/ui_screen.rs:71:    // and otherwise falls back to the selected device family's fixed point size.
+src/frameworks/uikit/ui_view_controller.rs:110:// Apple's UIRectEdgeAll = UIRectEdgeTop|UIRectEdgeLeft|UIRectEdgeBottom|UIRectEdgeRight = 15
+src/frameworks/uikit/ui_view_controller.rs:517:    // should extend beneath bars (status bar, navigation bar, tab bar, toolbar).
+src/frameworks/uikit/ui_application.rs:286:    // this, calling [director setDeviceOrientation:kCCDeviceOrientationPortrait]
+src/frameworks/uikit/ui_application.rs:892:// On iOS 8+, apps call [UIApplication registerUserNotificationSettings:settings]
+src/frameworks/uikit/ui_application.rs:893:// with an instance of this class. Since touchHLE does not deliver notifications,
+src/frameworks/uikit/ui_application.rs:894:// we expose a minimal stub that satisfies alloc/init and settingsForTypes:categories:.
+src/frameworks/uikit/ui_application.rs:1082:        //      manual wiring inside `application:didFinishLaunchingWithOptions:`).
+src/frameworks/uikit/ui_application.rs:1408:// Launch options keys — Apple `UIApplication.h` (`UIApplicationLaunchOptionsKey`).
+src/frameworks/uikit/ui_view/ui_control/ui_button.rs:697:    // Per Apple docs this is a deprecated visual property (UIButton.titleShadowOffset).
+src/frameworks/uikit/ui_view/ui_table_view.rs:425:// ---- Deprecated iOS 2.x cell text/image API (replaced by textLabel / imageView
+src/frameworks/uikit/ui_view.rs:181:    /// `NSString *accessibilityIdentifier` (from UIAccessibilityIdentification).
+src/frameworks/uikit/ui_view.rs:420:                    // Existing known iPad-ish Cocos clones keep using their old safe size.
+src/frameworks/uikit/ui_pasteboard.rs:195:// setValue:forPasteboardType: is the older iOS API name for setData:forPasteboardType:
+src/frameworks/uikit/ui_touch.rs:249:        // UIKit already returns the landscape coordinates used by the game's 480x320 view.
+src/frameworks/uikit/ui_touch.rs:571:// Event::Touches* carries point coordinates but no hardware contact-area sample.
+src/frameworks/tw_tweet_compose_view_controller.rs:53:// configured" branch instead of crashing inside `+[TWTweetComposeViewController alloc]`.
+src/frameworks/core_animation/ca_display_link.rs:73:    // Because the timer will pass itself as a second arg in ns_timer::handle_timer,
+src/frameworks/core_animation/animation.rs:102:            // rejected as invalid (which would clamp it to a single play-through
+src/frameworks/core_animation/animation.rs:110:                    // 0 means "no explicit repeat" (play once); a negative or NaN
+src/frameworks/core_animation/animation.rs:413:            // No current value to derive `by` from — treat as a no-op animation.
+src/frameworks/libxml2.rs:3114:    // VARIABLE (`xmlFreeFunc xmlFree;`, libxml/globals.h). Code frees memory via
+src/frameworks/core_graphics/cg_pattern.rs:128:/// `CGPatternCreate(info, bounds, matrix, xStep, yStep, tiling, isColored, callbacks)`.
+src/frameworks/core_graphics/cg_bitmap_context.rs:126:        // Apple defaults: rendering intent unspecified = `kCGRenderingIntentDefault` (0).
+src/frameworks/core_graphics/cg_data_provider.rs:302:    //   offset 4: getBytes  — size_t (*)(void *info, void *buffer, size_t count)
+src/frameworks/core_graphics/cg_data_provider.rs:427:        // Allocate buffer and read data via getBytesAtPosition(info, buffer, position, count)
+src/frameworks/core_graphics/cg_data_provider.rs:428:        // Note: position is off_t (i64 on Darwin ARM32), passed in r2:r3 register pair
+src/frameworks/core_graphics/cg_context.rs:930:/// `void CGContextDrawTiledImage(CGContextRef c, CGRect rect, CGImageRef image)`
+src/frameworks/core_graphics/cg_context.rs:1085:    // Stubbed: the previous implementation filled the clip bounding box with the
+src/frameworks/core_graphics/cg_context.rs:1093:    // draw entirely so overlays remain transparent and the game stays responsive.
+src/frameworks/core_graphics/cg_context.rs:1258:    // On real iOS, UIFont and CGFont are toll-free bridged. In HyperHLE they are
+src/frameworks/core_graphics/cg_context.rs:1478:/// `void CGContextShowGlyphs(CGContextRef c, const CGGlyph *glyphs, size_t count)`
+src/frameworks/core_foundation/cf_string.rs:230:/// `CFStringRef CFStringConvertEncodingToIANACharSetName(CFStringEncoding encoding)`
+src/frameworks/core_foundation/cf_string.rs:1555:    // - FormKC (NFKC): Compatibility Decomposition followed by Canonical Composition
+src/frameworks/core_foundation/cf_number.rs:65:        // 32-bit-ABI integer types (NSInteger / CFIndex / long): all read as i32.
+src/frameworks/core_foundation/cf_number.rs:144:        // ИСПРАВЛЕНИЕ: Добавлена полноценная обработка 64-битных целых чисел (Type 4 и 11)
+src/frameworks/core_foundation/cf_number.rs:150:        // ИСПРАВЛЕНИЕ: Добавлена полноценная обработка 64-битных чисел с плавающей точкой (Type 6 и 13)
+src/frameworks/core_foundation/cf_attributed_string.rs:263:///     CFMutableAttributedStringRef str, CFRange range, CFStringRef replacement)`
+src/frameworks/core_foundation/cf_net_service.rs:83:/// `CFStreamError` — same layout as in `cf_host.rs`: `{ CFIndex domain; SInt32 error; }`.
+src/frameworks/libsqlite3.rs:649:// This is a simplification - real SQLite returns pointer valid until next step/finalize.
+src/frameworks/store_kit/sk_payment_queue.rs:44:/// Singleton cache and local purchase history for `[SKPaymentQueue defaultQueue]`.
+src/frameworks/foundation/ns_dictionary.rs:612:// `NSPropertyListSerialization` and writes through `-[NSData writeToFile:atomically:]`.
+src/frameworks/foundation/ns_dictionary.rs:1815:    // ИСПРАВЛЕНИЕ: Безопасная обработка nil-ключей и объектов (как в основном словаре)
+src/frameworks/foundation/ns_url_response.rs:126://                headerFields:(NSDictionary<NSString *,NSString *> *)headerFields;
+src/frameworks/foundation/ns_file_handle.rs:86:    // Phantom-fallback value; `nil` handles match `allocWithZone:` before `-init`.
+src/frameworks/foundation/ns_time_zone.rs:229:// `- (NSString *)localizedName:(NSTimeZoneNameStyle)style locale:(NSLocale *)locale`
+src/frameworks/foundation/ns_value.rs:1427:        // ИСПРАВЛЕНИЕ: Добавляем проверку для 64-битных целых чисел (Type 4 и 11)
+src/frameworks/foundation/ns_value.rs:1432:        // ИСПРАВЛЕНИЕ: Добавляем проверку для 64-битных чисел с плавающей точкой (Type 6 и 13)
+src/frameworks/foundation/ns_date_formatter.rs:68:    /// `NSArray<NSString*>*` — short month names (e.g. "Jan", "Feb"). nil = default.
+src/frameworks/foundation/ns_date_formatter.rs:72:    /// `NSArray<NSString*>*` — short weekday names ("Sun" .. "Sat"). nil = default.
+src/frameworks/foundation/ns_notification_center.rs:38:    /// Non-nil for block-based observers. The block is `^void(NSNotification *)`.
+src/frameworks/foundation/ns_object.rs:43:// Хранилище для динамических свойств KVC (когда NIB устанавливает кастомные IBOutlet на базовые классы)
+src/frameworks/foundation/ns_object.rs:46:// Side-channel storage for `performSelectorOnMainThread:withObject:waitUntilDone:YES` requests
+src/frameworks/foundation/ns_object.rs:47:// scheduled from background threads. Each entry maps a pending NSTimer's id to the host semaphore
+src/frameworks/foundation/ns_object.rs:48:// the background thread is blocked on, so that `_touchHLE_timerFireMethod:` can post the
+src/frameworks/foundation/ns_object.rs:49:// semaphore once the selector has finished running on the main thread. Without this, the
+src/frameworks/foundation/ns_object.rs:50:// `waitUntilDone:YES` argument is effectively ignored and background threads race ahead of the
+src/frameworks/foundation/ns_object.rs:51:// scheduled selector — this manifests, for example, as Call of Duty: Zombies' Marmalade-based
+src/frameworks/foundation/ns_object.rs:52:// `RunOnMainThread` helper clobbering `s3eAppDelegate.m_Func` repeatedly before the main thread's
+src/frameworks/foundation/ns_object.rs:53:// `-[s3eAppDelegate Functor]` fires, eventually loading a NULL function pointer and crashing.
+src/frameworks/foundation/ns_object.rs:57:// Each entry: (observed_object_bits, observer_bits, keyPath string, options, context_bits)
+src/frameworks/foundation/ns_object.rs:912:        // `waitUntilDone:YES` from a background thread: schedule the selector to run on the main
+src/frameworks/foundation/ns_object.rs:914:        // `_touchHLE_timerFireMethod:` will post once the selector has finished executing.
+src/frameworks/foundation/ns_object.rs:916:        // Games such as Call of Duty: Zombies (Marmalade SDK) rely on this synchronisation to
+src/frameworks/foundation/ns_object.rs:917:        // safely hand work off to the main thread via an `s3eAppDelegate.m_Func` slot: the
+src/frameworks/foundation/ns_object.rs:918:        // background thread sets `m_Func`, calls `performSelectorOnMainThread:Functor
+src/frameworks/foundation/ns_object.rs:919:        // withObject:nil waitUntilDone:YES`, and expects to block until `Functor` has called and
+src/frameworks/foundation/ns_object.rs:920:        // cleared `m_Func`. Returning early here lets the background thread overwrite `m_Func`
+src/frameworks/foundation/ns_object.rs:921:        // before the main thread's `Functor` has a chance to read it, eventually loading a
+src/frameworks/foundation/ns_url_session.rs:94:    /// Retained until completion/deallocation so delegate callbacks remain valid.
+src/frameworks/foundation/ns_hash_table.rs:41:// `NSPointerFunctionsOptions` (subset). Apple `<Foundation/NSPointerFunctions.h>`.
+src/frameworks/foundation/ns_pointer_array.rs:36:// `NSPointerFunctionsOptions` (subset). Apple `<Foundation/NSPointerFunctions.h>`.
+src/frameworks/foundation/ns_file_manager.rs:236:    // On iOS the "local domain" resolves to the same location as the user domain.
+src/frameworks/foundation/ns_file_manager.rs:237:    // Accept NSLocalDomainMask without a warning. Any other mask is legitimately
+src/frameworks/foundation/ns_file_manager.rs:238:    // unsupported — log a warning but continue with user-domain paths (best effort).
+src/frameworks/foundation/ns_file_manager.rs:668://                         attributes:(NSDictionary<NSFileAttributeKey,id> *)attributes
+src/frameworks/foundation/ns_port.rs:23://! [[NSRunLoop currentRunLoop] addPort:[NSMachPort port] forMode:NSDefaultRunLoopMode];
+src/frameworks/foundation/ns_string.rs:1167:// -[NSString getBytes:maxLength:usedLength:encoding:options:range:remainingRange:]
+src/frameworks/foundation/ns_string.rs:1184://   * The `options` mask is best-effort: bit 0 (`NSStringEncodingConversionAllowLossy`)
+src/frameworks/foundation/ns_string.rs:3125:/// This mirrors `CFStringGetSmallestEncoding` and `-[NSString smallestEncoding]`:
+src/frameworks/foundation/ns_keyed_archiver.rs:137:    // Store as raw data in the current encoding scope under a type-prefixed key.
+src/frameworks/foundation/ns_keyed_archiver.rs:326:        // Если ключ начинается с $, добавляем еще один $, чтобы избежать конфликтов с системными ключами
+src/frameworks/foundation/ns_keyed_archiver.rs:506:/// `decode_current_dict`) expects. `NSArray`/`NSDictionary`'s `encodeWithCoder:`
+src/frameworks/foundation/ns_url_connection.rs:31:    /// `id<NSURLConnectionDelegate>`, retained for the lifetime of the connection.
+src/frameworks/foundation/ns_regular_expression.rs:169:        // Clone regex to release the borrow before calling env-mutating functions.
+src/frameworks/avfoundation/av_capture.rs:37:// through Mach-O symbol lookup (e.g. `extern NSString * const AVMediaTypeVideo`)
+src/frameworks/cf_http_message.rs:14://! CFHTTPMessageRef CFHTTPMessageCreateRequest (CFAllocatorRef, CFStringRef method,
+src/frameworks/cf_http_message.rs:15://!                                              CFURLRef url, CFStringRef httpVersion);
+src/frameworks/cf_http_message.rs:16://! CFHTTPMessageRef CFHTTPMessageCreateResponse(CFAllocatorRef, CFIndex statusCode,
+src/frameworks/cf_http_message.rs:19://! CFHTTPMessageRef CFHTTPMessageCreateEmpty   (CFAllocatorRef, Boolean isRequest);
+src/frameworks/cf_http_message.rs:20://! CFHTTPMessageRef CFHTTPMessageCreateCopy    (CFAllocatorRef, CFHTTPMessageRef);
+src/frameworks/cf_http_message.rs:25://! CFStringRef CFHTTPMessageCopyHeaderFieldValue(CFHTTPMessageRef, CFStringRef);
+src/frameworks/core_text.rs:1849:/// `double CTFontGetAdvancesForGlyphs(CTFontRef font, CTFontOrientation orientation,
+src/frameworks/core_text.rs:1889:/// `CGRect CTFontGetBoundingRectsForGlyphs(CTFontRef font, CTFontOrientation orientation,
+src/frameworks/core_text.rs:1937:/// `bool CTFontGetGlyphsForCharacters(CTFontRef font, const UniChar characters[],
+src/frameworks/core_text.rs:2018:/// `CGFontRef CTFontCopyGraphicsFont(CTFontRef font, CTFontDescriptorRef *attributes)`
+src/frameworks/core_text.rs:2065:/// `CTFramesetterRef CTFramesetterCreateWithAttributedString(CFAttributedStringRef string)`
+src/frameworks/core_text.rs:2083:/// `CGSize CTFramesetterSuggestFrameSizeWithConstraints(CTFramesetterRef framesetter,
+src/frameworks/core_text.rs:2084:///     CFRange stringRange, CFDictionaryRef frameAttributes, CGSize constraints,
+src/frameworks/core_text.rs:2221:/// `void CTFrameGetLineOrigins(CTFrameRef frame, CFRange range, CGPoint origins[])`
+src/frameworks/core_text.rs:2426:/// `bool CTParagraphStyleGetValueForSpecifier(CTParagraphStyleRef, CTParagraphStyleSpecifier,
+src/frameworks/game_kit/gk_matchmaker.rs:140://                    withCompletionHandler:(void (^)(NSArray *, NSError *))handler
+src/frameworks/game_kit/gk_matchmaker.rs:164://                   withCompletionHandler:(void (^)(NSInteger, NSError *))handler
+src/frameworks/game_kit/gk_matchmaker.rs:181:// - (void)loadMatchDataWithCompletionHandler:(void (^)(NSData *, NSError *))handler
+src/frameworks/game_kit/gk_achievement.rs:37:// MARK: - Class methods (must come before instance methods in objc_classes! macro)
+src/frameworks/game_kit/gk_achievement.rs:48:// + (void)loadAchievementsWithCompletionHandler:(void (^)(NSArray *, NSError *))handler
+src/frameworks/game_kit/gk_achievement.rs:113:// - (void)reportAchievementWithCompletionHandler:(void (^)(NSError *))completionHandler
+src/frameworks/gl_kit.rs:482:/// Choose the closest integral display interval, as specified in GLKViewController.h.
+src/frameworks/core_media.rs:422:/// `AudioStreamBasicDescription *CMAudioFormatDescriptionGetStreamBasicDescription(
+src/frameworks/core_surface.rs:45:    // A lookup owns a new reference. The registry itself must not retain buffers.
+src/frameworks/core_surface.rs:200:    // Unknown pixel formats can still be shared as raw memory with an explicit stride.
+src/frameworks/opengles/gles_guest.rs:1774:                // vs scrambled/blank — the suspected source of texture glitches.
+src/frameworks/opengles/gles_guest.rs:2320:/// Tom: tapping Tom issues a glDrawElements whose attribute #3 still carries the
+src/frameworks/opengles/gles_guest.rs:6267:/// `glDeleteShader` / `glDeleteProgram` hooks below. `fix_fragment_only_varyings`
+src/frameworks/opengles/gles_guest.rs:7219:                                                       //    strict GLES compilers (ANGLE) reject them with "global variable
+src/frameworks/opengles/gles_guest.rs:7220:                                                       //    initializers must be constant expressions" (e.g. Modern Combat 4's
+src/frameworks/opengles/gles_guest.rs:7221:                                                       //    shaders), which the lenient PowerVR drivers on real iPhone-era
+src/frameworks/opengles/gles_guest.rs:7222:                                                       //    hardware accepted; see `rewrite_nonconstant_global_initializers`.
+src/frameworks/opengles/gles_guest.rs:8227:        // `glCompressedTexSubImage2D` / `glCompressedTexImage2D` software-decode
+src/frameworks/opengles/gles_guest.rs:9590:/// `void glLabelObjectEXT(GLenum type, GLuint object, GLsizei length, const GLchar *label)`
+src/frameworks/opengles/eagl.rs:53:    /// when the drawable is not the layer that is being presented as fullscreen.
+src/frameworks/opengles/eagl.rs:1340:    // `None` means either no GL context was available, or storage allocation failed.
+src/frameworks/opengles/eagl.rs:2287:/// Drawables normally use RGBA8 storage; RGBA4 is a possible allocation fallback.
+src/frameworks/opengles/eagl.rs:2289:/// This is used only by the native ES 2.0 presenter; ES 1.1-shaped backends keep
+src/frameworks/opengles/eagl.rs:2353:            // Occupy the storage with the right format *and* perform the copy in
+src/frameworks/opengles/eagl.rs:2989:    /// The format is part of the key because a renderbuffer whose format changes
+src/frameworks/opengles/eagl.rs:3323:/// Returns the reusable framebuffer + texture used by [present_renderbuffer_es2]
+src/frameworks/libxml2_wrapper/build.rs:13://! third-party dependencies (iconv, icu, lzma, zlib, http, ftp, modules, python)
+src/frameworks/libxml2_wrapper/build.rs:163:        // (rt is folded into libc on modern glibc but Android sometimes needs it).
+src/frameworks/libxml2_wrapper/build.rs:168:        // HTTP/FTP are disabled, because of the public xmlNanoHTTP* declarations).
+src/frameworks/system_configuration/sc_network_reachability.rs:48:/// The caller may put this on its stack. Store a COPY, never that stack address.
+src/frameworks/system_configuration/sc_network_reachability.rs:233:/// Unity and common Reachability wrappers check Reachable and ConnectionRequired
+src/frameworks/social.rs:65:// `+ (SLComposeViewController *)composeViewControllerForServiceType:(NSString *)serviceType`
+src/frameworks/core_location.rs:469:// - (id)initWithCoordinate:altitude:horizontalAccuracy:verticalAccuracy:timestamp:
+src/frameworks/core_image/pipeline.rs:155:    // Refuse unreasonable workloads explicitly rather than silently changing radius.
+src/frameworks/foundation.rs:342:/// `if (kCFCoreFoundationVersionNumber >= kCFCoreFoundationVersionNumber_iPhoneOS_4_0)`
+src/frameworks/foundation.rs:392:    // Write 1.0f32 at column-major diagonal positions: byte offsets 0, 20, 40, 60.
+src/frameworks/openal.rs:331:    // Вектор для хранения очищенного списка атрибутов, который безопасно передадим в OpenAL Soft
+src/frameworks/openal.rs:343:            // ИСПРАВЛЕНИЕ: Мягко фильтруем атрибуты вместо жесткого краша (assert убран).
+src/frameworks/openal.rs:455:    // else: the context is simply dropped (triggering alcDestroyContext on host)
+src/gdb.rs:230:                        // FPSCR: report as zero (no exceptions, round-to-nearest)
+src/gdb.rs:268:                        // (we can't actually set them without dynarmic exposure)
+tests/integration.rs:358:            // Stubs are only built for /System/Library/Frameworks/Foo.framework/Foo
+tests/TestApp_source/cli_tests.m:547:// Exercise data-symbol indirection, guest writes and the lifetime of global IDs.
+clippy exit status: 101
+clippy warnings: 1075
+doc exit status: 101

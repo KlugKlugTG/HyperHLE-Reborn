@@ -2,8 +2,9 @@
 //!
 //! See also [crate::frameworks::core_graphics::cg_geometry].
 
-use crate::abi::{GuestArg, GuestRet};
+use crate::abi::{impl_GuestRet_for_large_struct, GuestArg};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
+use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr, SafeRead};
@@ -35,7 +36,7 @@ pub struct UIEdgeInsets {
     pub right: CGFloat,
 }
 unsafe impl SafeRead for UIEdgeInsets {}
-impl GuestRet for UIEdgeInsets {}
+impl_GuestRet_for_large_struct!(UIEdgeInsets);
 impl GuestArg for UIEdgeInsets {
     const REG_COUNT: usize = 4;
     fn from_regs(regs: &[u32]) -> Self {
@@ -51,6 +52,30 @@ impl GuestArg for UIEdgeInsets {
         GuestArg::to_regs(self.left, &mut regs[1..2]);
         GuestArg::to_regs(self.bottom, &mut regs[2..3]);
         GuestArg::to_regs(self.right, &mut regs[3..4]);
+    }
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+#[repr(C, packed)]
+pub struct UIOffset {
+    pub horizontal: CGFloat,
+    pub vertical: CGFloat,
+}
+unsafe impl SafeRead for UIOffset {}
+impl_GuestRet_for_large_struct!(UIOffset);
+impl GuestArg for UIOffset {
+    const REG_COUNT: usize = 2;
+
+    fn from_regs(regs: &[u32]) -> Self {
+        Self {
+            horizontal: f32::from_bits(regs[0]),
+            vertical: f32::from_bits(regs[1]),
+        }
+    }
+
+    fn to_regs(self, regs: &mut [u32]) {
+        regs[0] = self.horizontal.to_bits();
+        regs[1] = self.vertical.to_bits();
     }
 }
 
@@ -142,7 +167,24 @@ fn NSDefaultMallocZone(env: &mut Environment) -> MutVoidPtr {
     ptr
 }
 
+// Legacy UIKit geometry exports. Keep rotations and scale factors intact
+// when aligning a view's translation to whole points.
+// https://github.com/PoomSmart/IDAObjcTypes/blob/master/UIKit/UIKit.h
+fn UIIntegralTransform(_env: &mut Environment, mut t: CGAffineTransform) -> CGAffineTransform {
+    t.tx = t.tx.round();
+    t.ty = t.ty.round();
+    t
+}
+
+fn UIRectCenteredIntegralRect(_env: &mut Environment, mut rect: CGRect, bounds: CGRect) -> CGRect {
+    rect.origin.x = (bounds.origin.x + (bounds.size.width - rect.size.width) / 2.0).round();
+    rect.origin.y = (bounds.origin.y + (bounds.size.height - rect.size.height) / 2.0).round();
+    rect
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UIIntegralTransform(_)),
+    export_c_func!(UIRectCenteredIntegralRect(_, _)),
     export_c_func!(CGPointFromString(_)),
     export_c_func!(CGSizeFromString(_)),
     export_c_func!(CGRectFromString(_)),

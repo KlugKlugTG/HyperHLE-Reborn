@@ -88,10 +88,11 @@ struct ActivityInfo {
 
 /// Fake OS version used when the app queries the host system version.
 ///
-/// touchHLE targets early iPhone OS apps; we report iOS 12.0.0 so that any
-/// iOS 8+ feature gate (which is the floor for many third-party SDKs that
-/// query `operatingSystemVersion`) passes without triggering the
-/// "unsupported version" path inside the app.
+/// touchHLE targets early iPhone OS apps; we report iOS 10.0.0 (the last
+/// 32-bit iOS release) so that any iOS 8+ feature gate (which is the floor
+/// for many third-party SDKs that query `operatingSystemVersion`) passes
+/// without triggering the "unsupported version" path inside the app, while
+/// staying honest about the 32-bit era this emulator actually covers.
 fn os_version(env: &Environment) -> (i32, i32, i32) {
     env.options
         .as_ref()
@@ -234,7 +235,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Apps (e.g. Puzzle Agent) use it together with operatingSystemName for
     // platform diagnostics.
     let (major, minor, patch) = os_version(env);
-    let s = format!("Version {major}.{minor}.{patch} (Build 16A366)");
+    let s = format!("Version {major}.{minor}.{patch} (Build 14A300)");
     let cstr = env.mem.alloc_and_write_cstr(s.as_bytes());
     msg_class![env; NSString stringWithUTF8String:cstr]
 }

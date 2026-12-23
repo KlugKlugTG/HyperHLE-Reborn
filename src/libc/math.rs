@@ -15,6 +15,16 @@ use crate::mem::{ConstPtr, MutPtr, SafeRead};
 use crate::Environment;
 use std::num::FpCategory;
 
+mod complex;
+
+fn __muldc3(_env: &mut Environment, a: f64, b: f64, c: f64, d: f64) -> complex::Complex {
+    complex::multiply(a, b, c, d)
+}
+
+fn __divdc3(_env: &mut Environment, a: f64, b: f64, c: f64, d: f64) -> complex::Complex {
+    complex::divide(a, b, c, d)
+}
+
 /// Apple's `__float2` type from `<math.h>`:
 ///
 /// ```c
@@ -835,6 +845,66 @@ fn scalbln(env: &mut Environment, arg: f64, n: i32) -> f64 {
 }
 fn scalblnf(env: &mut Environment, arg: f32, n: i32) -> f32 {
     ldexpf(env, arg, n)
+}
+// `long double` has the same representation as `double` on 32-bit iOS
+// (armv7 and i386), so the `l`-suffixed variants are plain aliases.
+fn scalbnl(env: &mut Environment, arg: f64, n: i32) -> f64 {
+    ldexp(env, arg, n)
+}
+fn scalblnl(env: &mut Environment, arg: f64, n: i32) -> f64 {
+    ldexp(env, arg, n)
+}
+
+/// `double nextafter(double from, double to)` — returns the next
+/// representable `double` after `from` in the direction of `to`. Implemented
+/// on the raw bit pattern, which also gives the documented behaviour around
+/// ±0 and the subnormals.
+fn nextafter(_env: &mut Environment, from: f64, to: f64) -> f64 {
+    if from.is_nan() || to.is_nan() {
+        return f64::NAN;
+    }
+    if from == to {
+        return to;
+    }
+    if from == 0.0 {
+        return if to > 0.0 {
+            f64::from_bits(1)
+        } else {
+            -f64::from_bits(1)
+        };
+    }
+    let bits = from.to_bits();
+    // Away from zero means a larger magnitude, which is a larger bit pattern
+    // for positive values and a smaller one for negative values.
+    let step_away_from_zero = (to > from) == (from > 0.0);
+    f64::from_bits(if step_away_from_zero {
+        bits + 1
+    } else {
+        bits - 1
+    })
+}
+
+fn nextafterf(_env: &mut Environment, from: f32, to: f32) -> f32 {
+    if from.is_nan() || to.is_nan() {
+        return f32::NAN;
+    }
+    if from == to {
+        return to;
+    }
+    if from == 0.0 {
+        return if to > 0.0 {
+            f32::from_bits(1)
+        } else {
+            -f32::from_bits(1)
+        };
+    }
+    let bits = from.to_bits();
+    let step_away_from_zero = (to > from) == (from > 0.0);
+    f32::from_bits(if step_away_from_zero {
+        bits + 1
+    } else {
+        bits - 1
+    })
 }
 
 fn ldexp(_env: &mut Environment, arg: f64, n: i32) -> f64 {
@@ -1711,7 +1781,69 @@ fn _ZN9SingletonI12TimerManagerE11getInstanceEv(env: &mut Environment) -> u32 {
     env.libc_state.math.timer_manager_instance
 }
 
+fn erff(_env: &mut Environment, a: f32) -> f32 {
+    libm::erff(a)
+}
+
+fn erfcf(_env: &mut Environment, a: f32) -> f32 {
+    libm::erfcf(a)
+}
+
+fn tgammaf(_env: &mut Environment, a: f32) -> f32 {
+    libm::tgammaf(a)
+}
+
+fn j0(_env: &mut Environment, a: f64) -> f64 {
+    libm::j0(a)
+}
+
+fn j1(_env: &mut Environment, a: f64) -> f64 {
+    libm::j1(a)
+}
+
+fn jn(_env: &mut Environment, a: i32, b: f64) -> f64 {
+    libm::jn(a, b)
+}
+
+fn y0(_env: &mut Environment, a: f64) -> f64 {
+    libm::y0(a)
+}
+
+fn y1(_env: &mut Environment, a: f64) -> f64 {
+    libm::y1(a)
+}
+
+fn yn(_env: &mut Environment, a: i32, b: f64) -> f64 {
+    libm::yn(a, b)
+}
+
+fn lgamma_r(env: &mut Environment, value: f64, sign: MutPtr<i32>) -> f64 {
+    let (result, state) = libm::lgamma_r(value);
+    env.mem.write(sign, state);
+    result
+}
+
+fn lgammaf_r(env: &mut Environment, value: f32, sign: MutPtr<i32>) -> f32 {
+    let (result, state) = libm::lgammaf_r(value);
+    env.mem.write(sign, state);
+    result
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(erff(_)),
+    export_c_func!(erfcf(_)),
+    export_c_func!(tgammaf(_)),
+    export_c_func!(j0(_)),
+    export_c_func!(j1(_)),
+    export_c_func!(jn(_, _)),
+    export_c_func!(y0(_)),
+    export_c_func!(y1(_)),
+    export_c_func!(yn(_, _)),
+    export_c_func!(lgamma_r(_, _)),
+    export_c_func!(lgammaf_r(_, _)),
+
+    export_c_func!(__muldc3(_, _, _, _)),
+    export_c_func!(__divdc3(_, _, _, _)),
     export_c_func!(abs(_)),
     export_c_func!(fabs(_)),
     // Trigonometric functions
@@ -1815,6 +1947,10 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(scalbnf(_, _)),
     export_c_func!(scalbln(_, _)),
     export_c_func!(scalblnf(_, _)),
+    export_c_func!(scalbnl(_, _)),
+    export_c_func!(scalblnl(_, _)),
+    export_c_func!(nextafter(_, _)),
+    export_c_func!(nextafterf(_, _)),
     export_c_func!(ldexp(_, _)),
     export_c_func!(ldexpf(_, _)),
     export_c_func!(frexpf(_, _)),

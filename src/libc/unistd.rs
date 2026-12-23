@@ -9,11 +9,13 @@ use crate::abi::DotDotDot;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{FsError, GuestPath};
 use crate::libc::errno::{
-    set_errno, EACCES, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
-    EPERM,
+    set_errno, EACCES, EBADF, EEXIST, EFAULT, EINVAL, ENOENT, ENOSYS, ENOTDIR, ENOTEMPTY, ENOTSUP, ENOTTY,
+    EPERM, ENAMETOOLONG,
 };
-use crate::libc::posix_io::{FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
-use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, PAGE_SIZE};
+use crate::libc::posix_io::FileDescriptor;
+use crate::mem::{
+    ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, MutPtr, MutVoidPtr, PAGE_SIZE,
+};
 use crate::Environment;
 use std::time::Duration;
 
@@ -105,32 +107,26 @@ fn getppid(_env: &mut Environment) -> pid_t {
     0
 }
 fn getgid(_env: &mut Environment) -> gid_t {
-    // Not a real value
-    0
+    super::posix_io::stat::MOBILE_GID
 }
-fn getegid(_env: &mut Environment) -> gid_t {
-    0
+fn getegid(env: &mut Environment) -> gid_t {
+    getgid(env)
 }
 fn getuid(_env: &mut Environment) -> gid_t {
-    // touchHLE simulates a single, unprivileged user. The exact value is
-    // mostly irrelevant — apps usually only check `getuid() == 0` (root)
-    // or feed it into a hash for analytics.
-    501
+    super::posix_io::stat::MOBILE_UID
 }
 fn geteuid(env: &mut Environment) -> gid_t {
     getuid(env)
 }
 
 fn isatty(env: &mut Environment, fd: FileDescriptor) -> i32 {
-    if [STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO].contains(&fd) {
-        1
-    } else {
-        // POSIX: isatty() on a non-terminal descriptor returns 0 with errno
-        // ENOTTY. Our std streams are pipes rather than ttys, but reporting
-        // them as ttys is harmless and keeps line-buffered logging sane.
-        set_errno(env, ENOTTY);
-        0
-    }
+    let error = match env.libc_state.posix_io.guest_file(fd) {
+        Some(crate::fs::GuestFile::Console(_)) => return 1,
+        Some(_) => ENOTTY,
+        None => EBADF,
+    };
+    set_errno(env, error);
+    0
 }
 
 /// Whether `mode` is a valid `access()` mode: `F_OK`, or any combination of
@@ -138,6 +134,47 @@ fn isatty(env: &mut Environment, fd: FileDescriptor) -> i32 {
 /// https://pubs.opengroup.org/onlinepubs/9699919799/functions/access.html
 fn access_mode_is_valid(mode: i32) -> bool {
     mode & !(R_OK | W_OK | X_OK) == 0
+}
+
+fn faccessat(env: &mut Environment, fd: FileDescriptor, path: ConstPtr<u8>, mode: i32, flags: i32) -> i32 {
+    if path.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    if !access_mode_is_valid(mode) || flags & !0x30 != 0 {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    // Real and effective IDs are identical in the guest. The VFS does not
+    // currently expose symlink permissions without following the link.
+    if flags & 0x20 != 0 {
+        set_errno(env, ENOTSUP);
+        return -1;
+    }
+    let Ok(relative) = env.mem.cstr_at_utf8(path) else {
+        set_errno(env, ENOENT);
+        return -1;
+    };
+    if relative.is_empty() {
+        set_errno(env, ENOENT);
+        return -1;
+    }
+    if fd == -2 || relative.starts_with('/') {
+        return access(env, path, mode);
+    }
+    let Some(base) = env.libc_state.posix_io.path_for_fd(fd) else {
+        set_errno(env, EBADF);
+        return -1;
+    };
+    if !env.fs.is_dir(GuestPath::new(base)) {
+        set_errno(env, ENOTDIR);
+        return -1;
+    }
+    let joined = format!("{}/{}", base.trim_end_matches('/'), relative);
+    let guest_path = env.mem.alloc_and_write_cstr(joined.as_bytes());
+    let result = access(env, guest_path.cast_const(), mode);
+    env.mem.free(guest_path.cast());
+    result
 }
 
 fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
@@ -180,8 +217,8 @@ fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
         // reject unknown mode bits with EINVAL.
         if !access_mode_is_valid(mode) {
             // Unknown mode bits: real access() returns -1 with EINVAL.
-            log!(
-                "Warning: access(): unknown mode {:#x}; returning EINVAL.",
+            log_dbg!(
+                "access(): unknown mode {:#x}; returning EINVAL.",
                 mode
             );
             set_errno(env, EINVAL);
@@ -202,6 +239,28 @@ fn access(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> i32 {
             }
             result
         }
+    }
+}
+
+// posix_spawn returns an error number directly and leaves pid untouched
+// on failure. Guest apps cannot start another process in the iOS sandbox.
+fn posix_spawn(
+    env: &mut Environment,
+    _pid: MutPtr<pid_t>,
+    path: ConstPtr<u8>,
+    _actions: ConstVoidPtr,
+    _attr: ConstVoidPtr,
+    _argv: ConstVoidPtr,
+    _envp: ConstVoidPtr,
+) -> i32 {
+    if path.is_null() {
+        return EFAULT;
+    }
+    let path = env.mem.cstr_at_utf8_lossy(path);
+    if path.is_empty() || !env.fs.exists(GuestPath::new(&path)) {
+        ENOENT
+    } else {
+        EPERM
     }
 }
 
@@ -418,6 +477,21 @@ fn symlink(env: &mut Environment, path1: ConstPtr<u8>, path2: ConstPtr<u8>) -> i
     -1
 }
 
+/// The emulated device is not enrolled in a NIS domain. Return its empty
+/// domain name instead of leaking the host's network configuration.
+fn getdomainname(env: &mut Environment, name: MutPtr<u8>, namelen: GuestUSize) -> i32 {
+    if name.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    if namelen == 0 {
+        set_errno(env, ENAMETOOLONG);
+        return -1;
+    }
+    env.mem.write(name, 0u8);
+    0
+}
+
 fn gethostname(env: &mut Environment, name: MutPtr<u8>, namelen: GuestUSize) -> i32 {
     // A unique per-device hostname needs networking support; until then
     // this hardcoded name matches the emulator's advertised identity.
@@ -527,10 +601,55 @@ fn execl(
     -1
 }
 
-/// `int kill(pid_t pid, int sig)` — there is only one guest process, so
-/// signal delivery is a successful no-op.
-fn kill(_env: &mut Environment, _pid: i32, _sig: i32) -> i32 {
-    0
+// Like execl, this reports a guest error without replacing the emulator.
+fn execvp(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8>>) -> i32 {
+    let error = if file.is_null() {
+        EFAULT
+    } else if env.mem.read(file) == 0 {
+        ENOENT
+    } else {
+        ENOSYS
+    };
+    set_errno(env, error);
+    -1
+}
+
+/// `size_t confstr(int name, char *buf, size_t len)` — returns a
+/// configuration-defined string for `name`. As documented, the return value
+/// is the buffer size needed (including the terminating NUL) regardless of
+/// whether a buffer was supplied, and the string is truncated to `len - 1`
+/// bytes plus NUL when the buffer is too small.
+fn confstr(env: &mut Environment, name: i32, buf: MutPtr<u8>, len: GuestUSize) -> GuestUSize {
+    set_errno(env, 0);
+    // Values from Apple's `<unistd.h>`.
+    const CS_PATH: i32 = 1;
+    const CS_DARWIN_USER_TEMP_DIR: i32 = 65537;
+    const CS_DARWIN_USER_CACHE_DIR: i32 = 65538;
+
+    let value = match name {
+        CS_PATH => "/usr/bin:/bin:/usr/sbin:/sbin".to_string(),
+        // Both Darwin user directories are per-user and always reported with
+        // a trailing slash (Apple's `confstr(3)` manpage).
+        CS_DARWIN_USER_TEMP_DIR => format!("{}/", env.fs.home_directory().join("tmp").as_str()),
+        CS_DARWIN_USER_CACHE_DIR => format!(
+            "{}/",
+            env.fs.home_directory().join("Library/Caches").as_str()
+        ),
+        _ => {
+            set_errno(env, EINVAL);
+            return 0;
+        }
+    };
+
+    let bytes = value.as_bytes();
+    if !buf.is_null() && len > 0 {
+        let copy_len = (bytes.len() as GuestUSize).min(len - 1);
+        for i in 0..copy_len {
+            env.mem.write(buf + i, bytes[i as usize]);
+        }
+        env.mem.write(buf + copy_len, 0u8);
+    }
+    bytes.len() as GuestUSize + 1
 }
 
 /// `int utimes(const char *path, const struct timeval times[2])` — the guest
@@ -568,26 +687,6 @@ fn sbrk(env: &mut Environment, increment: GuestISize) -> GuestISize {
     -1
 }
 
-fn chmod(env: &mut Environment, path: ConstPtr<u8>, _mode: u32) -> i32 {
-    // touchHLE guest filesystem is read-only for bundle files.
-    // chmod is a no-op — return success to keep apps happy.
-    log_dbg!(
-        "chmod('{}', ...) -> 0 (stubbed)",
-        env.mem.cstr_at_utf8(path).unwrap_or_default()
-    );
-    0
-}
-
-/// `int fchmod(int fd, mode_t mode);`
-///
-/// Per Apple's `fchmod(2)` man page
-/// (<https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fchmod.2.html>):
-///
-/// > Th
-fn fchmod(_env: &mut Environment, _fd: i32, _mode: u32) -> i32 {
-    0
-}
-
 // Darwin/XNU `<sys/syscall.h>` selector numbers used by the few syscalls
 // touchHLE knows how to implement directly. The full list is enormous; we
 // only enumerate the ones we resolve here.
@@ -595,6 +694,15 @@ const SYS_FORK: i32 = 2;
 const SYS_PTRACE: i32 = 26;
 const SYS_STAT: i32 = 188;
 const SYS_THREAD_SELFID: i32 = 372;
+// Extended attributes (`<sys/xattr.h>`), implemented in `sys::xattr`.
+const SYS_GETXATTR: i32 = 234;
+const SYS_FGETXATTR: i32 = 235;
+const SYS_SETXATTR: i32 = 236;
+const SYS_FSETXATTR: i32 = 237;
+const SYS_REMOVEXATTR: i32 = 238;
+const SYS_FREMOVEXATTR: i32 = 239;
+const SYS_LISTXATTR: i32 = 240;
+const SYS_FLISTXATTR: i32 = 241;
 const SYS_GETPID: i32 = 20;
 const SYS_GETPPID: i32 = 39;
 const SYS_GETUID: i32 = 24;
@@ -637,6 +745,80 @@ fn syscall(env: &mut Environment, number: i32, args: DotDotDot) -> i32 {
             let buffer: MutPtr<crate::libc::posix_io::stat::stat> = args.next(env);
             crate::libc::posix_io::stat::stat(env, path, buffer)
         }
+        // Extended attributes. Apps that reach them through
+        // `syscall(SYS_listxattr, …)` instead of libSystem's `listxattr()`
+        // must get the same answer as the wrapper, so these all forward to
+        // the same implementation.
+        SYS_LISTXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let namebuf: MutPtr<u8> = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::listxattr(env, path, namebuf, size, options)
+        }
+        SYS_FLISTXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let namebuf: MutPtr<u8> = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::flistxattr(env, fd, namebuf, size, options)
+        }
+        SYS_GETXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: MutVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::getxattr(env, path, name, value, size, position, options)
+        }
+        SYS_FGETXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: MutVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fgetxattr(env, fd, name, value, size, position, options)
+        }
+        SYS_SETXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: ConstVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::setxattr(env, path, name, value, size, position, options)
+        }
+        SYS_FSETXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let value: ConstVoidPtr = args.next(env);
+            let size: GuestUSize = args.next(env);
+            let position: u32 = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fsetxattr(env, fd, name, value, size, position, options)
+        }
+        SYS_REMOVEXATTR => {
+            let mut args = args.start();
+            let path: ConstPtr<u8> = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::removexattr(env, path, name, options)
+        }
+        SYS_FREMOVEXATTR => {
+            let mut args = args.start();
+            let fd: FileDescriptor = args.next(env);
+            let name: ConstPtr<u8> = args.next(env);
+            let options: i32 = args.next(env);
+            crate::libc::sys::xattr::fremovexattr(env, fd, name, options)
+        }
         SYS_GETPID => self::getpid(env),
         SYS_GETPPID => self::getppid(env),
         SYS_GETUID => self::getuid(env) as i32,
@@ -673,10 +855,6 @@ fn syscall(env: &mut Environment, number: i32, args: DotDotDot) -> i32 {
 /// the "call to unimplemented function _sync" warning that confused
 /// users into thinking persistence was broken.
 fn sync(_env: &mut Environment) {}
-
-fn setpriority(_env: &mut Environment, _which: i32, _who: i32, _priority: i32) -> i32 {
-    0
-}
 
 /// I/O policy types (`sys/iopolicy.h`). Only `IOPOL_TYPE_DISK` is meaningful
 /// to guest apps; the VFS knobs are accepted for compatibility.
@@ -783,6 +961,7 @@ fn tcflush(_env: &mut Environment, _fd: i32, _queue_selector: i32) -> i32 {
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(posix_spawn(_, _, _, _, _, _)),
     export_c_func!(syscall(_, _)),
     export_c_func!(sleep(_)),
     export_c_func!(usleep(_)),
@@ -794,11 +973,13 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getegid()),
     export_c_func!(isatty(_)),
     export_c_func!(access(_, _)),
+    export_c_func!(faccessat(_, _, _, _)),
     export_c_func!(unlink(_)),
     export_c_func!(rmdir(_)),
     export_c_func!(link(_, _)),
     export_c_func!(symlink(_, _)),
     export_c_func!(gethostname(_, _)),
+    export_c_func!(getdomainname(_, _)),
     export_c_func!(getpagesize()),
     export_c_func!(getgid()),
     export_c_func!(readlink(_, _, _)),
@@ -806,14 +987,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sysconf(_)),
     export_c_func!(pipe(_)),
     export_c_func!(execl(_, _, _)),
-    export_c_func!(kill(_, _)),
+    export_c_func!(execvp(_, _)),
     export_c_func!(utimes(_, _)),
+    export_c_func!(confstr(_, _, _)),
     export_c_func!(fork()),
     export_c_func!(sbrk(_)),
-    export_c_func!(chmod(_, _)),
-    export_c_func!(fchmod(_, _)),
     export_c_func!(sync()),
-    export_c_func!(setpriority(_, _, _)),
     export_c_func!(getiopolicy_np(_, _)),
     export_c_func!(setiopolicy_np(_, _, _)),
     export_c_func!(getprogname()),

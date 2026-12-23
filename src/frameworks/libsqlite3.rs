@@ -307,6 +307,25 @@ pub fn sqlite3_prepare_v2(
     SQLITE_OK
 }
 
+/// `int sqlite3_prepare_v3(sqlite3*, const char *zSql, int nByte,
+/// sqlite3_stmt **ppStmt, const char **pzTail, unsigned int prepFlags)` —
+/// the statement-cache-aware variant of `sqlite3_prepare_v2()`. The flags are
+/// hints for SQLite's own statement cache (`SQLITE_PREPARE_PERSISTENT`,
+/// `SQLITE_PREPARE_NO_VTAB`); HyperHLE prepares through rusqlite and never
+/// keeps prepared statements alive across calls, so the flags have no effect
+/// and the call is exactly a `sqlite3_prepare_v2()`.
+pub fn sqlite3_prepare_v3(
+    env: &mut Environment,
+    p_db: u32,
+    sql_ptr: u32,
+    n_byte: i32,
+    pp_stmt: u32,
+    pp_tail: u32,
+    _prep_flags: u32,
+) -> u32 {
+    sqlite3_prepare_v2(env, p_db, sql_ptr, n_byte, pp_stmt, pp_tail)
+}
+
 // ---------- sqlite3_bind_int ----------
 pub fn sqlite3_bind_int(_env: &mut Environment, stmt: u32, index: i32, value: i32) -> u32 {
     let mut stmts = SQLITE_STATEMENTS.lock().unwrap();
@@ -875,7 +894,27 @@ pub fn sqlite3_errcode(_env: &mut Environment, _p_db: u32) -> u32 {
 }
 
 // Export all functions
+fn sqlite3_wal_checkpoint_v2(env: &mut Environment, db: u32, name: u32, mode: i32,
+    log_frames: MutPtr<i32>, checkpointed: MutPtr<i32>) -> i32 {
+    let db_name = if name == 0 { None } else {
+        std::ffi::CString::new(read_cstring(env, name)).ok()
+    };
+    let mut log_count = -1;
+    let mut ckpt_count = -1;
+    let rc = {
+        let connections = SQLITE_CONNECTIONS.lock().unwrap();
+        let Some(conn) = connections.get(&db) else { return SQLITE_MISUSE as i32; };
+        unsafe { rusqlite::ffi::sqlite3_wal_checkpoint_v2(conn.handle(),
+            db_name.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
+            mode, &mut log_count, &mut ckpt_count) }
+    };
+    if !log_frames.is_null() { env.mem.write(log_frames, log_count); }
+    if !checkpointed.is_null() { env.mem.write(checkpointed, ckpt_count); }
+    rc
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(sqlite3_wal_checkpoint_v2(_, _, _, _, _)),
     export_c_func!(sqlite3_open(_, _)),
     export_c_func!(sqlite3_open_v2(_, _, _, _)),
     export_c_func!(sqlite3_close(_)),
@@ -883,6 +922,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sqlite3_exec(_, _, _, _, _)),
     export_c_func!(sqlite3_prepare(_, _, _, _, _)),
     export_c_func!(sqlite3_prepare_v2(_, _, _, _, _)),
+    export_c_func!(sqlite3_prepare_v3(_, _, _, _, _, _)),
     export_c_func!(sqlite3_bind_int(_, _, _)),
     export_c_func!(sqlite3_bind_int64(_, _, _)),
     export_c_func!(sqlite3_bind_double(_, _, _)),

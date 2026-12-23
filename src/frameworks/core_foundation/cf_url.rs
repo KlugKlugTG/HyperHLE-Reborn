@@ -1410,6 +1410,15 @@ fn CFPropertyListCreateFromXMLData(
 
 // MARK: - Exports
 
+fn CFPropertyListCreateDeepCopy(
+    env: &mut Environment,
+    _allocator: super::cf_allocator::CFAllocatorRef,
+    plist: id,
+    options: u32,
+) -> id {
+    ns_property_list_serialization::copy_property_list(env, plist, options)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     // Retain/Release
     export_c_func!(CFURLRetain(_)),
@@ -1417,6 +1426,7 @@ pub const FUNCTIONS: FunctionExports = &[
     // Resource access (CFURLAccess.h, deprecated by Apple but used by apps)
     export_c_func!(CFURLCreatePropertyFromResource(_, _, _, _)),
     export_c_func!(CFURLCreateDataAndPropertiesFromResource(_, _, _, _, _, _)),
+    export_c_func!(CFPropertyListCreateDeepCopy(_, _, _)),
     export_c_func!(CFPropertyListCreateFromXMLData(_, _, _, _)),
     // File System Representation
     export_c_func!(CFURLGetFileSystemRepresentation(_, _, _, _)),

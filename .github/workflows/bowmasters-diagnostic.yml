@@ -74,7 +74,7 @@ jobs:
           Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
           sleep 2
           glxinfo -B > results/renderer.txt
-          emulator_exe=$(find "$GITHUB_WORKSPACE/emulator" -type f -name touchHLE | head -n 1)
+          emulator_exe=$(find "$GITHUB_WORKSPACE/emulator" -type f -name HyperHLE | head -n 1)
           test -n "$emulator_exe"
           chmod +x "$emulator_exe"
           echo "BOWMASTERS_EXE=$emulator_exe" >> "$GITHUB_ENV"
@@ -88,12 +88,12 @@ jobs:
             tap_args+=(--step "$tap")
             if [ "${tap#*:}" != '-' ]; then touch_args=(--require-touch-delivery); fi
           done
-          pidstat -h -r -u -w -t -C touchHLE 1 > results/pidstat.txt &
+          pidstat -h -r -u -w -t -C HyperHLE 1 > results/pidstat.txt &
           python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/bowmasters.ipa" --exe "$BOWMASTERS_EXE" --cwd "$BOWMASTERS_CWD" --out results/startup "${tap_args[@]}" "${touch_args[@]}" --final-wait 10 --require-nonblack-frame --require-frame-change --require-frame-content --require-eagl-frames -- --overlay=off --device-family=iphone-4s &
           game_test=$!
           (
             for attempt in $(seq 1 60); do
-              game_pid=$(pgrep -x touchHLE | head -n 1 || true)
+              game_pid=$(pgrep -x HyperHLE | head -n 1 || true)
               if [ -n "$game_pid" ]; then break; fi
               sleep 0.5
             done

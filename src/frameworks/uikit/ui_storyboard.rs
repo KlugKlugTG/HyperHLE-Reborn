@@ -27,7 +27,7 @@
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
+    autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
 use crate::window::DeviceFamily;
@@ -101,6 +101,104 @@ struct UIStoryboardSegueHostObject {
     destination: id,
 }
 impl HostObject for UIStoryboardSegueHostObject {}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+enum SegueKind {
+    #[default]
+    Show,
+    Push,
+    Modal,
+    Embed,
+}
+
+#[derive(Default)]
+struct UIStoryboardSegueTemplateHostObject {
+    identifier: id,
+    destination_identifier: id,
+    source: id, // Weak. The source controller owns the template.
+    kind: SegueKind,
+    animated: bool,
+    modal_transition_style: Option<i32>,
+    modal_presentation_style: Option<i32>,
+    container: id, // Weak outlet into the source controller’s view hierarchy.
+    action: id,
+}
+impl HostObject for UIStoryboardSegueTemplateHostObject {}
+
+pub(super) fn perform_template(env: &mut Environment, template: id, sender: id, check: bool) {
+    let host = env.objc.borrow::<UIStoryboardSegueTemplateHostObject>(template);
+    let (identifier, destination_id, source, kind, animated, transition, presentation, container, action) = (
+        host.identifier, host.destination_identifier, host.source, host.kind,
+        host.animated, host.modal_transition_style, host.modal_presentation_style, host.container, host.action,
+    );
+    if source == nil || destination_id == nil {
+        return;
+    }
+    // Keep the archived identifiers and source alive through app callbacks.
+    retain(env, source);
+    retain(env, template);
+    if !check || msg![env; source shouldPerformSegueWithIdentifier:identifier sender:sender] {
+        let storyboard: id = msg![env; source storyboard];
+        let destination: id = msg![env; storyboard instantiateViewControllerWithIdentifier:destination_id];
+        if destination != nil {
+            let segue: id = msg_class![env; UIStoryboardSegue alloc];
+            let segue: id = msg![env; segue initWithIdentifier:identifier source:source destination:destination];
+            if let Some(transition) = transition {
+                () = msg![env; destination setModalTransitionStyle:transition];
+            }
+            if let Some(presentation) = presentation {
+                () = msg![env; destination setModalPresentationStyle:presentation];
+            }
+            () = msg![env; source prepareForSegue:segue sender:sender];
+            if kind == SegueKind::Embed {
+                if container != nil {
+                    () = msg![env; source addChildViewController:destination];
+                    let view: id = msg![env; destination view];
+                    let frame: crate::frameworks::core_graphics::CGRect = msg![env; container bounds];
+                    () = msg![env; view setFrame:frame];
+                    () = msg![env; view setAutoresizingMask:18u32];
+                    () = msg![env; container addSubview:view];
+                    () = msg![env; destination didMoveToParentViewController:source];
+                }
+            } else if action != nil {
+                let action_name = to_rust_string(env, action);
+                if action_name == "showDetailViewController:sender:" {
+                    () = msg![env; source showDetailViewController:destination sender:sender];
+                } else {
+                    () = msg![env; source showViewController:destination sender:sender];
+                }
+            } else {
+                perform_segue(env, source, destination, kind, animated);
+            }
+            release(env, segue);
+        }
+    }
+    release(env, template);
+    release(env, source);
+}
+
+pub(super) fn perform_embed_segues(env: &mut Environment, templates: id) {
+    let count: u32 = msg![env; templates count];
+    let class = env.objc.get_known_class("UIStoryboardEmbedSegueTemplate", &mut env.mem);
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        if msg![env; template isKindOfClass:class] {
+            perform_template(env, template, nil, false);
+        }
+    }
+}
+
+fn perform_segue(env: &mut Environment, source: id, destination: id, kind: SegueKind, animated: bool) {
+    if source == nil || destination == nil {
+        return;
+    }
+    let nav: id = msg![env; source navigationController];
+    if kind != SegueKind::Modal && nav != nil {
+        () = msg![env; nav pushViewController:destination animated:animated];
+    } else if kind != SegueKind::Push {
+        () = msg![env; source presentModalViewController:destination animated:animated];
+    }
+}
 
 /// Locate the `*.storyboardc` directory for the given storyboard `name`,
 /// taking the device-specific (`~iphone`/`~ipad`) variants and the
@@ -374,7 +472,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let identifier_str = to_rust_string(env, identifier).into_owned();
     let (storyboardc_relative_dir, vc_nib_base_name, bundle) = {
         let host = env.objc.borrow::<UIStoryboardHostObject>(this);
-        let nib_base = match host.identifier_to_nib.get(&identifier_str) {
+        let nib_base = match host.identifier_to_nib.get(&identifier_str).or_else(|| {
+            // Compiled segue templates can refer directly to an internal nib name.
+            host.identifier_to_nib.values().find(|name| **name == identifier_str)
+        }) {
             Some(n) => n.clone(),
             None => {
                 log!(
@@ -431,7 +532,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     // so that the view controller can recover the path used to load the
     // view nib.
     let storyboardc_dir_ns = from_rust_string(env, view_nib_dir.clone());
-    retain(env, storyboardc_dir_ns); // explicit +1 held by host
     {
         let host = env
             .objc
@@ -590,15 +690,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let h = env.objc.borrow::<UIStoryboardSegueHostObject>(this);
         (h.source, h.destination)
     };
-    if source == nil || destination == nil {
-        return;
-    }
-    let nav: id = msg![env; source navigationController];
-    if nav != nil {
-        let _: () = msg![env; nav pushViewController:destination animated:true];
-    } else {
-        let _: () = msg![env; source presentModalViewController:destination animated:true];
-    }
+    perform_segue(env, source, destination, SegueKind::Show, true);
 }
 
 - (())dealloc {
@@ -610,6 +702,115 @@ pub const CLASSES: ClassExports = objc_classes! {
     if source != nil { release(env, source); }
     if destination != nil { release(env, destination); }
     env.objc.dealloc_object(this, &mut env.mem)
+}
+
+@end
+
+@implementation UIStoryboardSegueTemplate: NSObject
+
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::<UIStoryboardSegueTemplateHostObject>::default(), &mut env.mem)
+}
+
+- (id)initWithCoder:(id)coder {
+    let key = get_static_str(env, "UIIdentifier");
+    let identifier: id = msg![env; coder decodeObjectForKey:key];
+    let key = get_static_str(env, "UIDestinationViewControllerIdentifier");
+    let destination_identifier: id = msg![env; coder decodeObjectForKey:key];
+    let key = get_static_str(env, "UIAnimates");
+    let has_animated: bool = msg![env; coder containsValueForKey:key];
+    let animated = !has_animated || msg![env; coder decodeBoolForKey:key];
+    retain(env, identifier);
+    retain(env, destination_identifier);
+    let host = env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this);
+    host.identifier = identifier;
+    host.destination_identifier = destination_identifier;
+    host.animated = animated;
+    this
+}
+
+- (id)identifier {
+    env.objc.borrow::<UIStoryboardSegueTemplateHostObject>(this).identifier
+}
+
+- (())setViewController:(id)controller {
+    env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this).source = controller;
+}
+
+- (())perform:(id)sender {
+    perform_template(env, this, sender, true);
+}
+
+- (())dealloc {
+    let host = env.objc.borrow::<UIStoryboardSegueTemplateHostObject>(this);
+    let (identifier, destination, action) = (host.identifier, host.destination_identifier, host.action);
+    release(env, identifier);
+    release(env, destination);
+    release(env, action);
+    msg_super![env; this dealloc]
+}
+
+@end
+
+@implementation UIStoryboardPushSegueTemplate: UIStoryboardSegueTemplate
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this).kind = SegueKind::Push;
+    this
+}
+
+@end
+
+@implementation UIStoryboardModalSegueTemplate: UIStoryboardSegueTemplate
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "UIModalTransitionStyle");
+    let has_transition: bool = msg![env; coder containsValueForKey:key];
+    let transition = has_transition
+        .then(|| msg![env; coder decodeIntegerForKey:key]);
+    let key = get_static_str(env, "UIModalPresentationStyle");
+    let has_presentation: bool = msg![env; coder containsValueForKey:key];
+    let presentation = has_presentation
+        .then(|| msg![env; coder decodeIntegerForKey:key]);
+    let host = env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this);
+    host.kind = SegueKind::Modal;
+    host.modal_transition_style = transition;
+    host.modal_presentation_style = presentation;
+    this
+}
+
+@end
+
+@implementation UIStoryboardShowSegueTemplate: UIStoryboardSegueTemplate
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "UIActionName");
+    let action: id = msg![env; coder decodeObjectForKey:key];
+    let action = if action == nil { get_static_str(env, "showViewController:sender:") } else { action };
+    retain(env, action);
+    env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this).action = action;
+    this
+}
+
+@end
+
+@implementation UIStoryboardEmbedSegueTemplate: UIStoryboardSegueTemplate
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this).kind = SegueKind::Embed;
+    this
+}
+
+- (())setContainerView:(id)view {
+    env.objc.borrow_mut::<UIStoryboardSegueTemplateHostObject>(this).container = view;
+}
+
+- (id)containerView {
+    env.objc.borrow::<UIStoryboardSegueTemplateHostObject>(this).container
 }
 
 @end

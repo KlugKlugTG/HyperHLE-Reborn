@@ -7,7 +7,7 @@
 
 use crate::{
     dyld::{ConstantExports, HostConstant},
-    objc::{id, nil, objc_classes, ClassExports},
+    objc::{id, msg, nil, objc_classes, ClassExports},
 };
 
 pub const MPMusicPlayerControllerNowPlayingItemDidChangeNotification: &str =
@@ -235,21 +235,43 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation MPMusicPlayerController: NSObject
 
+// https://developer.apple.com/documentation/mediaplayer/mpmusicplayercontroller/systemmusicplayer
 + (id)iPodMusicPlayer {
-    log_dbg!(
-        "TODO: [(MPMusicPlayerController*){:?} iPodMusicPlayer]",
-        this
-    );
-    nil
+    msg![env; this systemMusicPlayer]
+}
+
++ (id)systemMusicPlayer {
+    if let Some(player) = env.framework_state.media_player.system_player {
+        return player;
+    }
+    let player: id = msg![env; this alloc];
+    let player: id = msg![env; player init];
+    env.framework_state.media_player.system_player = Some(player);
+    player
 }
 
 + (id)applicationMusicPlayer {
-    log_dbg!(
-        "TODO: [(MPMusicPlayerController*){:?} applicationMusicPlayer]",
-        this
-    );
-    nil
+    if let Some(player) = env.framework_state.media_player.application_player {
+        return player;
+    }
+    let player: id = msg![env; this alloc];
+    let player: id = msg![env; player init];
+    env.framework_state.media_player.application_player = Some(player);
+    player
 }
+
+// The emulated media library is empty. No queue can start playback
+// or generate item or playback state changes.
+- (i32)playbackState { 0 } // MPMusicPlaybackStateStopped
+- (id)nowPlayingItem { nil }
+- (f64)currentPlaybackTime { 0.0 }
+- (())beginGeneratingPlaybackNotifications {}
+- (())endGeneratingPlaybackNotifications {}
+- (())play {}
+- (())pause {}
+- (())stop {}
+- (())setQueueWithQuery:(id)_query {}
+- (())setQueueWithItemCollection:(id)_collection {}
 
 @end
 

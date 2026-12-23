@@ -50,9 +50,9 @@ jobs:
       - name: Build emulator
         run: cargo build --release --locked 2>&1 | tee build.log
       - name: Remove debug sections from the downloadable diagnostic
-        run: strip --strip-debug target/release/touchHLE
+        run: strip --strip-debug target/release/HyperHLE
       - name: Bundle emulator
-        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: HyperHLE_Rolando_Linux_ARM64
-          path: touchHLE_linux_bundle/
+          path: HyperHLE_linux_bundle/
 
   test-app:
     runs-on: ubuntu-24.04

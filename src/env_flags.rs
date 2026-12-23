@@ -15,9 +15,7 @@
 //! Caching for the lifetime of the process is wrong for the flags that the
 //! emulator's own per-app options set: the app picker runs the same
 //! UIKit/OpenGL ES code as the app and can read a flag before the app's
-//! options have been applied (`UIScreen.bounds` reading
-//! `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS` is a real example), which then
-//! disabled `--landscape-uiscreen-bounds` for the app launched afterwards.
+//! options have been applied.
 //! [invalidate_caches] bumps a global generation; the next lookup of *every*
 //! cached flag re-reads the environment. Call it once the options for an app
 //! have been applied, and after a compatibility profile adjusts the

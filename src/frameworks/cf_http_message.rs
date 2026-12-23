@@ -80,6 +80,7 @@ struct CFHTTPMessageHostObject {
     request_url: String,
     /// Response status code — for responses (0 otherwise).
     status_code: CFIndex,
+    status_line: Option<String>,
     headers: Vec<(String, String)>,
     body: Vec<u8>,
     header_complete: bool,
@@ -180,6 +181,7 @@ fn CFHTTPMessageCreateRequest(
             version: version_str,
             request_url: url_str,
             status_code: 0,
+            status_line: None,
             headers: Vec::new(),
             body: Vec::new(),
             header_complete: false,
@@ -191,13 +193,19 @@ fn CFHTTPMessageCreateResponse(
     env: &mut Environment,
     allocator: CFAllocatorRef,
     status_code: CFIndex,
-    _status_description: CFStringRef,
+    status_description: CFStringRef,
     http_version: CFStringRef,
 ) -> CFHTTPMessageRef {
     if !validate_allocator(env, allocator) {
         return nil;
     }
     let version_str = version_string(env, http_version);
+    let reason = if status_description == nil {
+        status_reason(status_code).to_owned()
+    } else {
+        to_rust_string(env, status_description).into_owned()
+    };
+    let status_line = Some(format!("{version_str} {status_code:03} {reason}"));
     alloc_message(
         env,
         CFHTTPMessageHostObject {
@@ -206,6 +214,7 @@ fn CFHTTPMessageCreateResponse(
             version: version_str,
             request_url: String::new(),
             status_code,
+            status_line,
             headers: Vec::new(),
             body: Vec::new(),
             header_complete: false,
@@ -229,6 +238,7 @@ fn CFHTTPMessageCreateEmpty(
             version: "HTTP/1.1".to_string(),
             request_url: String::new(),
             status_code: 0,
+            status_line: None,
             headers: Vec::new(),
             body: Vec::new(),
             header_complete: false,
@@ -255,6 +265,7 @@ fn CFHTTPMessageCreateCopy(
             version: host.version.clone(),
             request_url: host.request_url.clone(),
             status_code: host.status_code,
+            status_line: host.status_line.clone(),
             headers: host.headers.clone(),
             body: host.body.clone(),
             header_complete: host.header_complete,
@@ -445,6 +456,7 @@ fn parse_head_into(host: &mut CFHTTPMessageHostObject, text: &str) {
                 host.version = v.to_string();
                 if let Ok(n) = c.parse::<i32>() {
                     host.status_code = n;
+                    host.status_line = Some(first.to_owned());
                 }
             }
         }
@@ -556,13 +568,10 @@ fn CFHTTPMessageCopySerializedMessage(env: &mut Environment, msg: CFHTTPMessageR
             }
             out.push(b' ');
             out.extend_from_slice(host.version.as_bytes());
+        } else if let Some(line) = &host.status_line {
+            out.extend_from_slice(line.as_bytes());
         } else {
-            out.extend_from_slice(host.version.as_bytes());
-            out.push(b' ');
-            out.extend_from_slice(host.status_code.to_string().as_bytes());
-            out.push(b' ');
-            // Status reason phrase isn't tracked; emit a conventional one.
-            out.extend_from_slice(status_reason(host.status_code).as_bytes());
+            return nil;
         }
         out.extend_from_slice(b"\r\n");
         for (k, v) in &host.headers {
@@ -599,13 +608,25 @@ fn status_reason(code: CFIndex) -> &'static str {
         401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
+        407 => "Proxy Authentication Required",
         500 => "Internal Server Error",
         503 => "Service Unavailable",
         _ => "OK",
     }
 }
 
+fn CFHTTPMessageCopyResponseStatusLine(env: &mut Environment, msg: id) -> CFStringRef {
+    if msg == nil {
+        return nil;
+    }
+    let line = env.objc.borrow::<CFHTTPMessageHostObject>(msg).status_line.clone();
+    line.map_or(nil, |line| from_rust_string(env, line))
+}
+
+pub(crate) mod authentication;
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFHTTPMessageCopyResponseStatusLine(_)),
     export_c_func!(CFHTTPMessageRetain(_)),
     export_c_func!(CFHTTPMessageRelease(_)),
     export_c_func!(CFHTTPMessageCreateRequest(_, _, _, _)),

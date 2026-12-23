@@ -635,6 +635,18 @@ fn explicit_bzero(env: &mut Environment, dest: MutVoidPtr, count: GuestUSize) {
     }
 }
 
+/// `char *strsignal(int sig)` — human-readable description of a signal.
+/// Apple's implementation returns the same strings that `sys_siglist`
+/// exposes (see `_sys_siglist` in `src/libc/signal.rs`), so both agree.
+/// The returned pointer refers to storage owned by libc and must not be
+/// freed by the caller; unlike Apple's static table we allocate a fresh
+/// copy per call, which is safe because callers never rely on pointer
+/// identity for `strsignal()`.
+fn strsignal(env: &mut Environment, sig: i32) -> MutPtr<u8> {
+    let name = crate::libc::signal::signal_name(sig);
+    env.mem.alloc_and_write_cstr(name.as_bytes())
+}
+
 fn strerror(_env: &mut Environment, errnum: i32) -> ConstPtr<u8> {
     // We can't easily return a stable guest pointer to a Rust string.
     // Return null — callers that check for null will handle it.
@@ -828,6 +840,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(explicit_bzero(_, _)),
     // strerror is exported from libc::errno; not duplicated here.
     export_c_func!(strerror_r(_, _, _)),
+    export_c_func!(strsignal(_)),
     export_c_func!(strcoll_l(_, _, _)),
     export_c_func!(strxfrm_l(_, _, _, _)),
     export_c_func!(strcoll(_, _)),

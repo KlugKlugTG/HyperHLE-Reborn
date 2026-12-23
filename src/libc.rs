@@ -37,6 +37,7 @@ pub mod hashtable;
 pub mod ifaddrs;
 pub mod keymgr;
 pub mod libkern;
+pub(crate) mod linux_arm;
 pub mod mach;
 pub mod mach_o;
 pub mod malloc;
@@ -48,6 +49,7 @@ pub mod notify;
 pub mod posix_io;
 pub mod pthread;
 pub mod pwd;
+pub mod regex;
 pub mod resolv;
 pub mod sched;
 pub mod semaphore;
@@ -58,10 +60,13 @@ pub mod stdio;
 pub mod stdlib;
 pub mod string;
 pub mod sys;
+pub(crate) mod system_components;
 pub mod sysctl;
+pub mod syslog;
 pub mod time;
 pub mod tlv;
 pub mod unistd;
+pub mod utime;
 pub mod uuid;
 pub mod wchar;
 
@@ -69,6 +74,24 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/usr/lib/libSystem.B.dylib",
     aliases: &[
         "/usr/lib/libSystem.dylib",
+        // Darwin's split libSystem install names. These components already
+        // have guest exports in the consolidated libc table below. Aliases
+        // avoid duplicating symbols or trying to load a host Mach-O image.
+        "/usr/lib/system/libcompiler_rt.dylib",
+        "/usr/lib/system/libcopyfile.dylib",
+        "/usr/lib/system/libdispatch.dylib",
+        "/usr/lib/system/libdyld.dylib",
+        "/usr/lib/system/libkeymgr.dylib",
+        "/usr/lib/system/libmacho.dylib",
+        "/usr/lib/system/libnotify.dylib",
+        "/usr/lib/system/libsystem_blocks.dylib",
+        "/usr/lib/system/libsystem_c.dylib",
+        "/usr/lib/system/libsystem_dnssd.dylib",
+        "/usr/lib/system/libsystem_info.dylib",
+        "/usr/lib/system/libsystem_kernel.dylib",
+        "/usr/lib/system/libsystem_m.dylib",
+        "/usr/lib/system/libsystem_notify.dylib",
+        "/usr/lib/system/libunwind.dylib",
         // Many iOS apps (especially Unity/Mono-based) attempt to dlopen libc
         // under various names. On Darwin, libc is part of libSystem — these
         // aliases let dlopen succeed instead of returning NULL.
@@ -137,6 +160,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         netdb::FUNCTIONS,
         notify::FUNCTIONS,
         posix_io::FUNCTIONS,
+        posix_io::copyfile::FUNCTIONS,
         posix_io::stat::FUNCTIONS,
         posix_io::statvfs::FUNCTIONS,
         pthread::cond::FUNCTIONS,
@@ -146,6 +170,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         pthread::rwlock::FUNCTIONS,
         pthread::thread::FUNCTIONS,
         pwd::FUNCTIONS,
+        regex::FUNCTIONS,
         resolv::FUNCTIONS,
         sched::FUNCTIONS,
         semaphore::FUNCTIONS,
@@ -164,10 +189,13 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         sys::socket::FUNCTIONS,
         sys::utsname::FUNCTIONS,
         sys::wait::FUNCTIONS,
+        sys::xattr::FUNCTIONS,
         sysctl::FUNCTIONS,
+        syslog::FUNCTIONS,
         time::FUNCTIONS,
         tlv::FUNCTIONS,
         unistd::FUNCTIONS,
+        utime::FUNCTIONS,
         uuid::FUNCTIONS,
         wchar::FUNCTIONS,
     ],
@@ -176,11 +204,14 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 /// Container for state of various child modules
 #[derive(Default)]
 pub struct State {
+    system_components: system_components::State,
     aio: aio::State,
+    cxxabi: cxxabi::State,
     dirent: dirent::State,
     dispatch: dispatch::State,
     dlfcn: dlfcn::State,
     keymgr: keymgr::State,
+    linux_arm: linux_arm::State,
     malloc: malloc::State,
     math: math::State,
     netdb: netdb::State,
@@ -189,9 +220,11 @@ pub struct State {
     pub semaphore: semaphore::State,
     pub socket: sys::socket::State,
     resource: sys::resource::State,
+    /// Extended attributes the guest has set (see [sys::xattr]).
+    pub xattr: sys::xattr::State,
     stdlib: stdlib::State,
     string: string::State,
-    signal: signal::State,
+    pub(crate) signal: signal::State,
     stdio: stdio::State,
     time: time::State,
     errno: errno::State,

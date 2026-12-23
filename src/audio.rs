@@ -180,6 +180,7 @@ impl AudioFile {
                 // subdirectory. Try the lenient basename scan before
                 // giving up, mirroring NSBundle's last-resort fallback.
                 let Some(resolved) = fs.resolve_lenient_path(path.as_ref()) else {
+                    log!("Audio: AudioFile could not read {:?}: file not found or inaccessible", path.as_ref());
                     return Err(AudioFileOpenError::FileReadError);
                 };
                 log!(
@@ -187,23 +188,36 @@ impl AudioFile {
                     path.as_ref(),
                     resolved
                 );
-                fs.read(&resolved)
-                    .map_err(|_| AudioFileOpenError::FileReadError)?
+                fs.read(&resolved).map_err(|_| {
+                    log!("Audio: AudioFile could not read resolved path {:?}", resolved);
+                    AudioFileOpenError::FileReadError
+                })?
             }
         };
-        if let Ok(file) = Self::read_from_vec(bytes) {
-            Ok(file)
-        } else {
-            log!(
-                "Could not decode audio file at path {:?}, likely an unimplemented file format.",
-                path.as_ref()
-            );
-            Err(AudioFileOpenError::FileReadError)
+        let file_size = bytes.len();
+        let header = bytes[..bytes.len().min(24)].to_vec();
+        match Self::read_from_vec(bytes) {
+            Ok(file) => {
+                log_once!("Audio: first decoded file {:?}: {:?}", path.as_ref(), file.audio_description());
+                log_dbg!("Audio: opened {:?}: {:?}", path.as_ref(), file.audio_description());
+                Ok(file)
+            }
+            Err(error) => {
+                log!("Audio: failed to decode file {:?}: {:?}; {} bytes, header={:02x?}",
+                    path.as_ref(), error, file_size, header);
+                Err(error)
+            }
         }
     }
 
     pub fn read_from_vec(bytes: Vec<u8>) -> Result<Self, AudioFileOpenError> {
-        let inner = Self::parse_inner(bytes.clone())?;
+        let inner = Self::parse_inner(bytes.clone()).map_err(|error| {
+            // The magic bytes distinguish unsupported containers from a
+            // corrupt or empty stream without dumping the sound data.
+            log!("Audio: decoder rejected {} bytes; header={:02x?}; error={:?}",
+                bytes.len(), &bytes[..bytes.len().min(16)], error);
+            error
+        })?;
         Ok(AudioFile {
             raw_data: std::sync::Arc::new(bytes),
             inner,
@@ -582,6 +596,27 @@ const CAF_FORMAT_AAC_LC: &[u8; 4] = b"aac ";
 const ADTS_SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 ];
+
+/// Builds the 7-byte ADTS header (protection absent) for an AAC-LC packet of
+/// `payload_len` bytes, or [None] when the sample rate / channel count /
+/// frame length cannot be represented in ADTS.
+pub(crate) fn adts_header_for_stream(
+    sample_rate: u32,
+    channels_per_frame: u32,
+    payload_len: usize,
+) -> Option<[u8; 7]> {
+    if !(1..=7).contains(&channels_per_frame) || payload_len + 7 > 0x1FFF {
+        return None;
+    }
+    let sample_rate_index = ADTS_SAMPLE_RATES
+        .iter()
+        .position(|&rate| rate == sample_rate)? as u8;
+    Some(adts_header(
+        sample_rate_index,
+        channels_per_frame as u8,
+        payload_len,
+    ))
+}
 
 /// Builds the 7-byte ADTS header (protection absent) for an AAC-LC packet of
 /// `payload_len` bytes.
@@ -965,9 +1000,14 @@ fn parse_mp3_packets(bytes: &[u8]) -> Option<CompressedPackets> {
         let frame = &bytes[pos..][..header.frame_len];
         if first.is_none() {
             // A false sync is likely in junk before the first frame, so make
-            // sure another frame follows it (unless it's the only one).
+            // sure another frame (or an ID3v1/APE tag trailer, or a partial
+            // trailing header at the end of a streaming chunk) follows it.
             let next = &bytes[pos + header.frame_len..];
-            if !next.is_empty() && parse_mp3_frame_header(next).is_none() {
+            if next.len() >= 4
+                && !next.starts_with(b"TAG")
+                && !next.starts_with(b"APETAGEX")
+                && parse_mp3_frame_header(next).is_none()
+            {
                 if pos >= search_limit {
                     return None;
                 }

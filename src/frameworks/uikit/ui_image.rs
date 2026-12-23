@@ -3,13 +3,15 @@
  */
 
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::frameworks::core_graphics::cg_context::CGContextDrawImage;
+use crate::frameworks::core_graphics::cg_bitmap_context::draw_image_region;
+use crate::frameworks::core_graphics::cg_context::draw_image_from_top_left;
 use crate::frameworks::core_graphics::cg_image::{
     self, CGImageGetHeight, CGImageGetWidth, CGImageRef, CGImageRelease, CGImageRetain,
 };
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{ns_data, ns_string, NSInteger};
+use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
 use crate::frameworks::uikit::ui_graphics::UIGraphicsGetCurrentContext;
 use crate::fs::GuestPath;
 use crate::image::Image;
@@ -45,6 +47,8 @@ struct UIImageHostObject {
     orientation: NSInteger, // UIImageOrientation
     left_cap_width: NSInteger,
     top_cap_height: NSInteger,
+    cap_insets: Option<UIEdgeInsets>,
+    resizing_mode: NSInteger,
     /// Image scale factor (`1.0` for standard, `2.0` for @2x, `3.0` for @3x).
     /// UIKit reports `-[UIImage size]` in points (pixels / scale); honouring
     /// this keeps layout and hit-testing correct when a Retina-only app's
@@ -63,6 +67,76 @@ fn get_dummy_cg_image(env: &mut Environment) -> CGImageRef {
     cg_image::from_image(env, image)
 }
 
+pub(super) fn is_resizable(env: &Environment, image: id) -> bool {
+    env.objc.get_host_object(image)
+        .and_then(|host| host.as_any().downcast_ref::<UIImageHostObject>())
+        .is_some_and(|host| host.cap_insets.is_some())
+}
+
+// Source breakpoints are in pixels, destination breakpoints in points.
+// If the target is smaller than the caps, shrink both caps proportionally.
+fn resize_axis(
+    pixels: CGFloat,
+    points: CGFloat,
+    scale: CGFloat,
+    before: CGFloat,
+    after: CGFloat,
+) -> ([CGFloat; 4], [CGFloat; 4]) {
+    let before = (before.max(0.0) * scale).round().min(pixels);
+    let after = (after.max(0.0) * scale).round().min(pixels - before);
+    let ratio = if before + after > 0.0 {
+        (points / (before + after)).min(1.0 / scale)
+    } else {
+        0.0
+    };
+    (
+        [0.0, before, pixels - after, pixels],
+        [0.0, before * ratio, points - after * ratio, points],
+    )
+}
+
+fn draw_resizable(env: &mut Environment, this: id, rect: CGRect) {
+    let context = UIGraphicsGetCurrentContext(env);
+    let &UIImageHostObject { cg_image, scale, cap_insets, resizing_mode, .. } =
+        env.objc.borrow(this);
+    if context == nil || cg_image == nil || rect.size.width <= 0.0 || rect.size.height <= 0.0 {
+        return;
+    }
+    let Some(insets) = cap_insets else {
+        draw_image_from_top_left(env, context, rect, cg_image);
+        return;
+    };
+    let (width, height) = cg_image::borrow_image(&env.objc, cg_image).dimensions();
+    let (src_x, dst_x) = resize_axis(width as f32, rect.size.width, scale, insets.left, insets.right);
+    let (src_y, dst_y) = resize_axis(height as f32, rect.size.height, scale, insets.top, insets.bottom);
+    for y in 0..3 {
+        for x in 0..3 {
+            let source = CGRect {
+                origin: CGPoint { x: src_x[x], y: src_y[y] },
+                size: CGSize {
+                    width: src_x[x + 1] - src_x[x],
+                    height: src_y[y + 1] - src_y[y],
+                },
+            };
+            let dest = CGRect {
+                origin: CGPoint { x: rect.origin.x + dst_x[x], y: rect.origin.y + dst_y[y] },
+                size: CGSize {
+                    width: dst_x[x + 1] - dst_x[x],
+                    height: dst_y[y + 1] - dst_y[y],
+                },
+            };
+            if source.size.width <= 0.0 || source.size.height <= 0.0
+                || dest.size.width <= 0.0 || dest.size.height <= 0.0
+            {
+                continue;
+            }
+            let tile_x = (resizing_mode == 0 && x == 1 && source.size.width > 1.0).then_some(scale);
+            let tile_y = (resizing_mode == 0 && y == 1 && source.size.height > 1.0).then_some(scale);
+            draw_image_region(env, context, dest, cg_image, true, Some(source), (tile_x, tile_y));
+        }
+    }
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -75,9 +149,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         orientation: 0, // UIImageOrientationUp
         left_cap_width: 0,
         top_cap_height: 0,
+        cap_insets: None,
+        resizing_mode: 0,
         scale: 1.0,
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
+}
+
+// imageNamed: already resolves device suffixes and scale variants.
++ (id)_deviceSpecificImageNamed:(id)name {
+    msg![env; this imageNamed:name]
 }
 
 + (id)imageNamed:(id)name { // NSString*
@@ -146,7 +227,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, ext_ns);
     }
     if path == nil {
-        log!("UIImage imageNamed: {:?} not found in bundle", name_str);
+        // Real UIKit answers nil for a name the bundle does not contain.
+        // <https://developer.apple.com/documentation/uikit/uiimage/imagenamed(_:)>
+        // ("If this method cannot find the specified image, it returns nil.")
+        // Returning a placeholder instead hides the missing asset from the
+        // guest, and guests legitimately use the nil answer as a loop/sentinel
+        // terminator: Guitar Hero walks numbered animations with
+        // `while ((img = [UIImage imageNamed:...]))`, so a non-nil placeholder
+        // made it allocate images forever, which froze the app on its splash
+        // screen (unbounded heap growth plus log I/O). Report nil, as iOS does.
+        log!(
+            "UIImage imageNamed: {:?} not found in bundle; returning nil",
+            name_str
+        );
+        return nil;
     }
 
     if State::get(env).cached_images.len() > CACHE_SIZE {
@@ -157,21 +251,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if !State::get(env).cached_images.contains_key(&name_str) {
-        let mut img: id = nil;
-        if path != nil {
-            img = msg![env; this imageWithContentsOfFile:path];
-        }
-
-        let final_img = if img != nil {
-            retain(env, img);
+        let img: id = msg![env; this imageWithContentsOfFile:path];
+        // An existing but undecodable file is still a real (blank) image: iOS
+        // loads it as an image object, so keep that behaviour here rather than
+        // returning nil.
+        let img = if img != nil {
             img
         } else {
             let cg_image = get_dummy_cg_image(env);
             let new_img: id = msg![env; this alloc];
             msg![env; new_img initWithCGImage:cg_image]
         };
-
-        State::get_mut(env).cached_images.insert(name_str.clone(), final_img);
+        retain(env, img);
+        State::get_mut(env).cached_images.insert(name_str.clone(), img);
     }
     *State::get(env).cached_images.get(&name_str).unwrap()
 }
@@ -226,6 +318,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     host.orientation = orientation;
     host.left_cap_width = 0;
     host.top_cap_height = 0;
+    host.cap_insets = None;
+    host.resizing_mode = 0;
     this
 }
 
@@ -253,10 +347,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     let Ok(bytes) = bytes else {
+        log!("UIImage: could not read image file {:?}", path_str);
         env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
         return this;
     };
-    let Ok(image) = Image::from_bytes(&bytes) else {
+    let Ok(image) = Image::from_bytes_with_channels(&bytes) else {
+        log!(
+            "UIImage: could not decode image file {:?} ({} bytes); \
+             substituting a blank image",
+            path_str,
+            bytes.len()
+        );
         env.objc.borrow_mut::<UIImageHostObject>(this).cg_image = get_dummy_cg_image(env);
         return this;
     };
@@ -273,7 +374,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         1.0
     };
-    let cg = cg_image::from_image(env, image);
+    let cg = cg_image::from_decoded_image(env, image);
     let host = env.objc.borrow_mut::<UIImageHostObject>(this);
     host.cg_image = cg;
     host.scale = scale;
@@ -298,14 +399,19 @@ pub const CLASSES: ClassExports = objc_classes! {
         return this;
     }
     let slice = ns_data::to_rust_slice(env, data);
-    let Ok(image) = Image::from_bytes(slice) else {
+    let Ok(image) = Image::from_bytes_with_channels(slice) else {
+        log!(
+            "UIImage: could not decode {} bytes of image data; \
+             substituting a blank image",
+            slice.len()
+        );
         let dummy = get_dummy_cg_image(env);
         let host = env.objc.borrow_mut::<UIImageHostObject>(this);
         host.cg_image = dummy;
         host.scale = normalized_scale;
         return this;
     };
-    let cg = cg_image::from_image(env, image);
+    let cg = cg_image::from_decoded_image(env, image);
     let host = env.objc.borrow_mut::<UIImageHostObject>(this);
     host.cg_image = cg;
     host.scale = normalized_scale;
@@ -365,6 +471,28 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, new_img)
 }
 
+- (id)resizableImageWithCapInsets:(UIEdgeInsets)insets {
+    msg![env; this resizableImageWithCapInsets:insets resizingMode:0i32]
+}
+
+- (id)resizableImageWithCapInsets:(UIEdgeInsets)insets resizingMode:(NSInteger)mode {
+    let &UIImageHostObject { cg_image, scale, orientation, .. } = env.objc.borrow(this);
+    let image: id = msg_class![env; UIImage alloc];
+    let image: id = msg![env; image initWithCGImage:cg_image scale:scale orientation:orientation];
+    let host = env.objc.borrow_mut::<UIImageHostObject>(image);
+    host.cap_insets = Some(insets);
+    host.resizing_mode = mode;
+    autorelease(env, image)
+}
+
+- (UIEdgeInsets)capInsets {
+    env.objc.borrow::<UIImageHostObject>(this).cap_insets.unwrap_or_default()
+}
+
+- (NSInteger)resizingMode {
+    env.objc.borrow::<UIImageHostObject>(this).resizing_mode
+}
+
 - (NSInteger)leftCapWidth {
     env.objc.borrow::<UIImageHostObject>(this).left_cap_width
 }
@@ -391,21 +519,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             height: CGImageGetHeight(env, image) as CGFloat / scale,
         }
     };
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 - (())drawInRect:(CGRect)rect {
-    let context = UIGraphicsGetCurrentContext(env);
-    if context == nil { return; }
-    // TODO: Здесь должна быть логика отрисовки с учетом leftCapWidth и
-    // topCapHeight
-    // Если left_cap_width > 0 || top_cap_height > 0, нужно делить картинку на 9
-    // частей (nine-patch)
-    // и отрисовывать через CGContextDrawImage кусками. Пока рисуем целиком.
-    let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
-    // Drawing a nil image is a no-op, not a crash.
-    if image == nil { return; }
-    CGContextDrawImage(env, context, rect, image);
+    draw_resizable(env, this, rect);
 }
 
 // `blendMode` and `alpha` arguments are accepted and validated, but applying
@@ -414,12 +532,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // FarmFrenzy from progressing past its loading screen).
 // See https://developer.apple.com/documentation/uikit/uiimage/1624155-drawinrect
 - (())drawInRect:(CGRect)rect blendMode:(i32)_blend_mode alpha:(CGFloat)_alpha {
-    let context = UIGraphicsGetCurrentContext(env);
-    if context == nil { return; }
-    let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
-    // Drawing a nil image is a no-op, not a crash.
-    if image == nil { return; }
-    CGContextDrawImage(env, context, rect, image);
+    draw_resizable(env, this, rect);
 }
 
 - (())drawAtPoint:(CGPoint)point blendMode:(i32)_blend_mode alpha:(CGFloat)_alpha {
@@ -436,7 +549,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             height: CGImageGetHeight(env, image) as CGFloat / scale,
         }
     };
-    CGContextDrawImage(env, context, rect, image);
+    draw_image_from_top_left(env, context, rect, image);
 }
 
 // Apple: "Draws the image, tiled, in a rectangle." The receiver's CGImage is
@@ -464,7 +577,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 origin: CGPoint { x, y },
                 size: CGSize { width: tile_w, height: tile_h },
             };
-            CGContextDrawImage(env, context, tile_rect, image);
+            draw_image_from_top_left(env, context, tile_rect, image);
             x += tile_w;
         }
         y += tile_h;
@@ -726,3 +839,24 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(UIImageJPEGRepresentation(_, _)),
     export_c_func!(UIImageWriteToSavedPhotosAlbum(_, _, _, _)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::resize_axis;
+
+    #[test]
+    fn cap_insets_keep_their_point_size_when_enlarging_retina_images() {
+        assert_eq!(
+            resize_axis(20.0, 30.0, 2.0, 3.0, 2.0),
+            ([0.0, 6.0, 16.0, 20.0], [0.0, 3.0, 28.0, 30.0])
+        );
+    }
+
+    #[test]
+    fn cap_insets_shrink_proportionally_when_there_is_no_room_for_the_center() {
+        assert_eq!(
+            resize_axis(20.0, 6.0, 2.0, 4.0, 4.0),
+            ([0.0, 8.0, 12.0, 20.0], [0.0, 3.0, 3.0, 6.0])
+        );
+    }
+}

@@ -163,34 +163,22 @@ fn malloc_zone_memalign(
     alignment: GuestUSize,
     size: GuestUSize,
 ) -> MutVoidPtr {
-    if size == 0 {
-        return env.mem.alloc(1);
-    }
-    if alignment <= 16 {
-        return env.mem.alloc(size);
-    }
-    if !alignment.is_power_of_two() {
-        return MutVoidPtr::null();
-    }
-    let header = std::mem::size_of::<u32>() as GuestUSize;
-    let Some(total) = size
-        .checked_add(alignment)
-        .and_then(|value| value.checked_add(header))
-    else {
-        return MutVoidPtr::null();
-    };
-    let raw = env.mem.alloc(total);
-    if raw.is_null() {
-        return raw;
-    }
-    let aligned_bits = (raw.to_bits() + header + alignment - 1) & !(alignment - 1);
-    let aligned = MutVoidPtr::from_bits(aligned_bits);
-    env.mem
-        .write(MutPtr::from_bits(aligned_bits - header), raw.to_bits());
-    aligned
+    super::stdlib::malloc_aligned(env, alignment, size)
+}
+
+/// The guest allocator immediately returns freed blocks to its free
+/// list. It keeps no per-zone cache or purgeable allocations, so there
+/// are no additional bytes to release, even for a null zone (all zones).
+fn malloc_zone_pressure_relief(
+    _env: &mut Environment,
+    _zone: MutPtr<malloc_zone_t>,
+    _goal: GuestUSize,
+) -> GuestUSize {
+    0
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(malloc_zone_pressure_relief(_, _)),
     export_c_func!(malloc_create_zone(_, _)),
     export_c_func!(malloc_default_zone()),
     export_c_func!(malloc_destroy_zone(_)),

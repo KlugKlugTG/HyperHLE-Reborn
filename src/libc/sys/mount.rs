@@ -10,7 +10,7 @@ use crate::libc::dirent::MAXPATHLEN;
 use crate::libc::errno::{set_errno, EBADF, ENOENT};
 use crate::libc::posix_io::stat::uid_t;
 use crate::libc::posix_io::{FileDescriptor, STDERR_FILENO, STDIN_FILENO, STDOUT_FILENO};
-use crate::mem::{ConstPtr, MutPtr, SafeRead};
+use crate::mem::{ConstPtr, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 
 const MFSTYPENAMELEN: usize = 16;
@@ -143,8 +143,35 @@ fn getfsstat(env: &mut Environment, buf: MutPtr<statfs>, bufsize: i32, _flags: i
     result
 }
 
+/// `int fsctl(int fd, unsigned long request, void *data, unsigned int options)`
+/// — the file-system control entry point from `<sys/mount.h>`.
+///
+/// The documented requests (`F_LOG2PHYS`, `F_LOG2PHYS_EXT`,
+/// `F_TRIM_ACTIVE_FILE`, `F_RDADVISE`, `F_FULLFSYNC`, …) all expose host
+/// filesystem internals that HyperHLE's virtual filesystem does not have.
+/// Since none of them can change what the guest observes, a valid descriptor
+/// makes the call a successful no-op; an invalid one still reports `EBADF`,
+/// matching iOS.
+fn fsctl(
+    env: &mut Environment,
+    fd: FileDescriptor,
+    request: u32,
+    _data: MutVoidPtr,
+    _options: u32,
+) -> i32 {
+    set_errno(env, 0);
+    let is_std_stream = matches!(fd, STDIN_FILENO | STDOUT_FILENO | STDERR_FILENO);
+    if !is_std_stream && !env.libc_state.posix_io.is_fd_open(fd) {
+        set_errno(env, EBADF);
+        return -1;
+    }
+    log_dbg!("fsctl({}, {:#x}) — no-op", fd, request);
+    0
+}
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(statfs(_, _)),
     export_c_func!(fstatfs(_, _)),
     export_c_func!(getfsstat(_, _, _)),
+    export_c_func!(fsctl(_, _, _, _)),
 ];

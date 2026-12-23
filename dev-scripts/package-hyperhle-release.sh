@@ -15,8 +15,8 @@ cd "$ROOT"
 
 windows_exe=""
 for candidate in \
-    artifacts/windows/touchHLE.exe \
-    artifacts/windows/touchHLE_windows_bundle/touchHLE.exe
+    artifacts/windows/HyperHLE.exe \
+    artifacts/windows/HyperHLE_windows_bundle/HyperHLE.exe
 do
     if [ -e "$candidate" ]; then
         windows_exe="$candidate"
@@ -26,8 +26,8 @@ done
 
 linux_bin=""
 for candidate in \
-    artifacts/linux/touchHLE \
-    artifacts/linux/touchHLE_linux_bundle/touchHLE
+    artifacts/linux/HyperHLE \
+    artifacts/linux/HyperHLE_linux_bundle/HyperHLE
 do
     if [ -e "$candidate" ]; then
         linux_bin="$candidate"
@@ -37,16 +37,15 @@ done
 
 macos_x86_dmg=""
 for candidate in \
-    artifacts/macos-x86_64/touchHLE_x86_64-apple-darwin.dmg \
-    artifacts/macos/HyperHLE.dmg \
-    artifacts/macos/touchHLE.dmg
+    artifacts/macos-x86_64/HyperHLE_x86_64-apple-darwin.dmg \
+    artifacts/macos/HyperHLE.dmg
 do
     if [ -e "$candidate" ]; then
         macos_x86_dmg="$candidate"
         break
     fi
 done
-macos_arm_dmg="artifacts/macos-aarch64/touchHLE_aarch64-apple-darwin.dmg"
+macos_arm_dmg="artifacts/macos-aarch64/HyperHLE_aarch64-apple-darwin.dmg"
 
 android_apk=""
 for candidate in \
@@ -66,7 +65,7 @@ for path in "$macos_x86_dmg" "$macos_arm_dmg" "$android_apk"; do
     fi
 done
 if [ -z "$windows_exe" ]; then
-    echo "Missing build artifact (all platform builds must succeed): artifacts/windows/touchHLE.exe" >&2
+    echo "Missing build artifact (all platform builds must succeed): artifacts/windows/HyperHLE.exe" >&2
     exit 1
 fi
 windows_installer="artifacts/windows-installer/HyperHLE_Windows_x86_64_Setup.exe"
@@ -75,7 +74,7 @@ if [ ! -f "$windows_installer" ]; then
     exit 1
 fi
 if [ -z "$linux_bin" ]; then
-    echo "Missing build artifact (all platform builds must succeed): artifacts/linux/touchHLE" >&2
+    echo "Missing build artifact (all platform builds must succeed): artifacts/linux/HyperHLE" >&2
     exit 1
 fi
 ios_ipas="HyperHLE-iOS-unsigned.ipa HyperHLE-iOS-trollstore.ipa HyperHLE-iOS-trollstore-permanent-jit.ipa"

@@ -208,7 +208,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev aria2 tesseract-ocr
           if [[ "$DEBUG_RUNTIME" == true ]]; then sudo apt-get install -y -qq gdb-multiarch; fi
-          chmod +x emulator/touchHLE
+          chmod +x emulator/HyperHLE
       - name: Download fixture into the runner
         run: |
           if ! timeout 230s aria2c --dir="$RUNNER_TEMP" --out=game.ipa \
@@ -260,7 +260,7 @@ jobs:
               emulator_args+=(--gdb=127.0.0.1:2345)
             fi
             python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" \
-              --exe emulator/touchHLE --cwd emulator --out results \
+              --exe emulator/HyperHLE --cwd emulator --out results \
               "$@" --final-wait 22 --require-frame-change --require-frame-content --require-eagl-frames \
               -- "${emulator_args[@]}"
           ' bash "${args[@]}"

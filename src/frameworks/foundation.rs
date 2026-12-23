@@ -18,7 +18,7 @@
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::foundation::ns_string::CFStringGetCharactersPtr;
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr};
-use crate::objc::{id, msg_class, retain};
+use crate::objc::{autorelease, id, msg_class, retain};
 use crate::Environment;
 
 pub mod _nib_archive_decoder;
@@ -42,6 +42,7 @@ pub mod ns_decimal_number;
 pub mod ns_dictionary;
 pub mod ns_enumerator;
 pub mod ns_error;
+mod ns_file_coordinator;
 pub mod ns_exception;
 pub mod ns_file_handle;
 pub mod ns_file_manager;
@@ -1532,6 +1533,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ns_dictionary::CLASSES,
         ns_enumerator::CLASSES,
         ns_error::CLASSES,
+        ns_file_coordinator::CLASSES,
         ns_exception::CLASSES,
         ns_file_handle::CLASSES,
         ns_file_manager::CLASSES,
@@ -1599,12 +1601,15 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ns_file_manager::CONSTANTS,
         ns_keyed_unarchiver::CONSTANTS,
         ns_locale::CONSTANTS,
+        ns_net_service::CONSTANTS,
         ns_persistent_store_coordinator::CONSTANTS,
         ns_run_loop::CONSTANTS,
         STUB_CONSTANTS,
     ],
     function_exports: &[
         FUNCTIONS,
+        ns_decimal_number::FUNCTIONS,
+        ns_dictionary::FUNCTIONS,
         ns_exception::FUNCTIONS,
         ns_file_manager::FUNCTIONS,
         ns_log::FUNCTIONS,
@@ -1675,12 +1680,57 @@ impl crate::abi::GuestArg for NSRange {
     }
 }
 
-fn NSStringFromRange(env: &mut Environment, range: NSRange) -> id {
-    let loc = range.location;
+fn range_end(range: NSRange) -> NSUInteger {
+    range.location.wrapping_add(range.length)
+}
 
-    let len = range.length;
-    let string = format!("{{{loc}, {len}}}");
-    ns_string::from_rust_string(env, string)
+fn NSUnionRange(_env: &mut Environment, first: NSRange, second: NSRange) -> NSRange {
+    let location = first.location.min(second.location);
+    let end = range_end(first).max(range_end(second));
+    NSRange {
+        location,
+        length: end.wrapping_sub(location),
+    }
+}
+
+fn NSIntersectionRange(_env: &mut Environment, first: NSRange, second: NSRange) -> NSRange {
+    let start = first.location.max(second.location);
+    let end = range_end(first).min(range_end(second));
+    if start >= end {
+        return NSRange {
+            location: 0,
+            length: 0,
+        };
+    }
+    NSRange {
+        location: start,
+        length: end - start,
+    }
+}
+
+fn NSStringFromRange(env: &mut Environment, range: NSRange) -> id {
+    let location = range.location;
+    let length = range.length;
+    let string = ns_string::from_rust_string(env, format!("{{{location}, {length}}}"));
+    autorelease(env, string)
+}
+
+fn NSRangeFromString(env: &mut Environment, string: id) -> NSRange {
+    if string.is_null() {
+        return NSRange {
+            location: 0,
+            length: 0,
+        };
+    }
+    let text = ns_string::to_rust_string(env, string);
+    let mut fields = text
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .map(|part| part.parse::<NSUInteger>().unwrap_or(NSUInteger::MAX));
+    NSRange {
+        location: fields.next().unwrap_or_default(),
+        length: fields.next().unwrap_or_default(),
+    }
 }
 
 pub type NSComparisonResult = NSInteger;
@@ -1743,7 +1793,10 @@ fn hash_helper<T: std::hash::Hash>(hashable: &T) -> NSUInteger {
 }
 
 const FUNCTIONS: FunctionExports = &[
+    export_c_func!(NSUnionRange(_, _)),
+    export_c_func!(NSIntersectionRange(_, _)),
     export_c_func!(NSStringFromRange(_)),
+    export_c_func!(NSRangeFromString(_)),
     export_c_func!(NSGetSizeAndAlignment(_, _, _)),
     export_c_func!(CFStringGetCharactersPtr(_)),
 ];

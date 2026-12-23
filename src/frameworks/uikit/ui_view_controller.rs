@@ -14,6 +14,7 @@ use crate::frameworks::foundation::ns_objc_runtime::NSStringFromClass;
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::frameworks::foundation::NSUInteger;
 use crate::frameworks::uikit::ui_application::{UIInterfaceOrientation, UIInterfaceOrientationPortrait};
+use super::ui_orientation;
 use crate::frameworks::uikit::ui_view::set_view_controller;
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, Class,
@@ -93,6 +94,9 @@ pub(crate) struct UIViewControllerHostObject {
     /// controller (retained). `nil` when the VC was instantiated outside
     /// of a storyboard.
     pub(crate) storyboard: id,
+    segue_templates: id,
+    children: Vec<id>,
+    view_nib_external_objects: id,
     /// Backing store for `extendedLayoutIncludesOpaqueBars` (default `false`,
     /// matching UIKit). See
     /// <https://developer.apple.com/documentation/uikit/uiviewcontroller/1621515-extendedlayoutincludesopaquebars>.
@@ -106,6 +110,42 @@ pub(crate) struct UIViewControllerHostObject {
     m_delegate: id,
 }
 impl HostObject for UIViewControllerHostObject {}
+
+pub(super) fn loaded_view(env: &Environment, controller: id) -> id {
+    env.objc.borrow::<UIViewControllerHostObject>(controller).view
+}
+
+pub(super) fn is_presenting(env: &Environment, controller: id) -> bool {
+    env.objc.borrow::<UIViewControllerHostObject>(controller).is_being_presented
+}
+
+pub(super) fn is_legacy_root(env: &Environment, controller: id) -> bool {
+    let host = env.objc.borrow::<UIViewControllerHostObject>(controller);
+    host.parent_view_controller == nil && host.presenting_view_controller == nil
+}
+
+fn is_full_screen(style: UIModalPresentationStyle) -> bool {
+    matches!(style, 0 | 5) // FullScreen and OverFullScreen.
+}
+
+pub(super) fn top_full_screen_controller(env: &Environment, window: id, root: id) -> id {
+    let mut top = root;
+    let mut presenter = root;
+    while presenter != nil {
+        let presented = env.objc.borrow::<UIViewControllerHostObject>(presenter).presented_view_controller;
+        if presented == nil || presented == presenter {
+            break;
+        }
+        let host = env.objc.borrow::<UIViewControllerHostObject>(presented);
+        if is_full_screen(host.modal_presentation_style) && host.view != nil
+            && env.objc.borrow::<super::ui_view::UIViewHostObject>(host.view).superview == window
+        {
+            top = presented;
+        }
+        presenter = presented;
+    }
+    top
+}
 
 // Apple's UIRectEdgeAll = UIRectEdgeTop|UIRectEdgeLeft|UIRectEdgeBottom|UIRectEdgeRight = 15
 const UI_RECT_EDGE_ALL: NSUInteger = 15;
@@ -136,24 +176,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (())attemptRotationToDeviceOrientation {
-    // Apple docs (UIViewController Class Reference):
-    //   "Attempts to rotate all windows to the orientation of the device.
-    //    Some view controllers may want to use app-specific conditions to
-    //    determine what interface orientations are supported. If your view
-    //    controller does this, when those conditions change your app should
-    //    call this class method. The system immediately attempts to rotate
-    //    to the new orientation."
-    //
-    // touchHLE does not currently perform live device-orientation
-    // rotations — the window is pinned to the orientation the app launched
-    // in. Re-querying supported orientations would therefore not result in
-    // any change, so the documented behavior reduces to a no-op for our
-    // host. We still log the call so app authors can see that their hook
-    // ran in case they wire up rotation handling later.
-    log_dbg!(
-        "+[UIViewController attemptRotationToDeviceOrientation]: no live \
-         rotation system; treating as a no-op."
-    );
+    ui_orientation::rotate_to_device(env);
 }
 
 - (id)navigationController {
@@ -235,12 +258,39 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, old_bundle);
     }
 
+    let key = get_static_str(env, "UINavigationItem");
+    let item: id = msg![env; coder decodeObjectForKey:key];
+    if item != nil {
+        retain(env, item);
+        let host = env.objc.borrow_mut::<UIViewControllerHostObject>(this);
+        let old = std::mem::replace(&mut host.navigation_item, item);
+        release(env, old);
+    }
+    let key = get_static_str(env, "UITitle");
+    let title: id = msg![env; coder decodeObjectForKey:key];
+    if title != nil { () = msg![env; this setTitle:title]; }
+
     // View controllers inside a UITabBarController archive their tab item.
     let tab_bar_item_key = get_static_str(env, "UITabBarItem");
     let tab_bar_item: id = msg![env; coder decodeObjectForKey:tab_bar_item_key];
     if tab_bar_item != nil {
         () = msg![env; this setTabBarItem:tab_bar_item];
     }
+
+    let key = get_static_str(env, "UIStoryboardSegueTemplates");
+    let templates: id = msg![env; coder decodeObjectForKey:key];
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        () = msg![env; template setViewController:this];
+    }
+    let key = get_static_str(env, "UIExternalObjectsTableForViewLoading");
+    let external_objects: id = msg![env; coder decodeObjectForKey:key];
+    retain(env, templates);
+    retain(env, external_objects);
+    let host = env.objc.borrow_mut::<UIViewControllerHostObject>(this);
+    host.segue_templates = templates;
+    host.view_nib_external_objects = external_objects;
 
     this
 }
@@ -271,6 +321,20 @@ pub const CLASSES: ClassExports = objc_classes! {
     if refresh_control != nil { release(env, refresh_control); }
     if tab_bar_item != nil { release(env, tab_bar_item); }
     if storyboard != nil { release(env, storyboard); }
+    let host = env.objc.borrow::<UIViewControllerHostObject>(this);
+    let (templates, external_objects) = (host.segue_templates, host.view_nib_external_objects);
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        () = msg![env; template setViewController:nil];
+    }
+    release(env, templates);
+    release(env, external_objects);
+    let children = std::mem::take(&mut env.objc.borrow_mut::<UIViewControllerHostObject>(this).children);
+    for child in children {
+        env.objc.borrow_mut::<UIViewControllerHostObject>(child).parent_view_controller = nil;
+        release(env, child);
+    }
 
     env.objc.dealloc_object(this, &mut env.mem);
 }
@@ -303,6 +367,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         .borrow::<UIViewControllerHostObject>(this)
         .storyboard_view_nib_dir
         .clone();
+    let external_objects = env.objc.borrow::<UIViewControllerHostObject>(this).view_nib_external_objects;
+    let options: id = if external_objects == nil {
+        nil
+    } else {
+        let key = get_static_str(env, crate::frameworks::uikit::ui_nib::UINibProxiedObjectsKey);
+        msg_class![env; NSDictionary dictionaryWithObject:external_objects forKey:key]
+    };
     if !storyboard_dir.is_empty() && nib_name != nil {
         let nib_name_rust = to_rust_string(env, nib_name).into_owned();
         // The compiled storyboardc stores per-device variants of the view
@@ -331,7 +402,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             let nib: id = msg_class![env; UINib nibWithNibName:candidate_ns bundle:bundle];
             release(env, candidate_ns);
             if nib != nil {
-                () = msg![env; nib instantiateWithOwner:this options:nil];
+                () = msg![env; nib instantiateWithOwner:this options:options];
                 if env.objc.borrow::<UIViewControllerHostObject>(this).view != nil {
                     return;
                 }
@@ -342,7 +413,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if nib_name != nil {
         let nib: id = msg_class![env; UINib nibWithNibName:nib_name bundle:bundle];
         if nib != nil {
-            () = msg![env; nib instantiateWithOwner:this options:nil];
+            () = msg![env; nib instantiateWithOwner:this options:options];
 
             // Если NIB загружен и outlet view инициализирован:
             if env.objc.borrow::<UIViewControllerHostObject>(this).view != nil {
@@ -409,7 +480,30 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)storyboard {
-    env.objc.borrow::<UIViewControllerHostObject>(this).storyboard
+    let host = env.objc.borrow::<UIViewControllerHostObject>(this);
+    let (storyboard, parent) = (host.storyboard, host.parent_view_controller);
+    if storyboard != nil { storyboard } else { msg![env; parent storyboard] }
+}
+
+- (())setStoryboard:(id)storyboard {
+    set_storyboard(env, this, storyboard);
+}
+
+- (bool)shouldPerformSegueWithIdentifier:(id)_identifier sender:(id)_sender { true }
+- (())prepareForSegue:(id)_segue sender:(id)_sender {}
+
+- (())performSegueWithIdentifier:(id)identifier sender:(id)sender {
+    let templates = env.objc.borrow::<UIViewControllerHostObject>(this).segue_templates;
+    let count: NSUInteger = msg![env; templates count];
+    for index in 0..count {
+        let template: id = msg![env; templates objectAtIndex:index];
+        let name: id = msg![env; template identifier];
+        if msg![env; name isEqual:identifier] {
+            super::ui_storyboard::perform_template(env, template, sender, false);
+            return;
+        }
+    }
+    log!("Warning: UIViewController has no segue with identifier {:?}", identifier);
 }
 
 - (id)view {
@@ -425,6 +519,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let view = env.objc.borrow::<UIViewControllerHostObject>(this).view;
     if view == nil {
         () = msg![env; this loadView];
+        let templates = env.objc.borrow::<UIViewControllerHostObject>(this).segue_templates;
+        if templates != nil {
+            super::ui_storyboard::perform_embed_segues(env, templates);
+        }
         () = msg![env; this viewDidLoad];
         env.objc.borrow::<UIViewControllerHostObject>(this).view
     } else {
@@ -545,17 +643,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interface_orientation {
-    // An old portrait application can rotate its own content after moving
-    // the status bar. Rotating its controller as well clips and turns the UI.
-    // An explicit launch orientation or supported landscape declaration still
-    // allows UIKit to lay out the root view in landscape.
-    if env.bins.first().is_some_and(|app| app.linked_before_ios_4)
-        && env.options.initial_orientation == crate::window::DeviceOrientation::Portrait
-        && env.bundle.supported_interface_orientations() == ["UIInterfaceOrientationPortrait"]
-    {
-        return interface_orientation == UIInterfaceOrientationPortrait;
-    }
-    interface_orientation != 2
+    interface_orientation == UIInterfaceOrientationPortrait
 }
 
 - (id)nextResponder {
@@ -777,19 +865,31 @@ pub const CLASSES: ClassExports = objc_classes! {
     // the design-time frame in its nib. UIWindow applies orientation below.
     // https://developer.apple.com/library/archive/featuredarticles/ViewControllerPGforiPhoneOS/PresentingaViewController.html
     let style: UIModalPresentationStyle = msg![env; modal_vc modalPresentationStyle];
-    if style == 0 {
-        let bounds: CGRect = msg![env; window bounds];
+    if is_full_screen(style) {
+        let mut bounds: CGRect = msg![env; window bounds];
+        let fullscreen: bool = msg![env; modal_vc wantsFullScreenLayout];
+        if !fullscreen {
+            let inset = super::legacy::status_height(env, window);
+            bounds.origin.y += inset;
+            bounds.size.height = (bounds.size.height - inset).max(0.0);
+        }
         () = msg![env; modal_view setFrame:bounds];
     }
+    // OverFullScreen keeps the presenter visible throughout the transition.
+    if style == 0 {
+        () = msg![env; this viewWillDisappear:animated];
+    }
+    // A controller can dismiss itself in viewDidAppear:.
+    retain(env, modal_vc);
     () = msg![env; modal_vc viewWillAppear:animated];
-    // UIWindow's -addSubview: applies the auto-rotation transform when the
-    // view has an associated UIViewController and posts the appropriate
-    // appearance hooks for the new view, so we route through the window
-    // directly instead of adding the view to the presenter's view.
     () = msg![env; window addSubview:modal_view];
-    () = msg![env; modal_vc viewWillLayoutSubviews];
-    () = msg![env; modal_view layoutSubviews];
-    () = msg![env; modal_vc viewDidLayoutSubviews];
+    if is_full_screen(style) {
+        ui_orientation::full_screen_presented(env, window, animated);
+    }
+    () = msg![env; modal_view layoutIfNeeded];
+    if style == 0 {
+        () = msg![env; this viewDidDisappear:animated];
+    }
     () = msg![env; modal_vc viewDidAppear:animated];
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(modal_vc)
@@ -804,6 +904,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::frameworks::uikit::ui_view::ui_web_view::retry_pending_loads_in_subtree(
         env, modal_view,
     );
+    release(env, modal_vc);
 }
 
 - (id)modalViewController {
@@ -854,13 +955,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     () = msg![env; presented viewWillDisappear:animated];
+    let style: UIModalPresentationStyle = msg![env; presented modalPresentationStyle];
+    if style == 0 {
+        () = msg![env; this viewWillAppear:animated];
+    }
 
     let presented_view: id = msg![env; presented view];
+    let window: id = msg![env; presented_view window];
     if presented_view != nil {
         () = msg![env; presented_view removeFromSuperview];
     }
 
-    () = msg![env; presented viewDidDisappear:animated];
 
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(presented)
@@ -868,7 +973,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc
         .borrow_mut::<UIViewControllerHostObject>(this)
         .presented_view_controller = nil;
+    // Clear both links before callbacks can present another controller.
+    () = msg![env; presented viewDidDisappear:animated];
+    if style == 0 {
+        () = msg![env; this viewDidAppear:animated];
+    }
     release(env, presented);
+    ui_orientation::controller_attached(env, window);
     invoke_void_block(env, completion);
 }
 
@@ -958,13 +1069,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIInterfaceOrientation)interfaceOrientation {
-    // UIKit reports the view controller's current interface orientation,
-    // which tracks the app-wide interface orientation. Returning 0
-    // (UIInterfaceOrientationUnknown) made landscape apps that query this
-    // during layout fall back to portrait, so mirror the shared
-    // application's status bar orientation instead.
-    let app: id = msg_class![env; UIApplication sharedApplication];
-    msg![env; app statusBarOrientation]
+    ui_orientation::current(env)
 }
 
 - (id)navigationItem {
@@ -1000,12 +1105,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (NSUInteger)supportedInterfaceOrientations {
-    // UIInterfaceOrientationMaskAll = 0xFF
-    0xFF
+    ui_orientation::default_controller_mask(env)
 }
 
 - (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
-    3
+    ui_orientation::current(env)
 }
 
 // Rotation notifications. The defaults do nothing, but they must exist:
@@ -1013,6 +1117,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // overrides is already there, so a missing one ends the app at launch.
 - (())willRotateToInterfaceOrientation:(UIInterfaceOrientation)_orientation
                               duration:(f64)_duration {
+}
+
+- (())willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)_orientation
+                                     duration:(f64)_duration {
 }
 
 - (())didRotateFromInterfaceOrientation:(UIInterfaceOrientation)_orientation {
@@ -1024,24 +1132,66 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)childViewControllers {
-    msg_class![env; NSArray new]
+    let children = env.objc.borrow::<UIViewControllerHostObject>(this).children.clone();
+    for &child in &children { retain(env, child); }
+    let array = crate::frameworks::foundation::ns_array::from_vec(env, children);
+    autorelease(env, array)
 }
 
-- (())addChildViewController:(id)_child {
-    log_dbg!("[(UIViewController*){:?} addChildViewController:]", this);
+- (())addChildViewController:(id)child {
+    if child == nil || child == this {
+        return;
+    }
+    let parent = env.objc.borrow::<UIViewControllerHostObject>(child).parent_view_controller;
+    if parent == this {
+        return;
+    }
+    retain(env, child);
+    if parent != nil {
+        () = msg![env; child willMoveToParentViewController:nil];
+        // The will-move hook may already have cleared the back-pointer.
+        let children = &mut env.objc.borrow_mut::<UIViewControllerHostObject>(parent).children;
+        if let Some(index) = children.iter().position(|&item| item == child) {
+            children.remove(index);
+            release(env, child);
+        }
+        () = msg![env; child didMoveToParentViewController:nil];
+    }
+    () = msg![env; child willMoveToParentViewController:this];
+    env.objc.borrow_mut::<UIViewControllerHostObject>(child).parent_view_controller = this;
+    env.objc.borrow_mut::<UIViewControllerHostObject>(this).children.push(child);
 }
 
 - (())removeFromParentViewController {
-    log_dbg!("[(UIViewController*){:?} removeFromParentViewController]", this);
+    let parent = env.objc.borrow::<UIViewControllerHostObject>(this).parent_view_controller;
+    if parent == nil { return; }
+    env.objc.borrow_mut::<UIViewControllerHostObject>(this).parent_view_controller = nil;
+    let children = &mut env.objc.borrow_mut::<UIViewControllerHostObject>(parent).children;
+    let contained = children.iter().position(|&item| item == this).map(|index| children.remove(index));
+    () = msg![env; this didMoveToParentViewController:nil];
+    if let Some(child) = contained { release(env, child); }
+}
+
+- (())showViewController:(id)controller sender:(id)_sender {
+    let navigation: id = msg![env; this navigationController];
+    if navigation != nil {
+        () = msg![env; navigation pushViewController:controller animated:true];
+    } else {
+        () = msg![env; this presentModalViewController:controller animated:true];
+    }
+}
+
+- (())showDetailViewController:(id)controller sender:(id)_sender {
+    () = msg![env; this presentModalViewController:controller animated:true];
 }
 
 - (())willMoveToParentViewController:(id)parent {
     // UIKit only allows nil (removal) or an actual view controller here.
     // touchHLE has no public way to query an object's class here, so trust
     // the caller (containers always pass a UIViewController subclass).
-    env.objc
-        .borrow_mut::<UIViewControllerHostObject>(this)
-        .parent_view_controller = parent;
+    if parent != nil {
+        env.objc.borrow_mut::<UIViewControllerHostObject>(this).parent_view_controller = parent;
+    }
 }
 
 - (())didMoveToParentViewController:(id)parent {

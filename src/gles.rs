@@ -197,6 +197,9 @@ impl GLESContext for LoggingGLESContext {
 }
 
 impl<'a> GLES for LoggingGLES<'a> {
+    fn supports_separate_framebuffer_bindings(&self) -> bool {
+        self.inner.supports_separate_framebuffer_bindings()
+    }
     fn supports_map_buffer_range(&self) -> bool {
         self.inner.supports_map_buffer_range()
     }
@@ -216,6 +219,12 @@ impl<'a> GLES for LoggingGLES<'a> {
     }
     fn is_translator(&self) -> bool {
         self.inner.is_translator()
+    }
+    fn supports_matrix_palette(&self) -> bool {
+        self.inner.supports_matrix_palette()
+    }
+    fn supports_fixed_function(&self) -> bool {
+        self.inner.supports_fixed_function()
     }
     fn pvrtc_native(&self) -> bool {
         self.inner.pvrtc_native()
@@ -1735,8 +1744,26 @@ pub fn create_gles1_translator_ctx(env: &mut Environment) -> Box<dyn GLESContext
 /// Try to create an OpenGL ES 1.1 context using the configured strategies,
 /// panicking on failure.
 pub fn create_gles1_ctx(env: &mut Environment) -> Box<dyn GLESContext> {
-    env.on_parent_stack_in_coroutine(|window, options| {
-        create_gles1_ctx_no_parent_stack(window, options).unwrap_or_else(|err| panic!("{}", err))
+    let requires_matrix_palette = env.bins.iter().any(|image| {
+        let relocations = image.external_relocations.iter().map(|(_, name)| name);
+        let indirect = image
+            .sections
+            .iter()
+            .filter_map(|section| section.dyld_indirect_symbol_info.as_ref())
+            .flat_map(|info| info.indirect_undef_symbols.iter().flatten());
+        relocations.chain(indirect).any(|name| {
+            matches!(
+                name.as_str(),
+                "_glCurrentPaletteMatrixOES"
+                    | "_glLoadPaletteFromModelViewMatrixOES"
+                    | "_glMatrixIndexPointerOES"
+                    | "_glWeightPointerOES"
+            )
+        })
+    });
+    env.on_parent_stack_in_coroutine(move |window, options| {
+        create_gles1_ctx_no_parent_stack(window, options, requires_matrix_palette)
+            .unwrap_or_else(|err| panic!("{}", err))
     })
 }
 
@@ -1936,49 +1963,63 @@ pub fn create_gles2_ctx_no_parent_stack(
     }
 }
 
+fn requested_gles1_implementation(options: &crate::options::Options) -> Option<GLESImplementation> {
+    // Hardcoded GPU/backend pin: TOUCHHLE_FORCE_GLES1 overrides everything
+    // (CLI flag, host capability probing) so the exact backend is used even
+    // when probing would pick a different one.
+    std::env::var("TOUCHHLE_FORCE_GLES1")
+        .ok()
+        .and_then(|name| GLESImplementation::from_short_name(&name).ok())
+        .or(options.gles1_implementation)
+}
+
+/// Ordered implementations for the compositor's fixed-function context.
+/// `--prefer-gles2-context` only affects the guest app's EAGL context.
+pub fn internal_context_implementations(
+    options: &crate::options::Options,
+) -> Vec<GLESImplementation> {
+    if let Some(preference) = requested_gles1_implementation(options) {
+        return vec![preference];
+    }
+    GLESImplementation::GLES1_IMPLEMENTATIONS.to_vec()
+}
+
 /// Same as [create_gles1_ctx], but without calling
 /// [Environment::on_parent_stack_in_coroutine]. Only should be called by
 /// functions not inside a coroutine that can't use [Environment].
 pub fn create_gles1_ctx_no_parent_stack(
     window: &mut crate::window::Window,
     options: &crate::options::Options,
+    requires_matrix_palette: bool,
 ) -> Result<Box<dyn GLESContext>, String> {
     assert!(window.on_main_stack());
     log!("Creating an OpenGL ES 1.1 context:");
-    // Hardcoded GPU/backend pin: TOUCHHLE_FORCE_GLES1 overrides everything
-    // (CLI flag, host capability probing) so the exact backend is used even
-    // when probing would pick a different one.
-    let forced = std::env::var("TOUCHHLE_FORCE_GLES1")
-        .ok()
-        .and_then(|name| GLESImplementation::from_short_name(&name).ok());
-    let forced_list: [GLESImplementation; 1] = match forced {
-        Some(impl_) => [impl_],
-        None => [GLESImplementation::GLES1OnGL2],
-    };
-    // When the host GLES stack is ANGLE (the bundled default on Android),
-    // ANGLE implements ES 1.1 natively (libGLESv1_CM_angle) so the native path
-    // is preferred; the ES 1.1-on-ES 2.0 translator stays as a fallback and
-    // the desktop-GL backend is last, since ANGLE has no desktop-GL support.
-    let using_angle = std::env::var("SDL_VIDEO_EGL_DRIVER")
-        .map(|driver| driver.contains("angle"))
-        .unwrap_or(false);
-    let list: &[GLESImplementation] = match forced {
-        Some(_) => &forced_list[..],
-        None => match options.gles1_implementation {
-            Some(ref preference) => std::slice::from_ref(preference),
-            None if using_angle => &[
-                GLESImplementation::GLES1Native,
-                GLESImplementation::GLES1OnGL2,
-            ],
-            None => GLESImplementation::GLES1_IMPLEMENTATIONS,
-        },
-    };
     let mut failures = Vec::new();
-    for implementation in list {
+    let require_palette =
+        requires_matrix_palette && requested_gles1_implementation(options).is_none();
+    let mut implementations = internal_context_implementations(options);
+    if require_palette {
+        let translator = if cfg!(any(target_os = "android", target_os = "ios")) {
+            1
+        } else {
+            implementations.len()
+        };
+        implementations.insert(translator, GLESImplementation::GLES1OnGLES2);
+    }
+    let mut native_without_palette = None;
+    for implementation in implementations {
         let description = implementation.description();
         log!("Trying: {}", description);
         match implementation.construct(window) {
-            Ok(ctx) => {
+            Ok(mut ctx) => {
+                let lacks_palette = require_palette
+                    && matches!(implementation, GLESImplementation::GLES1Native)
+                    && !ctx.make_current(window).supports_matrix_palette();
+                if lacks_palette {
+                    log!("=> The driver lacks GL_OES_matrix_palette. Trying a translator.");
+                    native_without_palette = Some(ctx);
+                    continue;
+                }
                 log!("=> Success!");
                 return Ok(ctx);
             }
@@ -1988,8 +2029,40 @@ pub fn create_gles1_ctx_no_parent_stack(
             }
         }
     }
+    if let Some(ctx) = native_without_palette {
+        log!("Warning: using native OpenGL ES 1.1 without GL_OES_matrix_palette.");
+        return Ok(ctx);
+    }
     Err(format!(
         "Couldn't create OpenGL ES 1.1 context. Tried: {}",
         failures.join("; ")
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The window's internal context draws the Core Animation compositor's
+    /// layers with the OpenGL ES 1.1 fixed-function API. An ES 2.0 internal
+    /// context (which is what `--prefer-gles2-context` used to select) stubs
+    /// those calls out and leaves the window black, so that preference must
+    /// only affect the app's own EAGL context.
+    #[test]
+    fn internal_context_is_gles1_even_when_gles2_is_preferred() {
+        for prefer_gles2_context in [false, true] {
+            let mut options = crate::options::Options::default();
+            options.prefer_gles2_context = prefer_gles2_context;
+            let implementations = internal_context_implementations(&options);
+            assert!(!implementations.is_empty());
+            for implementation in implementations {
+                assert!(matches!(
+                    implementation,
+                    GLESImplementation::GLES1Native
+                        | GLESImplementation::GLES1OnGL2
+                        | GLESImplementation::GLES1OnGLES2
+                ));
+            }
+        }
+    }
 }

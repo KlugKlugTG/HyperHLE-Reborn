@@ -47,6 +47,13 @@ pub(super) fn fit_viewport(
     (x, y, scaled_width, scaled_height)
 }
 
+pub(super) fn gl_viewport(
+    (x, y, width, height): (u32, u32, u32, u32),
+    drawable_height: u32,
+) -> (u32, u32, u32, u32) {
+    (x, drawable_height - y - height, width, height)
+}
+
 /// Map coordinates to a unit square centered on the viewport. Coordinates
 /// outside the viewport are clamped to its edges (-0.5 and 0.5).
 /// An empty viewport maps to the center, avoiding division by zero while hidden.
@@ -94,6 +101,14 @@ mod tests {
             (500.0, 375.0)
         );
         assert_eq!(fit_viewport((480, 320), (1000, 750)), (0, 41, 1000, 667));
+    }
+
+    #[test]
+    fn odd_letterbox_uses_the_same_pixels_for_rendering_and_input() {
+        let viewport = fit_viewport((480, 320), (1000, 750));
+        assert_eq!(viewport, (0, 41, 1000, 667));
+        assert_eq!(gl_viewport(viewport, 750), (0, 42, 1000, 667));
+        assert_eq!(normalize_viewport_coords((500.0, 41.0), viewport), (0.0, -0.5));
     }
 
     #[test]

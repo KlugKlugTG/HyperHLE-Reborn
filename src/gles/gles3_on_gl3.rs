@@ -1130,6 +1130,15 @@ impl GLES for GLES3OnGL3<'_> {
     unsafe fn GetUniformfv(&mut self, program: GLuint, location: GLint, params: *mut GLfloat) {
         gl33::GetUniformfv(program, location, params)
     }
+    unsafe fn GetAttachedShaders(
+        &mut self,
+        program: GLuint,
+        max_count: GLsizei,
+        count: *mut GLsizei,
+        shaders: *mut GLuint,
+    ) {
+        gl33::GetAttachedShaders(program, max_count, count, shaders)
+    }
     #[allow(clippy::too_many_arguments)]
     unsafe fn GetActiveAttrib(
         &mut self,

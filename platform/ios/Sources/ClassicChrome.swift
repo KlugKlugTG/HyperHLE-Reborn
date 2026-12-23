@@ -338,7 +338,7 @@ struct ClassicChoiceRow: View {
 struct ClassicWallpaper: View {
     var body: some View {
         GeometryReader { bounds in
-            Image("touchHLE_wallpaper").resizable().scaledToFill()
+            Image("HyperHLE_default_wallpaper").resizable().scaledToFill()
                 .frame(width: bounds.size.width, height: bounds.size.height)
                 .clipped()
         }

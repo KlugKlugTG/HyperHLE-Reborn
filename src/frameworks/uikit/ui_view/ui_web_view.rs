@@ -7,7 +7,7 @@
 //! `UIWebView`.
 
 use crate::android_web_view;
-use crate::frameworks::core_graphics::{cg_image, CGRect};
+use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{self, to_rust_string};
 use crate::frameworks::foundation::NSUInteger;
 use crate::frameworks::uikit::ui_view::UIViewHostObject;
@@ -80,6 +80,10 @@ struct UIWebViewHostObject {
     overlay_id: i32,
     /// Load deferred until the view has an on-screen extent.
     pending_load: Option<PendingLoad>,
+    snapshot: Option<Snapshot>,
+    snapshot_timer: bool,
+    scroll_view: id,
+    document: id,
     /// How many times the deferred load has been retried on a timer so
     /// far (bounded so a view that never gets a frame can't poll forever).
     deferred_polls: u32,
@@ -119,6 +123,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         forward_stack: Vec::new(),
         overlay_id: -2,
         pending_load: None,
+        snapshot: None,
+        snapshot_timer: false,
+        scroll_view: nil,
+        document: nil,
         deferred_polls: 0,
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
@@ -129,15 +137,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 
 - (id)init {
-    this
+    msg_super![env; this init]
 }
 
-- (id)initWithFrame:(CGRect)_frame {
-    this
+- (id)initWithFrame:(CGRect)frame {
+    msg_super![env; this initWithFrame:frame]
 }
 
-- (id)initWithCoder:(id)_coder {
-    this
+- (id)initWithCoder:(id)coder {
+    msg_super![env; this initWithCoder:coder]
 }
 
 // `UIWebView` conforms to `NSCoding` (unlike `UIView`), so archiving a view
@@ -164,7 +172,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, current_url);
     for url in back_stack    { release(env, url); }
     for url in forward_stack { release(env, url); }
-    env.objc.dealloc_object(this, &mut env.mem)
+    msg_super![env; this dealloc]
 }
 
 // =========================================================================
@@ -209,6 +217,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let ns_url = ns_string::from_rust_string(env, url_string.clone());
     {
         let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+        host.snapshot = None;
         host.current_url = ns_url;
         host.loading = true;
     }
@@ -239,16 +248,29 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     log!("UIWebView: native WebView bridge not available; using fallback rendering");
 
-    // Desktop fallback: snapshot the URL with headless Chromium and install
-    // the PNG as this view's layer contents. We don't stream content, so the
-    // load is "finished" as soon as the snapshot is in.
+    // A network snapshot can take seconds. Keep the guest run loop free
+    // until the result can be installed on the view's layer.
     let frame: CGRect = msg![env; this frame];
-    render_url_to_layer(env, this, &url_string, frame);
+    if !cfg!(target_os = "android")
+        && (url_string.starts_with("http://") || url_string.starts_with("https://"))
+    {
+        let width = frame.size.width.max(1.0) as u32;
+        let height = frame.size.height.max(1.0) as u32;
+        let task = move || snapshot_url_with_chromium(&url_string, width, height);
+        if let Some(snapshot) = Snapshot::start(task) {
+            env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = Some(snapshot);
+            schedule_snapshot_poll(env, this);
+            return;
+        }
+    } else {
+        render_url_to_layer(env, this, &url_string, frame);
+    }
     finish_load(env, this);
 }
 
 - (())loadHTMLString:(id)html     // NSString*
             baseURL:(id)_base_url { // NSURL*
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
     let html_str = if html != nil {
         to_rust_string(env, html).into_owned()
     } else { String::new() };
@@ -292,6 +314,7 @@ pub const CLASSES: ClassExports = objc_classes! {
       MIMEType:(id)mime            // NSString*
       textEncodingName:(id)_enc    // NSString*
        baseURL:(id)_base_url {     // NSURL*
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
     let mime_str = if mime != nil { to_rust_string(env, mime).into_owned() } else { "(null)".into() };
     log_dbg!("UIWebView loadData:MIMEType:{}", mime_str);
 
@@ -386,6 +409,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if overlay_id >= 0 {
         android_web_view::stop_loading(overlay_id);
     }
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
     env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = false;
 
     let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
@@ -450,6 +474,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         overlay_load(env, this, Some(&url_str), None);
     }
     env.objc.borrow_mut::<UIWebViewHostObject>(this).current_url = back_url;
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
     env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = false;
     finish_load(env, this);
 }
@@ -476,6 +501,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         overlay_load(env, this, Some(&url_str), None);
     }
     env.objc.borrow_mut::<UIWebViewHostObject>(this).current_url = fwd_url;
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
     env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = false;
     finish_load(env, this);
 }
@@ -636,6 +662,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     retry_pending_load(env, this);
 }
 
+- (())layoutSubviews {
+    () = msg_super![env; this layoutSubviews];
+    let scroll = env.objc.borrow::<UIWebViewHostObject>(this).scroll_view;
+    if scroll != nil {
+        let bounds: CGRect = msg![env; this bounds];
+        () = msg![env; scroll setFrame:bounds];
+    }
+}
+
 // =========================================================================
 // MARK: - View hierarchy (overlay teardown)
 // =========================================================================
@@ -646,49 +681,44 @@ pub const CLASSES: ClassExports = objc_classes! {
         android_web_view::hide(overlay_id);
         env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = -1;
     }
-    // Mirror UIView's removeFromSuperview: detach from the superview. The
-    // layer detaches itself from the superlayer; the superview drops `this`
-    // from its `subviews` (which balances the retain taken by addSubview).
-    let superview = env
-        .objc
-        .borrow_mut::<UIWebViewHostObject>(this)
-        .superclass
-        .superview;
-    if superview == nil {
-        return;
-    }
-    let layer = env.objc.borrow::<UIWebViewHostObject>(this).superclass.layer;
-    let _: () = msg![env; layer removeFromSuperlayer];
-    let removed = {
-        let subviews = &mut env
-            .objc
-            .borrow_mut::<UIViewHostObject>(superview)
-            .subviews;
-        if let Some(idx) = subviews.iter().position(|&v| v == this) {
-            subviews.remove(idx);
-            true
-        } else {
-            false
-        }
-    };
-    if removed {
-        release(env, this);
-    }
+    () = msg_super![env; this removeFromSuperview];
 }
 
-// =========================================================================
-// MARK: - Scroll view
-// =========================================================================
-
-// Returns a stub scroll view so apps that access scrollView don't crash.
-- (id)scrollView { // UIScrollView*
-    // Return self as a passthrough — we don't have a real UIScrollView here.
-    this
+// https://developer.apple.com/documentation/uikit/uiwebview/scrollview
+- (id)scrollView {
+    let scroll = env.objc.borrow::<UIWebViewHostObject>(this).scroll_view;
+    if scroll != nil { return scroll; }
+    let bounds: CGRect = msg![env; this bounds];
+    let scroll: id = msg_class![env; UIScrollView alloc];
+    let scroll: id = msg![env; scroll initWithFrame:bounds];
+    () = msg![env; scroll setClipsToBounds:true];
+    () = msg![env; this addSubview:scroll];
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).scroll_view = scroll;
+    release(env, scroll);
+    scroll
 }
 
 // =========================================================================
 // MARK: - Native-overlay & async-load internals
 // =========================================================================
+
+// Only the current navigation can install pixels or notify the delegate.
+- (())touchhlePollWebSnapshot:(id)_timer {
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    host.snapshot_timer = false;
+    if let Some(snapshot) = host.snapshot.as_ref() {
+        if let Some(result) = snapshot.poll() {
+            host.snapshot = None;
+            if let Some(png) = result {
+                install_snapshot(env, this, &png);
+            }
+            finish_load(env, this);
+        } else {
+            schedule_snapshot_poll(env, this);
+        }
+    }
+    release(env, this);
+}
 
 // Called by an NSTimer scheduled in loadRequest:/loadHTMLString:/loadData:.
 // The timer argument is the (retained) NSTimer; we release our retain of
@@ -864,17 +894,65 @@ fn render_url_to_layer(env: &mut Environment, this: id, url: &str, frame: CGRect
     }
     let width = (frame.size.width.max(1.0) as u32).max(1);
     let height = (frame.size.height.max(1.0) as u32).max(1);
+    // Local HTML (including app-generated reports) often extends well
+    // beyond the viewport. Bound the capture by both height and pixel count.
+    let height = if url.starts_with("file://") {
+        height.max(4096.min(4_194_304 / width))
+    } else {
+        height
+    };
     let Some(png) = snapshot_url_with_chromium(url, width, height) else {
         return;
     };
-    let Ok(image) = Image::from_bytes(&png) else {
+    install_snapshot(env, this, &png);
+}
+
+// Trim a uniform trailing canvas without cutting into the viewport.
+fn document_height(image: &Image, minimum: u32) -> u32 {
+    let (width, height) = image.dimensions();
+    if height <= minimum || width == 0 { return height; }
+    let stride = width as usize * 4;
+    let pixels = image.pixels();
+    let last = &pixels[pixels.len() - stride..];
+    let trailing = pixels.rchunks_exact(stride).take_while(|row| *row == last).count();
+    (height - trailing as u32).saturating_add(8).max(minimum).min(height)
+}
+
+fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
+    let Ok(image) = Image::from_bytes(png) else {
         log!("UIWebView bridge: could not decode PNG snapshot");
         return;
     };
+    let scroll: id = msg![env; this scrollView];
+    let bounds: CGRect = msg![env; scroll bounds];
+    let (w, h) = image.dimensions();
+    if w == 0 || h == 0 { return; }
+    let width = bounds.size.width.max(1.0);
+    let scale = width / w as f32;
+    let minimum = (bounds.size.height / scale).ceil() as u32;
+    let height = document_height(&image, minimum);
+    let image = if height < h {
+        let pixels = image.pixels()[..(height * w * 4) as usize].to_vec();
+        Image::from_pixels(w, height, pixels)
+    } else {
+        image
+    };
+    let size = CGSize { width, height: height as f32 * scale };
+    let frame = CGRect { origin: CGPoint::default(), size };
+    let mut document = env.objc.borrow::<UIWebViewHostObject>(this).document;
+    if document == nil {
+        document = msg_class![env; UIView new];
+        () = msg![env; document setUserInteractionEnabled:false];
+        () = msg![env; scroll addSubview:document];
+        env.objc.borrow_mut::<UIWebViewHostObject>(this).document = document;
+        release(env, document);
+    }
+    () = msg![env; document setFrame:frame];
+    () = msg![env; scroll setContentSize:size];
+    () = msg![env; scroll setContentOffset:(CGPoint::default())];
     let cg_image = cg_image::from_image(env, image);
-    let layer: id = msg![env; this layer];
-    let _: () = msg![env; layer setContents:cg_image];
-    let _: () = msg![env; this setNeedsDisplay];
+    let layer: id = msg![env; document layer];
+    () = msg![env; layer setContents:cg_image];
     cg_image::CGImageRelease(env, cg_image);
 }
 
@@ -1153,4 +1231,85 @@ fn unwrap_js_result(result: &str) -> String {
             .replace('\u{1}', "\\");
     }
     t.to_string()
+}
+
+// Never wait for a remote page on the guest thread. The worker owns only
+// host data. Dropping its receiver discards a superseded or cancelled load.
+struct Snapshot {
+    rx: std::sync::mpsc::Receiver<Option<Vec<u8>>>,
+    _active: std::sync::Arc<()>,
+}
+
+impl Snapshot {
+    fn start(task: impl FnOnce() -> Option<Vec<u8>> + Send + 'static) -> Option<Self> {
+        use std::sync::{mpsc, Arc, OnceLock};
+        type Job = Box<dyn FnOnce() + Send>;
+        // Serialize Chromium launches, as on the old synchronous path.
+        // Skip queued work if its view has navigated elsewhere.
+        static WORKER: OnceLock<Option<mpsc::Sender<Job>>> = OnceLock::new();
+        let worker = WORKER.get_or_init(|| {
+            let (tx, rx) = mpsc::channel::<Job>();
+            std::thread::Builder::new()
+                .name("WebView snapshot".into())
+                .spawn(move || {
+                    for job in rx {
+                        job();
+                    }
+                })
+                .ok()?;
+            Some(tx)
+        });
+        let active = Arc::new(());
+        let pending = Arc::downgrade(&active);
+        let (tx, rx) = mpsc::channel();
+        worker.as_ref()?.send(Box::new(move || {
+            if pending.upgrade().is_some() {
+                let _ = tx.send(task());
+            }
+        })).ok()?;
+        Some(Self { rx, _active: active })
+    }
+
+    fn poll(&self) -> Option<Option<Vec<u8>>> {
+        use std::sync::mpsc::TryRecvError;
+        match self.rx.try_recv() {
+            Ok(result) => Some(result),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some(None),
+        }
+    }
+}
+
+fn schedule_snapshot_poll(env: &mut Environment, this: id) {
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    if host.snapshot_timer {
+        return;
+    }
+    host.snapshot_timer = true;
+    retain(env, this);
+    let sel = env
+        .objc
+        .register_host_selector("touchhlePollWebSnapshot:".to_string(), &mut env.mem);
+    let _: id = msg_class![env;
+        NSTimer scheduledTimerWithTimeInterval:0.05
+        target:this
+        selector:sel
+        userInfo:nil
+        repeats:false
+    ];
+}
+
+#[test]
+fn web_snapshot_poll_does_not_wait_for_the_page() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let snapshot = Snapshot::start(move || rx.recv().ok()).unwrap();
+    assert_eq!(snapshot.poll(), None);
+    let cancelled = Snapshot::start(|| panic!("cancelled snapshot executed")).unwrap();
+    drop(cancelled);
+    tx.send(vec![42]).unwrap();
+    let result = snapshot.rx.recv_timeout(std::time::Duration::from_secs(5));
+    assert_eq!(result.unwrap(), Some(vec![42]));
+    let next = Snapshot::start(|| Some(vec![7])).unwrap();
+    let result = next.rx.recv_timeout(std::time::Duration::from_secs(5));
+    assert_eq!(result.unwrap(), Some(vec![7]));
 }

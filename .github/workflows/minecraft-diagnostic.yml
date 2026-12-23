@@ -48,13 +48,13 @@ jobs:
       - name: Build emulator
         run: cargo build --release --locked
       - name: Remove debug sections from the downloadable diagnostic
-        run: strip --strip-debug target/release/touchHLE
+        run: strip --strip-debug target/release/HyperHLE
       - name: Bundle emulator
-        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle/ ..
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
       - uses: actions/upload-artifact@v4
         with:
           name: HyperHLE_Linux_ARM64_diagnostic
-          path: touchHLE_linux_bundle/
+          path: HyperHLE_linux_bundle/
 
   test-app:
     runs-on: ubuntu-24.04
@@ -105,7 +105,7 @@ jobs:
       - name: GLKit graphics regression probe
         run: |
           sudo apt-get install -y -qq xvfb xauth
-          xvfb-run -a -s '-screen 0 1280x960x24' env ALSOFT_DRIVERS=null timeout 60s target/debug/touchHLE tests/TestApp.app --overlay=off --args --glkit-drawable-probe
+          xvfb-run -a -s '-screen 0 1280x960x24' env ALSOFT_DRIVERS=null timeout 60s target/debug/HyperHLE tests/TestApp.app --overlay=off --args --glkit-drawable-probe
       - uses: actions/upload-artifact@v4
         if: always()
         with:

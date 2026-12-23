@@ -23,8 +23,9 @@ use crate::fs::{Fs, GuestPath};
 use crate::mem::{GuestUSize, Mem, Ptr};
 use mach_object::{
     cpu_subtype_t, vm_prot_t, Bind, BindSymbolType, DyLib, ExportKind, ExportTrie, LoadCommand,
-    MachCommand, OFile, Rebase, Symbol, SymbolIter, ThreadState, N_ARM_THUMB_DEF,
-    S_LAZY_SYMBOL_POINTERS, S_MOD_INIT_FUNC_POINTERS, S_NON_LAZY_SYMBOL_POINTERS, S_SYMBOL_STUBS,
+    MachCommand, OFile, Rebase, SectionAttributes, Symbol, SymbolIter, ThreadState,
+    N_ARM_THUMB_DEF, S_LAZY_SYMBOL_POINTERS, S_MOD_INIT_FUNC_POINTERS, S_NON_LAZY_SYMBOL_POINTERS,
+    S_SYMBOL_STUBS,
 };
 use std::collections::HashMap;
 use std::io::{Cursor, Seek, SeekFrom};
@@ -48,6 +49,8 @@ pub struct MachO {
     pub slide: u32,
     /// Metadata related to sections.
     pub sections: Vec<Section>,
+    /// Slid entry addresses from LC_FUNCTION_STARTS, with Thumb bits removed.
+    pub function_starts: Vec<u32>,
     /// All defined symbols in the binary, including local symbols. Use
     /// `external_symbols` for dependent-dylib resolution. Thumb function symbols
     /// always have the Thumb bit set.
@@ -83,6 +86,8 @@ pub struct MachO {
     pub mapped_segments: Vec<std::ops::Range<u32>>,
     /// The image links against an iPhone OS SDK predating Retina support.
     pub linked_before_ios_4: bool,
+    /// Major iOS SDK version from the Mach-O load commands, when recorded.
+    pub ios_sdk_major: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -97,6 +102,8 @@ pub struct Section {
     pub size: u32,
     /// What type of section is this?
     pub type_: SectionType,
+    /// Whether the Mach-O section flags identify machine instructions.
+    pub has_instruction_flags: bool,
     /// Information specific to special dynamic linker sections, if this is one.
     pub dyld_indirect_symbol_info: Option<DyldIndirectSymbolInfo>,
 }
@@ -411,24 +418,31 @@ fn validate_segment_ranges(commands: &[MachCommand], file_len: usize) -> Result<
 /// iOS 4 introduced Retina-aware UIKit layout. Older linkers omitted the SDK
 /// command. Apple's dyld dates those binaries by the linked Foundation version.
 /// https://github.com/apple-oss-distributions/dyld/blob/dyld-360.22/src/dyldAPIsInLibSystem.cpp
-fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
-    let mut foundation_version = None;
-    for command in commands {
+fn ios_sdk_major(commands: &[MachCommand]) -> Option<u32> {
+    commands.iter().find_map(|command| {
         let sdk = match command.command() {
             LoadCommand::VersionMin { target: mach_object::BuildTarget::IPhoneOs, sdk, .. } => *sdk,
             LoadCommand::BuildVersion(build) if build.platform == mach_object::PLATFORM_IOS => build.sdk,
+            _ => return None,
+        };
+        (u32::from(sdk) != 0).then(|| u32::from(sdk) >> 16)
+    })
+}
+
+fn linked_before_ios_4(commands: &[MachCommand]) -> bool {
+    if let Some(major) = ios_sdk_major(commands) {
+        return major < 4;
+    }
+    let foundation_version = commands.iter().rev().find_map(|command| {
+        match command.command() {
             LoadCommand::LoadDyLib(lib) | LoadCommand::LoadWeakDyLib(lib)
                 | LoadCommand::LoadUpwardDylib(lib)
                 if lib.name.1 == "/System/Library/Frameworks/Foundation.framework/Foundation" => {
-                    foundation_version = Some(u32::from(lib.current_version));
-                    continue;
+                    Some(u32::from(lib.current_version))
                 }
-            _ => continue,
-        };
-        if u32::from(sdk) != 0 {
-            return sdk.major() < 4;
+            _ => None,
         }
-    }
+    });
     // Foundation 678.24 shipped with the iOS 2.0 SDK, 751.32 with iOS 4.0.
     foundation_version.is_some_and(|v| ((678 << 16 | 24 << 8)..(751 << 16 | 32 << 8)).contains(&v))
 }
@@ -452,6 +466,17 @@ impl MachO {
         name: String,
         requested_slide: Option<u32>,
     ) -> Result<MachO, &'static str> {
+        Self::load_for_device(bytes, into_mem, name, requested_slide, None)
+    }
+
+    pub(crate) fn load_for_device(
+        bytes: &[u8],
+        into_mem: &mut Mem,
+        name: String,
+        requested_slide: Option<u32>,
+        device: Option<crate::window::DeviceFamily>,
+    ) -> Result<MachO, &'static str> {
+        let armv6 = device.is_some_and(crate::window::DeviceFamily::is_armv6);
         log_dbg!("Reading {:?}", name);
 
         let mut cursor = Cursor::new(bytes);
@@ -534,13 +559,17 @@ impl MachO {
                         had_invalid_slice = true;
                         continue;
                     }
+                    // Prefer native code for this CPU when available, retaining
+                    // the existing fallback for single-architecture libraries.
+                    let native = armv6 && arch.cpusubtype == mach_object::CPU_SUBTYPE_ARM_V6;
+                    let priority = (native, priority);
                     if best_priority.map_or(true, |best| priority > best) {
                         best_subslice = Some(subslice);
                         best_priority = Some(priority);
                     }
                 }
                 return if let Some(subslice) = best_subslice {
-                    MachO::load_with_placement(subslice, into_mem, name, requested_slide)
+                    MachO::load_for_device(subslice, into_mem, name, requested_slide, device)
                 } else if saw_64bit_slice && !had_invalid_slice {
                     Err("Executable is 64-bit! HyperHLE supports 32-bit only")
                 } else if had_invalid_slice {
@@ -605,6 +634,7 @@ impl MachO {
         let mut text_segment_base: Option<u32> = None;
         let mut all_sections = Vec::new();
         let mut sym_tab_info: Option<(u32, u32, u32, u32)> = None;
+        let mut function_starts_command = None;
         let mut segment_offsets = Vec::new();
         let mut last_segment_end: u32 = 0;
 
@@ -621,6 +651,7 @@ impl MachO {
         let mut mapped_segments = Vec::new();
 
         let linked_before_ios_4 = linked_before_ios_4(&commands);
+        let ios_sdk_major = ios_sdk_major(&commands);
         for MachCommand(command, _size) in commands {
             match command {
                 LoadCommand::Segment {
@@ -662,7 +693,7 @@ impl MachO {
                             text_segment_base = Some(vmaddr + slide);
                             true
                         }
-                        "__DATA" => true,
+                        "__DATA" | "__DATA_CONST" | "__DATA_DIRTY" => true,
                         // `__RESTRICT` is a one-section segment Apple's
                         // linker emits to mark a binary as non-injectable
                         // (it disables `DYLD_INSERT_LIBRARIES` and the
@@ -677,10 +708,8 @@ impl MachO {
                         // `__S3E_DATA` is a data segment used by the Marmalade SDK
                         // (formerly Airplay SDK), which some older iOS games link with.
                         "__S3E_DATA" => true,
-                        _ => {
-                            log!("Warning: Unexpected segment name: {}", segname);
-                            true
-                        }
+                        // Mach-O allows arbitrary names for ordinary segments.
+                        _ => true,
                     };
 
                     // Apple's xnu kernel (`bsd/kern/mach_loader.c`,
@@ -738,6 +767,7 @@ impl MachO {
                     segment_offsets.push(vmaddr);
                     last_segment_end = last_segment_end.max(vmaddr + vmsize + slide);
                 }
+                LoadCommand::FunctionStarts(data) => function_starts_command = Some(data),
                 LoadCommand::SymTab {
                     symoff,
                     nsyms,
@@ -1313,10 +1343,36 @@ impl MachO {
                     addr,
                     size,
                     type_,
+                    has_instruction_flags: section.flags.sect_attrs().intersects(
+                        SectionAttributes::S_ATTR_PURE_INSTRUCTIONS
+                            | SectionAttributes::S_ATTR_SOME_INSTRUCTIONS,
+                    ),
                     dyld_indirect_symbol_info,
                 }
             })
             .collect();
+
+        let text_base = text_segment_base.unwrap_or(first_segment_base.unwrap_or(0));
+        let function_starts = function_starts_command.map_or_else(Vec::new, |table| {
+            let start = table.off as usize;
+            let payload = start
+                .checked_add(table.size as usize)
+                .and_then(|end| bytes.get(start..end));
+            match payload
+                .ok_or("table extends past end of file")
+                .and_then(|payload| read_function_starts(payload, text_base))
+            {
+                Ok(addresses) => addresses,
+                Err(error) => {
+                    log!(
+                        "Warning: invalid LC_FUNCTION_STARTS in {:?}: {}",
+                        name,
+                        error
+                    );
+                    Vec::new()
+                }
+            }
+        });
 
         Ok(MachO {
             loaded_path: name.clone(),
@@ -1325,6 +1381,7 @@ impl MachO {
             run_paths,
             slide,
             sections,
+            function_starts,
             exported_symbols,
             symbol_locations,
             external_symbols,
@@ -1332,9 +1389,10 @@ impl MachO {
             entry_point_pc,
             entry_point_is_lc_main,
             last_segment_end,
-            text_base: text_segment_base.unwrap_or(first_segment_base.unwrap_or(0)),
+            text_base,
             mapped_segments,
             linked_before_ios_4,
+            ios_sdk_major,
         })
     }
 
@@ -1426,6 +1484,19 @@ impl MachO {
         Err("No free address range for bundled image")
     }
 
+    pub(crate) fn is_code_address(&self, address: u32) -> bool {
+        let address = address & !GuestFunction::THUMB_BIT;
+        self.sections.iter().any(|section| {
+            let is_code = section.has_instruction_flags
+                || section.type_ == SectionType::SymbolStubs
+                || matches!(
+                    section.name.as_str(),
+                    "__text" | "__textcoal" | "__textcoal_nt" | "__stub_helper" | "__StaticInit"
+                );
+            is_code && address >= section.addr && address - section.addr < section.size
+        })
+    }
+
     /// Get a section by its name (`&str`) or type ([SectionType]).
     pub fn get_section<P: SectionPredicate>(&self, by: P) -> Option<&Section> {
         self.sections.iter().find(|section| by.test(section))
@@ -1507,19 +1578,44 @@ fn record_lazy_bindings(
     Ok(())
 }
 
+// LC_FUNCTION_STARTS encodes successive ULEB128 deltas from the Mach-O
+// header, followed by zero. On ARM a start can have the Thumb bit set.
+fn read_function_starts(payload: &[u8], text_base: u32) -> Result<Vec<u32>, &'static str> {
+    let mut bytes = payload.iter();
+    let mut address = text_base;
+    let mut starts = Vec::new();
+    while !bytes.as_slice().is_empty() {
+        let delta: u32 = read_unsigned_leb128(&mut bytes)?
+            .try_into()
+            .map_err(|_| "function start delta exceeds ARM32")?;
+        if delta == 0 {
+            return Ok(starts);
+        }
+        address = address
+            .checked_add(delta)
+            .ok_or("function start overflows")?;
+        starts.push(address & !GuestFunction::THUMB_BIT);
+    }
+    if payload.is_empty() {
+        Ok(starts)
+    } else {
+        Err("missing function starts terminator")
+    }
+}
+
 fn read_unsigned_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<u64, &'static str> {
     let mut value = 0u64;
     for shift in (0..64).step_by(7) {
-        let byte = *bytes.next().ok_or("Truncated lazy binding operand")?;
+        let byte = *bytes.next().ok_or("Truncated ULEB128 operand")?;
         if shift == 63 && byte > 1 {
-            return Err("Lazy binding operand overflow");
+            return Err("ULEB128 operand overflow");
         }
         value |= u64::from(byte & 0x7f) << shift;
         if byte & 0x80 == 0 {
             return Ok(value);
         }
     }
-    Err("Lazy binding operand overflow")
+    Err("ULEB128 operand overflow")
 }
 
 fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i64, &'static str> {
@@ -1543,6 +1639,21 @@ fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i6
 #[cfg(test)]
 mod segment_validation_tests {
     use super::*;
+
+    #[test]
+    fn function_starts_are_relative_to_the_slid_header() {
+        // 0x2005 is Thumb and 0x2010 is ARM. Bytes after zero are ignored.
+        assert_eq!(
+            read_function_starts(&[5, 11, 0, 0xff], 0x2000),
+            Ok(vec![0x2004, 0x2010])
+        );
+        assert_eq!(
+            read_function_starts(&[0x80, 1, 0], 0x3000),
+            Ok(vec![0x3080])
+        );
+        assert!(read_function_starts(&[1], 0x2000).is_err());
+        assert!(read_function_starts(&[4, 0], u32::MAX - 3).is_err());
+    }
 
     #[test]
     fn display_compatibility_uses_linked_sdk_before_foundation_fallback() {
@@ -1923,7 +2034,7 @@ mod segment_validation_tests {
     }
 
     #[test]
-    fn fat_loader_prefers_armv7_regardless_of_slice_order() {
+    fn fat_loader_respects_device_regardless_of_slice_order() {
         for reverse in [false, true] {
             let v6 = thin(6, 0x1000, 84);
             let v7 = thin(9, 0x9000, 84);
@@ -1935,6 +2046,12 @@ mod segment_validation_tests {
             let mut mem = Mem::new();
             let image = MachO::load_from_bytes(&bytes, &mut mem, "preference".into(), 0).unwrap();
             assert_eq!(image.text_base, 0x9000);
+            let mut mem = Mem::new();
+            let image = MachO::load_for_device(
+                &bytes, &mut mem, "armv6".into(), Some(0),
+                Some(crate::window::DeviceFamily::iPhone),
+            ).unwrap();
+            assert_eq!(image.text_base, 0x1000);
         }
     }
 

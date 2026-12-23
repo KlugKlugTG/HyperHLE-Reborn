@@ -11,19 +11,11 @@
 
 use super::UIViewHostObject;
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::core_graphics::cg_affine_transform::{
-    CGAffineTransform, CGAffineTransformIdentity,
-};
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string;
-use crate::frameworks::uikit::ui_application::{
-    UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight,
-    UIInterfaceOrientationPortraitUpsideDown,
-};
-use crate::frameworks::uikit::ui_device::{
-    UIDeviceOrientationLandscapeLeft, UIDeviceOrientationLandscapeRight,
-    UIDeviceOrientationPortraitUpsideDown,
-};
+use crate::frameworks::uikit::{ui_orientation, ui_view_controller};
+use crate::window::DeviceOrientation;
+use crate::Environment;
 use crate::objc::{
     id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports,
 };
@@ -38,6 +30,8 @@ pub struct State {
     /// The most recent window which received `makeKeyAndVisible` message.
     /// Non-retaining!
     pub key_window: Option<id>,
+    pub(in crate::frameworks::uikit) status: Option<id>,
+    pub(in crate::frameworks::uikit) status_minute: i64,
     /// Per-window `rootViewController` association (iOS 4+).
     ///
     /// `UIWindow` itself derives from `UIView` whose host object is shared
@@ -65,6 +59,131 @@ fn window_frame_before_autorotation(frame: CGRect, screen: CGRect) -> CGRect {
     }
 }
 
+pub(in crate::frameworks::uikit) fn key_or_visible_window(env: &mut Environment) -> id {
+    let state = &env.framework_state.uikit.ui_view.ui_window;
+    if let Some(window) = state.key_window {
+        return window;
+    }
+    state.windows.clone().into_iter().rev().find(|&window| {
+        let hidden: bool = msg![env; window isHidden];
+        !hidden
+    }).unwrap_or(nil)
+}
+
+pub(in crate::frameworks::uikit) fn orientation_controller(env: &mut Environment, window: id, modern: bool) -> id {
+    let root: id = msg![env; window rootViewController];
+    // Some apps linked with the iOS 6 SDK still install the controller's
+    // view directly. Use its modern orientation mask only for a single
+    // full-window view. A sheet or overlay must not orient the window.
+    let root = if root == nil {
+        if modern {
+            let children = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+            let &[child] = children.as_slice() else {
+                return nil;
+            };
+            let view = env.objc.borrow::<UIViewHostObject>(child);
+            if view.view_controller == nil {
+                return nil;
+            }
+            let frame: CGRect = msg![env; child frame];
+            let bounds: CGRect = msg![env; window bounds];
+            if (frame.origin.x - bounds.origin.x).abs() > 0.01
+                || (frame.origin.y - bounds.origin.y).abs() > 0.01
+                || (frame.size.width - bounds.size.width).abs() > 0.01
+                || (frame.size.height - bounds.size.height).abs() > 0.01
+            {
+                return nil;
+            }
+        }
+        let view = env.objc.borrow::<UIViewHostObject>(window);
+        view.subviews.iter().rev().find_map(|&view| {
+            let vc = env.objc.borrow::<UIViewHostObject>(view).view_controller;
+            (vc != nil && ui_view_controller::is_legacy_root(env, vc)).then_some(vc)
+        }).unwrap_or(nil)
+    } else {
+        root
+    };
+    ui_view_controller::top_full_screen_controller(env, window, root)
+}
+
+pub(in crate::frameworks::uikit) fn resize_fullscreen_windows(
+    env: &mut Environment,
+    previous_bounds: CGRect,
+) {
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    if bounds == previous_bounds {
+        return;
+    }
+
+    let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+    for &window in &windows {
+        retain(env, window);
+    }
+    for window in windows {
+        let frame: CGRect = msg![env; window frame];
+        if frame == previous_bounds {
+            () = msg![env; window setFrame:bounds];
+        }
+        release(env, window);
+    }
+}
+
+pub(in crate::frameworks::uikit) fn layout_oriented_view(
+    env: &mut Environment,
+    window: id,
+    controller: id,
+    pose: DeviceOrientation,
+    duration: Option<f64>,
+) {
+    let view = ui_view_controller::loaded_view(env, controller);
+    if view == nil || env.objc.borrow::<UIViewHostObject>(view).superview != window {
+        return;
+    }
+    if env.options.landscape_uiscreen_bounds
+        && env.options.present_rotate == Some(0)
+    {
+        return;
+    }
+    let previous_pose = env.objc.borrow::<UIViewHostObject>(view).interface_rotation;
+    env.framework_state.uikit.autorotation_transform_applied = pose != DeviceOrientation::Portrait;
+    if previous_pose == Some(pose) || (previous_pose.is_none() && pose == DeviceOrientation::Portrait) {
+        return;
+    }
+
+    retain(env, view);
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let screen_bounds: CGRect = msg![env; screen bounds];
+    let old_frame: CGRect = msg![env; window frame];
+    let frame = window_frame_before_autorotation(old_frame, screen_bounds);
+    if frame != old_frame {
+        () = msg![env; window setFrame:frame];
+    }
+    let window_bounds: CGRect = msg![env; window bounds];
+    let interface_space = env.options.interface_oriented_screen;
+    let layout_pose = if interface_space { DeviceOrientation::Portrait } else { pose };
+    let (mut bounds, center, transform) =
+        ui_orientation::oriented_view_geometry(window_bounds, layout_pose);
+    let old_bounds: CGRect = msg![env; view bounds];
+    bounds.origin = old_bounds.origin;
+    env.objc.borrow_mut::<UIViewHostObject>(view).interface_rotation = Some(pose);
+    if !interface_space {
+        () = msg![env; view setTransform:transform];
+    }
+    () = msg![env; view setCenter:center];
+    () = msg![env; view setBounds:bounds];
+    if let Some(duration) = duration {
+        let orientation = ui_orientation::for_device(pose);
+        () = msg![env; controller willAnimateRotationToInterfaceOrientation:orientation duration:duration];
+    }
+    () = msg![env; view setNeedsLayout];
+    () = msg![env; view layoutIfNeeded];
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        log!("ROTATION-DIAG root view {view:?} orientation={pose:?} bounds={bounds:?} transform={transform:?}");
+    }
+    release(env, view);
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -85,6 +204,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 // for API compatibility without changing the single-screen ordering.
 - (())setWindowLevel:(f32)_level { }
 - (f32)windowLevel { 0.0 }
+
+// Early UIKit paired this initializer with setContentView:.
+- (id)initWithContentRect:(CGRect)rect {
+    msg![env; this initWithFrame:rect]
+}
 
 - (id)initWithFrame:(CGRect)frame {
     let this = msg_super![env; this initWithFrame:frame];
@@ -147,6 +271,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
+    ui_orientation::window_removed(env, this);
     if let Some(key_window) = env.framework_state.uikit.ui_view.ui_window.key_window {
         if key_window == this {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;
@@ -176,13 +301,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         list,
     );
     msg_super![env; this dealloc]
-}
-
-- (())layoutIfNeeded {
-    log_dbg!("[(UIWindow*){:?} layoutIfNeeded]", this);
-    // Честная реализация: немедленно форсируем пересчет layout'а,
-    // отправляя сообщение layoutSubviews самому себе (наследуется от UIView)
-    () = msg![env; this layoutSubviews];
 }
 
 // Permissive hit-testing for the application window.
@@ -223,6 +341,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setHidden:(bool)is_hidden {
     () = msg_super![env; this setHidden:is_hidden];
+    if is_hidden || env.objc.borrow::<UIViewHostObject>(this).subviews.iter()
+        .any(|&view| env.objc.borrow::<UIViewHostObject>(view).view_controller != nil)
+    {
+        crate::frameworks::uikit::legacy::update_status(env, this);
+    }
 
     let notif_name = ns_string::get_static_str(
         env,
@@ -238,21 +361,38 @@ pub const CLASSES: ClassExports = objc_classes! {
     log_dbg!("[(UIWindow*){:?} setHidden:{:?}]", this, is_hidden);
 }
 
-- (())makeKeyWindow {
-    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+// UIKit dispatches these hooks separately from the notifications.
+// https://developer.apple.com/documentation/uikit/uiwindow/resignkey()
+- (())resignKeyWindow {}
 
-    if let Some(previous) = env.framework_state.uikit.ui_view.ui_window.key_window {
-        if previous != this {
-            let notif_name =
-                ns_string::get_static_str(env, UIWindowDidResignKeyNotification);
-            () = msg![env; center postNotificationName:notif_name object:previous userInfo:nil];
+- (())becomeKeyWindow {}
+
+- (())makeKeyWindow {
+    let key = &mut env.framework_state.uikit.ui_view.ui_window.key_window;
+    if *key == Some(this) {
+        return;
+    }
+    let previous = key.take();
+    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+    if let Some(previous) = previous {
+        retain(env, previous);
+        () = msg![env; previous resignKeyWindow];
+        let name = ns_string::get_static_str(env, UIWindowDidResignKeyNotification);
+        () = msg![env; center postNotificationName:name object:previous userInfo:nil];
+        release(env, previous);
+        // A callback may have made another window key.
+        if env.framework_state.uikit.ui_view.ui_window.key_window.is_some() {
+            return;
         }
     }
 
     env.framework_state.uikit.ui_view.ui_window.key_window = Some(this);
-
-    let notif_name = ns_string::get_static_str(env, UIWindowDidBecomeKeyNotification);
-    () = msg![env; center postNotificationName:notif_name object:this userInfo:nil];
+    ui_orientation::controller_attached(env, this);
+    () = msg![env; this becomeKeyWindow];
+    if env.framework_state.uikit.ui_view.ui_window.key_window == Some(this) {
+        let name = ns_string::get_static_str(env, UIWindowDidBecomeKeyNotification);
+        () = msg![env; center postNotificationName:name object:this userInfo:nil];
+    }
 }
 
 - (bool)isKeyWindow {
@@ -306,6 +446,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 // `-addSubview:`.
 - (())setRootViewController:(id)view_controller {
     log_dbg!("[(UIWindow*){:?} setRootViewController:{:?}]", this, view_controller);
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        let name = if view_controller == nil {
+            "<nil>".to_string()
+        } else {
+            let vc_class: crate::objc::Class = msg![env; view_controller class];
+            env.objc.get_class_name(vc_class).to_owned()
+        };
+        log!(
+            "ROTATION-DIAG [UIWindow {:?} setRootViewController:{} {:?}]",
+            this,
+            name,
+            view_controller
+        );
+    }
 
     let previous = env
         .framework_state
@@ -335,27 +489,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         release(env, previous);
     }
 
+    let controllers = &mut env.framework_state.uikit.ui_view.ui_window.root_view_controllers;
     if view_controller != nil {
+        controllers.insert(this, view_controller);
         let view: id = msg![env; view_controller view];
-        // Apple's docs: the root view controller's view is resized to fill
-        // the window's bounds. Match the window bounds before adding so
-        // -layoutSubviews observes the right geometry.
         let bounds: CGRect = msg![env; this bounds];
         () = msg![env; view setFrame:bounds];
         () = msg![env; this addSubview:view];
-        env.framework_state
-            .uikit
-            .ui_view
-            .ui_window
-            .root_view_controllers
-            .insert(this, view_controller);
     } else {
-        env.framework_state
-            .uikit
-            .ui_view
-            .ui_window
-            .root_view_controllers
-            .remove(&this);
+        controllers.remove(&this);
+        ui_orientation::controller_attached(env, this);
     }
 }
 
@@ -385,163 +528,23 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    // Below we treat a special case of adding a view controller's view
-    // to a window, in order to generate the appropriate display-related
-    // notifications. Apple's UIViewController contract:
-    //   - viewWillAppear: is sent before the view is added to the
-    //     view hierarchy AND will become visible.
-    //   - viewDidAppear:  is sent after that.
-    // When the view is already a subview, [UIView addSubview:] still
-    // moves it to the top of the subviews array (Apple docs:
-    // "Calls to this method with a view that is already a subview
-    //  result in the view being moved to the end of the subview list.")
-    // After moving to the top there are no obstructing siblings, so the
-    // appearance lifecycle is fired iff the view is not explicitly
-    // hidden via -setHidden:YES. The previous TODO existed because
-    // touchHLE had no way to detect this case; we now defer to
-    // -isHidden, which mirrors UIKit's actual visibility test.
-    let was_subview = env
-        .objc
-        .borrow::<UIViewHostObject>(this)
-        .subviews
-        .contains(&view);
-    let view_hidden: bool = msg![env; view isHidden];
-    let should_fire_appearance = !view_hidden;
-    if was_subview {
-        log_dbg!(
-            "[(UIWindow*){:?} addSubview:{:?}]: re-adding existing subview; \
-             moving to top, appearance lifecycle will{} fire (hidden={}).",
-            this,
-            view,
-            if should_fire_appearance { "" } else { " not" },
-            view_hidden
-        );
-    }
-
     let vc = env.objc.borrow::<UIViewHostObject>(view).view_controller;
-    if should_fire_appearance {
+    let view_hidden: bool = msg![env; view isHidden];
+    // Full-screen presentation runs its own appearance callbacks.
+    let is_presenting = ui_view_controller::is_presenting(env, vc);
+    let notify_appearance = !view_hidden && !is_presenting;
+    if notify_appearance {
         () = msg![env; vc viewWillAppear:false];
     }
     () = msg_super![env; this addSubview:view];
-    if should_fire_appearance {
+    if !is_presenting {
+        ui_orientation::controller_attached(env, this);
+    }
+    if notify_appearance {
         () = msg![env; vc viewDidAppear:false];
     }
-
-    // Support auto-rotation. This is currently only for apps that request a
-    // non-portrait interface orientation via Info.plist, as we do not yet
-    // support changes of orientation caused by device rotation (TODO).
-    // FIXME: It's unclear when and where this auto-rotation is supposed to
-    //        happen. It must have something to do with mounting the view
-    //        controller to a window, so we do it here. QA1688 (see top of file)
-    //        mentions a breaking behaviour change in iOS 6 that makes
-    //        auto-rotation rely on rootViewController (a property only found in
-    //        iOS 6), so the current implementation is specific to iOS <= 5.
-    // FIXME: Are we supposed to notify the view somehow of the rotation?
-    // FIXME: What do we do if shouldAutorotateToInterfaceOrientation:
-    //        returns false? The status bar has already been rotated…
-    // FIXME: The device orientation stored on env.window can come from one of
-    //        three places (user/default options, setStatusBarOrientation: etc,
-    //        Info.plist UIInterfaceOrientation etc). It's not clear if these
-    //        are really equivalent and should all trigger autorotation.
-    // `env.window` is `None` in headless mode; skip autorotation instead of
-    // unwrapping (which would panic the host).
-    let rotation = env.window.as_ref()
-        .filter(|_| !env.options.manual_ui_rotation)
-        .map(|window| window.current_rotation());
-    if let Some(orientation) = rotation.and_then(|rotation| match rotation {
-        crate::window::DeviceOrientation::LandscapeLeft => Some(UIDeviceOrientationLandscapeLeft),
-        crate::window::DeviceOrientation::LandscapeRight => Some(UIDeviceOrientationLandscapeRight),
-        crate::window::DeviceOrientation::PortraitUpsideDown => {
-            Some(UIDeviceOrientationPortraitUpsideDown)
-        }
-        // Portrait is the default so we don't do anything here.
-        crate::window::DeviceOrientation::Portrait => None,
-    }) {
-        // (UIInterfaceOrientation and UIDeviceOrientation are compatible enums,
-        //  here we use whichever is clearer contextually.)
-        let should = msg![env; vc shouldAutorotateToInterfaceOrientation:orientation];
-        log_dbg!("[{:?} shouldAutorotateToInterfaceOrientation:{:?}] => {:?}", vc, orientation, should);
-        if should
-            && crate::env_flag_cached!("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
-            && env.options.present_rotate == Some(0)
-        {
-            // The app is set up to report the *interface-oriented* screen size
-            // (landscape UIScreen.bounds) and its presentation is not rotated
-            // (`--present-rotate=0`), so the app builds its whole view
-            // hierarchy in the orientation it draws in and there is nothing to
-            // rotate: its window already has the landscape size, its views are
-            // laid out from UIScreen.bounds in that same space, and the
-            // renderbuffer matches.
-            //
-            // Rotating here anyway is what broke Asphalt Xtreme's hit-testing:
-            // the transform (plus the frame the rotation re-applies) swapped
-            // the root view's bounds to portrait while the app kept laying its
-            // UI out for 480x320, so every tap was converted into a rotated
-            // 320x480 space and landed on the wrong control.
-            log!(
-                "TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS=1 with --present-rotate=0: \
-                 interface is already upright, skipping autorotation of view {:?}.",
-                view
-            );
-        } else if should {
-            log_dbg!("App requested autorotation; applying orientation transform to view {:?}.", view);
-            let transform = match orientation {
-                UIInterfaceOrientationLandscapeLeft => CGAffineTransform::make_rotation(-std::f32::consts::FRAC_PI_2),
-                UIInterfaceOrientationLandscapeRight => CGAffineTransform::make_rotation(std::f32::consts::FRAC_PI_2),
-                UIInterfaceOrientationPortraitUpsideDown => CGAffineTransform::make_rotation(std::f32::consts::PI),
-                other => {
-                    // UIInterfaceOrientation has Portrait/PortraitUpsideDown/
-                    // LandscapeLeft/LandscapeRight; the first two are filtered
-                    // out earlier (Portrait => None and PortraitUpsideDown
-                    // isn't reachable from window::DeviceOrientation today).
-                    // Fall back to the identity transform so an unexpected
-                    // orientation can't take down the host.
-                    log!(
-                        "Warning: UIWindow autorotation: unsupported interface orientation {}; using identity transform.",
-                        other
-                    );
-                    CGAffineTransformIdentity
-                }
-            };
-
-            let screen: id = msg_class![env; UIScreen mainScreen];
-            let screen_bounds: CGRect = msg![env; screen bounds];
-            let old_window_frame: CGRect = msg![env; this frame];
-            let window_frame = window_frame_before_autorotation(old_window_frame, screen_bounds);
-            if window_frame != old_window_frame {
-                log!(
-                    "UIWindow {:?}: fitting fullscreen window to native screen {:?} before autorotation",
-                    this,
-                    window_frame
-                );
-                () = msg![env; this setFrame:window_frame];
-            }
-            let window_bounds: CGRect = msg![env; this bounds];
-            let view_frame: CGRect = msg![env; view frame];
-            log_dbg!("Old view frame: {view_frame:?}");
-
-            () = msg![env; view setTransform:transform];
-            env.framework_state.uikit.autorotation_transform_applied = true;
-
-            // The root view fills the window in local coordinates. Its rotated
-            // bounds must be landscape while the window stays in screen space;
-            // otherwise EAGL allocates a portrait drawable for a landscape app.
-            () = msg![env; view setFrame:window_bounds];
-
-            let view_frame: CGRect = msg![env; view frame];
-            log_dbg!("Root view frame after autorotation: {view_frame:?}");
-
-            // The rotation swapped the view's bounds to landscape. UIKit lays
-            // the root view controller's view out again when it rotates, and
-            // apps depend on it: SDL 2's GL view recreates its renderbuffer
-            // from the new layer bounds in -layoutSubviews, and its view
-            // controller reports the new size to the game in
-            // -viewDidLayoutSubviews. Without this, Costume Quest kept a
-            // portrait renderbuffer and squeezed its landscape scene into it.
-            () = msg![env; vc viewWillLayoutSubviews];
-            () = msg![env; view layoutSubviews];
-            () = msg![env; vc viewDidLayoutSubviews];
-        }
+    if !view_hidden {
+        crate::frameworks::uikit::legacy::update_status(env, this);
     }
 }
 

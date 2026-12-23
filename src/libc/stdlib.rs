@@ -24,6 +24,9 @@ pub mod qsort;
 
 #[derive(Default)]
 pub struct State {
+    argc: MutPtr<i32>,
+    argv: MutPtr<MutPtr<ConstPtr<u8>>>,
+    environ: MutPtr<MutPtr<ConstPtr<u8>>>,
     rand: u32,
     random: u32,
     arc4random: u32,
@@ -34,7 +37,6 @@ pub struct State {
     /// `a = 0x5DEECE66D`, `c = 0xB`, and the documented initial seed of
     /// `0x1234ABCD330E` until `srand48`/`seed48` are called.
     drand48: Drand48State,
-    pub atexit_handlers: Vec<GuestFunction>,
     /// Buffer returned by the last `ecvt`/`fcvt` call.
     cvt_buffer: Option<MutPtr<u8>>,
 }
@@ -226,13 +228,7 @@ fn NSZoneFree(env: &mut Environment, _zone: MutVoidPtr, ptr: MutVoidPtr) {
 /// >            large as `sizeof(void *)`.
 /// > `[ENOMEM]` Memory allocation error.
 ///
-/// The touchHLE heap (see `src/mem/allocator.rs`) already returns 16-byte
-/// aligned chunks. Apple's libmalloc also guarantees that on iOS. So for the
-/// common alignments (≤16) this is just `malloc`. For larger alignments
-/// (e.g. page-sized buffers requested by some crypto libraries) we
-/// over-allocate, slide the user pointer forward, and stash the original
-/// allocation address in the word immediately preceding the returned
-/// pointer so `free()` can find it again.
+/// The result is a regular heap allocation that `free()` can release.
 fn posix_memalign(
     env: &mut Environment,
     memptr: MutPtr<MutVoidPtr>,
@@ -246,55 +242,36 @@ fn posix_memalign(
     if alignment < ptr_align || !alignment.is_power_of_two() {
         return EINVAL;
     }
-    // touchHLE's allocator naturally aligns to at least 16 bytes.
-    const NATURAL_ALIGN: GuestUSize = 16;
-    if alignment <= NATURAL_ALIGN {
-        let p = malloc(env, size);
-        if p.is_null() {
-            return crate::libc::errno::ENOMEM;
-        }
-        env.mem.write(memptr, p);
-        return 0;
-    }
-    // Over-allocate so that we definitely have room for an aligned slice
-    // plus a 4-byte header storing the original allocation pointer.
-    let header: GuestUSize = std::mem::size_of::<u32>() as GuestUSize;
-    let Some(over) = size
-        .checked_add(alignment)
-        .and_then(|s| s.checked_add(header))
-    else {
-        return crate::libc::errno::ENOMEM;
-    };
-    let raw = env.mem.alloc(over);
-    if raw.is_null() {
+    let allocation = malloc_aligned(env, alignment, size);
+    if allocation.is_null() {
         return crate::libc::errno::ENOMEM;
     }
-    let raw_bits = raw.to_bits();
-    // Align up to `alignment` while leaving at least `header` bytes free
-    // before the aligned address for our bookkeeping word.
-    let aligned_bits = (raw_bits + header + alignment - 1) & !(alignment - 1);
-    debug_assert!(aligned_bits >= raw_bits + header);
-    let aligned: MutVoidPtr = MutVoidPtr::from_bits(aligned_bits);
-    let header_ptr: MutPtr<u32> = MutPtr::from_bits(aligned_bits - header);
-    env.mem.write(header_ptr, raw_bits);
-    env.mem.write(memptr, aligned);
+    env.mem.write(memptr, allocation);
     0
+}
+
+pub(super) fn malloc_aligned(
+    env: &mut Environment,
+    alignment: GuestUSize,
+    size: GuestUSize,
+) -> MutVoidPtr {
+    use crate::mem::PAGE_SIZE;
+    if !alignment.is_power_of_two() {
+        return MutVoidPtr::null();
+    }
+    if alignment <= 16 {
+        return env.mem.alloc(size.max(1));
+    }
+    let Some(size) = size.max(1).checked_next_multiple_of(PAGE_SIZE) else {
+        return MutVoidPtr::null();
+    };
+    env.mem.alloc_aligned(size, alignment - 1, 0)
 }
 
 /// `void *valloc(size_t size);` — page-size aligned allocation. Equivalent
 /// to `posix_memalign(&p, getpagesize(), size)`.
 fn valloc(env: &mut Environment, size: GuestUSize) -> MutVoidPtr {
-    // Same page size touchHLE reports via `_NSGetExecutablePath` etc.
-    const PAGE_SIZE: GuestUSize = 4096;
-    let out: MutPtr<MutVoidPtr> = env.mem.alloc(4).cast();
-    let rc = posix_memalign(env, out, PAGE_SIZE, size);
-    let ptr = if rc == 0 {
-        env.mem.read(out)
-    } else {
-        MutVoidPtr::null()
-    };
-    env.mem.free(out.cast());
-    ptr
+    malloc_aligned(env, crate::mem::PAGE_SIZE, size)
 }
 
 fn realloc(env: &mut Environment, ptr: MutVoidPtr, mut size: GuestUSize) -> MutVoidPtr {
@@ -378,8 +355,7 @@ fn free(env: &mut Environment, ptr: MutVoidPtr) {
 
 fn atexit(env: &mut Environment, func: GuestFunction) -> i32 {
     set_errno(env, 0);
-    // Регистрируем функцию в стейте эмулятора
-    env.libc_state.stdlib.atexit_handlers.push(func);
+    super::cxxabi::register_atexit(env, func);
     0 // 0 означает успешную регистрацию
 }
 
@@ -480,6 +456,16 @@ fn rand_r(env: &mut Environment, seed_ptr: MutPtr<u32>) -> i32 {
 fn srandom(env: &mut Environment, seed: u32) {
     set_errno(env, 0);
     env.libc_state.stdlib.random = seed;
+}
+
+/// `void srandomdev(void)` — seeds `random()` from the kernel entropy pool,
+/// i.e. an equivalent of `srandom(arc4random())` on a host that has no
+/// `/dev/urandom` handle to keep open.
+fn srandomdev(env: &mut Environment) {
+    set_errno(env, 0);
+    let seed = arc4random(env);
+    env.libc_state.stdlib.random = seed;
+    log_dbg!("srandomdev(): seeded random() from arc4random ({})", seed);
 }
 
 fn random(env: &mut Environment) -> i32 {
@@ -917,14 +903,9 @@ pub(crate) fn recover_or_end_guest_termination(
 pub(crate) fn exit_session(env: &mut Environment, exit_code: i32) {
     set_errno(env, 0);
     let termination = format!("exit({exit_code})");
-    let handlers = std::mem::take(&mut env.libc_state.stdlib.atexit_handlers);
-    for func in handlers.into_iter().rev() {
-        log_dbg!("Executing atexit handler: {:?}", func);
-        let _: () = func.call_from_host(env, ());
-        if env.is_guest_termination_requested() {
-            log_dbg!("An atexit handler requested controlled guest termination.");
-            return;
-        }
+    super::cxxabi::__cxa_finalize(env, MutVoidPtr::null());
+    if env.is_guest_termination_requested() {
+        return;
     }
 
     end_guest_termination(env, &termination, GuestTermination::Exit(exit_code));
@@ -973,7 +954,7 @@ fn quick_exit(env: &mut Environment, exit_code: i32) {
 }
 
 fn abort(env: &mut Environment) {
-    let outcome = raise_signal(env, SIGABRT);
+    let outcome = raise_signal(env, SIGABRT, true);
     if outcome == RaiseOutcome::DefaultActionPerformed
         || env.is_guest_termination_requested()
         || env.is_guest_control_flow_redirected()
@@ -1788,167 +1769,8 @@ fn ldiv(_env: &mut Environment, numer: i32, denom: i32) -> ldiv_t {
     }
 }
 
-fn setxattr(
-    env: &mut Environment,
-    path: ConstPtr<u8>,
-    name: ConstPtr<u8>,
-    _value: ConstVoidPtr,
-    size: GuestUSize,
-    position: u32,
-    options: i32,
-) -> i32 {
-    let path_str = env.mem.cstr_at_utf8(path).unwrap_or_default().to_owned();
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "setxattr({:?}, {:?}, size={}, position={}, options={:#x}) — ignored",
-        path_str,
-        name_str,
-        size,
-        position,
-        options
-    );
-    // Return 0 (success). touchHLE has no extended attribute storage;
-    // returning success prevents apps from treating missing xattr support
-    // as a fatal error.
-    0
-}
-
-fn fsetxattr(
-    env: &mut Environment,
-    fd: crate::libc::posix_io::FileDescriptor,
-    name: ConstPtr<u8>,
-    _value: ConstVoidPtr,
-    size: GuestUSize,
-    position: u32,
-    options: i32,
-) -> i32 {
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "fsetxattr(fd={}, {:?}, size={}, position={}, options={:#x}) — ignored",
-        fd,
-        name_str,
-        size,
-        position,
-        options
-    );
-    0
-}
-
-fn getxattr(
-    env: &mut Environment,
-    path: ConstPtr<u8>,
-    name: ConstPtr<u8>,
-    _value: MutVoidPtr,
-    size: GuestUSize,
-    position: u32,
-    options: i32,
-) -> i32 {
-    let path_str = env.mem.cstr_at_utf8(path).unwrap_or_default().to_owned();
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "getxattr({:?}, {:?}, size={}, position={}, options={:#x}) — returning ENOATTR",
-        path_str,
-        name_str,
-        size,
-        position,
-        options
-    );
-    // ENOATTR = 93 on Darwin. Return -1 and set errno.
-    set_errno(env, 93);
-    -1
-}
-
-fn fgetxattr(
-    env: &mut Environment,
-    fd: crate::libc::posix_io::FileDescriptor,
-    name: ConstPtr<u8>,
-    _value: MutVoidPtr,
-    size: GuestUSize,
-    position: u32,
-    options: i32,
-) -> i32 {
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "fgetxattr(fd={}, {:?}, size={}, position={}, options={:#x}) — returning ENOATTR",
-        fd,
-        name_str,
-        size,
-        position,
-        options
-    );
-    set_errno(env, 93);
-    -1
-}
-
-fn removexattr(env: &mut Environment, path: ConstPtr<u8>, name: ConstPtr<u8>, options: i32) -> i32 {
-    let path_str = env.mem.cstr_at_utf8(path).unwrap_or_default().to_owned();
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "removexattr({:?}, {:?}, options={:#x}) — returning ENOATTR",
-        path_str,
-        name_str,
-        options
-    );
-    set_errno(env, 93);
-    -1
-}
-
-fn fremovexattr(
-    env: &mut Environment,
-    fd: crate::libc::posix_io::FileDescriptor,
-    name: ConstPtr<u8>,
-    options: i32,
-) -> i32 {
-    let name_str = env.mem.cstr_at_utf8(name).unwrap_or_default().to_owned();
-    log_dbg!(
-        "fremovexattr(fd={}, {:?}, options={:#x}) — returning ENOATTR",
-        fd,
-        name_str,
-        options
-    );
-    set_errno(env, 93);
-    -1
-}
-
-fn listxattr(
-    env: &mut Environment,
-    path: ConstPtr<u8>,
-    namebuf: MutPtr<u8>,
-    size: GuestUSize,
-    options: i32,
-) -> i32 {
-    let path_str = env.mem.cstr_at_utf8(path).unwrap_or_default().to_owned();
-    log_dbg!(
-        "listxattr({:?}, size={}, options={:#x}) — returning 0 (empty list)",
-        path_str,
-        size,
-        options
-    );
-    // Zero-length list means no attributes. Return 0 (success, 0 bytes needed).
-    if !namebuf.is_null() && size > 0 {
-        env.mem.write(namebuf, 0u8);
-    }
-    0
-}
-
-fn flistxattr(
-    env: &mut Environment,
-    fd: crate::libc::posix_io::FileDescriptor,
-    namebuf: MutPtr<u8>,
-    size: GuestUSize,
-    options: i32,
-) -> i32 {
-    log_dbg!(
-        "flistxattr(fd={}, size={}, options={:#x}) — returning 0 (empty list)",
-        fd,
-        size,
-        options
-    );
-    if !namebuf.is_null() && size > 0 {
-        env.mem.write(namebuf, 0u8);
-    }
-    0
-}
+// The extended attribute calls (`listxattr(2)` and friends) are implemented
+// in `libc::sys::xattr`, which `libc::DYLIB` exports from there.
 
 // ===========================================================================
 // MARK: - zlib supplemental
@@ -2004,7 +1826,101 @@ fn getloadavg(env: &mut Environment, loadavg: MutPtr<f64>, nelem: i32) -> i32 {
     count
 }
 
+pub(crate) fn prepare_process_arguments(env: &mut Environment, argv: &[&str], environ: &[&str]) {
+    fn copy_strings(env: &mut Environment, strings: &[&str]) -> MutPtr<ConstPtr<u8>> {
+        let ptr: MutPtr<ConstPtr<u8>> = env.mem.alloc((strings.len() as u32 + 1) * 4).cast();
+        for (index, s) in strings.iter().enumerate() {
+            let value = env.mem.alloc_and_write_cstr(s.as_bytes()).cast_const();
+            env.mem.write(ptr + index as u32, value);
+        }
+        env.mem.write(ptr + strings.len() as u32, ConstPtr::null());
+        ptr
+    }
+    let argc_ptr = env.mem.alloc_and_write(argv.len() as i32);
+    let argv = copy_strings(env, argv);
+    let environ = copy_strings(env, environ);
+    let state = &mut env.libc_state.stdlib;
+    state.argc = argc_ptr;
+    state.argv = env.mem.alloc_and_write(argv);
+    state.environ = env.mem.alloc_and_write(environ);
+}
+
+fn _NSGetArgc(env: &mut Environment) -> MutPtr<i32> {
+    env.libc_state.stdlib.argc
+}
+
+fn _NSGetArgv(env: &mut Environment) -> MutPtr<MutPtr<ConstPtr<u8>>> {
+    env.libc_state.stdlib.argv
+}
+
+fn _NSGetEnviron(env: &mut Environment) -> MutPtr<MutPtr<ConstPtr<u8>>> {
+    env.libc_state.stdlib.environ
+}
+
+fn NSPageSize(_env: &mut Environment) -> u32 { crate::mem::PAGE_SIZE }
+
+fn NSRoundDownToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
+    size & !(crate::mem::PAGE_SIZE - 1)
+}
+
+fn NSRoundUpToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
+    size.checked_next_multiple_of(crate::mem::PAGE_SIZE).unwrap_or(0)
+}
+
+fn NSCopyMemoryPages(env: &mut Environment, source: ConstVoidPtr, destination: MutVoidPtr, size: u32) {
+    let bytes = env.mem.bytes_at(source.cast::<u8>(), size).to_vec();
+    env.mem.bytes_at_mut(destination.cast::<u8>(), size).copy_from_slice(&bytes);
+}
+
+fn malloc_good_size(_env: &mut Environment, size: GuestUSize) -> GuestUSize {
+    size.max(1).checked_next_multiple_of(16).unwrap_or(0)
+}
+
+fn __mulodi4(env: &mut Environment, lhs: i64, rhs: i64, overflow: MutPtr<i32>) -> i64 {
+    let (result, did_overflow) = lhs.overflowing_mul(rhs);
+    env.mem.write(overflow, i32::from(did_overflow));
+    result
+}
+
+// Guest threads execute serially on the emulation thread. These calls do
+// not yield between reading and writing guest memory.
+fn __atomic_load(env: &mut Environment, size: u32, source: ConstVoidPtr, out: MutVoidPtr, _order: i32) {
+    let bytes = env.mem.bytes_at(source.cast::<u8>(), size).to_vec();
+    env.mem.bytes_at_mut(out.cast::<u8>(), size).copy_from_slice(&bytes);
+}
+
+fn __atomic_store(env: &mut Environment, size: u32, dest: MutVoidPtr, value: ConstVoidPtr, order: i32) {
+    __atomic_load(env, size, value, dest, order);
+}
+
+fn __atomic_compare_exchange(
+    env: &mut Environment, size: u32, dest: MutVoidPtr, expected: MutVoidPtr,
+    value: ConstVoidPtr, success_order: i32, failure_order: i32,
+) -> bool {
+    if env.mem.bytes_at(dest.cast::<u8>().cast_const(), size) ==
+        env.mem.bytes_at(expected.cast::<u8>().cast_const(), size)
+    {
+        __atomic_store(env, size, dest, value, success_order);
+        true
+    } else {
+        __atomic_load(env, size, dest.cast_const(), expected, failure_order);
+        false
+    }
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(_NSGetArgc()),
+    export_c_func!(_NSGetArgv()),
+    export_c_func!(_NSGetEnviron()),
+    export_c_func!(NSPageSize()),
+    export_c_func!(NSRoundDownToMultipleOfPageSize(_)),
+    export_c_func!(NSRoundUpToMultipleOfPageSize(_)),
+    export_c_func!(NSCopyMemoryPages(_, _, _)),
+    export_c_func!(malloc_good_size(_)),
+    export_c_func!(__mulodi4(_, _, _)),
+    export_c_func!(__atomic_load(_, _, _, _)),
+    export_c_func!(__atomic_store(_, _, _, _)),
+    export_c_func!(__atomic_compare_exchange(_, _, _, _, _, _)),
     export_c_func!(malloc(_)),
     export_c_func!(malloc_size(_)),
     export_c_func!(calloc(_, _)),
@@ -2025,6 +1941,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(rand()),
     export_c_func!(rand_r(_)),
     export_c_func!(srandom(_)),
+    export_c_func!(srandomdev()),
     export_c_func!(random()),
     export_c_func!(arc4random()),
     export_c_func!(arc4random_buf(_, _)),
@@ -2089,14 +2006,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(putenv(_)),
     export_c_func!(div(_, _)),
     export_c_func!(ldiv(_, _)),
-    export_c_func!(setxattr(_, _, _, _, _, _)),
-    export_c_func!(fsetxattr(_, _, _, _, _, _)),
-    export_c_func!(getxattr(_, _, _, _, _, _)),
-    export_c_func!(fgetxattr(_, _, _, _, _, _)),
-    export_c_func!(removexattr(_, _, _)),
-    export_c_func!(fremovexattr(_, _, _)),
-    export_c_func!(listxattr(_, _, _, _)),
-    export_c_func!(flistxattr(_, _, _, _)),
     // zlib supplemental — inflateReset2 was added in zlib 1.2.3.4 but the
     // bundled libz.1.2.3.dylib doesn't have it. Some apps (Flappy Bird)
     // import it.

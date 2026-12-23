@@ -48,7 +48,28 @@ static int test_ARCReturnValues(void) {
   return 0;
 }
 
+// objc4 releaseUntil revisits the active pool after each release.
+// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/NSObject.mm
+static int count_before_cleanup;
+@implementation PoolCleanup : NSObject
+- (void)dealloc {
+  count_before_cleanup = dealloc_counter;
+  [[DeallocDetection new] autorelease];
+  [super dealloc];
+}
+@end
+
 int test_AutoreleasePool(void) {
+  {
+    dealloc_counter = 0;
+    count_before_cleanup = -1;
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    [[DeallocDetection new] autorelease];
+    [[PoolCleanup new] autorelease];
+    [pool drain];
+    if (count_before_cleanup != 0 || dealloc_counter != 2) return -20;
+  }
+
   int arc_result = test_ARCReturnValues();
   if (arc_result != 0) return arc_result;
   // Basic test

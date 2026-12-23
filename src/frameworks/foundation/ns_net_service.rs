@@ -9,24 +9,40 @@
 //! peers. Both are thin wrappers over the real mDNS/DNS-SD stack in
 //! `core_foundation::cf_net_service`.
 
+use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_foundation::cf_net_service::{
     browse_services, cf_service_from_parts, cf_service_get_txt_records,
     cf_service_register_with_options, cf_service_resolve_with_timeout, cf_service_set_txt_data_with_dict,
     CFNetServiceRef,
 };
-use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+use super::ns_dictionary::dict_from_keys_and_objects;
+use super::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::mem::MutVoidPtr;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, ClassExports, HostObject,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject,
+    NSZonePtr,
 };
 use std::time::Duration;
 use crate::Environment;
 
 // NSNetServiceError domain/codes (NSNetServices.h).
 const NS_NET_SERVICES_ERROR_DOMAIN: &str = "NSNetServicesErrorDomain";
-// kNSNetServicesUnknownError_ etc. — only -72003 (activity in progress) and
-// -72004 (bad argument) matter for callers that check codes.
-const NS_NET_SERVICES_ACTIVITY_IN_PROGRESS: i32 = -72003;
+const NS_NET_SERVICES_ERROR_CODE: &str = "NSNetServicesErrorCode";
+// kCFStreamErrorDomainNetServices (CFNetwork's NetServices/CFNetServices.c).
+const NET_SERVICES_STREAM_ERROR_DOMAIN: i32 = 10;
+const NS_NET_SERVICES_BAD_ARGUMENT: i32 = -72004;
+const NS_NET_SERVICES_TIMEOUT: i32 = -72007;
+
+pub const CONSTANTS: ConstantExports = &[
+    (
+        "_NSNetServicesErrorCode",
+        HostConstant::NSString(NS_NET_SERVICES_ERROR_CODE),
+    ),
+    (
+        "_NSNetServicesErrorDomain",
+        HostConstant::NSString(NS_NET_SERVICES_ERROR_DOMAIN),
+    ),
+];
 
 /// Resolved data for a service, exposed through `addresses` / `hostName`.
 #[derive(Default)]
@@ -59,22 +75,16 @@ struct NSNetServiceBrowserHostObject {
 }
 impl HostObject for NSNetServiceBrowserHostObject {}
 
-fn make_net_error(env: &mut Environment, code: i32, desc: &str) -> id {
-    let domain = from_rust_string(env, NS_NET_SERVICES_ERROR_DOMAIN.to_string());
-    autorelease(env, domain);
-    let desc_val = from_rust_string(env, desc.to_string());
-    autorelease(env, desc_val);
-    let user_info: id = msg_class![env; NSMutableDictionary new];
-    autorelease(env, user_info);
-    let key = crate::frameworks::foundation::ns_string::get_static_str(
+fn make_net_error(env: &mut Environment, code: i32) -> id {
+    let domain_key = get_static_str(env, NS_NET_SERVICES_ERROR_DOMAIN);
+    let code_key = get_static_str(env, NS_NET_SERVICES_ERROR_CODE);
+    let domain: id = msg_class![env; NSNumber numberWithInt:NET_SERVICES_STREAM_ERROR_DOMAIN];
+    let code: id = msg_class![env; NSNumber numberWithInt:code];
+    let error = dict_from_keys_and_objects(
         env,
-        "NSLocalizedDescription",
+        &[(domain_key, domain), (code_key, code)],
     );
-    () = msg![env; user_info setObject:desc_val forKey:key];
-    let error: id = msg_class![env; NSError alloc];
-    let error: id = msg![env; error initWithDomain:domain code:code userInfo:user_info];
-    autorelease(env, error);
-    error
+    autorelease(env, error)
 }
 
 fn parse_service_type(raw: &str) -> String {
@@ -106,24 +116,32 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation NSNetService: NSObject
 
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::<NSNetServiceHostObject>::default(), &mut env.mem)
+}
+
 - (id)initWithDomain:(id)domain // NSString*
                  type:(id)type_ // NSString*
                  name:(id)name // NSString*
                  port:(i32)port {
-    let host = Box::new(NSNetServiceHostObject {
-        domain: if domain == nil { None } else { Some(domain) },
-        type_: if type_ == nil { None } else { Some(type_) },
-        name: if name == nil { None } else { Some(name) },
-        port,
-        ..Default::default()
-    });
-    env.objc.alloc_object(this, host, &mut env.mem)
+    let domain: id = msg![env; domain copy];
+    let type_: id = msg![env; type_ copy];
+    let name: id = msg![env; name copy];
+    let host = env.objc.borrow_mut::<NSNetServiceHostObject>(this);
+    host.domain = (domain != nil).then_some(domain);
+    host.type_ = (type_ != nil).then_some(type_);
+    host.name = (name != nil).then_some(name);
+    host.port = port;
+    this
 }
 
-// Common convenience initializer used by games.
-- (id)init {
-    let host = Box::new(NSNetServiceHostObject::default());
-    env.objc.alloc_object(this, host, &mut env.mem)
+- (())dealloc {
+    let host = env.objc.borrow::<NSNetServiceHostObject>(this);
+    let names = [host.domain.unwrap_or(nil), host.type_.unwrap_or(nil), host.name.unwrap_or(nil)];
+    for name in names {
+        release(env, name);
+    }
+    env.objc.dealloc_object(this, &mut env.mem);
 }
 
 - (id)name {
@@ -370,12 +388,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         if ok {
             () = msg![env; delegate netServiceDidResolveAddress:this];
         } else {
-            let error = make_net_error(
-                env,
-                NS_NET_SERVICES_ACTIVITY_IN_PROGRESS,
-                "The service could not be resolved.",
+            let selector = env.objc.register_host_selector(
+                "netService:didNotResolve:".into(),
+                &mut env.mem,
             );
-            () = msg![env; delegate netService:this didNotResolve:error];
+            if msg![env; delegate respondsToSelector:selector] {
+                let error = make_net_error(env, NS_NET_SERVICES_TIMEOUT);
+                () = msg![env; delegate netService:this didNotResolve:error];
+            }
         }
     }
     ok
@@ -401,9 +421,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation NSNetServiceBrowser: NSObject
 
-- (id)init {
-    let host = Box::new(NSNetServiceBrowserHostObject::default());
-    env.objc.alloc_object(this, host, &mut env.mem)
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::<NSNetServiceBrowserHostObject>::default(), &mut env.mem)
 }
 
 - (id)delegate {
@@ -426,21 +445,25 @@ pub const CLASSES: ClassExports = objc_classes! {
         parse_domain(&to_rust_string(env, domain).into_owned())
     };
     let delegate = env.objc.borrow::<NSNetServiceBrowserHostObject>(this).delegate;
-    if delegate != nil {
-        () = msg![env; delegate netServiceBrowserWillSearch:this];
-    }
-
     if type_str.is_empty() {
-        if delegate != nil {
-            let error = make_net_error(
-                env,
-                NS_NET_SERVICES_ACTIVITY_IN_PROGRESS,
-                "The search could not be started.",
-            );
+        let selector = env.objc.register_host_selector(
+            "netServiceBrowser:didNotSearch:".into(),
+            &mut env.mem,
+        );
+        if delegate != nil && msg![env; delegate respondsToSelector:selector] {
+            let error = make_net_error(env, NS_NET_SERVICES_BAD_ARGUMENT);
             () = msg![env; delegate netServiceBrowser:this
                           didNotSearch:error];
         }
         return;
+    }
+
+    let selector = env.objc.register_host_selector(
+        "netServiceBrowserWillSearch:".into(),
+        &mut env.mem,
+    );
+    if delegate != nil && msg![env; delegate respondsToSelector:selector] {
+        () = msg![env; delegate netServiceBrowserWillSearch:this];
     }
 
     // Run a real mDNS browse (synchronous window) and report each instance.

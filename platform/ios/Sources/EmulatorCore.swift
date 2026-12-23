@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The cores are forks of each other and export the same symbols, so they can
 /// never be linked into one binary. Each is built as a dylib in
-/// `touchHLE.app/Frameworks` instead, and the one a game needs is loaded with
+/// `HyperHLE.app/Frameworks` instead, and the one a game needs is loaded with
 /// `dlopen` when that game starts.
 enum CoreKind: String, CaseIterable, Identifiable {
     case hyperHLE = "hyperhle"
@@ -40,7 +40,7 @@ enum CoreKind: String, CaseIterable, Identifiable {
     /// the app bundle.
     var defaultOptionsFileName: String {
         switch self {
-        case .hyperHLE: return "touchHLE_default_options.txt"
+        case .hyperHLE: return "HyperHLE_default_options.txt"
         case .touchHLE: return "touchHLE_default_options.touchhle.txt"
         }
     }

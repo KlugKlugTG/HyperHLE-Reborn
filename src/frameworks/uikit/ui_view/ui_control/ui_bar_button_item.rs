@@ -10,12 +10,17 @@
 use crate::abi::{GuestArg, GuestRet};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
+use crate::frameworks::foundation::NSInteger;
+use crate::frameworks::uikit::legacy::{self, Surface};
+use crate::frameworks::uikit::ui_geometry::UIOffset;
 use crate::frameworks::uikit::ui_font::UITextAlignmentCenter;
 use crate::frameworks::uikit::ui_view::ui_control::{UIControlEventTouchUpInside, UIControlEvents};
 use crate::objc::{
     autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
     release, retain, ClassExports, NSZonePtr, SEL,
 };
+
+use std::collections::HashMap;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,8 +188,14 @@ struct UIBarButtonItemHostObject {
     action: Option<SEL>,
     system_item: UIBarButtonSystemItem,
     pub label: id,
+    back: bool,
     custom_view: id, // <-- Добавлено хранилище для customView
     width: CGFloat,
+    backgrounds: HashMap<(bool, u32, NSInteger), id>,
+    title_attributes: HashMap<u32, id>,
+    back_title_offsets: HashMap<NSInteger, UIOffset>,
+    background_offsets: HashMap<(bool, NSInteger), CGFloat>,
+    background_view: id,
 }
 
 impl_HostObject_with_superclass!(UIBarButtonItemHostObject);
@@ -200,17 +211,36 @@ impl Default for UIBarButtonItemHostObject {
             action: None,
             system_item: UIBarButtonSystemItem::Done,
             label: nil,
+            back: false,
             custom_view: nil, // <-- Инициализируем нулем
             width: 0.0,
+            backgrounds: HashMap::new(),
+            title_attributes: HashMap::new(),
+            back_title_offsets: HashMap::new(),
+            background_offsets: HashMap::new(),
+            background_view: nil,
         }
     }
 }
 
+fn set_background(env: &mut crate::Environment, item: id, back: bool, state: u32, metrics: NSInteger, image: id) {
+    retain(env, image);
+    let host = env.objc.borrow_mut::<UIBarButtonItemHostObject>(item);
+    let old = host.backgrounds.remove(&(back, state, metrics)).unwrap_or(nil);
+    if image != nil { host.backgrounds.insert((back, state, metrics), image); }
+    release(env, old);
+    () = msg![env; item setNeedsLayout];
+}
+
 /// Create the label that draws a titled bar button item.
 fn make_title_label(env: &mut crate::Environment, title: id) -> id {
-    let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-    let title_color: id = msg_class![env; UIColor blackColor];
-    let item_bg_color: id = msg_class![env; UIColor whiteColor];
+    let (font, title_color, item_bg_color): (id, id, id) = if legacy::enabled(env) {
+        (msg_class![env; UIFont boldSystemFontOfSize:12.0f32],
+         msg_class![env; UIColor whiteColor], msg_class![env; UIColor clearColor])
+    } else {
+        (msg_class![env; UIFont systemFontOfSize:17_f32],
+         msg_class![env; UIColor blackColor], msg_class![env; UIColor whiteColor])
+    };
     let frame = CGRect {
         origin: CGPoint { x: 0.0, y: 0.0 },
         size: CGSize {
@@ -218,16 +248,24 @@ fn make_title_label(env: &mut crate::Environment, title: id) -> id {
             height: 44.0,
         },
     };
-    let title_label: id = msg_class![env; UILabel new];
+    let title_label: id = msg_class![env; UILabel alloc];
     let title_label: id = msg![env; title_label initWithFrame:frame];
     () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
     () = msg![env; title_label setText:title];
     () = msg![env; title_label setTextColor:title_color];
     () = msg![env; title_label setFont:font];
     () = msg![env; title_label setBackgroundColor:item_bg_color];
-    let layer: id = msg![env; title_label layer];
-    () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+    if legacy::enabled(env) {
+        legacy::shadow(env, title_label, false);
+    } else {
+        let layer: id = msg![env; title_label layer];
+        () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+    }
     title_label
+}
+
+pub(in crate::frameworks::uikit) fn mark_back(env: &mut crate::Environment, item: id) {
+    env.objc.borrow_mut::<UIBarButtonItemHostObject>(item).back = true;
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -235,6 +273,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
 
 @implementation UIBarButtonItem: UIControl
+
++ (id)appearance {
+    crate::frameworks::uikit::ui_appearance::proxy(env, this)
+}
+
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<UIBarButtonItemHostObject>::default();
@@ -255,29 +298,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         action
     );
 
-    let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-    let title_color: id = msg_class![env; UIColor blackColor];
-    let item_bg_color: id = msg_class![env; UIColor whiteColor];
-
-    let frame = CGRect {
-        origin: CGPoint { x: 0.0, y: 0.0 },
-        size: CGSize {
-            width: 0.0, // UIToolbar will determine size based on number of items
-            height: 44.0,
-        },
-    };
-
-    let title_label: id = msg_class![env; UILabel new];
-    let title_label: id = msg![env; title_label initWithFrame:frame];
-    () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
-    () = msg![env; title_label setText:title];
-    () = msg![env; title_label setTextColor:title_color];
-    () = msg![env; title_label setFont:font];
-    () = msg![env; title_label setBackgroundColor:item_bg_color];
-
-    let layer: id = msg![env; title_label layer];
-    () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
-
+    let title_label = make_title_label(env, title);
+    let frame: CGRect = msg![env; title_label frame];
     let host = env.objc.borrow_mut::<UIBarButtonItemHostObject>(this);
     host.title = title;
     host.style = style;
@@ -386,22 +408,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         UIBarButtonSystemItem::FlexibleSpace |
         UIBarButtonSystemItem::FixedSpace => nil,
         _ => {
-            let font: id = msg_class![env; UIFont systemFontOfSize:17_f32];
-            let title_color: id = msg_class![env; UIColor blackColor];
-            let item_bg_color: id = msg_class![env; UIColor whiteColor];
-
-            let title_label: id = msg_class![env; UILabel new];
-            let title_label: id = msg![env; title_label initWithFrame:frame];
-            () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
-
             let title = from_rust_string(env, system_item.to_string());
-            () = msg![env; title_label setText:title];
-            () = msg![env; title_label setTextColor:title_color];
-            () = msg![env; title_label setFont:font];
-            () = msg![env; title_label setBackgroundColor:item_bg_color];
-
-            let layer: id = msg![env; title_label layer];
-            () = msg![env; layer setCornerRadius:(10.0 as CGFloat)];
+            let title_label = make_title_label(env, title);
             autorelease(env, title);
             title_label
         }
@@ -442,6 +450,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let is_system_key = get_static_str(env, "UIIsSystemItem");
     let is_system: bool = msg![env; coder decodeBoolForKey:is_system_key];
     let system_item_key = get_static_str(env, "UISystemItemIdentifier");
+    let has_identifier: bool = msg![env; coder containsValueForKey:system_item_key];
+    let system_item_key = if has_identifier {
+        system_item_key
+    } else {
+        get_static_str(env, "UISystemItem")
+    };
     let system_item: i32 = msg![env; coder decodeIntForKey:system_item_key];
     let enabled_key = get_static_str(env, "UIEnabled");
     let has_enabled: bool = msg![env; coder containsValueForKey:enabled_key];
@@ -655,12 +669,62 @@ forControlEvents:(UIControlEvents)events {
         () = msg![env; label sizeToFit];
         let label_frame: CGRect = msg![env; label frame];
         CGSize {
-            width: label_frame.size.width + 16.0, // horizontal padding
+            width: label_frame.size.width + if legacy::enabled(env) { 20.0 } else { 16.0 },
             height: size.height,
         }
     } else {
         CGSize { width: 0.0, height: size.height }
     }
+}
+
+- (id)backgroundImageForState:(u32)state barMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).backgrounds
+        .get(&(false, state, metrics)).copied().unwrap_or(nil)
+}
+- (())setBackgroundImage:(id)image forState:(u32)state barMetrics:(NSInteger)metrics {
+    set_background(env, this, false, state, metrics, image);
+}
+- (id)backButtonBackgroundImageForState:(u32)state barMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).backgrounds
+        .get(&(true, state, metrics)).copied().unwrap_or(nil)
+}
+- (())setBackButtonBackgroundImage:(id)image forState:(u32)state barMetrics:(NSInteger)metrics {
+    set_background(env, this, true, state, metrics, image);
+}
+- (id)titleTextAttributesForState:(u32)state {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).title_attributes.get(&state).copied().unwrap_or(nil)
+}
+- (())setTitleTextAttributes:(id)attrs forState:(u32)state {
+    let attrs: id = msg![env; attrs copy];
+    let host = env.objc.borrow_mut::<UIBarButtonItemHostObject>(this);
+    let old = host.title_attributes.remove(&state).unwrap_or(nil);
+    if attrs != nil { host.title_attributes.insert(state, attrs); }
+    release(env, old);
+    () = msg![env; this setNeedsLayout];
+}
+- (UIOffset)backButtonTitlePositionAdjustmentForBarMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).back_title_offsets
+        .get(&metrics).copied().unwrap_or_default()
+}
+- (())setBackButtonTitlePositionAdjustment:(UIOffset)offset forBarMetrics:(NSInteger)metrics {
+    env.objc.borrow_mut::<UIBarButtonItemHostObject>(this).back_title_offsets.insert(metrics, offset);
+    () = msg![env; this setNeedsLayout];
+}
+- (CGFloat)backgroundVerticalPositionAdjustmentForBarMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).background_offsets
+        .get(&(false, metrics)).copied().unwrap_or_default()
+}
+- (())setBackgroundVerticalPositionAdjustment:(CGFloat)offset forBarMetrics:(NSInteger)metrics {
+    env.objc.borrow_mut::<UIBarButtonItemHostObject>(this).background_offsets.insert((false, metrics), offset);
+    () = msg![env; this setNeedsLayout];
+}
+- (CGFloat)backButtonBackgroundVerticalPositionAdjustmentForBarMetrics:(NSInteger)metrics {
+    env.objc.borrow::<UIBarButtonItemHostObject>(this).background_offsets
+        .get(&(true, metrics)).copied().unwrap_or_default()
+}
+- (())setBackButtonBackgroundVerticalPositionAdjustment:(CGFloat)offset forBarMetrics:(NSInteger)metrics {
+    env.objc.borrow_mut::<UIBarButtonItemHostObject>(this).background_offsets.insert((true, metrics), offset);
+    () = msg![env; this setNeedsLayout];
 }
 
 - (())layoutSubviews {
@@ -673,6 +737,29 @@ forControlEvents:(UIControlEvents)events {
     // 2. Теперь мы можем безопасно вызывать msg!, потому что
     //    borrow::<UIBarButtonItemHostObject> уже завершен.
     let bounds: CGRect = msg![env; this bounds];
+    let state: u32 = msg![env; this state];
+    let host = env.objc.borrow::<UIBarButtonItemHostObject>(this);
+    let back = host.back;
+    let metrics = 0;
+    let background = host.backgrounds.get(&(back, state, metrics))
+        .or_else(|| host.backgrounds.get(&(back, 0, metrics))).copied().unwrap_or(nil);
+    let attrs = host.title_attributes.get(&state)
+        .or_else(|| host.title_attributes.get(&0)).copied().unwrap_or(nil);
+    let title_offset = host.back_title_offsets.get(&metrics).copied().unwrap_or_default();
+    let offset = host.background_offsets.get(&(back, metrics)).copied().unwrap_or_default();
+    let mut background_view = host.background_view;
+    if background != nil && background_view == nil {
+        background_view = msg_class![env; UIImageView new];
+        env.objc.borrow_mut::<UIBarButtonItemHostObject>(this).background_view = background_view;
+        () = msg![env; this insertSubview:background_view atIndex:0i32];
+    }
+    if background_view != nil {
+        let mut frame = bounds;
+        frame.origin.y += offset;
+        () = msg![env; background_view setImage:background];
+        () = msg![env; background_view setFrame:frame];
+    }
+
 
     // Устанавливаем фрейм для custom_view, если он есть
     if custom_view != nil {
@@ -695,7 +782,22 @@ forControlEvents:(UIControlEvents)events {
         };
         () = msg![env; custom_view setFrame:frame];
     } else if label != nil {
-        () = msg![env; label setFrame:bounds];
+        let mut frame = bounds;
+        if legacy::enabled(env) {
+            if background == nil { legacy::paint(env, this, Surface::Button(back)); }
+            if back {
+                frame.origin.x += 6.0;
+                frame.size.width = (frame.size.width - 6.0).max(0.0);
+            }
+        }
+        if back {
+            frame.origin.x += title_offset.horizontal;
+            frame.origin.y += title_offset.vertical;
+        }
+        let (font, color) = crate::frameworks::uikit::ui_appearance::title_font_and_color(env, attrs);
+        if font != nil { () = msg![env; label setFont:font]; }
+        if color != nil { () = msg![env; label setTextColor:color]; }
+        () = msg![env; label setFrame:frame];
     }
 }
 
@@ -733,6 +835,10 @@ forControlEvents:(UIControlEvents)events {
         label,
         custom_view,
         width: _,
+        background_view,
+        backgrounds,
+        title_attributes,
+        ..
     } = std::mem::take(env.objc.borrow_mut(this));
 
     log_dbg!("dealloc [(UIBarButtonItem*){:?} title {:?}, target {:?}, label {:?}, custom_view {:?}]", this, title, target, label, custom_view);
@@ -743,6 +849,10 @@ forControlEvents:(UIControlEvents)events {
     release(env, label);
     // Не забываем очистить кастомный виджет
     release(env, custom_view);
+    release(env, background_view);
+    for object in backgrounds.into_values().chain(title_attributes.into_values()) {
+        release(env, object);
+    }
 
     msg_super![env; this dealloc]
 }

@@ -1,0 +1,174 @@
+name: Game orientation diagnostics
+
+on:
+  push:
+    branches: [fix/uikit-interface-orientation]
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Comma-separated fixture IDs (empty runs the entire matrix)
+        type: string
+      emulator_run_id:
+        description: Reuse the emulator artifact from a previous orientation run
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.games.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: games
+        env:
+          GAME_FILTER: ${{ inputs.game }}
+        run: |
+          matrix=$(jq -ec --arg game "$GAME_FILTER" '
+            ($game | split(",")) as $games
+            | map(.id as $id
+                | select($game == "" or ($games | index($id)))
+                | {game: .id, draft: has("release")})
+            | select(length > 0) | {include: .}
+          ' dev-scripts/compatibility/games.json)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    if: inputs.emulator_run_id == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/touchHLE && mv touchHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orientation-emulator
+          path: emulator/
+
+  games:
+    if: always() && needs.fixtures.result == 'success' && (needs.build.result == 'success' || inputs.emulator_run_id != '')
+    needs: [build, fixtures]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    permissions:
+      contents: write # The existing draft-release game fixtures require write access to read.
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.fixtures.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: orientation-emulator
+          path: emulator
+          run-id: ${{ inputs.emulator_run_id || github.run_id }}
+          github-token: ${{ inputs.emulator_run_id && github.token || '' }}
+      - name: Install virtual display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 aria2
+          chmod +x emulator/touchHLE
+      - name: Record orientation and rendering
+        env:
+          GAME: ${{ matrix.game }}
+          GH_TOKEN: ${{ matrix.draft && github.token || '' }}
+          EMULATOR_RUN_ID: ${{ inputs.emulator_run_id || github.run_id }}
+        run: python3 dev-scripts/compatibility/run-orientation.py "$GAME"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: orientation-${{ matrix.game }}
+          path: results/${{ matrix.game }}/
+          if-no-files-found: error
+
+  summary:
+    if: always() && (needs.build.result == 'success' || inputs.emulator_run_id != '')
+    needs: [build, games]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: orientation-*
+          path: collected
+      - name: Summarize launch and device rotations
+        env:
+          GAME_FILTER: ${{ inputs.game }}
+        run: |
+          python3 dev-scripts/compatibility/run-orientation.py --summary collected | tee orientation-results.md
+          cat orientation-results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: orientation-results-table
+          path: orientation-results.md
+
+  test-app:
+    if: inputs.emulator_run_id == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Install build and TestApp dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb xauth
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: orientation-test-app
+      - uses: actions/cache@v6
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: xvfb-run -a env ALSOFT_DRIVERS=null cargo test --locked

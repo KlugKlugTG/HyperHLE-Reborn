@@ -19,7 +19,7 @@ These rules come from the repo owner. They apply to every agent and every enviro
 These rules come from bugs that reached trunk. They apply to every agent and environment.
 
 1. **Run the full test suite.** Run it in CI, or locally if your environment is strong enough (see the owner's rules above). TestApp needs LLVM 12 in `tests/llvm` and the common-3.0 SDK in `tests/common-3.0.sdk`; the macOS job in `.github/workflows/HyperHLE_release.yml` shows where to get them. Run `cargo test` with `test_app` and check the result before you consider a PR done (CI is the final check). If CI cannot run TestApp, write "TestApp not run" in the PR. Never delete, skip or weaken a failing test or CI step to get a green run: fix the cause, or leave it failing and report it.
-2. **Do not change shared behavior for one game.** A change that affects every app must match real iOS. If one game needs different behavior, add a general option in `src/options.rs` and enable it for that bundle ID in `touchHLE_default_options.txt`. Do not add new `bundle_identifier()` checks in code.
+2. **Do not change shared behavior for one game.** A change that affects every app must match real iOS. If one game needs different behavior, add a general option in `src/options.rs` and enable it for that bundle ID in `HyperHLE_default_options.txt`. Do not add new `bundle_identifier()` checks in code.
 3. **When a game crashes, find and fix the root cause first.**
    - Investigate the last emulated API calls, loader, CPU, memory, audio or graphics state against Apple's documentation before considering any fallback.
    - If the emulator is wrong, fix the underlying API or subsystem and add a regression test (`TestApp` where possible, otherwise a Rust unit test).
@@ -58,13 +58,21 @@ hard way. These do not override the owner's rules above.
    `gh search code` subcommand; use `gh api 'search/code?q=...'` instead.
    Upstream touchHLE for code search is `repo:touchHLE/touchHLE` — the
    `hikari-no-yume/touchHLE` path returns zero hits.
-5. **Screenshots are the proof of progress.** Drive the game with
+5. **Mobile launches go through their own workflows.** `android-emulator-launch.yml`
+   builds an x86_64 APK and drives it with `adb` in an Android emulator;
+   `ios-launch.yml` builds the simulator app, installs it in a booted simulator
+   and launches it. Both put a game in the app library and set
+   `HyperHLE_auto_launch.txt` (or `HYPERHLE_AUTO_LAUNCH`), which makes the picker
+   start that game without a tap. The Android APK is a device build, so it can
+   only run in an emulator, never on the host; `HYPERHLE_ANDROID_ABIS=x86_64`
+   *replaces* the ABI list, so that build does not also need the arm64 target.
+6. **Screenshots are the proof of progress.** Drive the game with
    `dev-scripts/ai-tap-sequence.py --step "WAIT:X,Y"` (X/Y are fractions of
    the window; `-` takes a screenshot without tapping) and read the
    `step*.png`/`final.png` frames. FPS lines and "still alive" timeouts only
    prove the emulator runs — they never prove the game reached its menu or
    gameplay. Screenshots belong in workflow artifacts, not in the repo.
-6. **Style gates.** `//` comment lines wrap at 80 columns (lines containing
+7. **Style gates.** `//` comment lines wrap at 80 columns (lines containing
    URLs are exempt), code at rustfmt's default 100.
    `dev-scripts/lint.sh` enforces the comment check plus
    `cargo clippy -- --deny warnings` and `cargo doc`.

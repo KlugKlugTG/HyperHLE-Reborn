@@ -33,29 +33,21 @@
 //! CFTypeID   CFHostGetTypeID       (void);
 //! ```
 //!
-//! DNS resolution is performed synchronously inside
-//! `CFHostStartInfoResolution` on the emulator thread. When a run loop has
-//! been scheduled via `CFHostScheduleWithRunLoop` (the normal asynchronous
-//! flow used by real iOS apps) the registered client callout is still
-//! invoked from `CFHostStartInfoResolution` after the lookup completes,
-//! which is indistinguishable from an asynchronous resolution that
-//! completed before the caller returned. Apple documents the callout as
-//! running on the scheduled run loop once resolution finishes, and this
-//! keeps the touchHLE runtime single-threaded and simple.
+//! DNS lookup and client notification currently run synchronously inside
+//! `CFHostStartInfoResolution`, including for hosts with a scheduled run loop.
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, CFAllocatorRef};
-use crate::frameworks::core_foundation::cf_array::{CFArrayAppendValue, CFArrayCreateMutable};
 use crate::frameworks::core_foundation::cf_data::{
     CFDataCreate, CFDataGetBytePtr, CFDataGetLength,
 };
 use crate::frameworks::core_foundation::cf_type::CFTypeID;
-use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
-use crate::frameworks::foundation::ns_string;
+use crate::frameworks::core_foundation::{CFIndex, CFRelease, CFRetain, CFTypeRef};
+use crate::frameworks::foundation::{ns_array, ns_string};
 use crate::libc::sys::socket::sockaddr;
-use crate::mem::{ConstVoidPtr, GuestISize, MutPtr, MutVoidPtr, Ptr, SafeRead};
-use crate::objc::{nil, objc_classes, release, Class, ClassExports, HostObject};
+use crate::mem::{GuestISize, MutPtr, MutVoidPtr, Ptr, SafeRead};
+use crate::objc::{nil, objc_classes, Class, ClassExports, HostObject};
 use crate::Environment;
 use std::net::{SocketAddr, SocketAddrV4, ToSocketAddrs};
 
@@ -122,10 +114,8 @@ pub struct CFHostHostObject {
     pub name: Option<String>,
     /// `Some` when created via `CFHostCreateWithAddress`.
     pub address: Option<SocketAddrV4>,
-    /// Populated by a successful `CFHostStartInfoResolution(kCFHostAddresses)`.
-    pub resolved_addresses: Vec<SocketAddrV4>,
-    /// Populated by a successful `CFHostStartInfoResolution(kCFHostNames)`.
-    pub resolved_names: Vec<String>,
+    /// Owned results returned by the borrowed `CFHostGet*` accessors.
+    results: [CFTypeRef; INFO_TYPE_COUNT],
     /// Resolution completion, indexed by `CFHostInfoType as usize`.
     resolved: [bool; INFO_TYPE_COUNT],
     /// Rejects concurrent calls of the same kind.
@@ -153,14 +143,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Release the client context info if the caller gave us a release
     // callback, and unretain any run loops we retained in
     // CFHostScheduleWithRunLoop.
-    let (client_release, client_info, scheduled) = {
+    let (client_release, client_info, scheduled, results) = {
         let h = env.objc.borrow_mut::<CFHostHostObject>(this);
         let release_cb = h.client_release.take();
         let info = std::mem::take(&mut h.client_info);
         let scheduled = std::mem::take(&mut h.scheduled);
         h.callout = None;
         h.client_retain = None;
-        (release_cb, info, scheduled)
+        (release_cb, info, scheduled, std::mem::take(&mut h.results))
     };
 
     if let Some(release_cb) = client_release {
@@ -173,6 +163,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         if !entry.run_loop.is_null() {
             CFRelease(env, entry.run_loop);
         }
+    }
+
+    for result in results {
+        CFRelease(env, result);
     }
 
     env.objc.dealloc_object(this, &mut env.mem)
@@ -194,16 +188,7 @@ fn alloc_cfhost(
         Box::new(CFHostHostObject {
             name,
             address,
-            resolved_addresses: Vec::new(),
-            resolved_names: Vec::new(),
-            resolved: [false; INFO_TYPE_COUNT],
-            in_progress: [false; INFO_TYPE_COUNT],
-            cancelled: [false; INFO_TYPE_COUNT],
-            callout: None,
-            client_info: MutVoidPtr::null(),
-            client_retain: None,
-            client_release: None,
-            scheduled: Vec::new(),
+            ..Default::default()
         }),
         &mut env.mem,
     )
@@ -248,7 +233,10 @@ fn CFHostCreateWithName(
     }
     let name_str = ns_string::to_rust_string(env, hostname).into_owned();
     log_dbg!("CFHostCreateWithName({:?})", name_str);
-    alloc_cfhost(env, Some(name_str), None)
+    let host = alloc_cfhost(env, Some(name_str), None);
+    let hostname = CFRetain(env, hostname);
+    store_resolved_array(env, host, kCFHostNames, vec![hostname]);
+    host
 }
 
 fn CFHostCreateWithAddress(
@@ -283,7 +271,10 @@ fn CFHostCreateWithAddress(
         None
     };
     log_dbg!("CFHostCreateWithAddress -> {:?}", address);
-    alloc_cfhost(env, None, address)
+    let host = alloc_cfhost(env, None, address);
+    let addr_data = CFRetain(env, addr_data);
+    store_resolved_array(env, host, kCFHostAddresses, vec![addr_data]);
+    host
 }
 
 fn CFHostCreateCopy(
@@ -294,11 +285,16 @@ fn CFHostCreateCopy(
     if host.is_null() {
         return nil;
     }
-    let (name, address) = {
+    let (name, address, resolved, results) = {
         let h = env.objc.borrow::<CFHostHostObject>(host);
-        (h.name.clone(), h.address)
+        (h.name.clone(), h.address, h.resolved, h.results)
     };
-    alloc_cfhost(env, name, address)
+    let copy = alloc_cfhost(env, name, address);
+    let results = results.map(|result| CFRetain(env, result));
+    let h = env.objc.borrow_mut::<CFHostHostObject>(copy);
+    h.results = results;
+    h.resolved = resolved;
+    copy
 }
 
 // MARK: - Resolution
@@ -367,8 +363,8 @@ fn CFHostStartInfoResolution(
     }
 
     // Reject concurrent calls of the same kind.
-    {
-        let h = env.objc.borrow::<CFHostHostObject>(host);
+    let old_result = {
+        let h = env.objc.borrow_mut::<CFHostHostObject>(host);
         if h.in_progress[info_idx] {
             log_dbg!(
                 "CFHostStartInfoResolution: already resolving info {}, returning false",
@@ -376,12 +372,12 @@ fn CFHostStartInfoResolution(
             );
             return false;
         }
-    }
-    {
-        let h = env.objc.borrow_mut::<CFHostHostObject>(host);
         h.in_progress[info_idx] = true;
         h.cancelled[info_idx] = false;
-    }
+        h.resolved[info_idx] = false;
+        std::mem::take(&mut h.results[info_idx])
+    };
+    CFRelease(env, old_result);
 
     let result = match info {
         kCFHostAddresses => start_addresses(env, host, error),
@@ -425,15 +421,28 @@ fn start_addresses(env: &mut Environment, host: CFHostRef, error: MutPtr<CFStrea
         (h.name.clone(), h.address)
     };
 
-    if let Some(addr) = static_addr {
-        // Host was created with a static address; nothing to resolve.
-        let mut_h = env.objc.borrow_mut::<CFHostHostObject>(host);
-        mut_h.resolved_addresses = vec![addr];
-        mut_h.resolved[kCFHostAddresses as usize] = true;
-        return true;
-    }
-
-    let Some(name_str) = name_opt else {
+    let addresses = if let Some(addr) = static_addr {
+        vec![addr]
+    } else if let Some(name) = name_opt {
+        match perform_dns_lookup(&name) {
+            Ok(resolved) => {
+                log!("CFHost: {:?} resolved to {} address(es)", name, resolved.len());
+                resolved
+            }
+            Err(e) => {
+                log!("CFHost: DNS lookup for {:?} failed: {}", name, e);
+                write_stream_error(
+                    env,
+                    error,
+                    CFStreamError {
+                        domain: kCFStreamErrorDomainPOSIX,
+                        error: e.raw_os_error().unwrap_or(0),
+                    },
+                );
+                return false;
+            }
+        }
+    } else {
         log!("CFHostStartInfoResolution: host has no name or address");
         write_stream_error(
             env,
@@ -446,35 +455,22 @@ fn start_addresses(env: &mut Environment, host: CFHostRef, error: MutPtr<CFStrea
         return false;
     };
 
-    log_dbg!(
-        "CFHostStartInfoResolution(addresses): resolving {:?}",
-        name_str
-    );
-    match perform_dns_lookup(&name_str) {
-        Ok(resolved) => {
-            log!(
-                "CFHost: {:?} resolved to {} address(es)",
-                name_str,
-                resolved.len(),
-            );
-            let h = env.objc.borrow_mut::<CFHostHostObject>(host);
-            h.resolved_addresses = resolved;
-            h.resolved[kCFHostAddresses as usize] = true;
-            true
-        }
-        Err(e) => {
-            log!("CFHost: DNS lookup for {:?} failed: {}", name_str, e);
-            write_stream_error(
-                env,
-                error,
-                CFStreamError {
-                    domain: kCFStreamErrorDomainPOSIX,
-                    error: e.raw_os_error().unwrap_or(0),
-                },
-            );
-            false
-        }
+    let mut values = Vec::with_capacity(addresses.len());
+    for addr in addresses {
+        let guest_address = sockaddr::from_ipv4_parts(addr.ip().octets(), addr.port());
+        let size = std::mem::size_of::<sockaddr>() as u32;
+        let buffer = env.mem.alloc(size).cast::<sockaddr>();
+        env.mem.write(buffer, guest_address);
+        values.push(CFDataCreate(
+            env,
+            kCFAllocatorDefault,
+            buffer.cast_const().cast(),
+            size as CFIndex,
+        ));
+        env.mem.free(buffer.cast());
     }
+    store_resolved_array(env, host, kCFHostAddresses, values);
+    true
 }
 
 fn start_names(env: &mut Environment, host: CFHostRef, _error: MutPtr<CFStreamError>) -> bool {
@@ -484,15 +480,29 @@ fn start_names(env: &mut Environment, host: CFHostRef, _error: MutPtr<CFStreamEr
         let h = env.objc.borrow::<CFHostHostObject>(host);
         (h.name.clone(), h.address)
     };
-    let names: Vec<String> = match (name_opt, addr_opt) {
-        (Some(name), _) => vec![name],
-        (None, Some(addr)) => vec![format!("{}", addr.ip())],
-        (None, None) => Vec::new(),
+    let values = name_opt
+        .or_else(|| addr_opt.map(|addr| addr.ip().to_string()))
+        .map(|name| ns_string::from_rust_string(env, name))
+        .into_iter()
+        .collect();
+    store_resolved_array(env, host, kCFHostNames, values);
+    true
+}
+
+fn store_resolved_array(
+    env: &mut Environment,
+    host: CFHostRef,
+    info: CFHostInfoType,
+    values: Vec<CFTypeRef>,
+) {
+    let result = if values.is_empty() {
+        nil
+    } else {
+        ns_array::from_vec(env, values)
     };
     let h = env.objc.borrow_mut::<CFHostHostObject>(host);
-    h.resolved_names = names;
-    h.resolved[kCFHostNames as usize] = true;
-    true
+    h.results[info as usize] = result;
+    h.resolved[info as usize] = true;
 }
 
 fn CFHostCancelInfoResolution(env: &mut Environment, host: CFHostRef, info: CFHostInfoType) {
@@ -688,103 +698,43 @@ fn CFHostIsInfoResolved(env: &mut Environment, host: CFHostRef, info: CFHostInfo
 fn CFHostGetAddressing(
     env: &mut Environment,
     host: CFHostRef,
-    has_been_resolved: MutPtr<u8>, // Boolean*
+    has_been_resolved: MutPtr<u8>,
 ) -> CFTypeRef {
-    if host.is_null() {
-        if !has_been_resolved.is_null() {
-            env.mem.write(has_been_resolved, 0);
-        }
-        return nil;
-    }
-
-    let (resolved_flag, addresses) = {
-        let h = env.objc.borrow::<CFHostHostObject>(host);
-        (
-            h.resolved[kCFHostAddresses as usize],
-            h.resolved_addresses.clone(),
-        )
-    };
-
-    if !has_been_resolved.is_null() {
-        env.mem.write(has_been_resolved, resolved_flag as u8);
-    }
-
-    if !resolved_flag || addresses.is_empty() {
-        return nil;
-    }
-
-    // Build a CFArray of CFData, each containing a `struct sockaddr`.
-    let array = CFArrayCreateMutable(env, kCFAllocatorDefault, 0, ConstVoidPtr::null());
-    for addr in &addresses {
-        let sa = sockaddr::from_ipv4_parts(addr.ip().octets(), addr.port());
-        let sa_size = std::mem::size_of::<sockaddr>() as u32;
-        let buf: MutPtr<u8> = env.mem.alloc(sa_size).cast();
-        env.mem.write(buf.cast::<sockaddr>(), sa);
-        let data = CFDataCreate(
-            env,
-            kCFAllocatorDefault,
-            buf.cast_const().cast(),
-            sa_size as i32,
-        );
-        CFArrayAppendValue(env, array, data.cast().cast_const());
-        CFRelease(env, data);
-        env.mem.free(buf.cast());
-    }
-    array
+    get_resolved_info(env, host, kCFHostAddresses, has_been_resolved)
 }
 
 fn CFHostGetNames(
     env: &mut Environment,
     host: CFHostRef,
-    has_been_resolved: MutPtr<u8>, // Boolean*
+    has_been_resolved: MutPtr<u8>,
 ) -> CFTypeRef {
-    if host.is_null() {
-        if !has_been_resolved.is_null() {
-            env.mem.write(has_been_resolved, 0);
-        }
-        return nil;
-    }
-
-    let (resolved_flag, names) = {
-        let h = env.objc.borrow::<CFHostHostObject>(host);
-        (h.resolved[kCFHostNames as usize], h.resolved_names.clone())
-    };
-
-    if !has_been_resolved.is_null() {
-        env.mem.write(has_been_resolved, resolved_flag as u8);
-    }
-
-    if !resolved_flag || names.is_empty() {
-        return nil;
-    }
-
-    let array = CFArrayCreateMutable(env, kCFAllocatorDefault, 0, ConstVoidPtr::null());
-    for name in &names {
-        let s = ns_string::from_rust_string(env, name.clone());
-        CFArrayAppendValue(env, array, s.cast().cast_const());
-        release(env, s);
-    }
-    array
+    get_resolved_info(env, host, kCFHostNames, has_been_resolved)
 }
 
 fn CFHostGetReachability(
     env: &mut Environment,
     host: CFHostRef,
-    has_been_resolved: MutPtr<u8>, // Boolean*
+    has_been_resolved: MutPtr<u8>,
 ) -> CFTypeRef {
-    if host.is_null() {
-        if !has_been_resolved.is_null() {
-            env.mem.write(has_been_resolved, 0);
-        }
-        return nil;
-    }
-    let resolved_flag =
-        env.objc.borrow::<CFHostHostObject>(host).resolved[kCFHostReachability as usize];
+    get_resolved_info(env, host, kCFHostReachability, has_been_resolved)
+}
+
+fn get_resolved_info(
+    env: &mut Environment,
+    host: CFHostRef,
+    info: CFHostInfoType,
+    has_been_resolved: MutPtr<u8>,
+) -> CFTypeRef {
+    let (resolved, result) = if host.is_null() {
+        (false, nil)
+    } else {
+        let h = env.objc.borrow::<CFHostHostObject>(host);
+        (h.resolved[info as usize], h.results[info as usize])
+    };
     if !has_been_resolved.is_null() {
-        env.mem.write(has_been_resolved, resolved_flag as u8);
+        env.mem.write(has_been_resolved, resolved as u8);
     }
-    // We don't model actual reachability flags.
-    nil
+    result
 }
 
 // MARK: - Small helpers

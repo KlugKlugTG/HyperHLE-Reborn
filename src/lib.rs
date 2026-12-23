@@ -187,13 +187,23 @@ pub fn inspect_host_app(path: &std::path::Path) -> Result<HostAppMetadata, Strin
     }
     .to_owned();
     let bundle_identifier = bundle.bundle_identifier().to_owned();
-    let supported_orientations = bundle.supported_interface_orientations();
+    let supported_orientations: Vec<_> = bundle
+        .device_family_array()
+        .into_iter()
+        .flat_map(|family| {
+            let mut supported = bundle.supported_interface_orientations(family);
+            if supported.is_empty() {
+                supported.push(bundle.initial_interface_orientation(family));
+            }
+            supported
+        })
+        .collect();
     let supports_portrait = supported_orientations
         .iter()
-        .any(|orientation| orientation.contains("Portrait"));
+        .any(|orientation| !orientation.is_landscape());
     let supports_landscape = supported_orientations
         .iter()
-        .any(|orientation| orientation.contains("Landscape"));
+        .any(|orientation| orientation.is_landscape());
     let orientation_capabilities =
         u32::from(supports_portrait) | (u32::from(supports_landscape) << 1);
     let (icon_rgba, icon_width, icon_height) = match bundle.load_icon(&fs) {
@@ -314,6 +324,10 @@ fn run_session<T: Iterator<Item = String>>(
     // renamed paths. Safe to call on every launch: it does nothing (or only
     // logs) when the legacy paths don't exist.
     paths::migrate_legacy_user_data();
+    // Drop the legacy touchHLE executable next to this HyperHLE one, if any,
+    // so a ZIP extraction over an old install cannot leave the outdated
+    // binary behind to be launched by mistake.
+    paths::remove_legacy_executable();
     // Headless CI boxes have no sound devices; when asked, point OpenAL
     // Soft's wave writer at a capture file before any OpenAL call happens.
     if std::env::var_os("TOUCHHLE_CAPTURE_AUDIO").is_some()
@@ -381,6 +395,8 @@ fn run_session<T: Iterator<Item = String>>(
     let mut bundle_path: Option<PathBuf> = None;
     let mut just_info = false;
     let mut option_args = Vec::new();
+    // Global picker settings are defaults, not explicit command-line arguments.
+    let mut picker_option_args = Vec::new();
     let mut options = options::Options::default();
     let mut app_args = None::<Vec<String>>;
     for arg in args {
@@ -408,6 +424,12 @@ fn run_session<T: Iterator<Item = String>>(
         }
     }
 
+    // Reset debug logging on every invocation, including a return to the picker.
+    crate::log::set_debug_log_enabled(options.debug_log);
+    if bundle_path.is_some() {
+        crate::log::start_log_filter(options.log_filter);
+    }
+
     if options.dumping_options.symbols {
         let mut file = std::fs::File::create(&options.dumping_file).map_err(|e| e.to_string())?;
         dyld::Dyld::dump_host_symbols(&mut file).unwrap();
@@ -431,9 +453,9 @@ fn run_session<T: Iterator<Item = String>>(
         echo!(
             "No app specified, opening app picker. Use the --help flag to see command-line usage."
         );
-        let (bundle_path, mut extra_options) =
+        let (bundle_path, extra_options) =
             environment::app_picker::app_picker(options, !returning_to_picker)?;
-        option_args.append(&mut extra_options);
+        picker_option_args = extra_options;
         bundle_path
     };
     // When PowerShell does tab-completion on a directory, for some reason it
@@ -461,12 +483,8 @@ fn run_session<T: Iterator<Item = String>>(
     // Gangstar Rio is landscape-only. Keep UIScreen's point and pixel axes
     // aligned with the active orientation; portrait axes leave its EAGL scene
     // occupying only a small portion of the display.
-    if app_id == "com.gameloft.gangstar3"
-        && std::env::var_os("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS").is_none()
-    {
-        unsafe {
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
-        }
+    if app_id == "com.gameloft.gangstar3" {
+        options.landscape_uiscreen_bounds = true;
     }
 
     // ULTRAHLE_MINIONJUMP_SCREEN_BEGIN
@@ -531,8 +549,8 @@ fn run_session<T: Iterator<Item = String>>(
     // menu and gameplay layers are laid out the way they are on a real device.
     if app_id == "com.turner.mfm" {
         log!("Applying Mutant Fridge landscape screen and Cocos compatibility profile.");
+        options.landscape_uiscreen_bounds = true;
         unsafe {
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
             std::env::set_var("TOUCHHLE_FORCE_LANDSCAPE_VIEWPORT", "1");
             std::env::set_var("TOUCHHLE_COCOS_TOUCH_REMAP", "1");
             std::env::set_var("TOUCHHLE_COCOS_TOUCH_MODE", "identity");
@@ -621,6 +639,14 @@ fn run_session<T: Iterator<Item = String>>(
         return Ok(None);
     }
 
+    // Apply global Settings first. The app-specific bundled and user profiles
+    // must be able to override these values, even if an old saved Settings
+    // file contains the opposite switch state. Real CLI arguments go last.
+    for option_arg in &picker_option_args {
+        let parse_result = options.parse_argument(option_arg);
+        assert!(parse_result == Ok(true));
+    }
+
     // Apply options from files
     fn apply_options<F: std::io::Read, P: std::fmt::Display>(
         file: F,
@@ -658,9 +684,16 @@ fn run_session<T: Iterator<Item = String>>(
         Ok(mut file) => apply_options(file.get(), default_options_path, &mut options, app_id)?,
         Err(err) => echo!("Warning: Could not open {}: {}", default_options_path, err),
     }
+    // Do not let a bundled profile silently grant guest network access when
+    // the user has disabled it in Settings. Explicit user profiles and actual
+    // command-line arguments can still opt in below.
+    if picker_option_args.iter().any(|arg| arg == "--no-network-access") {
+        options.network_access = false;
+    }
     let user_options_path = paths::user_data_base_path().join(paths::USER_OPTIONS_FILE);
     match std::fs::File::open(&user_options_path) {
         Ok(file) => apply_options(file, user_options_path.display(), &mut options, app_id)?,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
         Err(err) => echo!(
             "Warning: Could not open {}: {}",
             user_options_path.display(),
@@ -673,14 +706,24 @@ fn run_session<T: Iterator<Item = String>>(
         let parse_result = options.parse_argument(&option_arg);
         assert!(parse_result == Ok(true));
     }
-    // Options that tweak the emulated device profile work by setting
-    // `TOUCHHLE_*` environment variables, and several subsystems cache those
-    // flags for the lifetime of the process. The app picker runs the same
-    // UIKit/OpenGL ES code as the app and can read them before this point
-    // (`UIScreen.bounds` reading `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS`), so make
-    // every cached flag re-read the environment now that all options for this
-    // app are known.
+    // Publish the final merged options before dyld and the guest environment
+    // initialise (including on a return to the picker).
+    crate::log::set_debug_log_enabled(options.debug_log);
+    if crate::log::log_filter() != options.log_filter {
+        crate::log::start_log_filter(options.log_filter);
+    }
+    log!(
+        "Effective compatibility options for {}: dladdr={}, rotation_fix={}, fix_movie_player={}, skip_movie_player={}, fix_text={}, force_composition={}, no_gles3={}, legacy_gles_buffers={}",
+        app_id, options.dladdr, options.rotation_fix, options.fix_movie_player,
+        options.skip_movie_player, options.fix_text, options.force_composition,
+        options.no_gles3, options.legacy_gles_buffers
+    );
+    // Discard any compatibility flags cached by the app picker.
     crate::env_flags::invalidate_caches();
+    // The GLES buffer layer has no `Options` access of its own, so publish
+    // the switch here. Re-applied on every launch because this process can
+    // return to the picker and start another app with a different setting.
+    crate::frameworks::opengles::set_legacy_gles_buffers(options.legacy_gles_buffers);
 
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         Environment::new(bundle, fs, options.clone(), app_args.unwrap_or_default())

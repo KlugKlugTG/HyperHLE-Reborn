@@ -19,6 +19,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
 
 @implementation _touchHLE_CGColorSpace: NSObject
+
+- (())dealloc {
+    let base = env.objc.borrow::<CGColorSpaceHostObject>(this).base;
+    CGColorSpaceRelease(env, base);
+    env.objc.dealloc_object(this, &mut env.mem);
+}
 @end
 
 };
@@ -42,6 +48,9 @@ pub const kCGColorSpaceModelPattern: CGColorSpaceModel = 6;
 #[derive(Default)]
 pub(super) struct CGColorSpaceHostObject {
     pub(super) name: &'static str,
+    palette: Vec<u8>,
+    base: CGColorSpaceRef,
+    entries: NSUInteger,
 }
 impl HostObject for CGColorSpaceHostObject {}
 
@@ -54,7 +63,7 @@ fn alloc_color_space(env: &mut Environment, name: &'static str) -> CGColorSpaceR
         .objc
         .get_known_class("_touchHLE_CGColorSpace", &mut env.mem);
     env.objc
-        .alloc_object(isa, Box::new(CGColorSpaceHostObject { name }), &mut env.mem)
+        .alloc_object(isa, Box::new(CGColorSpaceHostObject { name, ..Default::default() }), &mut env.mem)
 }
 
 // MARK: - Constructors
@@ -166,15 +175,39 @@ fn CGColorSpaceCreateICCBased(
 
 fn CGColorSpaceCreateIndexed(
     env: &mut Environment,
-    _base_space: CGColorSpaceRef,
-    _last_index: NSUInteger,
-    _color_table: crate::mem::ConstPtr<u8>,
+    base: CGColorSpaceRef,
+    last_index: NSUInteger,
+    color_table: crate::mem::ConstPtr<u8>,
 ) -> CGColorSpaceRef {
-    log!(
-        "Warning: CGColorSpaceCreateIndexed: indexed color spaces not supported, \
-          falling back to GenericRGB"
-    );
-    alloc_color_space(env, kCGColorSpaceGenericRGB)
+    if base == nil || last_index > 255 || color_table.is_null()
+        || CGColorSpaceGetModel(env, base) == kCGColorSpaceModelIndexed
+    {
+        return nil;
+    }
+    let components = CGColorSpaceGetNumberOfComponents(env, base);
+    let entries = last_index + 1;
+    let palette = env.mem.bytes_at(color_table, entries * components).to_vec();
+    CFRetain(env, base);
+    let space = alloc_color_space(env, "Indexed");
+    let host = env.objc.borrow_mut::<CGColorSpaceHostObject>(space);
+    host.base = base;
+    host.entries = entries;
+    host.palette = palette;
+    space
+}
+
+fn CGColorSpaceGetBaseColorSpace(env: &mut Environment, space: CGColorSpaceRef) -> CGColorSpaceRef {
+    if space == nil { nil } else { env.objc.borrow::<CGColorSpaceHostObject>(space).base }
+}
+
+fn CGColorSpaceGetColorTableCount(env: &mut Environment, space: CGColorSpaceRef) -> NSUInteger {
+    if space == nil { 0 } else { env.objc.borrow::<CGColorSpaceHostObject>(space).entries }
+}
+
+fn CGColorSpaceGetColorTable(env: &mut Environment, space: CGColorSpaceRef, table: crate::mem::MutPtr<u8>) {
+    if space == nil || table.is_null() { return; }
+    let palette = &env.objc.borrow::<CGColorSpaceHostObject>(space).palette;
+    env.mem.bytes_at_mut(table, palette.len() as u32).copy_from_slice(palette);
 }
 
 fn CGColorSpaceCreatePattern(
@@ -211,6 +244,7 @@ pub fn CGColorSpaceGetModel(env: &mut Environment, cs: CGColorSpaceRef) -> CGCol
         return kCGColorSpaceModelUnknown;
     }
     match env.objc.borrow::<CGColorSpaceHostObject>(cs).name {
+        "Indexed" => kCGColorSpaceModelIndexed,
         kCGColorSpaceGenericGray => kCGColorSpaceModelMonochrome,
         kCGColorSpaceGenericRGB => kCGColorSpaceModelRGB,
         kCGColorSpaceGenericCMYK => kCGColorSpaceModelCMYK,
@@ -224,7 +258,7 @@ pub fn CGColorSpaceGetNumberOfComponents(env: &mut Environment, cs: CGColorSpace
         return 0;
     }
     match env.objc.borrow::<CGColorSpaceHostObject>(cs).name {
-        kCGColorSpaceGenericGray => 1,
+        "Indexed" | kCGColorSpaceGenericGray => 1,
         kCGColorSpaceGenericRGB => 3,
         kCGColorSpaceGenericCMYK => 4,
         _ => 3,
@@ -310,6 +344,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGColorSpaceCreateWithICCProfile(_)),
     export_c_func!(CGColorSpaceCreateICCBased(_, _, _, _)),
     export_c_func!(CGColorSpaceCreateIndexed(_, _, _)),
+    export_c_func!(CGColorSpaceGetBaseColorSpace(_)),
+    export_c_func!(CGColorSpaceGetColorTableCount(_)),
+    export_c_func!(CGColorSpaceGetColorTable(_, _)),
     export_c_func!(CGColorSpaceCreatePattern(_)),
     export_c_func!(CGColorSpaceRetain(_)),
     export_c_func!(CGColorSpaceRelease(_)),

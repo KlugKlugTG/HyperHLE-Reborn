@@ -439,16 +439,20 @@ struct OverlayGeometry {
     uv_height: f32,
 }
 
+fn panel_dimensions(mode: PerformanceOverlayMode) -> (usize, usize) {
+    if mode == PerformanceOverlayMode::Full {
+        (PANEL_WIDTH, PANEL_HEIGHT)
+    } else {
+        (MINIMAL_WIDTH, MINIMAL_HEIGHT)
+    }
+}
+
 fn overlay_geometry(
     viewport: (u32, u32, u32, u32),
     mode: PerformanceOverlayMode,
     corner: PerformanceOverlayCorner,
 ) -> Option<OverlayGeometry> {
-    let (display_width, display_height) = if mode == PerformanceOverlayMode::Full {
-        (PANEL_WIDTH, PANEL_HEIGHT)
-    } else {
-        (MINIMAL_WIDTH, MINIMAL_HEIGHT)
-    };
+    let (display_width, display_height) = panel_dimensions(mode);
     let (_, _, viewport_width, viewport_height) = viewport;
     let horizontal_margin = 12.min(viewport_width as usize / 2);
     let vertical_margin = 12.min(viewport_height as usize / 2);
@@ -543,6 +547,11 @@ pub fn record_guest_flip() {
         FRAME_MILLISECONDS[index].store(milliseconds.to_bits(), Ordering::Relaxed);
     }
     GUEST_FLIPS.fetch_add(1, Ordering::Relaxed);
+    // Minimal labels change only during refresh_stats. Keep the history
+    // for mode switches, but do not upload an invisible ten-Hz graph.
+    if display_mode() != PerformanceOverlayMode::Full {
+        return;
+    }
     let last_refresh = LAST_GRAPH_REFRESH_NS.load(Ordering::Relaxed);
     if now.saturating_sub(last_refresh) >= 100_000_000
         && LAST_GRAPH_REFRESH_NS
@@ -723,11 +732,7 @@ pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_
     if selected_mode == PerformanceOverlayMode::TitleBar {
         return;
     }
-    let display_width = if selected_mode == PerformanceOverlayMode::Full {
-        PANEL_WIDTH
-    } else {
-        MINIMAL_WIDTH
-    };
+    let (display_width, display_height) = panel_dimensions(selected_mode);
     let Some(geometry) = overlay_geometry(viewport, selected_mode, corner()) else {
         return;
     };
@@ -889,7 +894,7 @@ pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_
                 0,
                 0,
                 PANEL_WIDTH as _,
-                PANEL_HEIGHT as _,
+                display_height as _,
                 gles11::RGBA,
                 gles11::UNSIGNED_BYTE,
                 pixels.as_ptr() as *const GLvoid,
@@ -1010,11 +1015,7 @@ pub unsafe fn draw_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), cont
     if selected_mode == PerformanceOverlayMode::TitleBar {
         return;
     }
-    let display_width = if selected_mode == PerformanceOverlayMode::Full {
-        PANEL_WIDTH
-    } else {
-        MINIMAL_WIDTH
-    };
+    let (display_width, display_height) = panel_dimensions(selected_mode);
     let Some(geometry) = overlay_geometry(viewport, selected_mode, corner()) else {
         return;
     };
@@ -1105,7 +1106,7 @@ pub unsafe fn draw_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), cont
                 0,
                 0,
                 PANEL_WIDTH as _,
-                PANEL_HEIGHT as _,
+                display_height as _,
                 gles2::RGBA,
                 gles2::UNSIGNED_BYTE,
                 pixels.as_ptr() as *const GLvoid,
@@ -1134,7 +1135,10 @@ fn fill_pixels(
     mode: PerformanceOverlayMode,
     display_width: usize,
 ) {
-    for pixel in buffer.chunks_exact_mut(4) {
+    // Keep the full row stride and UVs. Nearest filtering only samples
+    // the visible rows, which are also the only ones uploaded.
+    let (_, rows) = panel_dimensions(mode);
+    for pixel in buffer[..rows * PANEL_WIDTH * 4].chunks_exact_mut(4) {
         pixel.copy_from_slice(&[0x14, 0x18, 0x20, 0xFF]);
     }
     if mode == PerformanceOverlayMode::Full {
@@ -1817,6 +1821,15 @@ mod tests {
         assert_eq!((geometry.uv_width, geometry.uv_height), (1.0, 1.0));
         assert_eq!(geometry.left + geometry.width, 308);
         assert_eq!(geometry.top + geometry.height, 448);
+    }
+
+    #[test]
+    fn minimal_overlay_leaves_unused_rows_alone() {
+        let mut pixels = vec![0; PIXEL_BYTES];
+        fill_pixels(&mut pixels, &Stats::new(), PerformanceOverlayMode::Minimal, MINIMAL_WIDTH);
+        let (shown, unused) = pixels.split_at(MINIMAL_HEIGHT * PANEL_WIDTH * 4);
+        assert!(shown.chunks_exact(4).all(|p| p[3] == 255));
+        assert!(unused.iter().all(|&byte| byte == 0));
     }
 
     #[test]

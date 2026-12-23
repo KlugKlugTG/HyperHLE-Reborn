@@ -120,7 +120,7 @@ jobs:
           Xvfb :99 -screen 0 1280x960x24 -ac > results/xvfb.log 2>&1 &
           sleep 2
           glxinfo -B > results/renderer.txt
-          chmod +x emulator/touchHLE
+          chmod +x emulator/HyperHLE
       - name: Capture gameplay, frame timing and sampled CPU stacks
         env:
           BACKEND: ${{ matrix.backend }}
@@ -137,12 +137,12 @@ jobs:
             export TOUCHHLE_TRACE_DRAW=1 TOUCHHLE_DEBUG_ES2_DRAW=1
             export TOUCHHLE_DUMP_SHADER_SOURCE=1 TOUCHHLE_TRACE_UNIFORMS=1
           fi
-          pidstat -h -r -u -w -t -C touchHLE 1 > results/pidstat.txt &
-          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/driving-zone.ipa" --exe "$GITHUB_WORKSPACE/emulator/touchHLE" --cwd "$GITHUB_WORKSPACE/emulator" --out results/gameplay "${tap_args[@]}" --final-wait 20 --require-nonblack-frame --require-eagl-frames -- "${graphics_args[@]}" --overlay=off --device-family=iphone-4s --no-error-popup &
+          pidstat -h -r -u -w -t -C HyperHLE 1 > results/pidstat.txt &
+          python3 dev-scripts/ai-tap-sequence.py "$GITHUB_WORKSPACE/private-inputs/driving-zone.ipa" --exe "$GITHUB_WORKSPACE/emulator/HyperHLE" --cwd "$GITHUB_WORKSPACE/emulator" --out results/gameplay "${tap_args[@]}" --final-wait 20 --require-nonblack-frame --require-eagl-frames -- "${graphics_args[@]}" --overlay=off --device-family=iphone-4s --no-error-popup &
           game_test=$!
           (
             for attempt in $(seq 1 60); do
-              game_pid=$(pgrep -x touchHLE | head -n 1 || true)
+              game_pid=$(pgrep -x HyperHLE | head -n 1 || true)
               if [ -n "$game_pid" ]; then break; fi
               sleep 0.5
             done

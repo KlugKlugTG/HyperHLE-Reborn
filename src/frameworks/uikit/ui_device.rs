@@ -11,6 +11,8 @@ use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::foundation::{ns_string, NSInteger};
 use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, TrivialHostObject};
 use crate::window::{get_battery_status, BatteryState, DeviceOrientation};
+use crate::Environment;
+use std::time::{Duration, Instant};
 
 pub const UIDeviceOrientationDidChangeNotification: &str =
     "UIDeviceOrientationDidChangeNotification";
@@ -48,11 +50,102 @@ pub const UIUserInterfaceIdiomPad: UIUserInterfaceIdiom = 1;
 #[derive(Default)]
 pub struct State {
     current_device: Option<id>,
+    physical_orientation: Option<UIDeviceOrientation>,
+    initial_orientation_pending: bool,
+    next_motion_sample: Option<Instant>,
     battery_monitoring_enabled: bool,
     proximity_monitoring_enabled: bool,
-    generates_device_orientation_notifications: bool,
+    orientation_notification_requests: u32,
     /// Lazily-initialised NSUUID returned by `-identifierForVendor`.
     identifier_for_vendor: Option<id>,
+}
+
+fn physical_orientation(env: &Environment) -> UIDeviceOrientation {
+    env.framework_state.uikit.ui_device.physical_orientation.unwrap_or_else(|| {
+        match env.options.initial_orientation {
+            DeviceOrientation::Portrait => UIDeviceOrientationPortrait,
+            DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
+            DeviceOrientation::LandscapeLeft => UIDeviceOrientationLandscapeLeft,
+            DeviceOrientation::LandscapeRight => UIDeviceOrientationLandscapeRight,
+        }
+    })
+}
+
+pub(super) fn interface_pose(env: &Environment) -> Option<DeviceOrientation> {
+    match physical_orientation(env) {
+        UIDeviceOrientationPortrait => Some(DeviceOrientation::Portrait),
+        UIDeviceOrientationPortraitUpsideDown => Some(DeviceOrientation::PortraitUpsideDown),
+        UIDeviceOrientationLandscapeLeft => Some(DeviceOrientation::LandscapeLeft),
+        UIDeviceOrientationLandscapeRight => Some(DeviceOrientation::LandscapeRight),
+        _ => None,
+    }
+}
+
+pub(super) fn publish_initial_orientation(env: &mut Environment) {
+    if std::mem::take(&mut env.framework_state.uikit.ui_device.initial_orientation_pending) {
+        let device: id = msg_class![env; UIDevice currentDevice];
+        () = msg![env; device _postOrientationChangeNotification];
+    }
+}
+
+fn update_orientation(env: &mut Environment, orientation: UIDeviceOrientation) {
+    let previous = physical_orientation(env);
+    if !(UIDeviceOrientationPortrait..=UIDeviceOrientationFaceDown).contains(&orientation)
+        || orientation == previous
+    {
+        return;
+    }
+    env.framework_state.uikit.ui_device.physical_orientation = Some(orientation);
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        log!("ROTATION-DIAG physical pose {previous} -> {orientation}");
+    }
+    super::ui_orientation::rotate_to_device(env);
+    if env.framework_state.uikit.ui_device.orientation_notification_requests > 0 {
+        env.framework_state.uikit.ui_device.initial_orientation_pending = false;
+        let device: id = msg_class![env; UIDevice currentDevice];
+        () = msg![env; device _postOrientationChangeNotification];
+    }
+}
+
+pub(super) fn rotate_virtual_device(env: &mut Environment) {
+    let next = match physical_orientation(env) {
+        UIDeviceOrientationPortrait => UIDeviceOrientationLandscapeRight,
+        UIDeviceOrientationLandscapeRight => UIDeviceOrientationPortraitUpsideDown,
+        UIDeviceOrientationPortraitUpsideDown => UIDeviceOrientationLandscapeLeft,
+        _ => UIDeviceOrientationPortrait,
+    };
+    update_orientation(env, next);
+}
+
+pub(super) fn sample_hardware_orientation(env: &mut Environment) -> Option<Instant> {
+    if env.is_app_picker {
+        return None;
+    }
+    let window = env.window.as_ref()?;
+    if !window.has_accelerometer() {
+        return None;
+    }
+    let now = Instant::now();
+    if let Some(due) = env.framework_state.uikit.ui_device.next_motion_sample {
+        if due > now {
+            return Some(due);
+        }
+    }
+    let next = now + Duration::from_millis(100);
+    env.framework_state.uikit.ui_device.next_motion_sample = Some(next);
+    if let Some((x, y, z)) = window.hardware_acceleration() {
+        let orientation = if z.abs() >= 0.8 {
+            if z < 0.0 { UIDeviceOrientationFaceUp } else { UIDeviceOrientationFaceDown }
+        } else if y.abs() >= 0.8 {
+            if y < 0.0 { UIDeviceOrientationPortrait } else { UIDeviceOrientationPortraitUpsideDown }
+        } else if x.abs() >= 0.8 {
+            if x < 0.0 { UIDeviceOrientationLandscapeLeft } else { UIDeviceOrientationLandscapeRight }
+        } else {
+            UIDeviceOrientationUnknown
+        };
+        update_orientation(env, orientation);
+    }
+    Some(next)
 }
 
 pub const CONSTANTS: ConstantExports = &[
@@ -121,46 +214,35 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Orientation
 
 - (())beginGeneratingDeviceOrientationNotifications {
-    env.framework_state.uikit.ui_device.generates_device_orientation_notifications = true;
+    let state = &mut env.framework_state.uikit.ui_device;
+    if state.orientation_notification_requests == 0 {
+        state.initial_orientation_pending = true;
+    }
+    state.orientation_notification_requests += 1;
 }
 
 - (())endGeneratingDeviceOrientationNotifications {
-    env.framework_state.uikit.ui_device.generates_device_orientation_notifications = false;
+    let state = &mut env.framework_state.uikit.ui_device;
+    state.orientation_notification_requests = state.orientation_notification_requests.saturating_sub(1);
+    if state.orientation_notification_requests == 0 {
+        state.initial_orientation_pending = false;
+    }
 }
 
 - (UIDeviceOrientation)orientation {
-    // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_BEGIN
-    if matches!(
-        env.bundle.bundle_identifier(),
-        "com.apprisetec9.minionjump" | "com.risinghighapps.kingdomprincepro"
-    ) {
-        return UIDeviceOrientationLandscapeRight;
-    }
-    // ULTRAHLE_MINIONJUMP_DEVICE_ORIENTATION_END
-
-    match env.window().current_rotation() {
-        DeviceOrientation::Portrait      => UIDeviceOrientationPortrait,
-        DeviceOrientation::PortraitUpsideDown => UIDeviceOrientationPortraitUpsideDown,
-        DeviceOrientation::LandscapeLeft  => UIDeviceOrientationLandscapeLeft,
-        DeviceOrientation::LandscapeRight => UIDeviceOrientationLandscapeRight,
+    if env.framework_state.uikit.ui_device.orientation_notification_requests == 0 {
+        UIDeviceOrientationUnknown
+    } else {
+        physical_orientation(env)
     }
 }
 
 - (())setOrientation:(UIDeviceOrientation)orientation {
-    env.window_mut().rotate_device(match orientation {
-        UIDeviceOrientationPortrait      => DeviceOrientation::Portrait,
-        UIDeviceOrientationPortraitUpsideDown => DeviceOrientation::PortraitUpsideDown,
-        UIDeviceOrientationLandscapeLeft  => DeviceOrientation::LandscapeLeft,
-        UIDeviceOrientationLandscapeRight => DeviceOrientation::LandscapeRight,
-        _ => {
-            log!("Warning: UIDevice setOrientation:{} not handled, ignoring", orientation);
-            return;
-        }
-    });
+    update_orientation(env, orientation);
 }
 
 - (bool)isGeneratingDeviceOrientationNotifications {
-    env.framework_state.uikit.ui_device.generates_device_orientation_notifications
+    env.framework_state.uikit.ui_device.orientation_notification_requests > 0
 }
 
 // MARK: - Identity
@@ -175,7 +257,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_MODEL_END
 
-    let family = env.window().device_family();
+    let family = env.device_family();
     let model = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -198,7 +280,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_NAME_END
 
-    let family = env.window().device_family();
+    let family = env.device_family();
     let name = if family.is_ipad() {
         "iPad"
     } else if family.is_ipod_touch() {
@@ -280,7 +362,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_IDIOM_END
 
-    if env.window().device_family().is_ipad() {
+    if env.device_family().is_ipad() {
         UIUserInterfaceIdiomPad
     } else {
         UIUserInterfaceIdiomPhone
@@ -352,7 +434,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // This must agree with sysctl/uname: apps with device whitelists (e.g.
     // BioShock) check the model through UIDevice categories like this one
     // and refuse to start the engine if they see an unsupported device.
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = env.device_family().machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -366,7 +448,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_HWMODEL_END
 
-    let machine_name = env.window().device_family().machine_name();
+    let machine_name = env.device_family().machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -378,6 +460,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         UIDeviceOrientationDidChangeNotification,
     );
     let nc: id = msg_class![env; NSNotificationCenter defaultCenter];
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
+        log!("ROTATION-DIAG UIDeviceOrientationDidChangeNotification physical={}", physical_orientation(env));
+    }
     msg![env; nc postNotificationName:name object:this]
 }
 

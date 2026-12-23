@@ -270,6 +270,13 @@ impl TranslatorState {
     // driver has no corresponding state and rejects these ES1 query names.
     fn fixed_function_limit(&self, pname: GLenum) -> Option<GLint> {
         let count = match pname {
+            // ES 1.1 minimum capacities, including the current matrix.
+            // https://github.com/google/angle/blob/main/src/libANGLE/Caps.cpp
+            es1::MAX_MODELVIEW_STACK_DEPTH => 16,
+            es1::MAX_PROJECTION_STACK_DEPTH | es1::MAX_TEXTURE_STACK_DEPTH => 2,
+            es1::MODELVIEW_STACK_DEPTH => self.modelview.stack.len() + 1,
+            es1::PROJECTION_STACK_DEPTH => self.projection.stack.len() + 1,
+            es1::TEXTURE_STACK_DEPTH => self.texture[self.active_texture].stack.len() + 1,
             es1::MAX_TEXTURE_UNITS => self.texture.len(),
             es1::MAX_LIGHTS => self.lights.len(),
             es1::MAX_CLIP_PLANES => self.clip_planes.len(),
@@ -556,7 +563,7 @@ uniform vec4 u_color;
 uniform float u_point_size;
 uniform int u_point_size_array_enabled;
 uniform mat4 u_palette_matrices[9];
-uniform int u_matrix_palette_enabled;
+uniform int u_matrix_palette_units;
 uniform int u_lighting_enabled;
 uniform int u_light_enabled[8];
 uniform vec4 u_light_ambient[8];
@@ -593,9 +600,10 @@ varying vec4 v_clip_distances0;
 varying vec2 v_clip_distances1;
 void main() {
     vec4 transformed_position = a_position;
-    if (u_matrix_palette_enabled != 0) {
+    if (u_matrix_palette_units != 0) {
         transformed_position = vec4(0.0);
         for (int i = 0; i < 4; i++) {
+            if (i >= u_matrix_palette_units) break;
             int matrix_index = int(a_matrix_index[i]);
             matrix_index = matrix_index < 0 ? 0 : matrix_index;
             matrix_index = matrix_index > 8 ? 8 : matrix_index;
@@ -603,7 +611,7 @@ void main() {
         }
     }
     vec4 eye_position;
-    if (u_matrix_palette_enabled != 0) {
+    if (u_matrix_palette_units != 0) {
         eye_position = transformed_position;
         gl_Position = u_projection * transformed_position;
     } else {
@@ -1006,6 +1014,10 @@ void main() {
 }
 
 impl GLES for GLES1OnGLES2<'_> {
+    fn supports_matrix_palette(&self) -> bool {
+        true
+    }
+
     fn is_es2(&self) -> bool {
         true
     }
@@ -3291,6 +3303,7 @@ impl GLES for GLES1OnGLES2<'_> {
             None => return,
         };
         gl::UseProgram(program);
+        self.upload_matrix_palette(program);
         let mvp = unsafe { self.state.mvp() };
         let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
         gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
@@ -3535,23 +3548,6 @@ impl GLES for GLES1OnGLES2<'_> {
                 0
             },
         );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_matrix_palette_enabled\0".as_ptr() as *const _),
-            if self.state.matrix_palette_enabled {
-                1
-            } else {
-                0
-            },
-        );
-        for (i, matrix) in self.state.palette_matrices.iter().enumerate() {
-            let name = format!("u_palette_matrices[{}]\0", i);
-            gl::UniformMatrix4fv(
-                gl::GetUniformLocation(program, name.as_ptr() as *const _),
-                1,
-                gl::FALSE,
-                matrix.current.as_ptr(),
-            );
-        }
         for unit in 0..MAX_TEXTURE_UNITS {
             let enabled_name = format!("u_tex_enabled{}\0", unit);
             let mode_name = format!("u_tex_mode{}\0", unit);
@@ -3673,6 +3669,7 @@ impl GLES for GLES1OnGLES2<'_> {
             None => return,
         };
         gl::UseProgram(program);
+        self.upload_matrix_palette(program);
         let mvp = self.state.mvp();
         let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
         gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
@@ -4006,6 +4003,31 @@ impl GLES for GLES1OnGLES2<'_> {
 }
 
 impl GLES1OnGLES2<'_> {
+    unsafe fn upload_matrix_palette(&self, program: GLuint) {
+        let indices = &self.state.palette_index_array;
+        let weights = &self.state.palette_weight_array;
+        // GL supplies a default fourth attribute component of 1. Only the
+        // actual weights in the array contribute to the skinning equation.
+        let units = if self.state.matrix_palette_enabled && indices.enabled && weights.enabled {
+            indices.size.min(weights.size).clamp(0, 4)
+        } else {
+            0
+        };
+        gl::Uniform1i(
+            gl::GetUniformLocation(program, b"u_matrix_palette_units\0".as_ptr().cast()),
+            units,
+        );
+        if units != 0 {
+            let matrices = self.state.palette_matrices.each_ref().map(|matrix| matrix.current);
+            gl::UniformMatrix4fv(
+                gl::GetUniformLocation(program, b"u_palette_matrices[0]\0".as_ptr().cast()),
+                MAX_PALETTE_MATRICES as GLsizei,
+                gl::FALSE,
+                matrices.as_ptr().cast(),
+            );
+        }
+    }
+
     fn transform_vec4(matrix: &[GLfloat; 16], value: [GLfloat; 4]) -> [GLfloat; 4] {
         [
             matrix[0] * value[0]
@@ -4391,6 +4413,12 @@ mod tests {
         // Each query returns one scalar, including when requested as GLfixed.
         // https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glGet.xml
         for (pname, expected) in [
+            (es1::MAX_MODELVIEW_STACK_DEPTH, 16),
+            (es1::MAX_PROJECTION_STACK_DEPTH, 2),
+            (es1::MAX_TEXTURE_STACK_DEPTH, 2),
+            (es1::MODELVIEW_STACK_DEPTH, 1),
+            (es1::PROJECTION_STACK_DEPTH, 1),
+            (es1::TEXTURE_STACK_DEPTH, 1),
             (es1::MAX_TEXTURE_UNITS, 4),
             (es1::MAX_LIGHTS, 8),
             (es1::MAX_CLIP_PLANES, 6),

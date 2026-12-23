@@ -5,6 +5,7 @@
  */
 //! The `NSValue` class cluster, including `NSNumber`.
 
+use super::ns_decimal_number::NSDecimal;
 use super::ns_string::{from_rust_ordering, from_rust_string};
 use super::{
     _nib_archive_decoder, ns_keyed_unarchiver, NSComparisonResult, NSOrderedSame, NSRange,
@@ -33,6 +34,7 @@ use crate::frameworks::core_foundation::cf_number::{
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::NSInteger;
 use crate::frameworks::gl_kit::{GLKMatrix4, GLKVector2, GLKVector3, GLKVector4};
+use crate::frameworks::uikit::ui_geometry::UIOffset;
 use crate::mem::{ConstPtr, ConstVoidPtr, MutVoidPtr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, Class, ClassExports,
@@ -183,9 +185,7 @@ fn glk_raw_struct_size(encoding: &str) -> Option<usize> {
     }
 }
 
-/// Decode a struct type encoding such as `{CGPoint=ff}` into a value for
-/// an `NSValueHostObject`. Returns `None` for types we don't model.
-fn new_glk_raw_value<T>(env: &mut Environment, class: Class, encoding: &str, value: T) -> id {
+fn new_raw_struct_value<T>(env: &mut Environment, class: Class, encoding: &str, value: T) -> id {
     let bytes = unsafe {
         std::slice::from_raw_parts(
             (&value as *const T).cast::<u8>(),
@@ -201,6 +201,7 @@ fn new_glk_raw_value<T>(env: &mut Environment, class: Class, encoding: &str, val
     autorelease(env, new)
 }
 
+/// Decode a guest struct type encoding and its stored value.
 fn decode_struct_value(
     env: &Environment,
     value: ConstVoidPtr,
@@ -435,20 +436,24 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, new)
 }
 
++ (id)valueWithUIOffset:(UIOffset)value {
+    new_raw_struct_value(env, this, "{UIOffset=ff}", value)
+}
+
 + (id)valueWithGLKMatrix4:(GLKMatrix4)value {
-    new_glk_raw_value(env, this, "(_GLKMatrix4={?=ffffffffffffffff}[16f])", value)
+    new_raw_struct_value(env, this, "(_GLKMatrix4={?=ffffffffffffffff}[16f])", value)
 }
 
 + (id)valueWithGLKVector2:(GLKVector2)value {
-    new_glk_raw_value(env, this, "(_GLKVector2={?=ff}{?=ff}[2f])", value)
+    new_raw_struct_value(env, this, "(_GLKVector2={?=ff}{?=ff}[2f])", value)
 }
 
 + (id)valueWithGLKVector3:(GLKVector3)value {
-    new_glk_raw_value(env, this, "(_GLKVector3={?=fff}{?=fff}{?=fff}[3f])", value)
+    new_raw_struct_value(env, this, "(_GLKVector3={?=fff}{?=fff}{?=fff}[3f])", value)
 }
 
 + (id)valueWithGLKVector4:(GLKVector4)value {
-    new_glk_raw_value(env, this, "(_GLKVector4={?=ffff}{?=ffff}{?=ffff}[4f])", value)
+    new_raw_struct_value(env, this, "(_GLKVector4={?=ffff}{?=ffff}{?=ffff}[4f])", value)
 }
 
 + (id)valueWithNonretainedObject:(id)object {
@@ -490,6 +495,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // MARK: - Additional NSValue accessors
+
+- (UIOffset)UIOffsetValue {
+    if let NSValueHostObject::RawStruct { encoding, bytes } = env.objc.borrow(this) {
+        if let (true, [a, b, c, d, e, f, g, h]) = (encoding.starts_with("{UIOffset="), bytes.as_slice()) {
+            return UIOffset {
+                horizontal: f32::from_le_bytes([*a, *b, *c, *d]),
+                vertical: f32::from_le_bytes([*e, *f, *g, *h]),
+            };
+        }
+    }
+    UIOffset::default()
+}
 
 - (id)nonretainedObjectValue {
     // Reverse of valueWithNonretainedObject — recover the id from bits.
@@ -1247,6 +1264,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (f32)floatValue {
     env.objc.borrow::<NSNumberHostObject>(this).as_float()
+}
+
+- (NSDecimal)decimalValue {
+    let text: id = msg![env; this stringValue];
+    NSDecimal::parse(&super::ns_string::to_rust_string(env, text))
 }
 
 - (f64)doubleValue {

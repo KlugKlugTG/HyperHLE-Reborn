@@ -15,26 +15,28 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
 use crate::frameworks::core_graphics::cg_bitmap_context::{
-    CGBitmapContextCreate, CGBitmapContextGetHeight, CGBitmapContextGetWidth,
+    CGBitmapContextCreate, CGBitmapContextCreateImage, CGBitmapContextGetData,
+    CGBitmapContextGetHeight, CGBitmapContextGetWidth,
 };
 use crate::frameworks::core_graphics::cg_color::{CGColorHostObject, CGColorRef};
 use crate::frameworks::core_graphics::cg_color_space::CGColorSpaceCreateDeviceRGB;
 use crate::frameworks::core_graphics::cg_context::{
-    CGContextClearRect, CGContextDrawImage, CGContextFillRect, CGContextRef, CGContextRelease,
-    CGContextRestoreGState, CGContextSaveGState, CGContextScaleCTM, CGContextSetRGBFillColor,
-    CGContextTranslateCTM,
+    draw_image_from_top_left, CGContextClearRect, CGContextClipToRect, CGContextConcatCTM,
+    CGContextDrawImage, CGContextFillRect, CGContextRef, CGContextRelease, CGContextRestoreGState,
+    CGContextSaveGState, CGContextScaleCTM, CGContextSetRGBFillColor, CGContextTranslateCTM,
 };
 use crate::frameworks::core_graphics::cg_image::{
     kCGImageAlphaPremultipliedLast, kCGImageByteOrder32Big,
 };
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
+use crate::matrix::Matrix;
 use crate::mem::{GuestUSize, Ptr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     ObjC,
 };
-use crate::Environment;
+use crate::{msg_super, Environment};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Default, PartialEq)]
@@ -53,19 +55,15 @@ pub(crate) struct CALayerHostObject {
     pub(super) position: CGPoint,
     pub(super) z_position: CGFloat, // <-- ДОБАВЛЕНО СВОЙСТВО Z-POSITION
     pub(super) anchor_point: CGPoint,
+    anchor_point_z: CGFloat,
+    pub(super) double_sided: bool,
+    pub(super) preserves_3d: bool,
+    pub(super) masks_to_bounds: bool,
     pub(super) affine_transform: CGAffineTransform,
-    /// Full 3D transform set via `-[CALayer setTransform:]`. touchHLE's
-    /// renderer is 2D-only, so we extract the 2x3 affine submatrix from
-    /// the assigned `CATransform3D` and store it in `affine_transform`
-    /// (used by the existing `frame`/`bounds` machinery). The full 4x4
-    /// matrix is kept here so `-[CALayer transform]` can roundtrip the
-    /// value the app assigned.
+    /// The full 3D transform. The 2D geometry APIs use `affine_transform`.
     pub(super) transform_3d: CATransform3D,
     /// `CALayer.sublayerTransform` — a transform applied to the layer's
     /// sublayers when they are rendered. Defaults to the identity matrix.
-    /// Stored verbatim so reads round-trip; touchHLE's 2D renderer doesn't
-    /// currently apply this when compositing sublayers, but apps that set
-    /// and read it back observe the right values.
     pub(super) sublayer_transform: CATransform3D,
     pub(super) hidden: bool,
     pub(super) opaque: bool,
@@ -81,6 +79,7 @@ pub(crate) struct CALayerHostObject {
     pub(super) needs_display_on_bounds_change: bool,
     pub(super) contents: id,
     pub(super) drawable_properties: id,
+    style: id,
     pub(super) presented_pixels: Option<(Vec<u8>, u32, u32)>,
     /// Set once `presentRenderbuffer:` has drawn this layer's drawable
     /// straight to the window (GPU present path). That path never fills
@@ -173,6 +172,34 @@ impl CALayerHostObject {
                 self.position.x,
                 self.position.y,
             ))
+    }
+
+    pub(super) fn compositing_transform(&self) -> Matrix<4> {
+        let (x, y, z) = self.anchor_position();
+        let mut transform = self.transform_3d;
+        let affine = self.affine_transform;
+        // The presentation layer may have animated affine values.
+        (transform.m11, transform.m12) = (affine.a, affine.b);
+        (transform.m21, transform.m22) = (affine.c, affine.d);
+        (transform.m41, transform.m42) = (affine.tx, affine.ty);
+        Matrix::translate_3d(-x, -y, -z)
+            .multiply(&transform.into())
+            .multiply(&Matrix::translate_3d(self.position.x, self.position.y, self.z_position))
+    }
+
+    fn anchor_position(&self) -> (CGFloat, CGFloat, CGFloat) {
+        (
+            self.bounds.origin.x + self.bounds.size.width * self.anchor_point.x,
+            self.bounds.origin.y + self.bounds.size.height * self.anchor_point.y,
+            self.anchor_point_z,
+        )
+    }
+
+    pub(super) fn compositing_sublayer_transform(&self) -> Matrix<4> {
+        let (x, y, z) = self.anchor_position();
+        Matrix::translate_3d(-x, -y, -z)
+            .multiply(&self.sublayer_transform.into())
+            .multiply(&Matrix::translate_3d(x, y, z))
     }
 }
 
@@ -441,13 +468,7 @@ pub const CONSTANTS: ConstantExports = &[
         HostConstant::NSString(kCAValueFunctionTranslateZ),
     ),
 ];
-pub const CLASSES: ClassExports = objc_classes! {
-
-(env, this, _cmd);
-
-@implementation CALayer: NSObject
-
-+ (id)alloc {
+pub(super) fn alloc_layer(env: &mut Environment, class: id) -> id {
     let host_object = Box::new(CALayerHostObject {
         metal_device: nil,
         metal_pixel_format: 0,
@@ -466,6 +487,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         position: CGPoint { x: 0.0, y: 0.0 },
         z_position: 0.0, // <-- ИНИЦИАЛИЗАЦИЯ Z-POSITION
         anchor_point: CGPoint { x: 0.5, y: 0.5 },
+        anchor_point_z: 0.0,
+        double_sided: true,
+        preserves_3d: false,
+        masks_to_bounds: false,
         affine_transform: CGAffineTransformIdentity,
         transform_3d: CATransform3DIdentity,
         sublayer_transform: CATransform3DIdentity,
@@ -482,6 +507,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         needs_display_on_bounds_change: false,
         contents: nil,
         drawable_properties: nil,
+        style: nil,
         presented_pixels: None,
         presented_directly: false,
         cg_context: None,
@@ -504,7 +530,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         use_implicit_animations: true,
         contents_scale: 1.0,
     });
-    env.objc.alloc_object(this, host_object, &mut env.mem)
+    env.objc.alloc_object(class, host_object, &mut env.mem)
+}
+
+pub const CLASSES: ClassExports = objc_classes! {
+
+(env, this, _cmd);
+
+@implementation CALayer: NSObject
+
++ (id)alloc {
+    alloc_layer(env, this)
 }
 
 + (id)layer {
@@ -512,9 +548,18 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; new_layer init]
 }
 
+- (id)style { env.objc.borrow::<CALayerHostObject>(this).style }
+- (())setStyle:(id)value {
+    let copy: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<CALayerHostObject>(this).style;
+    env.objc.borrow_mut::<CALayerHostObject>(this).style = copy;
+    release(env,old);
+}
+
 - (())dealloc {
     let &mut CALayerHostObject {
         drawable_properties,
+        style,
         contents,
         superlayer,
         cg_context,
@@ -525,6 +570,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let sublayers = std::mem::take(sublayers);
 
     if drawable_properties != nil { release(env, drawable_properties); }
+    release(env,style);
     if contents != nil { release(env, contents); }
     if mask != nil { release(env, mask); }
     if let Some(cg_context) = cg_context { CGContextRelease(env, cg_context); }
@@ -570,6 +616,45 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)superlayer { env.objc.borrow::<CALayerHostObject>(this).superlayer }
 
+- (id)sublayers {
+    let layers = env.objc.borrow::<CALayerHostObject>(this).sublayers.clone();
+    if layers.is_empty() {
+        return nil;
+    }
+    for &layer in &layers {
+        retain(env, layer);
+    }
+    let array = crate::frameworks::foundation::ns_array::from_vec(env, layers);
+    autorelease(env, array)
+}
+
+- (())setSublayers:(id)layers {
+    let count: u32 = msg![env; layers count];
+    let mut requested = Vec::new();
+    for index in 0..count {
+        let child: id = msg![env; layers objectAtIndex:index];
+        if child != this && child != nil && !requested.contains(&child) {
+            retain(env, child);
+            requested.push(child);
+        }
+    }
+    let current = env.objc.borrow::<CALayerHostObject>(this).sublayers.clone();
+    for child in current {
+        () = msg![env; child removeFromSuperlayer];
+    }
+    for child in requested {
+        () = msg![env; this addSublayer:child];
+        release(env, child);
+    }
+}
+
+- (CGFloat)anchorPointZ { env.objc.borrow::<CALayerHostObject>(this).anchor_point_z }
+- (())setAnchorPointZ:(CGFloat)z { env.objc.borrow_mut::<CALayerHostObject>(this).anchor_point_z = z; }
+- (bool)isDoubleSided { env.objc.borrow::<CALayerHostObject>(this).double_sided }
+- (())setDoubleSided:(bool)enabled { env.objc.borrow_mut::<CALayerHostObject>(this).double_sided = enabled; }
+- (bool)masksToBounds { env.objc.borrow::<CALayerHostObject>(this).masks_to_bounds }
+- (())setMasksToBounds:(bool)enabled { env.objc.borrow_mut::<CALayerHostObject>(this).masks_to_bounds = enabled; }
+
 // https://developer.apple.com/documentation/quartzcore/calayer/1410744-presentationlayer
 // Apple returns a copy of the layer holding the values that are currently
 // "in flight" (i.e. the state as displayed on screen mid-animation), or nil if
@@ -580,6 +665,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 // `[[layer presentationLayer] position]` for hit-testing during a move
 // animation), and returning nil would make them dereference a null object.
 - (id)presentationLayer { this }
+
+- (id)valueForKeyPath:(id)key_path {
+    // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html
+    if to_rust_string(env, key_path) == "transform.scale" {
+        let scale = env.objc.borrow::<CALayerHostObject>(this).transform_3d.uniform_scale();
+        return msg_class![env; NSNumber numberWithFloat:scale];
+    }
+    msg_super![env; this valueForKeyPath:key_path]
+}
 
 // https://developer.apple.com/documentation/quartzcore/calayer/1410631-modellayer
 // When sent to a presentation layer this returns the underlying model layer;
@@ -738,12 +832,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     host_obj.transform_3d = affine_transform_to_catransform3d(affine_transform);
 }
 
-// `-[CALayer transform]` is a CATransform3D (4x4 matrix). touchHLE's
-// renderer is 2D, so a CATransform3D assigned here is collapsed to its 2x3
-// affine submatrix for the existing frame/bounds pipeline; the full 4x4
-// is kept for roundtrip reads. iMilk (HyperHLE appdb report #70) was the
-// motivating case — without these the app crashed with "CALayer does not
-// respond to setTransform:".
+// The affine projection is also used by the 2D frame and conversion APIs.
 - (CATransform3D)transform { env.objc.borrow::<CALayerHostObject>(this).transform_3d }
 - (())setTransform:(CATransform3D)transform {
     let host_obj = env.objc.borrow_mut::<CALayerHostObject>(this);
@@ -806,39 +895,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this setBounds:new_bounds];
 }
 
-// `- (void)renderInContext:(CGContextRef)ctx` —
-// per Apple's [CALayer Reference](https://developer.apple.com/documentation/quartzcore/calayer/1521914-renderincontext):
-// renders the layer tree (this layer plus all sublayers) into the supplied
-// CGContext, ignoring any animations. Apple documents this as the API for
-// capturing a snapshot of a layer hierarchy on the CPU (used e.g. by
-// screenshotting code in many apps and middleware).
-//
-// touchHLE's full layer compositor lives in
-// `crate::frameworks::core_animation::composition` and runs on the GPU
-// via OpenGL ES; it cannot target an arbitrary CGContextRef. For
-// `renderInContext:` we instead walk the layer tree on the CPU and emit
-// CoreGraphics drawing calls that are already implemented in
-// `core_graphics::cg_context`:
-//
-//   * Save the CTM, translate to the layer's frame.origin, then if the
-//     layer has a `backgroundColor` set, fill the bounds rect with it.
-//   * If the layer has CGImage contents, blit them via `CGContextDrawImage`
-//     into the layer's bounds (after flipping the Y axis to match Apple's
-//     UIKit-style coordinate system).
-//   * Recurse into sublayers in z-order.
-//
-// Anything more elaborate (sub-pixel rasterised shadows, masks, custom
-// `-drawInContext:` overrides) is not yet wired through CGContext — those
-// only render through the GPU compositor. The result of this method is
-// still consistent with what Apple's docs guarantee for "no animation"
-// rendering for solid colors and image contents, which is what the apps in
-// touchHLE's log corpus actually need.
+// Draw the model layer tree in the receiver's coordinate space.
+// https://developer.apple.com/documentation/quartzcore/calayer/render(in:)
 - (())renderInContext:(CGContextRef)ctx {
     if ctx.is_null() {
         log!("Warning: -[CALayer renderInContext:] called with NULL context");
         return;
     }
-    render_layer_in_context(env, this, ctx);
+    render_layer_in_context(env, this, ctx, true);
 }
 
 - (bool)isHidden { env.objc.borrow::<CALayerHostObject>(this).hidden }
@@ -933,17 +997,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setNeedsDisplayOnBoundsChange:(bool)value { env.objc.borrow_mut::<CALayerHostObject>(this).needs_display_on_bounds_change = value; }
 
 - (())displayIfNeeded {
+    if env.objc.borrow::<CALayerHostObject>(this).preserves_3d { return; }
     let &mut CALayerHostObject {
         ref mut needs_display,
         delegate,
         ..
     } = env.objc.borrow_mut(this);
     if !std::mem::take(needs_display) { return; }
-    if delegate == nil { return; }
-
-    let delegate_class = ObjC::read_isa(delegate, &env.mem);
-    if env.objc.class_has_method_named(delegate_class, "displayLayer:") {
+    if delegate != nil && env.objc.object_has_method_named(&env.mem, delegate, "displayLayer:") {
         () = msg![env; delegate displayLayer:this];
+        return;
+    }
+    let delegate_draws = delegate != nil
+        && env.objc.object_has_method_named(&env.mem, delegate, "drawLayer:inContext:");
+    if !delegate_draws && !env.objc.object_has_method_named(&env.mem, this, "drawInContext:") {
         return;
     }
 
@@ -993,7 +1060,45 @@ pub const CLASSES: ClassExports = objc_classes! {
     CGContextScaleCTM(env, cg_context, ui_scale as CGFloat, ui_scale as CGFloat);
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
-    () = msg![env; delegate drawLayer:this inContext:cg_context];
+    if delegate_draws {
+        () = msg![env; delegate drawLayer:this inContext:cg_context];
+    } else {
+        () = msg![env; this drawInContext:cg_context];
+    }
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_LAYER_DRAW") {
+        // "The view exists but nothing appears" is either "the layer is never
+        // displayed" or "it is displayed and draws nothing". This separates the
+        // two: a layer whose bitmap is still blank after drawLayer: painted
+        // nothing, whatever frames it reports.
+        let delegate_class = ObjC::read_isa(if delegate != nil { delegate } else { this }, &env.mem);
+        let delegate_class_name = env.objc.get_class_name(delegate_class).to_owned();
+        let data = CGBitmapContextGetData(env, cg_context);
+        // CGRect is packed, so referencing its fields (as format_args does)
+        // would be an unaligned reference; copy them out first.
+        let (origin_x, origin_y) = (origin.x, origin.y);
+        // Guest addresses are 32-bit, so the byte count is too; guest-side
+        // multiplication wraps exactly as the guest's own would.
+        let byte_count = scaled_width
+            .wrapping_mul(scaled_height)
+            .wrapping_mul(4);
+        let non_blank = if data.is_null() || byte_count == 0 {
+            0
+        } else {
+            let bytes = env.mem.bytes_at(data.cast(), byte_count);
+            bytes.chunks_exact(4).filter(|p| p[3] != 0).count()
+        };
+        log!(
+            "LAYER-DRAW {:?} {} {}x{} at {:.1},{:.1} painted={}/{}",
+            this,
+            delegate_class_name,
+            int_width,
+            int_height,
+            origin_x,
+            origin_y,
+            non_blank,
+            byte_count / 4
+        );
+    }
     CGContextRestoreGState(env, cg_context);
 }
 
@@ -1209,6 +1314,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
+// https://developer.apple.com/documentation/quartzcore/catransformlayer
+@implementation CATransformLayer: CALayer
+
++ (id)alloc {
+    let layer = alloc_layer(env, this);
+    env.objc.borrow_mut::<CALayerHostObject>(layer).preserves_3d = true;
+    layer
+}
+
+- (id)hitTest:(CGPoint)_point { nil }
+
+@end
+
 };
 
 /// Project a `CGAffineTransform` (2x3 matrix used by `setAffineTransform:`)
@@ -1240,102 +1358,72 @@ fn catransform3d_to_affine(t: CATransform3D) -> CGAffineTransform {
     t.to_affine()
 }
 
-/// Recursive CPU-side renderer used by `-[CALayer renderInContext:]`.
-///
-/// Walks the layer tree depth-first and emits CoreGraphics drawing calls
-/// for the parts of the layer that we can express through CGContext. This
-/// is intentionally narrower than the GPU compositor in `composition.rs`:
-/// it relies only on documented CoreGraphics primitives so the result is
-/// portable to any CGContextRef the guest hands us (bitmap context, PDF
-/// context, etc.).
-fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef) {
-    if layer == nil {
+pub(crate) fn clear_drawing_backing(env: &mut Environment, layer: id) {
+    let host = env.objc.borrow_mut::<CALayerHostObject>(layer);
+    host.gles_texture_is_up_to_date = false;
+    if let Some(context) = host.cg_context.take() {
+        CGContextRelease(env, context);
+    }
+}
+
+/// Draw CPU-accessible layer contents for -renderInContext:.
+fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef, root: bool) {
+    if env.objc.borrow::<CALayerHostObject>(layer).hidden {
         return;
     }
-    // Skip hidden layers — Apple's reference doc explicitly says
-    // -renderInContext: respects layer.hidden, layer.opacity, etc.
-    let (
-        hidden,
-        bounds,
-        position,
-        anchor_point,
-        affine_transform,
-        sublayers,
-        background_color,
-        contents,
-    ) = {
-        let h: &CALayerHostObject = env.objc.borrow(layer);
+    () = msg![env; layer displayIfNeeded];
+    let (bounds, transform, sublayers, background_color, contents, backing, masks_to_bounds, preserves_3d) = {
+        let host: &CALayerHostObject = env.objc.borrow(layer);
         (
-            h.hidden,
-            h.bounds,
-            h.position,
-            h.anchor_point,
-            h.affine_transform,
-            h.sublayers.clone(),
-            h.background_color,
-            h.contents,
+            host.bounds,
+            (!root).then(|| host.superlayer_to_layer_transform()),
+            host.sublayers.clone(),
+            host.background_color,
+            host.contents,
+            host.cg_context,
+            host.masks_to_bounds,
+            host.preserves_3d,
         )
     };
-    if hidden {
-        return;
-    }
 
     CGContextSaveGState(env, ctx);
-
-    // Move from the superlayer's coordinate system into this layer's
-    // coordinate system. The layer is positioned by its anchor point at
-    // `position`, so the origin of its bounds maps to
-    //   (position.x - anchor_point.x * bounds.size.width,
-    //    position.y - anchor_point.y * bounds.size.height).
-    let tx = position.x - anchor_point.x * bounds.size.width;
-    let ty = position.y - anchor_point.y * bounds.size.height;
-    CGContextTranslateCTM(env, ctx, tx, ty);
-
-    // Apply the layer's affine transform around its anchor point.
-    if affine_transform != CGAffineTransformIdentity {
-        CGContextTranslateCTM(
-            env,
-            ctx,
-            anchor_point.x * bounds.size.width,
-            anchor_point.y * bounds.size.height,
-        );
-        crate::frameworks::core_graphics::cg_context::CGContextConcatCTM(
-            env,
-            ctx,
-            affine_transform,
-        );
-        CGContextTranslateCTM(
-            env,
-            ctx,
-            -anchor_point.x * bounds.size.width,
-            -anchor_point.y * bounds.size.height,
-        );
+    if let Some(transform) = transform {
+        CGContextConcatCTM(env, ctx, transform);
     }
-
-    // Solid background fill.
-    if let Some(c) = background_color {
-        CGContextSetRGBFillColor(env, ctx, c.r, c.g, c.b, c.a);
-        CGContextFillRect(env, ctx, bounds);
+    if masks_to_bounds && !preserves_3d {
+        CGContextClipToRect(env, ctx, bounds);
     }
+    if !preserves_3d {
+        if let Some(c) = background_color {
+            CGContextSetRGBFillColor(env, ctx, c.r, c.g, c.b, c.a);
+            CGContextFillRect(env, ctx, bounds);
+        }
 
-    if let Some(surface) = crate::frameworks::core_surface::surface(&env.objc, contents) {
-        let opaque = env.objc.borrow::<CALayerHostObject>(layer).opaque;
-        if let Some(image) = surface.image(&env.mem, opaque) {
-            let image = crate::frameworks::core_graphics::cg_image::from_image(env, image);
+        if let Some(surface) = crate::frameworks::core_surface::surface(&env.objc, contents) {
+            let opaque = env.objc.borrow::<CALayerHostObject>(layer).opaque;
+            if let Some(image) = surface.image(&env.mem, opaque) {
+                let image = crate::frameworks::core_graphics::cg_image::from_image(env, image);
+                draw_image_from_top_left(env, ctx, bounds, image);
+                crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
+            }
+        } else if contents != nil {
+            let width = crate::frameworks::core_graphics::cg_image::CGImageGetWidth(env, contents);
+            if width != 0 {
+                draw_image_from_top_left(env, ctx, bounds, contents);
+            }
+        } else if let Some(backing) = backing {
+            // The layer backing was drawn with positive device Y pointing
+            // down in layer space, so its bitmap rows are reversed.
+            let image = CGBitmapContextCreateImage(env, backing);
             CGContextDrawImage(env, ctx, bounds, image);
             crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
-        }
-    } else if contents != nil {
-        let width = crate::frameworks::core_graphics::cg_image::CGImageGetWidth(env, contents);
-        if width != 0 {
-            CGContextDrawImage(env, ctx, bounds, contents);
         }
     }
 
     // Recurse into sublayers; CA documents sublayers as drawn in array
     // order, which is back-to-front on iOS.
     for child in sublayers {
-        render_layer_in_context(env, child, ctx);
+        render_layer_in_context(env, child, ctx, false);
     }
 
     CGContextRestoreGState(env, ctx);

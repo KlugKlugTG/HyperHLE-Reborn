@@ -11,9 +11,10 @@
 #![allow(clippy::zero_ptr)] // alas, as you know, opengl
 
 use super::ca_eagl_layer::find_fullscreen_eagl_layer;
-use super::ca_layer::CALayerHostObject;
+use super::ca_layer::{contents_rect_for_gravity, kCAGravityResize, CALayerHostObject};
 use crate::frameworks::core_animation::animation;
 use crate::frameworks::core_graphics::cg_color::CGColorHostObject;
+use crate::frameworks::core_graphics::cg_geometry::{rect_intersection, CGRectNull};
 use crate::frameworks::core_graphics::{cg_bitmap_context, cg_image, CGFloat, CGRect, CGSize};
 use crate::frameworks::core_surface;
 use crate::gles::gles11_raw as gles11; // constants only
@@ -38,6 +39,9 @@ pub(super) struct State {
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
+    readback_drawable: Option<id>,
+    last_readback_geometry: Option<(id, u32, u32, Matrix<4>)>,
+    readback_geometry_reports: u8,
 }
 
 #[derive(PartialEq)]
@@ -120,8 +124,8 @@ fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
     let window = env.window.as_ref()?;
     Some(CompositedScene {
         layers,
-        viewport: window.viewport(),
-        rotation: window.rotation_matrix(),
+        viewport: window.gl_viewport(),
+        rotation: window.compositor_rotation_matrix(),
         cursor: window.virtual_cursor_visible_at(),
         scale: (env.options.scale_hack.get(), env.options.ui_scale.get()),
         framebuffer: window.host_framebuffer(),
@@ -194,6 +198,132 @@ struct MiscGlObjects {
 
 unsafe fn load_matrix(gles: &mut dyn GLES, matrix: Matrix<4>) {
     gles.LoadMatrixf(matrix.columns().as_ptr() as *const _);
+}
+
+/// Summary of an RGBA8 image, for the black-screen diagnostics below.
+#[derive(Debug, PartialEq, Eq)]
+struct RgbaStats {
+    /// Pixels with at least one non-zero colour channel.
+    non_black: usize,
+    /// Pixels with a non-zero alpha channel.
+    non_transparent: usize,
+    /// Highest value of any channel.
+    max: u8,
+}
+
+fn rgba_stats(pixels: &[u8]) -> RgbaStats {
+    let mut stats = RgbaStats {
+        non_black: 0,
+        non_transparent: 0,
+        max: 0,
+    };
+    for pixel in pixels.chunks_exact(4) {
+        stats.max = stats.max.max(pixel.iter().copied().max().unwrap_or(0));
+        if pixel[..3].iter().any(|&channel| channel != 0) {
+            stats.non_black += 1;
+        }
+        if pixel[3] != 0 {
+            stats.non_transparent += 1;
+        }
+    }
+    stats
+}
+
+#[cfg(test)]
+#[test]
+fn rgba_stats_counts_black_and_transparent_pixels() {
+    let stats = rgba_stats(&[
+        0, 0, 0, 0, // transparent black
+        0, 0, 0, 255, // opaque black
+        10, 0, 0, 255, // opaque red
+        0, 0, 5, 0, // transparent blue
+        1, 2, 3, // incomplete pixel, ignored
+    ]);
+    assert_eq!(
+        stats,
+        RgbaStats {
+            non_black: 2,
+            non_transparent: 2,
+            max: 255,
+        }
+    );
+}
+
+/// Read a rectangle of a framebuffer back as RGBA8.
+unsafe fn composite_readback(
+    gles: &mut dyn GLES,
+    framebuffer: GLuint,
+    rect: (u32, u32, u32, u32),
+) -> Vec<u8> {
+    let (x, y, width, height) = rect;
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, framebuffer);
+    gles.ReadPixels(
+        x as _,
+        y as _,
+        width as _,
+        height as _,
+        gles11::RGBA,
+        gles11::UNSIGNED_BYTE,
+        pixels.as_mut_ptr() as *mut GLvoid,
+    );
+    pixels
+}
+
+/// DIAG (TOUCHHLE_DUMP_COMPOSITE=1): read back the frame the compositor just
+/// produced, from both the render-to-texture target and the host window
+/// framebuffer, and log how much of it is non-black. A few frames are also
+/// written to `composite-dump/*.ppm`. This tells apart "the layers were
+/// composited black" from "the frame was lost while presenting it".
+unsafe fn dump_composite_diag(
+    gles: &mut dyn GLES,
+    composite_framebuffer: GLuint,
+    composite_size: (u32, u32),
+    host_framebuffer: GLuint,
+    viewport: (u32, u32, u32, u32),
+) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static FRAME: AtomicU32 = AtomicU32::new(0);
+
+    let frame = FRAME.fetch_add(1, Ordering::Relaxed);
+    // The first frame is often legitimately blank. After that, one sample
+    // every five seconds for the first two minutes is enough to follow a
+    // session, and it keeps both the readback cost and the number of dump
+    // files small.
+    if frame != 0 && (frame % 300 != 0 || frame > 7200) {
+        return;
+    }
+
+    let targets = [
+        ("texture", composite_framebuffer, (0, 0, composite_size.0, composite_size.1)),
+        ("window", host_framebuffer, viewport),
+    ];
+    for (name, framebuffer, rect) in targets {
+        let pixels = composite_readback(gles, framebuffer, rect);
+        let stats = rgba_stats(&pixels);
+        let pixel_count = rect.2 as usize * rect.3 as usize;
+        log!(
+            "COMPOSITE-DIAG frame={} target={} rect=({}, {}, {}, {}) non_black={}/{} non_transparent={}/{} max={}",
+            frame,
+            name,
+            rect.0,
+            rect.1,
+            rect.2,
+            rect.3,
+            stats.non_black,
+            pixel_count,
+            stats.non_transparent,
+            pixel_count,
+            stats.max
+        );
+        let path = format!("composite-dump/{}_f{:05}.ppm", name, frame);
+        if std::fs::create_dir_all("composite-dump").is_ok() {
+            crate::debug::write_ppm(&path, rect.2, rect.3, &crate::debug::rgba8_to_rgb8(&pixels));
+        }
+    }
+    // Leave the host framebuffer bound, as `present_frame` did.
+    gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, host_framebuffer);
+    let _ = gles.GetError();
 }
 
 // Core Animation presents at refresh boundaries and drops missed frames.
@@ -281,6 +411,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         return None;
     }
 
+    crate::frameworks::uikit::ui_view::layout_windows_if_needed(env);
+
     // Advance any UIImageView frame animations before compositing.
     crate::frameworks::uikit::ui_view::ui_image_view::update_animations(env);
 
@@ -364,21 +496,39 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         })
         .collect();
 
-    let screen_bounds: CGRect = {
+    let mut screen_bounds: CGRect = {
         let screen: id = msg_class![env; UIScreen mainScreen];
         msg![env; screen bounds]
     };
+    let landscape_readback = landscape_readback_canvas(env, &window_layers, screen_bounds);
+    if landscape_readback {
+        screen_bounds.size = CGSize {
+            width: screen_bounds.size.height,
+            height: screen_bounds.size.width,
+        };
+    }
+    env.window.as_mut().unwrap().set_landscape_readback(landscape_readback);
     let scale_hack: u32 = env.options.scale_hack.get();
     let ui_scale: u32 = env.options.ui_scale.get();
     let fb_width = screen_bounds.size.width as u32 * scale_hack * ui_scale;
     let fb_height = screen_bounds.size.height as u32 * scale_hack * ui_scale;
     let present_frame_args = (
-        env.window().viewport(),
-        env.window().rotation_matrix(),
+        env.window().gl_viewport(),
+        env.window().compositor_rotation_matrix(),
         env.window().virtual_cursor_visible_at(),
         env.window().perf_context_token(),
     );
     let host_framebuffer = env.window().host_framebuffer();
+    if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        let viewport = present_frame_args.0;
+        let orientation = env.window().current_rotation();
+        let scale = env.window().screen_scale();
+        log_once!(
+            "PRESENT-GEOM compositor screen={:?} scale={} \
+             framebuffer={}x{} viewport={:?} orientation={:?}",
+            screen_bounds, scale, fb_width, fb_height, viewport, orientation
+        );
+    }
 
     // TODO: draw status bar if it's not hidden
 
@@ -388,6 +538,13 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
 
     let window = env.window.as_mut().unwrap();
     let mut gles = window.make_internal_gl_ctx_current();
+    if !gles.supports_fixed_function() {
+        log_once!(
+            "Warning: the internal OpenGL ES context has no fixed-function \
+             pipeline, so the Core Animation compositor cannot draw any layer \
+             with it and the window will stay black."
+        );
+    }
 
     // The compositor shares the GL context with the guest app, but on real
     // iOS Core Animation composites on its own render queue: the app's GL
@@ -564,6 +721,13 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             fb_height,
         ));
     }
+    let composite_framebuffer = env
+        .framework_state
+        .core_animation
+        .composition
+        .texture_framebuffer
+        .map(|(_, framebuffer, _, _)| framebuffer)
+        .unwrap_or(0);
 
     // Set up various other GL objects that will be reused on every frame.
     let misc_gl_objects = env
@@ -661,6 +825,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         gles.Disable(gles11::STENCIL_TEST);
         gles.Disable(gles11::SCISSOR_TEST);
         gles.Disable(gles11::CULL_FACE);
+        gles.FrontFace(gles11::CW);
+        gles.CullFace(gles11::BACK);
         gles.ColorMask(gles11::TRUE, gles11::TRUE, gles11::TRUE, gles11::TRUE);
         gles.DepthMask(gles11::TRUE);
         gles.StencilMask(!0);
@@ -676,10 +842,10 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         // an extra multiply to composite_layer_recursive.
         load_matrix(
             gles.as_mut(),
-            Matrix::from(&Matrix::scale_2d(
+            flatten_depth().multiply(&Matrix::from(&Matrix::scale_2d(
                 2.0 / screen_bounds.size.width,
                 -2.0 / screen_bounds.size.height,
-            ))
+            )))
             .multiply(&Matrix::translate_3d(-1.0, 1.0, 0.0)),
         );
         gles.MatrixMode(gles11::MODELVIEW);
@@ -699,7 +865,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 screen_bounds,
                 fb_width,
                 fb_height,
-                env.window().viewport(),
+                present_frame_args.0,
                 env.window().current_rotation()
             );
             fn dump(env: &Environment, layer: id, depth: usize) {
@@ -713,8 +879,16 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                         env.objc.get_class_name(c).to_string()
                     }
                 };
+                let image = if h.contents != nil
+                    && core_surface::surface(&env.objc, h.contents).is_none()
+                {
+                    let image = cg_image::borrow_image(&env.objc, h.contents);
+                    Some((image.dimensions(), rgba_stats(image.pixels())))
+                } else {
+                    None
+                };
                 log!(
-                    "LAYER {:indent$}{} ({:?}) delegate={} bounds={:?} pos={:?} transform={:?} hidden={} opaque={} opacity={} bg={:?} contents={} pixels={} ctx={}",
+                    "LAYER {:indent$}{} ({:?}) delegate={} bounds={:?} pos={:?} transform={:?} hidden={} opaque={} opacity={} bg={:?} contents={} pixels={} ctx={} image={:?}",
                     "",
                     cls(layer),
                     layer,
@@ -729,6 +903,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                     h.contents != nil,
                     h.presented_pixels.as_ref().map(|p| (p.1, p.2)).is_some(),
                     h.cg_context.is_some(),
+                    image,
                     indent = depth * 2
                 );
                 for &s in &h.sublayers {
@@ -755,6 +930,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
                 root_layer,
                 cumulative_transform,
                 opacity,
+                (scale_hack * ui_scale) as f32,
+                fb_height as f32,
+                None,
             );
         }
     }
@@ -768,6 +946,7 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         gles.Viewport(0, 0, fb_width as _, fb_height as _);
         gles.Color4f(1.0, 1.0, 1.0, 1.0);
         gles.Disable(gles11::BLEND);
+        gles.Disable(gles11::CULL_FACE);
         gles.MatrixMode(gles11::PROJECTION);
         gles.LoadIdentity();
         gles.MatrixMode(gles11::MODELVIEW);
@@ -792,6 +971,15 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             present_frame_args.2,
             present_frame_args.3,
         );
+        if crate::env_flag_cached!("TOUCHHLE_DUMP_COMPOSITE") {
+            dump_composite_diag(
+                gles.as_mut(),
+                composite_framebuffer,
+                (fb_width, fb_height),
+                host_framebuffer,
+                present_frame_args.0,
+            );
+        }
         // Hand the context back to the guest with the buffer bindings it
         // left behind (see the save at the top of this function).
         gles.BindBuffer(gles11::ARRAY_BUFFER, saved_array_buffer as _);
@@ -843,6 +1031,152 @@ fn display_layers(env: &mut Environment, root_layer: id) {
     }
 }
 
+// A legacy app can place a landscape-sized drawable directly in
+// screen coordinates while UIScreen continues reporting portrait bounds.
+// Require the drawable to cover the rotated screen without a transform
+// that changes its axes. A landscape buffer inside an autorotated view
+// still belongs to the normal portrait compositor.
+fn covers_landscape_canvas(
+    bounds: CGRect,
+    transform: Matrix<4>,
+    canvas: CGSize,
+) -> bool {
+    let point = |x, y| transform.transform([x, y, 0.0, 1.0]);
+    let x = bounds.origin.x;
+    let y = bounds.origin.y;
+    let origin = point(x, y);
+    let right = point(x + bounds.size.width, y);
+    let bottom = point(x, y + bounds.size.height);
+    let near = |a: f32, b: f32| (a - b).abs() < 0.01;
+    near(origin[0], 0.0)
+        && near(origin[1], 0.0)
+        && near(right[0], canvas.width)
+        && near(right[1], 0.0)
+        && near(bottom[0], 0.0)
+        && near(bottom[1], canvas.height)
+        && [origin, right, bottom].iter().all(|p| near(p[3], 1.0))
+}
+
+pub(crate) fn note_eagl_readback(env: &mut Environment, drawable: id) {
+    env.framework_state.core_animation.composition.readback_drawable = Some(drawable);
+}
+
+fn landscape_readback_canvas(env: &Environment, roots: &[id], screen: CGRect) -> bool {
+    let Some(drawable) = env.framework_state.core_animation.composition.readback_drawable else {
+        return false;
+    };
+    if !env.window().current_rotation().is_landscape()
+        || screen.size.width >= screen.size.height
+    {
+        return false;
+    }
+
+    fn visit(
+        objc: &ObjC,
+        layer: id,
+        drawable: id,
+        parent: Matrix<4>,
+        canvas: CGSize,
+        depth: usize,
+    ) -> bool {
+        let host = objc.borrow::<CALayerHostObject>(layer);
+        if depth >= 128 || host.hidden || host.opacity != 1.0 {
+            return false;
+        }
+        let transform = host.compositing_transform().multiply(&parent);
+        let covers_canvas = covers_landscape_canvas(host.bounds, transform, canvas);
+        if host.masks_to_bounds && !covers_canvas {
+            return false;
+        }
+        if layer == drawable
+            && host.presented_pixels.as_ref().is_some_and(|(_, w, h)| w > h)
+            && covers_canvas
+            && host.animations.is_empty()
+            && host.anonymous_animations.is_empty()
+        {
+            return true;
+        }
+        if !host.animations.is_empty() || !host.anonymous_animations.is_empty() {
+            return false;
+        }
+        let sublayers = host.compositing_sublayer_transform();
+        let sublayers = if host.preserves_3d {
+            sublayers
+        } else {
+            sublayers.multiply(&flatten_depth())
+        };
+        let parent = sublayers.multiply(&transform);
+        host.sublayers
+            .iter()
+            .rev()
+            .any(|&child| visit(objc, child, drawable, parent, canvas, depth + 1))
+    }
+
+    let canvas = CGSize {
+        width: screen.size.height,
+        height: screen.size.width,
+    };
+    roots.iter().rev().any(|&root| {
+        visit(&env.objc, root, drawable, Matrix::identity(), canvas, 0)
+    })
+}
+
+fn flatten_depth() -> Matrix<4> {
+    let mut columns = *Matrix::<4>::identity().columns();
+    columns[2][2] = 0.0;
+    Matrix::from_columns(columns)
+}
+
+/// Convert the axis-aligned screen extents of layer bounds to glScissor
+/// coordinates and intersect them with the ancestor's clipping region.
+fn layer_scissor(
+    bounds: CGRect,
+    transform: Matrix<4>,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor: Option<[i32; 4]>,
+) -> Option<[i32; 4]> {
+    let x = bounds.origin.x;
+    let y = bounds.origin.y;
+    let right = x + bounds.size.width;
+    let bottom = y + bounds.size.height;
+    let mut min = [f32::INFINITY; 2];
+    let mut max = [f32::NEG_INFINITY; 2];
+    for (x, y) in [(x, y), (right, y), (right, bottom), (x, bottom)] {
+        let [x, y, _, w] = transform.transform([x, y, 0.0, 1.0]);
+        if w <= 0.0 {
+            // The projected bounds cross the viewing plane. Use the
+            // ancestor clip instead of clipping a potentially visible edge.
+            return ancestor;
+        }
+        for (axis, value) in [x / w * scale, framebuffer_height - y / w * scale].into_iter().enumerate() {
+            min[axis] = min[axis].min(value);
+            max[axis] = max[axis].max(value);
+        }
+    }
+    let mut rect = [
+        min[0].floor() as i32, min[1].floor() as i32,
+        max[0].ceil() as i32, max[1].ceil() as i32,
+    ];
+    if let Some(parent) = ancestor {
+        rect[0] = rect[0].max(parent[0]);
+        rect[1] = rect[1].max(parent[1]);
+        rect[2] = rect[2].min(parent[2]);
+        rect[3] = rect[3].min(parent[3]);
+    }
+    Some(rect)
+}
+
+unsafe fn apply_scissor(gles: &mut dyn GLES, clip: Option<[i32; 4]>) {
+    if let Some([left, bottom, right, top]) = clip {
+        gles.Enable(gles11::SCISSOR_TEST);
+        gles.Scissor(left, bottom,
+            right.saturating_sub(left).max(0), top.saturating_sub(bottom).max(0));
+    } else {
+        gles.Disable(gles11::SCISSOR_TEST);
+    }
+}
+
 /// Traverses the layer tree and draws each layer.
 unsafe fn composite_layer_recursive(
     env: &mut Environment,
@@ -850,6 +1184,9 @@ unsafe fn composite_layer_recursive(
     layer: id,
     cumulative_transform: Matrix<4>,
     opacity: CGFloat,
+    scale: f32,
+    framebuffer_height: f32,
+    ancestor_clip: Option<[i32; 4]>,
 ) {
     // TODO: this can't handle zPosition among other things, but it is not
     //       supported yet :)
@@ -877,41 +1214,99 @@ unsafe fn composite_layer_recursive(
             .presented_pixels = Some((pixels, width, height));
     }
 
+    // DIAG (TOUCHHLE_DUMP_LAYER_TREE=1): what an animated layer looks like to
+    // the compositor. The layer-tree dump above reads the model layer, which
+    // can be fully visible while an animation holds the presentation layer at
+    // opacity 0.
+    if crate::env_flag_cached!("TOUCHHLE_DUMP_LAYER_TREE")
+        && !(host_obj.animations.is_empty() && host_obj.anonymous_animations.is_empty())
+    {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        if N.fetch_add(1, Ordering::Relaxed) % 120 == 0 {
+            log!(
+                "PRESENTATION layer={:?} opacity={} hidden={} bounds={:?} pos={:?} animations={}",
+                layer,
+                host_obj.opacity,
+                host_obj.hidden,
+                host_obj.bounds,
+                host_obj.position,
+                host_obj.animations.len() + host_obj.anonymous_animations.len()
+            );
+        }
+    }
+
     if host_obj.hidden {
         return;
     }
 
-    let opacity = opacity * host_obj.opacity;
-    if opacity <= 0.0 {
-        // Skip GL work for transparent subtrees, but still advance child
-        // animations and deliver their start/stop callbacks on time.
-        for child in host_obj.sublayers {
-            composite_layer_recursive(env, animation_state, child, cumulative_transform, opacity);
+    let cumulative_transform = host_obj.compositing_transform().multiply(&cumulative_transform);
+    // Report the transform used to draw the readback surface, including
+    // this layer and its ancestors. Limit output per emulated app.
+    if let Some((_, width, height)) = &host_obj.presented_pixels {
+        let geometry = (layer, *width, *height, cumulative_transform);
+        let state = &mut env.framework_state.core_animation.composition;
+        if state.readback_geometry_reports < 4
+            && state.last_readback_geometry.as_ref() != Some(&geometry)
+        {
+            state.last_readback_geometry = Some(geometry);
+            state.readback_geometry_reports += 1;
+            let window = env.window();
+            log!(
+                "PRESENT-GEOM readback layer={layer:?} pixels={width}x{height} \
+                 bounds={:?} modelview={cumulative_transform:?} screen_rotation={:?} \
+                 orientation={:?} viewport={:?}",
+                host_obj.bounds,
+                window.compositor_rotation_matrix(),
+                window.current_rotation(),
+                window.gl_viewport(),
+            );
         }
+    }
+    let children_transform = {
+        let transform = host_obj.compositing_sublayer_transform();
+        let transform = if host_obj.preserves_3d {
+            transform
+        } else {
+            transform.multiply(&flatten_depth())
+        };
+        transform.multiply(&cumulative_transform)
+    };
+    let opacity = opacity * host_obj.opacity;
+    if opacity <= 0.0 || host_obj.preserves_3d {
+        // Transform layers contribute geometry and opacity to each child.
+        // Transparent descendants still advance their animations.
+        composite_sublayers(
+            env, animation_state, host_obj.sublayers, children_transform,
+            opacity, scale, framebuffer_height, ancestor_clip,
+        );
         return;
     }
 
     let window = env.window.as_mut().unwrap();
     let mut gles = window.make_internal_gl_ctx_current();
-    let cumulative_transform = {
-        let CALayerHostObject { bounds, .. } = host_obj;
+    if host_obj.double_sided {
+        gles.Disable(gles11::CULL_FACE);
+    } else {
+        gles.Enable(gles11::CULL_FACE);
+    }
+    let bounds = host_obj.bounds;
+    gles.MatrixMode(gles11::MODELVIEW);
+    load_matrix(
+        gles.as_mut(),
+        Matrix::<4>::from(&Matrix::scale_2d(bounds.size.width, bounds.size.height))
+            .multiply(&Matrix::translate_3d(bounds.origin.x, bounds.origin.y, 0.0))
+            .multiply(&cumulative_transform),
+    );
 
-        // Update the transform to match this layer's co-ordinate space.
-        let cumulative_transform =
-            <Matrix<4> as From<_>>::from(host_obj.superlayer_to_layer_transform())
-                .multiply(&cumulative_transform);
-
-        // Reposition and scale the unit quad (see ARRAY_BUFFER binding)
-        // so it will have the right size in this layer's co-ordinate space.
-        gles.MatrixMode(gles11::MODELVIEW);
-        load_matrix(
-            gles.as_mut(),
-            Matrix::<4>::from(&Matrix::scale_2d(bounds.size.width, bounds.size.height))
-                .multiply(&Matrix::translate_3d(bounds.origin.x, bounds.origin.y, 0.0))
-                .multiply(&cumulative_transform),
+    let clip = if host_obj.masks_to_bounds {
+        let clip = layer_scissor(
+            host_obj.bounds, cumulative_transform, scale, framebuffer_height, ancestor_clip,
         );
-
-        cumulative_transform
+        apply_scissor(gles.as_mut(), clip);
+        clip
+    } else {
+        ancestor_clip
     };
 
     // Draw background color, if any
@@ -1181,10 +1576,11 @@ unsafe fn composite_layer_recursive(
             .as_ref()
             .unwrap();
 
-        // Position `contents` images by `contentsGravity`; the unit quad is
-        // otherwise scaled to the whole bounds (kCAGravityResize).
-        if host_obj.contents != nil
-            && host_obj.contents_gravity != super::ca_layer::kCAGravityResize
+        let mut cropped_tex_coords = None;
+        // Apply gravity in local points before applying the layer transform.
+        // Video and EAGL frames use the same geometry as assigned images.
+        if (host_obj.contents != nil || host_obj.presented_pixels.is_some())
+            && host_obj.contents_gravity != kCAGravityResize
         {
             let (width, height) = dimensions;
             let scale = host_obj.contents_scale;
@@ -1192,11 +1588,16 @@ unsafe fn composite_layer_recursive(
                 width: width as CGFloat / scale,
                 height: height as CGFloat / scale,
             };
-            let rect = super::ca_layer::contents_rect_for_gravity(
+            let mut rect = contents_rect_for_gravity(
                 &host_obj.contents_gravity,
                 host_obj.bounds,
                 size,
             );
+            if host_obj.contents == nil {
+                let (clipped, crop) = clip_presented_contents(rect, host_obj.bounds);
+                rect = clipped;
+                cropped_tex_coords = crop;
+            }
             gles.MatrixMode(gles11::MODELVIEW);
             load_matrix(
                 gles.as_mut(),
@@ -1226,15 +1627,18 @@ unsafe fn composite_layer_recursive(
         gles.EnableClientState(gles11::TEXTURE_COORD_ARRAY);
         // Normal images will have top-to-bottom row order, but OpenGL ES
         // expects bottom-to-top, so flip the UVs in that case.
-        gles.BindBuffer(
-            gles11::ARRAY_BUFFER,
-            if host_obj.contents != nil {
+        if let Some(coords) = &cropped_tex_coords {
+            gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
+            gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
+        } else {
+            let tex_coord_buffer = if host_obj.contents != nil {
                 misc.basic_square_buffer
             } else {
                 misc.flipped_square_buffer
-            },
-        );
-        gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+            };
+            gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
+            gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+        }
         gles.Enable(gles11::TEXTURE_2D);
         gles.DrawElements(
             gles11::TRIANGLES,
@@ -1245,30 +1649,45 @@ unsafe fn composite_layer_recursive(
     }
     std::mem::drop(gles);
 
+    composite_sublayers(
+        env, animation_state, host_obj.sublayers, children_transform,
+        opacity, scale, framebuffer_height, clip,
+    );
+    if host_obj.masks_to_bounds {
+        let mut gles = env.window.as_mut().unwrap().make_internal_gl_ctx_current();
+        apply_scissor(gles.as_mut(), ancestor_clip);
+    }
+}
+
+unsafe fn composite_sublayers(
+    env: &mut Environment,
+    animation_state: &mut animation::State,
+    mut sublayers: Vec<id>,
+    transform: Matrix<4>,
+    opacity: CGFloat,
+    scale: f32,
+    framebuffer_height: f32,
+    clip: Option<[i32; 4]>,
+) {
     // Sort sublayers by zPosition for correct back-to-front compositing.
     // Per Apple's CALayer documentation (iOS 2.0+):
     //   "Sublayers that share the same value in their zPosition property
     //    are rendered in the order they appear in the sublayers array."
-    // We clone the sublayer list, sort by zPosition (stable sort preserves
-    // order of equal elements), then composite each child.
-    let sorted_sublayers = {
-        let original_host_obj = env.objc.borrow::<CALayerHostObject>(layer);
-        let mut sublayers_copy = original_host_obj.sublayers.clone();
-        sublayers_copy.sort_by(|&a, &b| {
-            let z_a = env.objc.borrow::<CALayerHostObject>(a).z_position;
-            let z_b = env.objc.borrow::<CALayerHostObject>(b).z_position;
-            z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
-        });
-        sublayers_copy
-    };
-
-    for child_layer in sorted_sublayers {
+    sublayers.sort_by(|&a, &b| {
+        let z_a = env.objc.borrow::<CALayerHostObject>(a).z_position;
+        let z_b = env.objc.borrow::<CALayerHostObject>(b).z_position;
+        z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
+    });
+    for child_layer in sublayers {
         composite_layer_recursive(
             env,
             animation_state,
             child_layer,
-            cumulative_transform,
+            transform,
             opacity,
+            scale,
+            framebuffer_height,
+            clip,
         )
     }
 }
@@ -1277,6 +1696,88 @@ const FLOATS_PER_POINT: usize = 2;
 const BASIC_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
 const SQUARE_INDICES: [u8; 6] = [0, 1, 2, 2, 1, 3];
 const FLIPPED_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+/// Clip an oversized frame in layer coordinates and sample the same region
+/// of the texture. Descendants and hit testing keep the real layer bounds.
+fn clip_presented_contents(rect: CGRect, bounds: CGRect) -> (CGRect, Option<[f32; 8]>) {
+    let clipped = rect_intersection(rect, bounds);
+    if clipped == CGRectNull {
+        return (CGRect::default(), None);
+    }
+    if clipped == rect {
+        return (rect, None);
+    }
+    let left = (clipped.origin.x - rect.origin.x) / rect.size.width;
+    let top = (clipped.origin.y - rect.origin.y) / rect.size.height;
+    let right = left + clipped.size.width / rect.size.width;
+    let bottom = top + clipped.size.height / rect.size.height;
+    // The first vertex is the lower-left corner in layer coordinates. Frame
+    // pixels from the decoder or glReadPixels are stored bottom-up.
+    (
+        clipped,
+        Some([
+            left,
+            1.0 - bottom,
+            left,
+            1.0 - top,
+            right,
+            1.0 - bottom,
+            right,
+            1.0 - top,
+        ]),
+    )
+}
+
+#[cfg(test)]
+mod presented_contents_tests {
+    use super::*;
+    use crate::frameworks::core_animation::ca_layer::{
+        kCAGravityResizeAspect, kCAGravityResizeAspectFill,
+    };
+    use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn only_a_fullscreen_upright_drawable_can_use_the_landscape_canvas() {
+        use crate::frameworks::core_graphics::CGPoint;
+        let canvas = CGSize { width: 480.0, height: 320.0 };
+        let bounds = CGRect { origin: CGPoint::default(), size: canvas };
+        assert!(covers_landscape_canvas(bounds, Matrix::identity(), canvas));
+        let shifted = Matrix::translate_3d(20.0, 0.0, 0.0);
+        assert!(!covers_landscape_canvas(bounds, shifted, canvas));
+        let rotated = Matrix::from(&Matrix::z_rotation(std::f32::consts::FRAC_PI_2));
+        assert!(!covers_landscape_canvas(bounds, rotated, canvas));
+        let portrait = CGRect {
+            origin: CGPoint::default(),
+            size: CGSize { width: 320.0, height: 480.0 },
+        };
+        assert!(!covers_landscape_canvas(portrait, Matrix::identity(), canvas));
+    }
+
+    #[test]
+    fn fits_and_crops_video_in_local_layer_coordinates() {
+        let bounds = CGRect {
+            origin: CGPoint { x: 10.0, y: 20.0 },
+            size: CGSize { width: 480.0, height: 320.0 },
+        };
+        let video_size = CGSize { width: 640.0, height: 320.0 };
+        let fit = contents_rect_for_gravity(kCAGravityResizeAspect, bounds, video_size);
+        assert_eq!(
+            clip_presented_contents(fit, bounds),
+            (
+                CGRect {
+                    origin: CGPoint { x: 10.0, y: 60.0 },
+                    size: CGSize { width: 480.0, height: 240.0 },
+                },
+                None,
+            )
+        );
+        let fill = contents_rect_for_gravity(kCAGravityResizeAspectFill, bounds, video_size);
+        assert_eq!(
+            clip_presented_contents(fill, bounds),
+            (bounds, Some([0.125, 0.0, 0.125, 1.0, 0.875, 0.0, 0.875, 1.0]))
+        );
+    }
+}
+
 const FLOATS_PER_9PATCH: usize = BASIC_SQUARE_POINTS.len() * 3 * 3;
 const INDICES_PER_9PATCH: usize = SQUARE_INDICES.len() * 3 * 3;
 

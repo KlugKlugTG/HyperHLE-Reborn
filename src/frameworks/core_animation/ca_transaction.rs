@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! `CAAnimation` and its subclasses
+//! `CATransaction`.
 use std::collections::HashMap;
 
 use crate::dyld::{ConstantExports, HostConstant};
@@ -297,6 +297,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         transaction.commit(env);
     } else {
         log!("Warning: [CATransaction commit] called without a matching begin; ignoring.");
+    }
+}
+
+// https://developer.apple.com/documentation/quartzcore/catransaction/flush()
++ (())flush {
+    let state = State::get_current_thread_state_mut(env);
+    if state.explicit_transactions.is_empty() {
+        State::commit_implicit_transaction(env);
     }
 }
 

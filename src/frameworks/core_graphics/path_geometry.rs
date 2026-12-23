@@ -9,6 +9,108 @@ use super::CGPoint;
 
 #[derive(Clone, Default)]
 pub(super) struct Contour { pub points: Vec<CGPoint>, pub closed: bool }
+fn edges(contour: &Contour) -> impl Iterator<Item = (CGPoint, CGPoint)> + '_ {
+    let closing = if contour.closed {
+        contour.points.last().copied().zip(contour.points.first().copied())
+    } else {
+        None
+    };
+    contour.points.windows(2).map(|p| (p[0], p[1])).chain(closing)
+}
+
+fn length(a: CGPoint, b: CGPoint) -> f64 {
+    (f64::from(b.x) - f64::from(a.x)).hypot(f64::from(b.y) - f64::from(a.y))
+}
+
+/// Split a stroke into visible ranges, in user-space units.
+pub(super) fn stroke_ranges(
+    contours: Vec<Contour>,
+    trim: (f32, f32),
+    phase: f32,
+    lengths: &[f32],
+) -> Vec<Contour> {
+    let mut pattern: Vec<f64> = lengths.iter().copied()
+        .filter(|length| length.is_finite() && *length > 0.0)
+        .map(f64::from)
+        .collect();
+    if pattern.len() % 2 != 0 {
+        pattern.extend_from_within(..);
+    }
+    if trim == (0.0, 1.0) && pattern.is_empty() {
+        return contours;
+    }
+    let total: f64 = contours.iter().flat_map(edges).map(|(a, b)| length(a, b)).sum();
+    let start = total * f64::from(trim.0);
+    let end = total * f64::from(trim.1);
+    let period: f64 = pattern.iter().sum();
+    let mut traversed = 0.0;
+    let mut result = Vec::new();
+    for contour in &contours {
+        let begin = traversed;
+        let mut visible = Vec::new();
+        let mut index = 0;
+        let mut left = f64::INFINITY;
+        if period > 0.0 {
+            let mut shift = if phase.is_finite() { f64::from(phase).rem_euclid(period) } else { 0.0 };
+            while shift >= pattern[index] {
+                shift -= pattern[index];
+                index = (index + 1) % pattern.len();
+            }
+            left = pattern[index] - shift;
+        }
+        for (a, b) in edges(contour) {
+            let len = length(a, b);
+            let point = |t: f64| {
+                let t = (t / len) as f32;
+                CGPoint { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+            };
+            let mut offset = 0.0;
+            while offset < len {
+                let next = (offset + left).min(len);
+                // Extremely small dash lengths must not exhaust the host.
+                if next <= offset || result.len() > 65536 {
+                    return result;
+                }
+                let lo = offset.max(start - traversed);
+                let hi = next.min(end - traversed);
+                if index % 2 == 0 && lo < hi {
+                    if visible.is_empty() {
+                        visible.push(point(lo));
+                    }
+                    visible.push(point(hi));
+                }
+                if !pattern.is_empty() && next < len {
+                    if !visible.is_empty() {
+                        result.push(Contour { points: std::mem::take(&mut visible), closed: false });
+                    }
+                    index = (index + 1) % pattern.len();
+                    left = pattern[index];
+                } else {
+                    left -= next - offset;
+                    // An exact dash boundary at a vertex still ends the dash.
+                    if !pattern.is_empty() && left <= f64::EPSILON {
+                        if !visible.is_empty() {
+                            result.push(Contour { points: std::mem::take(&mut visible), closed: false });
+                        }
+                        index = (index + 1) % pattern.len();
+                        left = pattern[index];
+                    }
+                }
+                offset = next;
+            }
+            traversed += len;
+        }
+        if !visible.is_empty() {
+            let closed = contour.closed && pattern.is_empty() && start <= begin && end >= traversed;
+            if closed {
+                visible.pop(); // The implicit edge closes the contour.
+            }
+            result.push(Contour { points: visible, closed });
+        }
+    }
+    result
+}
+
 fn mid(a: CGPoint, b: CGPoint) -> CGPoint { CGPoint { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 } }
 fn distance2(p: CGPoint, a: CGPoint, b: CGPoint) -> f32 {
     let dx = b.x - a.x;

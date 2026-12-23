@@ -630,7 +630,40 @@ pub const FUNCTIONS: &[(&str, HostFunction)] = &[
         "_CVBufferRemoveAllAttachments",
         &(CVBufferRemoveAllAttachments as fn(&mut Environment, _) -> _),
     ),
+    // Generic CVBuffer lifetime management
+    (
+        "_CVBufferRetain",
+        &(CVBufferRetain as fn(&mut Environment, _) -> _),
+    ),
+    (
+        "_CVBufferRelease",
+        &(CVBufferRelease as fn(&mut Environment, _) -> _),
+    ),
+    (
+        "_CVPixelBufferGetIOSurface",
+        &(CVPixelBufferGetIOSurface as fn(&mut Environment, _) -> _),
+    ),
 ];
+
+/// `CVBufferRef CVBufferRetain(CVBufferRef buffer)` — retains a CoreVideo
+/// buffer and returns it. HyperHLE's pixel buffers are plain guest memory
+/// owned by the caller, so there is no reference count to bump; returning the
+/// same handle keeps the documented "returns the retained buffer" contract.
+pub fn CVBufferRetain(_env: &mut Environment, buffer: MutVoidPtr) -> MutVoidPtr {
+    buffer
+}
+
+/// `void CVBufferRelease(CVBufferRef buffer)` — balances `CVBufferRetain()`.
+/// Nothing is refcounted (see above), so the release is a no-op.
+pub fn CVBufferRelease(_env: &mut Environment, _buffer: MutVoidPtr) {}
+
+/// `IOSurfaceRef CVPixelBufferGetIOSurface(CVPixelBufferRef buffer)` —
+/// returns the `IOSurface` backing an IOSurface-backed pixel buffer.
+/// HyperHLE's pixel buffers are ordinary guest allocations and are not
+/// IOSurface-backed, so the documented answer is `NULL`.
+pub fn CVPixelBufferGetIOSurface(_env: &mut Environment, _pixel_buffer: MutVoidPtr) -> MutVoidPtr {
+    MutVoidPtr::null()
+}
 
 // ===== CVOpenGLESTextureCache / CVMetalTextureCache =====
 //
@@ -684,6 +717,13 @@ fn CVOpenGLESTextureCacheCreateTextureFromImage(
         env.mem.write(texture_out, handle.to_bits());
     }
     0
+}
+
+/// `GLenum CVOpenGLESTextureGetTarget(CVOpenGLESTextureRef texture)` —
+/// every texture created through `CVOpenGLESTextureCache` is a 2D texture,
+/// which is the target the cache is asked for at creation time.
+fn CVOpenGLESTextureGetTarget(_env: &mut Environment, _texture: MutVoidPtr) -> u32 {
+    0x0DE1 // GL_TEXTURE_2D
 }
 
 fn CVOpenGLESTextureGetName(_env: &mut Environment, _texture: MutVoidPtr) -> u32 {
@@ -747,6 +787,7 @@ pub const TEXTURE_FUNCTIONS: FunctionExports = &[
     export_c_func!(CVOpenGLESTextureCacheCreateTextureFromImage(
         _, _, _, _, _, _, _, _, _, _, _, _
     )),
+    export_c_func!(CVOpenGLESTextureGetTarget(_)),
     export_c_func!(CVOpenGLESTextureGetName(_)),
     export_c_func!(CVOpenGLESTextureIsFlipped(_)),
     export_c_func!(CVOpenGLESTextureCacheFlush(_, _)),

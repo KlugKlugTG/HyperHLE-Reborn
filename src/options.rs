@@ -138,7 +138,10 @@ impl Button {
 }
 
 /// Highest iOS version currently exposed by the emulator compatibility layer.
-pub const LATEST_IOS_VERSION: (i32, i32, i32) = (12, 0, 0);
+/// iOS 10 is the last 32-bit iOS release (iOS 11+ is 64-bit only), and this
+/// emulator only runs 32-bit ARMv6/v7 apps, so reporting anything newer
+/// would be anachronistic.
+pub const LATEST_IOS_VERSION: (i32, i32, i32) = (10, 0, 0);
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum PerformanceOverlayMode {
@@ -291,6 +294,11 @@ pub struct Options {
     pub initial_orientation: DeviceOrientation,
     /// iOS version reported to guest applications. `None` uses the latest compatibility version.
     pub ios_version: Option<(i32, i32, i32)>,
+    /// Legacy compatibility override, scoped to one app launch.
+    pub(crate) landscape_uiscreen_bounds: bool,
+    /// Whether UIKit uses interface-oriented coordinates for the guest screen.
+    /// Derived from the app's launch configuration after loading its binary.
+    pub(crate) interface_oriented_screen: bool,
     /// On iOS, present an OpenGL ES 2.0 renderbuffer directly even when its
     /// CAEAGLayer is not the fullscreen layer, instead of going through the
     /// Core Animation composition path.
@@ -326,6 +334,11 @@ pub struct Options {
     pub preserve_dyld_stubs: bool,
     /// Resolve mapped image addresses for dladdr().
     pub dladdr: bool,
+    /// Enable all log_dbg! messages, including in release builds.
+    pub debug_log: bool,
+    pub log_filter: crate::log::LogFilter,
+    /// Use Linux ARM numbering for dynamically resolved libSystem syscall().
+    pub linux_arm_syscalls: bool,
     /// CPU affinity policy for the emulator thread on Android
     /// (`--affinity=`): `None` = default (big cores), or one of
     /// `all` / `off` / `big` / an explicit CPU list like `4-7`.
@@ -349,8 +362,7 @@ pub struct Options {
     /// `crate::mem::Mem::set_memory_limit`.
     pub memory_limit_mb: Option<u32>,
     /// Preserve freed heap bytes until reuse, zeroing on allocation instead.
-    /// Opt in for legacy apps that read freed objects during their cleanup.
-    /// This does not retain objects or prevent their storage from being reused.
+    /// Disable to clear freed memory immediately for debugging.
     pub zero_memory_on_alloc: bool,
     pub force_composition: bool,
     /// See [PresentMode]. Can also be set with the `TOUCHHLE_PRESENT_MODE`
@@ -383,8 +395,8 @@ pub struct Options {
     /// pipeline should NOT enable this flag.
     pub prefer_gles2_context: bool,
     /// Drive Audio Unit rendering on a guest worker thread, independently of
-    /// the main run loop. Opt in for apps that block that loop during startup.
-    pub audio_unit_render_thread: bool,
+    /// the main run loop. By default only direct RemoteIO output uses it.
+    pub audio_unit_render_thread: Option<bool>,
     /// Break an otherwise-infinite `semaphore_wait()` by returning
     /// KERN_SUCCESS spuriously after this many milliseconds.
     ///
@@ -442,6 +454,26 @@ pub struct Options {
     /// Enable with `--no-gles3` (the "No GLES 3" switch in the app picker's
     /// Settings > Graphics screen) or per-app via the options files.
     pub no_gles3: bool,
+    /// Emulate the pre-2026-11-24 buffer-object behaviour: `glMapBufferOES`
+    /// accepts any access mode, a buffer that is already mapped is re-mapped
+    /// instead of reporting `GL_INVALID_OPERATION`, a driver that refuses a
+    /// range mapping falls back to the guest mirror, unbinding/re-specifying
+    /// buffers never drops streamed data, and an unbalanced
+    /// `glUnmapBuffer*` succeeds silently. Driver errors raised inside those
+    /// buffer calls are not handed to the guest's `glGetError`.
+    ///
+    /// Games that stream geometry with `glMapBufferOES` (Gameloft's later
+    /// iPhone titles such as Gangstar Vegas, whose story-mode loader maps
+    /// vertex/index buffers on a worker context) rely on that leniency and go
+    /// black on the stricter behaviour: the strict path hands them a NULL
+    /// mapping, which they write through without checking, so nothing reaches
+    /// the GPU and the emulator logs nothing.
+    ///
+    /// Enable with `--legacy-gles-buffers` (the "Legacy GLES buffers" switch
+    /// in the app picker's Settings > Graphics screen), per-app via the
+    /// options files, or `TOUCHHLE_LEGACY_GLES_BUFFERS=1` for a quick test
+    /// without editing a settings file.
+    pub legacy_gles_buffers: bool,
     pub network_access: bool,
     /// Report a local Game Center player as signed in, without providing
     /// online Game Center services. Some games require this at startup.
@@ -479,7 +511,9 @@ pub struct Options {
     /// to real iPhone-era hardware (lenient GLSL ES linking etc.) and avoids
     /// ANGLE's stricter validation, which breaks some apps' shaders (e.g.
     /// Gangstar's fragment-only varyings). Only meaningful on Android;
-    /// ignored elsewhere.
+    /// ignored elsewhere. It is also ignored on PowerVR GPUs (every model)
+    /// and on Adreno 610, where ANGLE is never loaded and the native driver
+    /// is always used.
     pub gles_native: bool,
     /// After a `glTexImage2D(level=0, …)` upload, if the bound texture's
     /// `GL_TEXTURE_MIN_FILTER` is still the ES 1.1 default
@@ -510,6 +544,8 @@ pub struct Options {
     /// enable it for GTA III. Off globally because some other games rely on
     /// the legacy eager-load and automatic fullscreen presentation behaviour.
     pub fix_movie_player: bool,
+    /// Skip video playback and deliver normal completion notifications.
+    pub skip_movie_player: bool,
     /// Use the newer Core Text/Core Graphics text stack with `--fix-text`:
     /// process-registered fonts are looked up by name, descriptors are matched,
     /// and glyph metrics are measured in em units like Core Text does. This is
@@ -537,7 +573,7 @@ impl Default for Options {
     fn default() -> Self {
         Options {
             fullscreen: false,
-            preserve_aspect_ratio: false,
+            preserve_aspect_ratio: true,
             trainer_disabled: true,
             quick_menu: false,
             bind_buttons: false,
@@ -546,6 +582,9 @@ impl Default for Options {
             host_screen_size: None,
             initial_orientation: DeviceOrientation::Portrait,
             ios_version: None,
+            landscape_uiscreen_bounds: std::env::var_os("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS")
+                .is_some(),
+            interface_oriented_screen: false,
             ios_es2_direct_present: false,
             scale_hack: NonZeroU32::new(1).unwrap(),
             ui_scale: NonZeroU32::new(2).unwrap(),
@@ -564,6 +603,9 @@ impl Default for Options {
             direct_memory_access: true,
             preserve_dyld_stubs: true,
             dladdr: true,
+            debug_log: false,
+            log_filter: crate::log::LogFilter::Default,
+            linux_arm_syscalls: false,
             affinity: None,
             gdb_listen_addrs: None,
             preferred_languages: None,
@@ -579,7 +621,7 @@ impl Default for Options {
             performance_overlay_corner: PerformanceOverlayCorner::TopRight,
             fps_limit: Some(60.0),
             memory_limit_mb: None,
-            zero_memory_on_alloc: false,
+            zero_memory_on_alloc: true,
             force_composition: false,
             present_mode: std::env::var("TOUCHHLE_PRESENT_MODE")
                 .ok()
@@ -596,7 +638,7 @@ impl Default for Options {
                 .map(|value| value != "0")
                 .unwrap_or(true),
             prefer_gles2_context: false,
-            audio_unit_render_thread: false,
+            audio_unit_render_thread: None,
             mach_semaphore_spurious_wake_ms: None,
             present_rotate: None,
             rotation_fix: false,
@@ -608,6 +650,12 @@ impl Default for Options {
                 })
                 .unwrap_or(false),
             no_gles3: false,
+            legacy_gles_buffers: std::env::var("TOUCHHLE_LEGACY_GLES_BUFFERS")
+                .map(|value| {
+                    let value = value.trim();
+                    value != "0" && !value.is_empty()
+                })
+                .unwrap_or(false),
             network_access: false,
             game_center_authenticated: false,
             popup_errors: true,
@@ -642,6 +690,7 @@ impl Default for Options {
                 .map(|value| value != "0")
                 .unwrap_or(false),
             fix_movie_player: false,
+            skip_movie_player: false,
             fix_text: false,
             reverse_attrib_locations: false,
         }
@@ -677,6 +726,10 @@ impl Options {
             self.fix_movie_player = true;
         } else if arg == "--no-fix-movie-player" {
             self.fix_movie_player = false;
+        } else if arg == "--skip-movie-player" {
+            self.skip_movie_player = true;
+        } else if arg == "--no-skip-movie-player" {
+            self.skip_movie_player = false;
         } else if arg == "--fix-text" {
             self.fix_text = true;
         } else if arg == "--no-fix-text" {
@@ -838,6 +891,17 @@ impl Options {
             self.dladdr = true;
         } else if arg == "--no-dladdr" {
             self.dladdr = false;
+        } else if arg == "--debug-log" {
+            self.debug_log = true;
+        } else if arg == "--no-debug-log" {
+            self.debug_log = false;
+        } else if let Some(value) = arg.strip_prefix("--log-filter=") {
+            self.log_filter = crate::log::LogFilter::from_name(value)
+                .ok_or_else(|| format!("Unknown log filter: {value}"))?;
+        } else if arg == "--linux-arm-syscalls" {
+            self.linux_arm_syscalls = true;
+        } else if arg == "--no-linux-arm-syscalls" {
+            self.linux_arm_syscalls = false;
         } else if let Some(address) = arg.strip_prefix("--gdb=") {
             let addrs = address
                 .to_socket_addrs()
@@ -909,14 +973,7 @@ impl Options {
         } else if arg == "--no-vsync" {
             self.vsync = VsyncMode::Off;
         } else if arg == "--landscape-uiscreen-bounds" {
-            // Report UIScreen.bounds (and therefore the EAGL layer / renderbuffer
-            // size) as landscape instead of the iOS-accurate portrait-native
-            // bounds. Apps that lay their render target out directly from
-            // UIScreen.bounds without applying the interface-orientation
-            // rotation (e.g. Minecraft: Story Mode) otherwise render a portrait
-            // frame that gets stretched into the landscape window. The GLES
-            // layer reads this via the env var, so set it here.
-            std::env::set_var("TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS", "1");
+            self.landscape_uiscreen_bounds = true;
         } else if let Some(value) = arg.strip_prefix("--present-rotate=") {
             let deg: u32 = value
                 .parse()
@@ -947,9 +1004,9 @@ impl Options {
         } else if arg == "--prefer-gles2-context" {
             self.prefer_gles2_context = true;
         } else if arg == "--audio-unit-render-thread" {
-            self.audio_unit_render_thread = true;
+            self.audio_unit_render_thread = Some(true);
         } else if arg == "--no-audio-unit-render-thread" {
-            self.audio_unit_render_thread = false;
+            self.audio_unit_render_thread = Some(false);
         } else if arg == "--force-gles1-context" {
             self.force_gles1_context = true;
             // GLES-native backend selection and EAGL both read this env var
@@ -959,6 +1016,10 @@ impl Options {
             self.no_gles3 = true;
         } else if arg == "--gles3" {
             self.no_gles3 = false;
+        } else if arg == "--legacy-gles-buffers" {
+            self.legacy_gles_buffers = true;
+        } else if arg == "--no-legacy-gles-buffers" {
+            self.legacy_gles_buffers = false;
         } else if arg == "--allow-network-access" {
             self.network_access = true;
         } else if arg == "--no-network-access" {
@@ -1122,13 +1183,23 @@ mod option_parsing_tests {
     use super::*;
 
     #[test]
-    fn preserving_freed_memory_is_opt_in_and_can_be_disabled() {
+    fn preserving_freed_memory_is_default_and_can_be_disabled() {
         let mut options = Options::default();
-        assert!(!options.zero_memory_on_alloc);
-        assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-free").unwrap());
         assert!(!options.zero_memory_on_alloc);
+        assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
+        assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn debug_logging_is_opt_in_and_can_be_disabled() {
+        let mut options = Options::default();
+        assert!(!options.debug_log);
+        assert!(options.parse_argument("--debug-log").unwrap());
+        assert!(options.debug_log);
+        assert!(options.parse_argument("--no-debug-log").unwrap());
+        assert!(!options.debug_log);
     }
 
     #[test]
@@ -1240,6 +1311,18 @@ mod option_parsing_tests {
     }
 
     #[test]
+    fn landscape_bounds_do_not_leak_into_the_next_launch() {
+        let defaults = Options::default();
+        let mut game = defaults.clone();
+        assert!(game.parse_argument("--landscape-uiscreen-bounds").unwrap());
+        assert!(game.landscape_uiscreen_bounds);
+        assert_eq!(
+            Options::default().landscape_uiscreen_bounds,
+            defaults.landscape_uiscreen_bounds
+        );
+    }
+
+    #[test]
     fn rotation_fix_is_opt_in_and_can_be_disabled() {
         let mut options = Options::default();
         assert!(!options.rotation_fix);
@@ -1261,6 +1344,20 @@ mod option_parsing_tests {
 
         assert!(options.parse_argument("--gles3").unwrap());
         assert!(!options.no_gles3);
+    }
+
+    #[test]
+    fn legacy_gles_buffers_is_opt_in_and_can_be_disabled() {
+        let mut options = Options::default();
+        assert!(!options.legacy_gles_buffers);
+
+        assert!(options.parse_argument("--legacy-gles-buffers").unwrap());
+        assert!(options.legacy_gles_buffers);
+
+        assert!(options
+            .parse_argument("--no-legacy-gles-buffers")
+            .unwrap());
+        assert!(!options.legacy_gles_buffers);
     }
 
     #[test]

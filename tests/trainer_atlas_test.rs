@@ -8,7 +8,7 @@ const FONT_PX: f32 = 14.0;
 
 #[test]
 fn atlas_orientation_ascii_art() {
-    let bytes = std::fs::read("touchHLE_fonts/LiberationMono-Regular.ttf").unwrap();
+    let bytes = std::fs::read("HyperHLE_fonts/LiberationMono-Regular.ttf").unwrap();
     let font = Font::from_vec(bytes).unwrap();
     let units_per_em = font.units_per_em() as f32;
 

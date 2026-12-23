@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 TAP_SCRIPT = Path(__file__).with_name("ai-tap-sequence.py")
-RESOURCES = ("touchHLE_dylibs", "touchHLE_fonts", "touchHLE_default_options.txt", "touchHLE_wallpaper.png")
+RESOURCES = ("HyperHLE_dylibs", "HyperHLE_fonts", "HyperHLE_default_options.txt", "HyperHLE_default_wallpaper.png")
 
 
 def capture(args, bundle, name, profile=False):
@@ -37,7 +37,7 @@ def capture(args, bundle, name, profile=False):
             env["TOUCHHLE_PROFILE_RUNTIME"] = "1"
         else:
             env.pop("TOUCHHLE_PROFILE_RUNTIME", None)
-        command = [sys.executable, str(TAP_SCRIPT), str(args.app), "--exe", str(bundle / "touchHLE"),
+        command = [sys.executable, str(TAP_SCRIPT), str(args.app), "--exe", str(bundle / "HyperHLE"),
                    "--cwd", str(work), "--out", str(output), "--final-wait", "20",
                    "--require-nonblack-frame", "--require-frame-content", "--require-eagl-frames"]
         for step in args.step:

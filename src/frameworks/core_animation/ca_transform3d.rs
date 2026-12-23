@@ -276,6 +276,13 @@ impl CATransform3D {
         Self::make_scale(sx, sy, sz).concat(self)
     }
 
+    pub(super) fn uniform_scale(self) -> CGFloat {
+        let x = self.m11.hypot(self.m12).hypot(self.m13);
+        let y = self.m21.hypot(self.m22).hypot(self.m23);
+        let z = self.m31.hypot(self.m32).hypot(self.m33);
+        (x + y + z) / 3.0
+    }
+
     /// Equivalent to `CATransform3DRotate(t, angle, x, y, z)`.
     pub fn rotate(self, angle: CGFloat, x: CGFloat, y: CGFloat, z: CGFloat) -> Self {
         Self::make_rotation(angle, x, y, z).concat(self)

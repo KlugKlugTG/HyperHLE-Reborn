@@ -12,6 +12,10 @@
 use crate::{msg, msg_class, Environment};
 use std::time::Instant;
 
+mod orientation_diagnostics;
+mod ui_orientation;
+pub(crate) use ui_orientation::use_interface_oriented_screen;
+
 use crate::dyld::{export_c_func, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::cg_geometry::CGSize;
 use crate::mem::{ConstVoidPtr, MutPtr};
@@ -49,7 +53,34 @@ fn UIAccessibilityPostNotification(
 ) {
 }
 
+fn UIAccessibilityDarkerSystemColorsEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsAssistiveTouchRunning(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsBoldTextEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsClosedCaptioningEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsGrayscaleEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsInvertColorsEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsMonoAudioEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsReduceMotionEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsReduceTransparencyEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsShakeToUndoEnabled(_env: &mut Environment) -> bool { true }
+fn UIAccessibilityIsSpeakScreenEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsSpeakSelectionEnabled(_env: &mut Environment) -> bool { false }
+fn UIAccessibilityIsSwitchControlRunning(_env: &mut Environment) -> bool { false }
+
 const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UIAccessibilityDarkerSystemColorsEnabled()),
+    export_c_func!(UIAccessibilityIsAssistiveTouchRunning()),
+    export_c_func!(UIAccessibilityIsBoldTextEnabled()),
+    export_c_func!(UIAccessibilityIsClosedCaptioningEnabled()),
+    export_c_func!(UIAccessibilityIsGrayscaleEnabled()),
+    export_c_func!(UIAccessibilityIsInvertColorsEnabled()),
+    export_c_func!(UIAccessibilityIsMonoAudioEnabled()),
+    export_c_func!(UIAccessibilityIsReduceMotionEnabled()),
+    export_c_func!(UIAccessibilityIsReduceTransparencyEnabled()),
+    export_c_func!(UIAccessibilityIsShakeToUndoEnabled()),
+    export_c_func!(UIAccessibilityIsSpeakScreenEnabled()),
+    export_c_func!(UIAccessibilityIsSpeakSelectionEnabled()),
+    export_c_func!(UIAccessibilityIsSwitchControlRunning()),
     export_c_func!(UIAccessibilityIsGuidedAccessEnabled()),
     export_c_func!(UIAccessibilityIsVoiceOverRunning()),
     export_c_func!(UIAccessibilityPostNotification(_, _)),
@@ -62,11 +93,13 @@ pub mod ui_activity;
 pub mod ui_activity_indicator_view;
 pub mod ui_alert_controller;
 pub mod ui_application;
+mod ui_appearance;
 pub mod ui_color;
 pub mod ui_custom_object;
 pub mod ui_device;
 pub mod ui_document;
 pub mod ui_event;
+pub mod ui_feedback_generator;
 pub mod ui_bezier_path;
 pub mod ui_font;
 pub mod ui_geometry;
@@ -79,11 +112,11 @@ pub mod ui_launch_delegate;
 pub mod ui_layout_placeholders;
 pub mod ui_local_notification;
 pub mod ui_menu;
+mod legacy;
 pub mod ui_navigation_bar;
 pub mod ui_nib;
 pub mod ui_page_view_controller;
 pub mod ui_pasteboard;
-pub mod ui_pinch_gesture_recognizer;
 pub mod ui_popover_controller;
 pub mod ui_responder;
 pub mod ui_rotation_gesture_recognizer;
@@ -130,11 +163,13 @@ fn ui_window_level_alert(env: &mut Environment) -> ConstVoidPtr {
     ptr.cast().cast_const()
 }
 
+const SCROLL_VIEW_DECELERATION_RATE_NORMAL: f32 = 0.998;
+
 /// UIScrollViewDecelerationRateNormal = 0.998 (CGFloat)
 /// https://developer.apple.com/documentation/uikit/uiscrollview/1619438-decelerationratenormal
 fn ui_scroll_view_deceleration_rate_normal(env: &mut Environment) -> ConstVoidPtr {
     let ptr: MutPtr<u32> = env.mem.alloc(4).cast();
-    env.mem.write(ptr, 0.998f32.to_bits());
+    env.mem.write(ptr, SCROLL_VIEW_DECELERATION_RATE_NORMAL.to_bits());
     ptr.cast().cast_const()
 }
 
@@ -944,6 +979,24 @@ pub const CONSTANTS: &[(&str, HostConstant)] = &[
     ),
 ];
 
+fn _NSDictionaryOfVariableBindings(
+    env: &mut crate::Environment, names: crate::objc::id, first: crate::objc::id, args: crate::abi::DotDotDot,
+) -> crate::objc::id {
+    use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+    use crate::objc::{id, msg, msg_class, nil, release};
+    let names = to_rust_string(env, names).into_owned();
+    let dict: id = msg_class![env; NSMutableDictionary dictionary];
+    let mut args = args.start();
+    for (index, name) in names.split(',').map(str::trim).filter(|name| !name.is_empty()).enumerate() {
+        let value: id = if index == 0 { first } else { args.next(env) };
+        if value == nil { break; }
+        let key = from_rust_string(env, name.to_owned());
+        () = msg![env; dict setObject:value forKey:key];
+        release(env, key);
+    }
+    dict
+}
+
 pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/System/Library/Frameworks/UIKit.framework/UIKit",
     aliases: &[],
@@ -961,6 +1014,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ui_device::CLASSES,
         ui_document::CLASSES,
         ui_event::CLASSES,
+        ui_feedback_generator::CLASSES,
         ui_font::CLASSES,
         ui_gesture_recognizer::CLASSES,
         ui_image::CLASSES,
@@ -972,7 +1026,6 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ui_navigation_bar::CLASSES,
         ui_nib::CLASSES,
         ui_pasteboard::CLASSES,
-        ui_pinch_gesture_recognizer::CLASSES,
         ui_popover_controller::CLASSES,
         ui_rotation_gesture_recognizer::CLASSES,
         ui_responder::CLASSES,
@@ -981,6 +1034,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         ui_search_bar::CLASSES,
         ui_split_view_controller::CLASSES,
         ui_storyboard::CLASSES,
+        ui_appearance::CLASSES,
         ui_layout_placeholders::CLASSES,
         ui_tab_bar_item::CLASSES,
         ui_tab_bar_controller::CLASSES,
@@ -1026,6 +1080,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         CONSTANTS,
     ],
     function_exports: &[
+        &[crate::dyld::export_c_func!(_NSDictionaryOfVariableBindings(_, _, _))],
         FUNCTIONS,
         ui_application::FUNCTIONS,
         ui_geometry::FUNCTIONS,
@@ -1040,6 +1095,7 @@ pub struct State {
     ui_accelerometer: ui_accelerometer::State,
     ui_alert_view: ui_view::ui_alert_view::State,
     ui_application: ui_application::State,
+    ui_appearance: ui_appearance::State,
     ui_color: ui_color::State,
     ui_device: ui_device::State,
     ui_font: ui_font::State,
@@ -1054,6 +1110,8 @@ pub struct State {
     pub ui_view: ui_view::State,
     ui_responder: ui_responder::State,
     pub autorotation_transform_applied: bool,
+    orientation_diagnostics: orientation_diagnostics::State,
+    orientation: ui_orientation::State,
 }
 
 /// For use by `NSRunLoop`: handles any events that have queued up.
@@ -1064,12 +1122,16 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     use crate::window::Event;
     use crate::window::TextInputEvent;
 
+    legacy::refresh_clock(env);
+    let next_rotation = orientation_diagnostics::handle_events(env)
+        .into_iter().chain(ui_device::sample_hardware_orientation(env)).min();
+    ui_device::publish_initial_orientation(env);
     // In headless mode there is no window to pull events from. This used to be
     // assumed unreachable without a window, but an app that fully finishes
     // launching enters the main run loop, which calls this unconditionally —
     // so guard explicitly instead of unwrapping the absent window and panicking.
     if env.window.is_none() {
-        return None;
+        return next_rotation;
     }
 
     loop {
@@ -1078,6 +1140,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         };
 
         match event {
+            Event::RotateDevice => ui_device::rotate_virtual_device(env),
             Event::Quit => {
                 echo!("User requested quit, exiting.");
                 ui_application::exit(env);
@@ -1210,7 +1273,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         }
     }
 
-    ui_accelerometer::handle_accelerometer(env)
+    next_rotation.into_iter().chain(ui_accelerometer::handle_accelerometer(env)).min()
 }
 
 #[cfg(test)]

@@ -51,6 +51,15 @@ fn main() {
     build.define("DYNARMIC_TESTS", "OFF");
     build.define("DYNARMIC_USE_BUNDLED_EXTERNALS", "ON");
     build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
+    // Compiler caches such as sccache cannot cache a translation unit that
+    // uses a precompiled header, so with a CMake compiler launcher set (as CI
+    // does) every dynarmic source would miss the cache. Build without the
+    // precompiled header then; the cache saves far more than the header does.
+    // https://cmake.org/cmake/help/latest/envvar/CMAKE_LANG_COMPILER_LAUNCHER.html
+    println!("cargo:rerun-if-env-changed=CMAKE_CXX_COMPILER_LAUNCHER");
+    if env::var_os("CMAKE_CXX_COMPILER_LAUNCHER").is_some_and(|v| !v.is_empty()) {
+        build.define("DYNARMIC_USE_PRECOMPILED_HEADERS", "OFF");
+    }
 
     // The fmt library bundled with dynarmic (v10.1.0) uses a `consteval`
     // constructor for `basic_format_string` to perform compile-time format
@@ -88,7 +97,13 @@ fn main() {
         // Without this, CMake's architecture probe sees 32-bit `__arm__` and
         // builds dynarmic for arm instead of arm64, which breaks 64-bit FP
         // helpers (e.g. FPRecipExponent) when cross-compiling for AArch64.
-        build.define("CMAKE_ANDROID_ARCH_ABI", "arm64-v8a");
+        // Intel hosts build x86_64 instead: dynarmic has an x86_64 backend, and
+        // an x86_64 APK is the only one an Android emulator on CI can run.
+        let android_abi = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+            Ok("x86_64") => "x86_64",
+            _ => "arm64-v8a",
+        };
+        build.define("CMAKE_ANDROID_ARCH_ABI", android_abi);
     }
     // dynarmic can't be dynamically linked
     let dynarmic_out = build.build();

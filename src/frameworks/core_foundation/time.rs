@@ -343,12 +343,18 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFAbsoluteTimeGetDifferenceAsGregorianUnits(_, _, _, _)),
 ];
 
-pub const CONSTANTS: ConstantExports = &[(
-    "_kCFAbsoluteTimeIntervalSince1970",
-    HostConstant::Custom(|env| {
-        env.mem
-            .alloc_and_write(SECS_FROM_UNIX_TO_APPLE_EPOCHS as f64)
-            .cast()
-            .cast_const()
-    }),
-)];
+pub const CONSTANTS: ConstantExports = &[
+    (
+        "_kCFAbsoluteTimeIntervalSince1970",
+        HostConstant::Custom(|env| {
+            env.mem
+                .alloc_and_write(SECS_FROM_UNIX_TO_APPLE_EPOCHS as f64)
+                .cast()
+                .cast_const()
+        }),
+    ),
+    (
+        "_kCFTimeZoneSystemTimeZoneDidChangeNotification",
+        HostConstant::NSString("kCFTimeZoneSystemTimeZoneDidChangeNotification"),
+    ),
+];

@@ -293,18 +293,26 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
                 .unwrap()
                 .cast_mut();
         }
-        if library
+        if let Some(&(name, function)) = library
             .function_exports
             .iter()
             .flat_map(|list| list.iter())
-            .any(|(name, _)| *name == symbol)
+            .find(|(name, _)| *name == symbol)
         {
-            if let Ok(address) = env
-                .dyld
-                .create_proc_address(&mut env.mem, &mut env.cpu, &symbol)
-            {
-                return Ptr::from_bits(address.addr_with_thumb_bit());
-            }
+            // Ports can forward an embedded ELF loader's syscall import
+            // through dlsym. Keep its trampoline distinct from Darwin's.
+            let (name, function) = if name == "_syscall" && env.options.linux_arm_syscalls {
+                super::linux_arm::SYSCALL
+            } else {
+                (name, function)
+            };
+            let address = env.dyld.create_host_proc_address(
+                &mut env.mem,
+                &mut env.cpu,
+                name,
+                function,
+            );
+            return Ptr::from_bits(address.addr_with_thumb_bit());
         }
     }
     error(env, format!("dlsym: symbol not found: {symbol}"));
@@ -361,6 +369,28 @@ mod tests {
     use super::*;
     use crate::mach_o::MachO;
 
+    #[test]
+    fn linux_arm_syscall_lookup_has_a_distinct_trampoline() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let name = env.mem.alloc_and_write_cstr(b"syscall").cast_const();
+        let darwin = dlsym(&mut env, RTLD_DEFAULT, name);
+        assert!(!darwin.is_null());
+        env.options.linux_arm_syscalls = true;
+        let linux = dlsym(&mut env, RTLD_DEFAULT, name);
+        assert!(!linux.is_null());
+        assert_ne!(linux, darwin);
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, name), linux);
+        env.options.linux_arm_syscalls = false;
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, name), darwin);
+    }
+
     // The requested library must win over earlier-loaded dependencies, and
     // RTLD_SELF/NEXT must use the caller's dependency scope rather than every
     // loaded image. Exercise opaque handles and dlerror at the same boundary.
@@ -382,6 +412,7 @@ mod tests {
             run_paths: Vec::new(),
             slide: 0,
             sections: Vec::new(),
+            function_starts: Vec::new(),
             exported_symbols: HashMap::new(),
             symbol_locations: HashMap::new(),
             external_symbols: HashMap::new(),
@@ -391,6 +422,7 @@ mod tests {
             last_segment_end: base + 0x1000,
             text_base: base,
             linked_before_ios_4: false,
+            ios_sdk_major: None,
             mapped_segments: vec![base..base + 0x1000],
         };
         let mut main = image("/app/Main", 0x1000);
@@ -440,5 +472,29 @@ mod tests {
         assert!(dlsym(&mut env, handle, shared).is_null());
         assert!(!dlerror(&mut env).is_null());
         assert_eq!(dlclose(&mut env, first), 0);
+
+        // Darwin's CRT uses a libSystem handle to get past its own wrapper.
+        // https://github.com/apple-oss-distributions/gcc/blob/24a5ff4087d09b1170bc4653c85bf2d8361b2320/gcc/config/darwin-crt3.c
+        let main = &mut env.bins[0];
+        for (name, address) in [
+            ("___cxa_atexit", 0x1201),
+            ("___cxa_throw", 0x1301),
+            ("___gxx_personality_sj0", 0x1401),
+            ("__Unwind_SjLj_RaiseException", 0x1501),
+            ("__Unwind_SjLj_Register", 0x1601),
+        ] {
+            main.external_symbols.insert(name.to_owned(), address);
+            main.exported_symbols.insert(name.to_owned(), address);
+        }
+        env.dyld.register_guest_cxxabi_exports(&env.bins);
+        let libsystem = env.mem.alloc_and_write_cstr(b"/usr/lib/libSystem.B.dylib");
+        let handle = dlopen(&mut env, libsystem.cast_const(), 0x10); // RTLD_NOLOAD
+        let symbol = env.mem.alloc_and_write_cstr(b"__cxa_atexit").cast_const();
+        assert_eq!(dlsym(&mut env, RTLD_DEFAULT, symbol).to_bits(), 0x1201);
+        let system_atexit = dlsym(&mut env, handle, symbol);
+        assert!(!system_atexit.is_null());
+        assert_ne!(system_atexit.to_bits(), 0x1201);
+        assert_eq!(dlsym(&mut env, handle, symbol), system_atexit);
+        assert_eq!(dlclose(&mut env, handle), 0);
     }
 }

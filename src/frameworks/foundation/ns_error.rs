@@ -243,6 +243,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 };
 
 pub const CONSTANTS: ConstantExports = &[
+    ("_NSHelpAnchorErrorKey", HostConstant::NSString("NSHelpAnchor")),
+
     // UserInfo keys
     (
         "_NSLocalizedDescriptionKey",

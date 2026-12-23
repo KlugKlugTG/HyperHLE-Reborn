@@ -71,6 +71,10 @@ impl Default for AVAudioMixInputParametersHostObject {
 }
 impl HostObject for AVAudioMixInputParametersHostObject {}
 
+const AVPlayerItemStatusUnknown: i32 = 0;
+const AVPlayerItemStatusReadyToPlay: i32 = 1;
+const AVPlayerItemStatusFailed: i32 = 2;
+
 #[derive(Default)]
 struct AVPlayerItemHostObject {
     asset: id,
@@ -78,6 +82,7 @@ struct AVPlayerItemHostObject {
     current_time: CMTime,
     duration: CMTime,
     status: i32,
+    preparing: bool,
 }
 impl HostObject for AVPlayerItemHostObject {}
 
@@ -195,6 +200,17 @@ fn make_audio_player(env: &mut Environment, bytes: &[u8]) -> id {
     msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())]
 }
 
+fn probe_audio_duration(bytes: &[u8]) -> Option<f64> {
+    let file = crate::audio::AudioFile::read_from_vec(bytes.to_vec()).ok()?;
+    let desc = file.audio_description();
+    if desc.sample_rate <= 0.0 || desc.frames_per_packet == 0 {
+        return None;
+    }
+    let total_frames = file.packet_count() * u64::from(desc.frames_per_packet);
+    let secs = total_frames as f64 / desc.sample_rate;
+    (secs.is_finite() && secs > 0.0).then_some(secs)
+}
+
 fn effective_audio_volume(env: &mut Environment, item: id, volume: f32, muted: bool) -> f32 {
     if muted {
         return 0.0;
@@ -245,7 +261,7 @@ fn start_audio(
     }
     let volume = effective_audio_volume(env, item, volume, muted);
     () = msg![env; audio_player setVolume:volume];
-    () = msg![env; audio_player prepareToPlay];
+    // Set the packet cursor before play() primes the audio queue.
     () = msg![env; audio_player setCurrentTime:position];
     let _started: bool = msg![env; audio_player play];
 }
@@ -262,18 +278,20 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         .get_mut(&player)
         .and_then(|playback| {
             if playback.item == item {
-                playback.started_at = Some(Instant::now());
-                Some((playback.audio_player, playback.offset))
+                Some((playback.audio_player, playback.started_at.is_some()))
             } else {
                 None
             }
         });
-    if let Some((audio_player, position)) = existing {
-        let (volume, muted) = {
-            let host = env.objc.borrow::<AVPlayerHostObject>(player);
-            (host.volume, host.muted)
-        };
-        start_audio(env, audio_player, item, position, volume, muted);
+    if let Some((audio_player, already_playing)) = existing {
+        if already_playing { return true; }
+        // Resume the buffered audio instead of rewinding its packet cursor.
+        if audio_player != nil {
+            let _started: bool = msg![env; audio_player play];
+        }
+        if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&player) {
+            playback.started_at = Some(Instant::now());
+        }
         return true;
     }
     stop_playback(env, player);
@@ -287,26 +305,53 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         log!("AVPlayer: couldn't read media at {:?}", path.as_str());
         return false;
     };
-    let Some(video) = MovieVideo::start(&bytes, false) else {
-        log!("AVPlayer: media has no supported H.264 video track");
+    if env.options.skip_movie_player && media_tracks(&bytes).iter().any(|track| track.media_type == MovieMediaType::Video) {
+        // Preserve the usual end-of-item event, without opening either the
+        // video decoder or the movie's audio track. Audio-only AVPlayer
+        // items (music, effects) are not skipped.
+        let duration = crate::frameworks::media_player::mp4_duration(&bytes)
+            .filter(|duration| duration.is_finite() && *duration > 0.0)
+            .unwrap_or(0.1);
+        env.objc.borrow_mut::<AVPlayerItemHostObject>(item).duration = CMTime::from_seconds_f64(duration);
+        env.framework_state.avfoundation.av_player_playbacks.insert(player, Playback {
+            item, video: None, audio_player: nil, offset: duration,
+            started_at: Some(Instant::now()), duration,
+        });
+        log_dbg!("AVPlayer: video skipped, scheduling normal end-of-item notification");
+        return true;
+    }
+    let video = MovieVideo::start(&bytes, false);
+    let audio_player = make_audio_player(env, &bytes);
+    if video.is_none() && audio_player == nil {
+        log!(
+            "AVPlayer: media at {:?} has no supported video or audio track",
+            path.as_str()
+        );
         return false;
-    };
-    let duration = crate::frameworks::media_player::mp4_duration(&bytes)
+    }
+    let mut duration = crate::frameworks::media_player::mp4_duration(&bytes)
         .filter(|duration| duration.is_finite() && *duration > 0.0)
+        .or_else(|| probe_audio_duration(&bytes))
         .unwrap_or_else(|| {
             env.objc
                 .borrow::<AVPlayerItemHostObject>(item)
                 .duration
                 .as_seconds()
         });
+    if (!duration.is_finite() || duration <= 0.0) && audio_player != nil {
+        duration = msg![env; audio_player duration];
+    }
     if !duration.is_finite() || duration <= 0.0 {
+        if audio_player != nil {
+            () = msg![env; audio_player stop];
+            release(env, audio_player);
+        }
         return false;
     }
     let (volume, muted) = {
         let host = env.objc.borrow::<AVPlayerHostObject>(player);
         (host.volume, host.muted)
     };
-    let audio_player = make_audio_player(env, &bytes);
     let mut offset = env
         .objc
         .borrow::<AVPlayerItemHostObject>(item)
@@ -320,11 +365,19 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
     env.objc
         .borrow_mut::<AVPlayerItemHostObject>(item)
         .current_time = CMTime::from_seconds_f64(offset);
+    log_once!(
+        "AVPlayer started playback ({})",
+        if video.is_some() {
+            "video+audio"
+        } else {
+            "audio-only"
+        }
+    );
     env.framework_state.avfoundation.av_player_playbacks.insert(
         player,
         Playback {
             item,
-            video: Some(video),
+            video,
             audio_player,
             offset,
             started_at: Some(Instant::now()),
@@ -332,6 +385,9 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         },
     );
     start_audio(env, audio_player, item, offset, volume, muted);
+    if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&player) {
+        playback.started_at = Some(Instant::now());
+    }
     true
 }
 
@@ -367,7 +423,47 @@ pub(crate) fn has_active_video(env: &mut Environment) -> bool {
         .any(|playback| playback.video.is_some() && playback.started_at.is_some())
 }
 
+fn prepare_item(env: &mut Environment, item: id) {
+    if item == nil {
+        return;
+    }
+    let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(item);
+    if host.preparing || host.status != AVPlayerItemStatusUnknown {
+        return;
+    }
+    host.preparing = true;
+    // Notify on the main run loop after the caller has installed its player.
+    retain(env, item);
+    env.framework_state
+        .avfoundation
+        .av_player_preparing_items
+        .push(item);
+}
+
+fn finish_item_preparations(env: &mut Environment) {
+    let items = std::mem::take(&mut env.framework_state.avfoundation.av_player_preparing_items);
+    for item in items {
+        let asset = env.objc.borrow::<AVPlayerItemHostObject>(item).asset;
+        let playable = asset != nil && {
+            let host = env.objc.borrow::<AVAssetHostObject>(asset);
+            !host.tracks.is_empty() || host.duration.as_seconds() > 0.0
+        };
+        let status_key = ns_string::get_static_str(env, "status");
+        () = msg![env; item willChangeValueForKey:status_key];
+        let host = env.objc.borrow_mut::<AVPlayerItemHostObject>(item);
+        host.status = if playable {
+            AVPlayerItemStatusReadyToPlay
+        } else {
+            AVPlayerItemStatusFailed
+        };
+        host.preparing = false;
+        () = msg![env; item didChangeValueForKey:status_key];
+        release(env, item);
+    }
+}
+
 pub(crate) fn handle_players(env: &mut Environment) {
+    finish_item_preparations(env);
     let players: Vec<id> = env
         .framework_state
         .avfoundation
@@ -522,15 +618,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         let path = ns_url::to_rust_path(env, url);
         match env.fs.read(&path) {
             Ok(bytes) => {
+                let audio_secs = probe_audio_duration(&bytes);
                 let duration = crate::frameworks::media_player::mp4_duration(&bytes)
                     .filter(|duration| duration.is_finite() && *duration > 0.0)
+                    .or(audio_secs)
                     .map(CMTime::from_seconds_f64)
                     .unwrap_or_default();
-                (
-                    duration,
-                    MovieVideo::probe(&bytes),
-                    media_tracks(&bytes),
-                )
+                let mut tracks = media_tracks(&bytes);
+                if tracks.is_empty() && audio_secs.is_some() {
+                    tracks.push(MovieMediaTrackInfo {
+                        track_id: 1,
+                        media_type: MovieMediaType::Audio,
+                    });
+                }
+                (duration, MovieVideo::probe(&bytes), tracks)
             }
             Err(_) => (CMTime::default(), None, Vec::new()),
         }
@@ -801,7 +902,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)tracks {
-    msg_class![env; NSArray array]
+    let asset = env.objc.borrow::<AVPlayerItemHostObject>(this).asset;
+    if asset == nil {
+        msg_class![env; NSArray array]
+    } else {
+        asset_tracks(env, asset, None)
+    }
 }
 
 - (id)audioMix {
@@ -852,6 +958,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         retain(env, item);
     }
     env.objc.borrow_mut::<AVPlayerHostObject>(this).current_item = item;
+    prepare_item(env, item);
     this
 }
 
@@ -909,21 +1016,40 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         0.0
     };
-    let audio_player = if let Some(playback) = env
-        .framework_state
-        .avfoundation
-        .av_player_playbacks
-        .get_mut(&this)
+    let rate = env.objc.borrow::<AVPlayerHostObject>(this).rate;
+    let (audio_player, restart_video) = if let Some(playback) = env
+        .framework_state.avfoundation.av_player_playbacks.get_mut(&this)
     {
+        let backwards = position + 0.01 < playback.current_time(rate);
+        let restart_video = backwards && playback.video.is_some();
+        if restart_video { playback.video = None; }
         playback.offset = position;
-        playback.started_at = (env.objc.borrow::<AVPlayerHostObject>(this).rate > 0.0)
-            .then(Instant::now);
-        playback.audio_player
+        playback.started_at = None;
+        (playback.audio_player, restart_video)
     } else {
-        nil
+        (nil, false)
     };
+    if restart_video {
+        let url = player_item_url(env, item);
+        if url != nil {
+            let path = ns_url::to_rust_path(env, url);
+            if let Ok(bytes) = env.fs.read(&path) {
+                let video = MovieVideo::start(&bytes, false);
+                if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&this) {
+                    playback.video = video;
+                }
+            }
+        }
+    }
     if audio_player != nil {
+        () = msg![env; audio_player stop];
         () = msg![env; audio_player setCurrentTime:position];
+        if rate > 0.0 {
+            let _started: bool = msg![env; audio_player play];
+        }
+    }
+    if let Some(playback) = env.framework_state.avfoundation.av_player_playbacks.get_mut(&this) {
+        playback.started_at = (rate > 0.0).then(Instant::now);
     }
     env.objc
         .borrow_mut::<AVPlayerItemHostObject>(item)
@@ -938,6 +1064,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, old);
     env.objc.borrow_mut::<AVPlayerHostObject>(this).current_item = item;
+    prepare_item(env, item);
 }
 
 // AVPlayerStatusReadyToPlay = 1
@@ -1092,16 +1219,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         .avfoundation
         .av_player_layer_players
         .insert(this, player);
-    if player != nil {
-        let item = env.objc.borrow::<AVPlayerHostObject>(player).current_item;
-        if item != nil && env.objc.borrow::<AVPlayerItemHostObject>(item).status == 0 {
-            let status_key = ns_string::get_static_str(env, "status");
-            () = msg![env; item willChangeValueForKey:status_key];
-            env.objc.borrow_mut::<AVPlayerItemHostObject>(item).status = 1;
-            () = msg![env; item didChangeValueForKey:status_key];
-        }
-    }
-
 }
 
 - (())dealloc {
@@ -1184,3 +1301,32 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+#[cfg(test)]
+mod tests {
+    use super::probe_audio_duration;
+
+    #[test]
+    fn probes_wav_audio_duration() {
+        // Minimal 1-second 8kHz mono 16-bit PCM WAV (16000 data bytes).
+        let data_len: u32 = 16000;
+        let mut wav = Vec::with_capacity(44 + data_len as usize);
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&8000u32.to_le_bytes());
+        wav.extend_from_slice(&16000u32.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        wav.resize(44 + data_len as usize, 0);
+
+        let secs = probe_audio_duration(&wav).unwrap();
+        assert!((secs - 1.0).abs() < 0.01);
+        assert!(probe_audio_duration(b"not audio").is_none());
+    }
+}

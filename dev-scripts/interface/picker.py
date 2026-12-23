@@ -104,7 +104,7 @@ settings_file = Path("HyperHLE_picker_settings.txt")
 shutil.copytree("tests/TestApp.app", fixture, dirs_exist_ok=True)
 with (out / "picker.log").open("w") as log:
     process = subprocess.Popen(
-        ["target/release/touchHLE", "--no-fullscreen", "--scale-hack=2", "--ui-scale=2"],
+        ["target/release/HyperHLE", "--no-fullscreen", "--scale-hack=2", "--ui-scale=2"],
         stdout=log, stderr=subprocess.STDOUT,
         env=dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", SDL_AUDIODRIVER="dummy"),
     )

@@ -44,12 +44,12 @@ fn uname(env: &mut Environment, name: MutPtr<utsname>) -> i32 {
     let version = b"10B141\0"; // iOS 6.1 build
     uts_name.version[..version.len()].copy_from_slice(version);
     // Same as sysctlbyname 'hw.machine' — depends on emulated device family
-    let machine_str = env.window().device_family().machine_name();
-    let mut machine_buf = [0u8; SYS_NAMELEN];
+    let machine_str = env.device_family().machine_name();
     let bytes = machine_str.as_bytes();
-    machine_buf[..bytes.len()].copy_from_slice(bytes);
-    uts_name.machine[..bytes.len() + 1].copy_from_slice(&machine_buf[..bytes.len() + 1]);
+    uts_name.machine[..bytes.len()].copy_from_slice(bytes);
+    uts_name.machine[bytes.len()] = 0;
 
+    env.mem.write(name, uts_name);
     0 // Success
 }
 

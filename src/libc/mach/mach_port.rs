@@ -49,6 +49,43 @@ impl State {
     }
 }
 
+// https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/port.h
+const MACH_PORT_TYPE_SEND: u32 = 1 << 16;
+const MACH_PORT_TYPE_RECEIVE: u32 = 1 << 17;
+
+impl Port {
+    fn rights(&self) -> u32 {
+        if self.send_refs == 0 {
+            MACH_PORT_TYPE_RECEIVE
+        } else {
+            MACH_PORT_TYPE_RECEIVE | MACH_PORT_TYPE_SEND
+        }
+    }
+}
+
+fn mach_port_type(
+    env: &mut Environment,
+    task: u32,
+    name: u32,
+    result: MutPtr<u32>,
+) -> kern_return_t {
+    if task != MACH_TASK_SELF || result.is_null() {
+        return KERN_INVALID_ARGUMENT;
+    }
+    let rights = if let Some(port) = env.libc_state.mach_ports.ports.get(&name) {
+        port.rights()
+    } else if name == MACH_TASK_SELF
+        || super::host::is_host_port(name)
+        || super::thread_info::thread_port_is_valid(env, name)
+    {
+        MACH_PORT_TYPE_SEND
+    } else {
+        return KERN_INVALID_NAME;
+    };
+    env.mem.write(result, rights);
+    KERN_SUCCESS
+}
+
 fn mach_port_allocate(
     env: &mut Environment,
     task: u32,
@@ -216,6 +253,7 @@ fn mach_make_memory_entry_64(
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(mach_port_type(_, _, _)),
     export_c_func!(mach_port_allocate(_, _, _)),
     export_c_func!(mach_port_deallocate(_, _)),
     export_c_func!(mach_port_insert_right(_, _, _, _)),
@@ -229,6 +267,16 @@ pub const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn port_type_includes_send_right_only_while_referenced() {
+        let mut port = Port::default();
+        assert_eq!(port.rights(), 0x20000);
+        port.send_refs = 2;
+        assert_eq!(port.rights(), 0x30000);
+        port.send_refs = 0;
+        assert_eq!(port.rights(), 0x20000);
+    }
 
     #[test]
     fn namespace_is_environment_local_and_names_are_not_reused() {

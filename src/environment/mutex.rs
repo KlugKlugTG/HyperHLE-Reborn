@@ -10,7 +10,7 @@ use std::num::NonZeroU32;
 use std::time::Instant;
 
 use super::{Environment, ThreadBlock, ThreadId};
-use crate::libc::errno::{EBUSY, EDEADLK, EPERM};
+use crate::libc::errno::{EBUSY, EDEADLK, EINVAL, EPERM};
 
 /// Stores and manages mutexes. Note that all the methods for locking and
 /// unlocking mutexes are on [Environment] instead, because they interact with
@@ -70,10 +70,6 @@ impl TryFrom<i32> for MutexType {
 pub const PTHREAD_MUTEX_DEFAULT: MutexType = MutexType::PTHREAD_MUTEX_NORMAL;
 
 impl MutexState {
-    pub fn contains_mutex(&self, mutex_id: MutexId) -> bool {
-        self.mutexes.contains_key(&mutex_id)
-    }
-
     /// Initializes a mutex and returns a handle to it. Similar to
     /// `pthread_mutex_init`, but for host code.
     pub fn init_mutex(&mut self, mutex_type: MutexType) -> MutexId {
@@ -96,7 +92,7 @@ impl MutexState {
     /// `pthread_mutex_destroy`, but for host code. Note that the mutex is not
     /// destroyed on an Err return.
     pub fn destroy_mutex(&mut self, mutex_id: MutexId) -> Result<(), i32> {
-        let mutex = self.mutexes.get_mut(&mutex_id).unwrap();
+        let mutex = self.mutexes.get_mut(&mutex_id).ok_or(EINVAL)?;
         if mutex.locked.is_some() {
             log_dbg!("Attempted to destroy currently locked mutex, returning EBUSY!");
             return Err(EBUSY);
@@ -190,27 +186,14 @@ impl Environment {
             }
             Some(_) => panic!("Mutex #{mutex_id} is locked by another thread"),
         };
-        if self
-            .mutex_state
-            .mutexes
-            .get_mut(&mutex_id)
-            .unwrap()
-            .waiting_count
-            > 0
-        {
-            self.mutex_state
-                .mutexes
-                .get_mut(&mutex_id)
-                .unwrap()
-                .waiting_count -= 1;
-        }
+        mutex.waiting_count = mutex.waiting_count.saturating_sub(1);
     }
 
     /// Locks a mutex and returns the lock count or an error (as errno). Similar
     /// to `pthread_mutex_lock`, but for host code.
     pub fn lock_mutex(&mut self, mutex_id: MutexId) -> Result<u32, i32> {
         let current_thread = self.current_thread;
-        let mutex: &mut _ = self.mutex_state.mutexes.get_mut(&mutex_id).unwrap();
+        let mutex = self.mutex_state.mutexes.get_mut(&mutex_id).ok_or(EINVAL)?;
 
         let Some((locking_thread, lock_count)) = mutex.locked else {
             log_dbg!("Locked mutex #{} for thread {}.", mutex_id, current_thread);
@@ -281,7 +264,7 @@ impl Environment {
     /// Similar to `pthread_mutex_unlock`, but for host code.
     pub fn unlock_mutex(&mut self, mutex_id: MutexId) -> Result<u32, i32> {
         let current_thread = self.current_thread;
-        let mutex: &mut _ = self.mutex_state.mutexes.get_mut(&mutex_id).unwrap();
+        let mutex = self.mutex_state.mutexes.get_mut(&mutex_id).ok_or(EINVAL)?;
 
         // If this thread holds a phantom lock (granted when a NORMAL mutex
         // self-lock that would deadlock was allowed to succeed instead), an
@@ -368,5 +351,18 @@ impl Environment {
             ));
             Ok(lock_count.get() - 1)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_mutex_ids_are_rejected() {
+        let mut state = MutexState::default();
+        let id = state.init_mutex(PTHREAD_MUTEX_DEFAULT);
+        assert_eq!(state.destroy_mutex(id), Ok(()));
+        assert_eq!(state.destroy_mutex(id), Err(EINVAL));
     }
 }

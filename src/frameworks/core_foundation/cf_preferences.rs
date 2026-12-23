@@ -150,6 +150,42 @@ fn CFPreferencesSetValue(
     msg![env; user_defaults setObject:value forKey:key]
 }
 
+/// `void CFPreferencesSetMultiple(CFDictionaryRef keysToSet,
+///     CFArrayRef keysToRemove, CFStringRef applicationID,
+///     CFStringRef userName, CFStringRef hostName)` — applies a batch of
+/// preference changes: every entry of `keysToSet` is written, then every key
+/// in `keysToRemove` is removed. Each change is routed through
+/// `CFPreferencesSetValue()`, so the batch shares its `NSUserDefaults`
+/// storage and its handling of a nil value.
+/// <https://developer.apple.com/documentation/corefoundation/1515337-cfpreferencessetmultiple>
+fn CFPreferencesSetMultiple(
+    env: &mut Environment,
+    keys_to_set: CFTypeRef,
+    keys_to_remove: CFArrayRef,
+    app_id: CFStringRef,
+    _user_name: CFStringRef,
+    _host_name: CFStringRef,
+) {
+    if !keys_to_set.is_null() {
+        let keys: id = msg![env; keys_to_set allKeys];
+        if keys != nil {
+            let count: u32 = msg![env; keys count];
+            for index in 0..count {
+                let key: id = msg![env; keys objectAtIndex:index];
+                let value: id = msg![env; keys_to_set objectForKey:key];
+                CFPreferencesSetValue(env, key, value, app_id, nil, nil);
+            }
+        }
+    }
+    if !keys_to_remove.is_null() {
+        let count: u32 = msg![env; keys_to_remove count];
+        for index in 0..count {
+            let key: id = msg![env; keys_to_remove objectAtIndex:index];
+            CFPreferencesSetValue(env, key, nil, app_id, nil, nil);
+        }
+    }
+}
+
 /// `CFPreferencesSynchronize(applicationID, userName, hostName) -> Boolean`
 ///
 /// Apple docs: For the specified domain, writes all pending changes to
@@ -207,5 +243,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFPreferencesAppSynchronize(_)),
     export_c_func!(CFPreferencesCopyKeyList(_, _, _)),
     export_c_func!(CFPreferencesSetValue(_, _, _, _, _)),
+    export_c_func!(CFPreferencesSetMultiple(_, _, _, _, _)),
     export_c_func!(CFPreferencesSynchronize(_, _, _)),
 ];

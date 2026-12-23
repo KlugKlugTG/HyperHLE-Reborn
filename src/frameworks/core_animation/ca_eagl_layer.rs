@@ -115,14 +115,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Scale / Retina Support
 
-// NOTE: unlike the previous hardcoded-1.0 stubs, contentsScale is NOT
-// overridden here. It is inherited from CALayer, whose host object stores a
-// real `contents_scale` field. `UIView.init_common` seeds every view's
-// backing layer with the main screen's scale, so on retina devices (iPhone
-// 4/4s/5/5c, iPod touch 4/5, iPad 3/4/5/mini 2/3) the EAGL renderbuffer is
-// allocated at bounds * 2.0 and games render at native resolution instead of
-// being zoomed/cropped into a half-size framebuffer. Apps that explicitly
-// call setContentScaleFactor: / setContentsScale: round-trip correctly.
+// Inherit contentsScale from CALayer. EAGL views start at 1x and
+// opt into high resolution with setContentScaleFactor: or setContentsScale:.
 
 - (id)initWithLayer:(id)layer {
     let _: () = msg![env; this setOpaque:true];
@@ -260,9 +254,8 @@ fn classify_fullscreen_layer_transform(
         // handedness, so an app that autorotates its root view for
         // `UIInterfaceOrientationLandscapeRight` produces a +90 degree matrix
         // while the device reports `LandscapeLeft`, and vice versa. Both are
-        // just quarter turns of an otherwise full-screen layer, and the
-        // presenter ignores the transform (it applies its own orientation
-        // compensation), so accept either direction.
+        // just quarter turns of an otherwise full-screen layer. The direct
+        // presenter combines the layer's actual rotation with the window's.
         crate::window::DeviceOrientation::LandscapeLeft
         | crate::window::DeviceOrientation::LandscapeRight => std::f32::consts::FRAC_PI_2,
     };
@@ -287,6 +280,71 @@ fn fullscreen_frame_matches_screen(frame: CGRect, screen: CGRect) -> bool {
         && nearly_equal(frame_origin.y, screen_origin.y, TOLERANCE)
         && nearly_equal(frame_size.width, screen_size.width, TOLERANCE)
         && nearly_equal(frame_size.height, screen_size.height, TOLERANCE)
+}
+
+// A detached landscape view can have the right size in the root's local
+// coordinates while covering only part of the portrait-native window.
+fn fits_rotated_root(
+    root: &CALayerHostObject,
+    drawable: &CALayerHostObject,
+    screen: CGRect,
+    orientation: crate::window::DeviceOrientation,
+) -> bool {
+    use crate::window::DeviceOrientation::{LandscapeLeft, LandscapeRight};
+    if !matches!(orientation, LandscapeLeft | LandscapeRight)
+        || root.hidden
+        || root.opacity != 1.0
+        || !root.sublayers.is_empty()
+        || classify_fullscreen_layer_transform(root.affine_transform, orientation)
+            != Some(FullscreenLayerTransform::DeviceRotation)
+        || !nearly_equal_transform(drawable.affine_transform, CGAffineTransformIdentity)
+    {
+        return false;
+    }
+    let root_frame = root.superlayer_to_layer_transform().apply_to_rect(root.bounds);
+    let local_frame = drawable
+        .superlayer_to_layer_transform()
+        .apply_to_rect(drawable.bounds);
+    fullscreen_frame_matches_screen(root_frame, screen)
+        && fullscreen_frame_matches_screen(local_frame, root.bounds)
+}
+
+pub(crate) fn rotated_root_for_drawable(
+    env: &Environment,
+    window: id,
+    drawable: id,
+    screen: CGRect,
+    view_class: Class,
+) -> Option<id> {
+    use crate::frameworks::uikit::ui_view::UIViewHostObject;
+    let children = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+    let &[root] = children.as_slice() else {
+        return None;
+    };
+    if crate::objc::ObjC::read_isa(root, &env.mem) != view_class {
+        return None;
+    }
+    let layer = env.objc.borrow::<UIViewHostObject>(root).layer;
+    fits_rotated_root(
+        env.objc.borrow::<CALayerHostObject>(layer),
+        env.objc.borrow::<CALayerHostObject>(drawable),
+        screen,
+        env.window.as_ref()?.current_rotation(),
+    )
+    .then_some(root)
+}
+
+/// `find_fullscreen_eagl_layer` is consulted on every compositor frame, so
+/// the `FULLSCREEN-DIAG` lines (TOUCHHLE_TRACE_PRESENT=1) are rate-limited:
+/// the first few rejections, then one every few seconds.
+fn fullscreen_diag_should_log() -> bool {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static CALLS: AtomicU32 = AtomicU32::new(0);
+    if !crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        return false;
+    }
+    let calls = CALLS.fetch_add(1, Ordering::Relaxed);
+    calls < 12 || calls % 600 == 0
 }
 
 /// If there is an opaque `CAEAGLLayer` that covers the entire screen, this
@@ -381,7 +439,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
             || opacity != 1.0
             || !transform_is_usable
         {
-            if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+            if fullscreen_diag_should_log() {
                 log!(
                     "FULLSCREEN-DIAG layer {:?} rejected: frame={:?} screen={:?} frame_match={} bounds={:?} bounds_origin={:?} anchor={:?} hidden={} opacity={} transform={:?} sl2l={:?} orientation={:?} transform_kind={:?} transform_usable={}",
                     layer,
@@ -436,7 +494,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
     }
 
     if !env.objc.borrow::<CALayerHostObject>(layer).opaque {
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        if fullscreen_diag_should_log() {
             log!("FULLSCREEN-DIAG layer {:?} rejected: not opaque", layer);
         }
         return nil;
@@ -444,7 +502,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
 
     let ca_eagl_layer_class: Class = msg_class![env; CAEAGLLayer class];
     if !msg![env; layer isKindOfClass:ca_eagl_layer_class] {
-        if crate::env_flag_cached!("TOUCHHLE_TRACE_PRESENT") {
+        if fullscreen_diag_should_log() {
             log!("FULLSCREEN-DIAG layer {:?} rejected: not a CAEAGLLayer", layer);
         }
         return nil;
@@ -594,6 +652,18 @@ mod fullscreen_layer_tests {
         );
         assert!(!fullscreen_frame_matches_screen(local_frame, screen));
         assert!(fullscreen_frame_matches_screen(screen_frame, screen));
+
+        root_view_layer.opacity = 1.0;
+        let fits = |root: &CALayerHostObject, orientation| {
+            fits_rotated_root(root, &eagl_layer, screen, orientation)
+        };
+        assert!(fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
+        assert!(!fits(&root_view_layer, DeviceOrientation::Portrait));
+        root_view_layer.hidden = true;
+        assert!(!fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
+        root_view_layer.hidden = false;
+        root_view_layer.position.x = 100.0;
+        assert!(!fits(&root_view_layer, DeviceOrientation::LandscapeLeft));
     }
 
     #[test]

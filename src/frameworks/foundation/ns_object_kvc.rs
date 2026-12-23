@@ -55,6 +55,31 @@ pub(super) fn kvc_getter_return_encoding(
     crate::objc::type_encoding::method_return_type(&encoding).map(<[u8]>::to_vec)
 }
 
+fn host_getter_encoding(env: &Environment, class: Class, selector: SEL) -> Option<Vec<u8>> {
+    let signature = env.objc.class_get_host_method_type(class, selector)?;
+    macro_rules! encode {
+        ($($ty:ty => $code:literal),* $(,)?) => {
+            $(if signature == std::any::TypeId::of::<($ty, (id, SEL))>() {
+                return Some($code.to_vec());
+            })*
+        };
+    }
+    encode! {
+        bool => b"B",
+        i8 => b"c", u8 => b"C",
+        i16 => b"s", u16 => b"S",
+        i32 => b"i", u32 => b"I",
+        i64 => b"q", u64 => b"Q",
+        f32 => b"f", f64 => b"d",
+        CGPoint => b"{CGPoint=ff}",
+        CGSize => b"{CGSize=ff}",
+        CGRect => b"{CGRect={CGPoint=ff}{CGSize=ff}}",
+        CGAffineTransform => b"{CGAffineTransform=ffffff}",
+        CATransform3D => b"{CATransform3D=ffffffffffffffff}",
+    }
+    None
+}
+
 fn box_struct_getter<T: SafeRead + SafeWrite + crate::abi::GuestRet + 'static>(
     env: &mut Environment,
     object: id,
@@ -88,7 +113,8 @@ pub(super) fn box_kvc_getter_result(
     selector: SEL,
 ) -> Option<id> {
     let class: Class = msg![env; object class];
-    let encoding = kvc_getter_return_encoding(env, class, selector)?;
+    let encoding = host_getter_encoding(env, class, selector)
+        .or_else(|| kvc_getter_return_encoding(env, class, selector))?;
     let boxed: id = match encoding.first().copied()? {
         b'@' | b'#' | b':' | b'v' => return None,
         b'B' => {

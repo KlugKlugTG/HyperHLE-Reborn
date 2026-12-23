@@ -337,6 +337,20 @@ fn CFBundleCopyBundleURL(env: &mut Environment, bundle: CFBundleRef) -> CFURLRef
     msg![env; url copy]
 }
 
+fn _CFBundleCopyBundleURLForExecutableURL(env: &mut Environment, url: CFURLRef) -> CFURLRef {
+    let parent: id = msg![env; url URLByDeletingLastPathComponent];
+    if parent == nil { return nil; }
+    let path: id = msg![env; parent path];
+    let path = ns_string::to_rust_string(env, path);
+    if path.ends_with("/Contents/MacOS") {
+        let contents: id = msg![env; parent URLByDeletingLastPathComponent];
+        let root: id = msg![env; contents URLByDeletingLastPathComponent];
+        retain(env, root)
+    } else {
+        retain(env, parent)
+    }
+}
+
 fn CFBundleCopyResourcesDirectoryURL(env: &mut Environment, bundle: CFBundleRef) -> CFURLRef {
     if bundle == nil {
         return nil;
@@ -754,6 +768,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFBundleCopyHelpBookName(_)),
     // URLs
     export_c_func!(CFBundleCopyBundleURL(_)),
+    export_c_func!(_CFBundleCopyBundleURLForExecutableURL(_)),
     export_c_func!(CFBundleCopyExecutableURL(_)),
     export_c_func!(CFBundleCopyResourcesDirectoryURL(_)),
     export_c_func!(CFBundleCopyAuxiliaryExecutableURL(_, _)),

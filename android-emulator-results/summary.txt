@@ -1,0 +1,54 @@
+### NDK
+NDK used by Gradle: /usr/local/lib/android/sdk/ndk/25.2.9519653
+Pkg.Revision = 25.2.9519653
+total 24
+drwxrwxrwx  6 root   root   4096 Dec  6 10:19 .
+drwxrwxrwx 11 root   root   4096 Nov 29 21:46 ..
+drwxr-xr-x 11 runner runner 4096 Jan 24  2023 25.2.9519653
+drwxrwxrwx 11 root   root   4096 Nov 29 21:45 27.3.13750724
+drwxrwxrwx 11 root   root   4096 Nov 29 21:45 29.0.14206865
+drwxrwxrwx 10 root   root   4096 Nov 29 21:45 30.0.16248370
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   64G   82G  44% /
+
+### build
+410:error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
+412:Caused by:
+1376:FAILURE: Build failed with an exception.
+1378:* What went wrong:
+1379:Execution failed for task ':app:buildCargoNdkDebug'.
+### build tail
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:buildCargoNdkDebug'.
+> Process 'command 'cargo'' finished with non-zero exit value 101
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 3m 17s
+30 actionable tasks: 30 executed
+
+### emulator
+
+### boot
+
+### install
+
+### start
+
+### HyperHLE log lines
+
+### native crashes and fatal signals
+
+### log size

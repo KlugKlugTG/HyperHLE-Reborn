@@ -261,11 +261,121 @@ fn CMTimeRangeContainsTime(_env: &mut Environment, range: CMTimeRange, time: CMT
     elapsed >= 0 && elapsed * (duration.timescale() as i128) < duration.value() as i128 * scale
 }
 
+/// `CMTime CMTimeMultiply(CMTime time, int32_t multiplier)` — scales a time by
+/// an integer, keeping the timescale, flags and epoch of the operand.
+/// <https://developer.apple.com/documentation/coremedia/cmtimemultiply(_:_:)>
+fn CMTimeMultiply(
+    env: &mut Environment,
+    out: MutPtr<u8>,
+    time: CMTime,
+    multiplier: i32,
+) -> MutPtr<u8> {
+    let product = if category(time) == 1 {
+        CMTime::from_parts(
+            time.value() * multiplier as i64,
+            time.timescale(),
+            time.flags(),
+            time.epoch(),
+        )
+    } else {
+        time
+    };
+    write_cm_time(env, out, product);
+    out
+}
+
+/// `CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier)` — the
+/// result has the same timescale as `time` and a value rounded to the nearest
+/// integer, as documented in `CMTime.h`.
+/// <https://developer.apple.com/documentation/coremedia/cmtimemultiplybyfloat64(_:_:)>
+fn CMTimeMultiplyByFloat64(
+    env: &mut Environment,
+    out: MutPtr<u8>,
+    time: CMTime,
+    multiplier: f64,
+) -> MutPtr<u8> {
+    let product = if category(time) == 1 && multiplier.is_finite() {
+        let scaled = (time.value() as f64 * multiplier).round();
+        if scaled >= i64::MIN as f64 && scaled < 9_223_372_036_854_775_808.0 {
+            CMTime::from_parts(
+                scaled as i64,
+                time.timescale(),
+                time.flags(),
+                time.epoch(),
+            )
+        } else {
+            time
+        }
+    } else {
+        time
+    };
+    write_cm_time(env, out, product);
+    out
+}
+
+/// `CMTime CMTimeMaximum(CMTime time1, CMTime time2)` — the larger of two
+/// times, compared with `CMTimeCompare()` semantics.
+/// <https://developer.apple.com/documentation/coremedia/cmtimemaximum(_:_:)>
+fn CMTimeMaximum(env: &mut Environment, out: MutPtr<u8>, lhs: CMTime, rhs: CMTime) -> MutPtr<u8> {
+    let maximum = if compare(lhs, rhs) >= 0 { lhs } else { rhs };
+    write_cm_time(env, out, maximum);
+    out
+}
+
+/// `CMTime CMTimeRangeGetEnd(CMTimeRange range)` — the end of a time range,
+/// i.e. `start + duration`.
+/// <https://developer.apple.com/documentation/coremedia/cmtimerangegetend(_:)>
+fn CMTimeRangeGetEnd(env: &mut Environment, out: MutPtr<u8>, range: CMTimeRange) -> MutPtr<u8> {
+    write_cm_time(env, out, arithmetic(range.start, range.duration, false));
+    out
+}
+
+fn valid_range(r: CMTimeRange) -> bool {
+    category(r.start) == 1 && category(r.duration) == 1 && r.duration.epoch() == 0 && r.duration.value() >= 0
+}
+
+fn CMTimeRangeEqual(_env: &mut Environment, a: CMTimeRange, b: CMTimeRange) -> bool {
+    compare(a.start,b.start) == 0 && compare(a.duration,b.duration) == 0
+}
+
+fn CMTimeRangeContainsTimeRange(_env: &mut Environment, a: CMTimeRange, b: CMTimeRange) -> bool {
+    valid_range(a) && valid_range(b) && a.start.epoch() == b.start.epoch()
+        && compare(a.start,b.start) <= 0
+        && compare(arithmetic(a.start,a.duration,false),arithmetic(b.start,b.duration,false)) >= 0
+}
+
+fn combine_ranges(a: CMTimeRange, b: CMTimeRange, intersection: bool) -> CMTimeRange {
+    let invalid = CMTimeRange { start: CMTime::default(), duration: CMTime::default() };
+    if !valid_range(a) || !valid_range(b) || a.start.epoch() != b.start.epoch() { return invalid; }
+    let a_end = arithmetic(a.start,a.duration,false);
+    let b_end = arithmetic(b.start,b.duration,false);
+    let start = if (compare(a.start,b.start) >= 0) == intersection { a.start } else { b.start };
+    let end = if (compare(a_end,b_end) <= 0) == intersection { a_end } else { b_end };
+    let duration = if compare(end,start) < 0 { CMTime::from_seconds(0) } else { arithmetic(end,start,true) };
+    CMTimeRange { start, duration }
+}
+fn CMTimeRangeGetIntersection(env: &mut Environment, out: MutPtr<u8>, a: CMTimeRange, b: CMTimeRange) -> MutPtr<u8> {
+    let r = combine_ranges(a,b,true);
+    write_cm_time(env,out,r.start); write_cm_time(env,out+24,r.duration); out
+}
+fn CMTimeRangeGetUnion(env: &mut Environment, out: MutPtr<u8>, a: CMTimeRange, b: CMTimeRange) -> MutPtr<u8> {
+    let r = combine_ranges(a,b,false);
+    write_cm_time(env,out,r.start); write_cm_time(env,out+24,r.duration); out
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CMTimeRangeEqual(_, _)),
+    export_c_func!(CMTimeRangeContainsTimeRange(_, _)),
+    export_c_func!(CMTimeRangeGetIntersection(_, _, _)),
+    export_c_func!(CMTimeRangeGetUnion(_, _, _)),
     export_c_func!(CMTimeConvertScale(_, _, _, _)),
     export_c_func!(CMTimeMakeWithEpoch(_, _, _, _)),
     export_c_func!(CMTimeCopyDescription(_, _)),
     export_c_func!(CMTimeRangeContainsTime(_, _)),
+    export_c_func!(CMTimeMultiply(_, _, _)),
+    export_c_func!(CMTimeMultiplyByFloat64(_, _, _)),
+    export_c_func!(CMTimeMaximum(_, _, _)),
+    export_c_func!(CMTimeRangeGetEnd(_, _)),
 ];
 
 #[cfg(test)]

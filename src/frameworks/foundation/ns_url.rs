@@ -52,6 +52,75 @@ impl HostObject for NSURLHostObject {}
 // has been the documented way to opt files out of iCloud backup since
 // iOS 5.1.
 pub const CONSTANTS: ConstantExports = &[
+    ("_NSURLVolumeLocalizedNameKey", HostConstant::NSString("NSURLVolumeLocalizedNameKey")),
+    ("_NSURLHasHiddenExtensionKey", HostConstant::NSString("NSURLHasHiddenExtensionKey")),
+    ("_NSURLIsMountTriggerKey", HostConstant::NSString("NSURLIsMountTriggerKey")),
+    ("_NSURLVolumeIsAutomountedKey", HostConstant::NSString("NSURLVolumeIsAutomountedKey")),
+    ("_NSURLVolumeIsRootFileSystemKey", HostConstant::NSString("NSURLVolumeIsRootFileSystemKey")),
+    ("_NSURLVolumeSupportsZeroRunsKey", HostConstant::NSString("NSURLVolumeSupportsZeroRunsKey")),
+    ("_NSURLVolumeSupportsAdvisoryFileLockingKey", HostConstant::NSString("NSURLVolumeSupportsAdvisoryFileLockingKey")),
+    ("_NSURLIsWritableKey", HostConstant::NSString("NSURLIsWritableKey")),
+    ("_NSURLVolumeCreationDateKey", HostConstant::NSString("NSURLVolumeCreationDateKey")),
+    ("_NSURLDocumentIdentifierKey", HostConstant::NSString("NSURLDocumentIdentifierKey")),
+    ("_NSURLVolumeIsJournalingKey", HostConstant::NSString("NSURLVolumeIsJournalingKey")),
+    ("_NSURLIsReadableKey", HostConstant::NSString("NSURLIsReadableKey")),
+    ("_NSURLUbiquitousSharedItemCurrentUserRoleKey", HostConstant::NSString("NSURLUbiquitousSharedItemCurrentUserRoleKey")),
+    ("_NSURLVolumeResourceCountKey", HostConstant::NSString("NSURLVolumeResourceCountKey")),
+    ("_NSURLVolumeSupportsExtendedSecurityKey", HostConstant::NSString("NSURLVolumeSupportsExtendedSecurityKey")),
+    ("_NSURLFileResourceIdentifierKey", HostConstant::NSString("NSURLFileResourceIdentifierKey")),
+    ("_NSURLVolumeURLForRemountingKey", HostConstant::NSString("NSURLVolumeURLForRemountingKey")),
+    ("_NSURLVolumeSupportsHardLinksKey", HostConstant::NSString("NSURLVolumeSupportsHardLinksKey")),
+    ("_NSURLVolumeSupportsCasePreservedNamesKey", HostConstant::NSString("NSURLVolumeSupportsCasePreservedNamesKey")),
+    ("_NSURLUbiquitousItemDownloadRequestedKey", HostConstant::NSString("NSURLUbiquitousItemDownloadRequestedKey")),
+    ("_NSURLVolumeSupportsSwapRenamingKey", HostConstant::NSString("NSURLVolumeSupportsSwapRenamingKey")),
+    ("_NSURLVolumeIsEncryptedKey", HostConstant::NSString("NSURLVolumeIsEncryptedKey")),
+    ("_NSURLVolumeSupportsImmutableFilesKey", HostConstant::NSString("NSURLVolumeSupportsImmutableFilesKey")),
+    ("_NSURLUbiquitousSharedItemMostRecentEditorNameComponentsKey", HostConstant::NSString("NSURLUbiquitousSharedItemMostRecentEditorNameComponentsKey")),
+    ("_NSURLVolumeNameKey", HostConstant::NSString("NSURLVolumeNameKey")),
+    ("_NSURLVolumeSupportsFileCloningKey", HostConstant::NSString("NSURLVolumeSupportsFileCloningKey")),
+    ("_NSURLVolumeSupportsSymbolicLinksKey", HostConstant::NSString("NSURLVolumeSupportsSymbolicLinksKey")),
+    ("_NSURLUbiquitousSharedItemOwnerNameComponentsKey", HostConstant::NSString("NSURLUbiquitousSharedItemOwnerNameComponentsKey")),
+    ("_NSURLUbiquitousItemUploadingErrorKey", HostConstant::NSString("NSURLUbiquitousItemUploadingErrorKey")),
+    ("_NSURLVolumeIsInternalKey", HostConstant::NSString("NSURLVolumeIsInternalKey")),
+    ("_NSURLAddedToDirectoryDateKey", HostConstant::NSString("NSURLAddedToDirectoryDateKey")),
+    ("_NSURLVolumeSupportsSparseFilesKey", HostConstant::NSString("NSURLVolumeSupportsSparseFilesKey")),
+    ("_NSURLVolumeSupportsRootDirectoryDatesKey", HostConstant::NSString("NSURLVolumeSupportsRootDirectoryDatesKey")),
+    ("_NSURLVolumeSupportsAccessPermissionsKey", HostConstant::NSString("NSURLVolumeSupportsAccessPermissionsKey")),
+    ("_NSURLLocalizedLabelKey", HostConstant::NSString("NSURLLocalizedLabelKey")),
+    ("_NSURLVolumeSupportsRenamingKey", HostConstant::NSString("NSURLVolumeSupportsRenamingKey")),
+    ("_NSURLUbiquitousSharedItemCurrentUserPermissionsKey", HostConstant::NSString("NSURLUbiquitousSharedItemCurrentUserPermissionsKey")),
+    ("_NSURLFileSecurityKey", HostConstant::NSString("NSURLFileSecurityKey")),
+    ("_NSURLIsUserImmutableKey", HostConstant::NSString("NSURLIsUserImmutableKey")),
+    ("_NSURLVolumeIsReadOnlyKey", HostConstant::NSString("NSURLVolumeIsReadOnlyKey")),
+    ("_NSURLVolumeIsRemovableKey", HostConstant::NSString("NSURLVolumeIsRemovableKey")),
+    ("_NSURLVolumeAvailableCapacityForImportantUsageKey", HostConstant::NSString("NSURLVolumeAvailableCapacityForImportantUsageKey")),
+    ("_NSURLVolumeIsBrowsableKey", HostConstant::NSString("NSURLVolumeIsBrowsableKey")),
+    ("_NSURLUbiquitousItemDownloadingErrorKey", HostConstant::NSString("NSURLUbiquitousItemDownloadingErrorKey")),
+    ("_NSURLIsExecutableKey", HostConstant::NSString("NSURLIsExecutableKey")),
+    ("_NSURLUbiquitousItemContainerDisplayNameKey", HostConstant::NSString("NSURLUbiquitousItemContainerDisplayNameKey")),
+    ("_NSURLVolumeTotalCapacityKey", HostConstant::NSString("NSURLVolumeTotalCapacityKey")),
+    ("_NSURLIsSystemImmutableKey", HostConstant::NSString("NSURLIsSystemImmutableKey")),
+    ("_NSURLVolumeAvailableCapacityKey", HostConstant::NSString("NSURLVolumeAvailableCapacityKey")),
+    ("_NSURLVolumeIsEjectableKey", HostConstant::NSString("NSURLVolumeIsEjectableKey")),
+    ("_NSURLVolumeLocalizedFormatDescriptionKey", HostConstant::NSString("NSURLVolumeLocalizedFormatDescriptionKey")),
+    ("_NSURLVolumeIdentifierKey", HostConstant::NSString("NSURLVolumeIdentifierKey")),
+    ("_NSURLVolumeIsLocalKey", HostConstant::NSString("NSURLVolumeIsLocalKey")),
+    ("_NSURLVolumeSupportsJournalingKey", HostConstant::NSString("NSURLVolumeSupportsJournalingKey")),
+    ("_NSURLVolumeSupportsPersistentIDsKey", HostConstant::NSString("NSURLVolumeSupportsPersistentIDsKey")),
+    ("_NSURLVolumeSupportsCaseSensitiveNamesKey", HostConstant::NSString("NSURLVolumeSupportsCaseSensitiveNamesKey")),
+    ("_NSURLVolumeSupportsExclusiveRenamingKey", HostConstant::NSString("NSURLVolumeSupportsExclusiveRenamingKey")),
+    ("_NSURLVolumeUUIDStringKey", HostConstant::NSString("NSURLVolumeUUIDStringKey")),
+    ("_NSURLVolumeMaximumFileSizeKey", HostConstant::NSString("NSURLVolumeMaximumFileSizeKey")),
+    ("_NSURLVolumeAvailableCapacityForOpportunisticUsageKey", HostConstant::NSString("NSURLVolumeAvailableCapacityForOpportunisticUsageKey")),
+    ("_NSURLPreferredIOBlockSizeKey", HostConstant::NSString("NSURLPreferredIOBlockSizeKey")),
+    ("_NSURLUbiquitousItemIsSharedKey", HostConstant::NSString("NSURLUbiquitousItemIsSharedKey")),
+    ("_NSURLCanonicalPathKey", HostConstant::NSString("NSURLCanonicalPathKey")),
+    ("_NSURLVolumeSupportsCompressionKey", HostConstant::NSString("NSURLVolumeSupportsCompressionKey")),
+    ("_NSURLVolumeSupportsVolumeSizesKey", HostConstant::NSString("NSURLVolumeSupportsVolumeSizesKey")),
+    ("_NSURLGenerationIdentifierKey", HostConstant::NSString("NSURLGenerationIdentifierKey")),
+    ("_NSURLFileProtectionKey", HostConstant::NSString("NSURLFileProtectionKey")),
+    ("_NSURLIsApplicationKey", HostConstant::NSString("NSURLIsApplicationKey")),
+
     (
         "_NSURLIsExcludedFromBackupKey",
         HostConstant::NSString("NSURLIsExcludedFromBackupKey"),
@@ -164,9 +233,177 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+#[derive(Default)]
+struct URLComponentsHostObject {
+    scheme: id,
+    user: id,
+    password: id,
+    host: id,
+    port: id,
+    path: id,
+    query: id,
+    fragment: id,
+}
+impl HostObject for URLComponentsHostObject {}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
+
+@implementation NSURLComponents: NSObject
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(this, Box::<URLComponentsHostObject>::default(), &mut env.mem)
+}
++ (id)componentsWithString:(id)value {
+    let obj: id = msg![env; this alloc];
+    let obj: id = msg![env; obj initWithString:value];
+    autorelease(env, obj)
+}
++ (id)componentsWithURL:(id)url resolvingAgainstBaseURL:(bool)resolve {
+    let obj: id = msg![env; this alloc];
+    let obj: id = msg![env; obj initWithURL:url resolvingAgainstBaseURL:resolve];
+    autorelease(env, obj)
+}
+- (id)initWithString:(id)value {
+    if value == nil { release(env,this); return nil; }
+    let url: id = msg_class![env; NSURL URLWithString:value];
+    msg![env; this initWithURL:url resolvingAgainstBaseURL:false]
+}
+- (id)initWithURL:(id)url resolvingAgainstBaseURL:(bool)_resolve {
+    if url == nil { release(env,this); return nil; }
+    let scheme: id = msg![env; url scheme];
+    () = msg![env; this setScheme:scheme];
+    let user: id = msg![env; url user];
+    () = msg![env; this setUser:user];
+    let password: id = msg![env; url password];
+    () = msg![env; this setPassword:password];
+    let host: id = msg![env; url host];
+    () = msg![env; this setHost:host];
+    let port: id = msg![env; url port];
+    () = msg![env; this setPort:port];
+    let path: id = msg![env; url path];
+    () = msg![env; this setPath:path];
+    let query: id = msg![env; url query];
+    () = msg![env; this setQuery:query];
+    let fragment: id = msg![env; url fragment];
+    () = msg![env; this setFragment:fragment];
+    this
+}
+- (id)scheme { env.objc.borrow::<URLComponentsHostObject>(this).scheme }
+- (())setScheme:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).scheme;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).scheme = value;
+    release(env,old);
+}
+- (id)user { env.objc.borrow::<URLComponentsHostObject>(this).user }
+- (())setUser:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).user;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).user = value;
+    release(env,old);
+}
+- (id)password { env.objc.borrow::<URLComponentsHostObject>(this).password }
+- (())setPassword:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).password;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).password = value;
+    release(env,old);
+}
+- (id)host { env.objc.borrow::<URLComponentsHostObject>(this).host }
+- (())setHost:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).host;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).host = value;
+    release(env,old);
+}
+- (id)port { env.objc.borrow::<URLComponentsHostObject>(this).port }
+- (())setPort:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).port;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).port = value;
+    release(env,old);
+}
+- (id)path { env.objc.borrow::<URLComponentsHostObject>(this).path }
+- (())setPath:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).path;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).path = value;
+    release(env,old);
+}
+- (id)query { env.objc.borrow::<URLComponentsHostObject>(this).query }
+- (())setQuery:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).query;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).query = value;
+    release(env,old);
+}
+- (id)fragment { env.objc.borrow::<URLComponentsHostObject>(this).fragment }
+- (())setFragment:(id)value {
+    let value: id = if value == nil { nil } else { msg![env; value copy] };
+    let old = env.objc.borrow::<URLComponentsHostObject>(this).fragment;
+    env.objc.borrow_mut::<URLComponentsHostObject>(this).fragment = value;
+    release(env,old);
+}
+- (id)string {
+    let &URLComponentsHostObject { scheme,user,password,host,port,path,query,fragment } =
+        env.objc.borrow::<URLComponentsHostObject>(this);
+    let mut result = String::new();
+    if scheme != nil { result.push_str(&to_rust_string(env,scheme)); result.push(':'); }
+    if host != nil {
+        result.push_str("//");
+        if user != nil {
+            result.push_str(&to_rust_string(env,user));
+            if password != nil { result.push(':'); result.push_str(&to_rust_string(env,password)); }
+            result.push('@');
+        }
+        result.push_str(&to_rust_string(env,host));
+        if port != nil {
+            let value: i32 = msg![env; port intValue];
+            if !(0..=65535).contains(&value) { return nil; }
+            result.push(':'); result.push_str(&value.to_string());
+        }
+    }
+    if path != nil {
+        let path = to_rust_string(env,path);
+        if host != nil && !path.is_empty() && !path.starts_with('/') { return nil; }
+        result.push_str(&path);
+    }
+    if query != nil { result.push('?'); result.push_str(&to_rust_string(env,query)); }
+    if fragment != nil { result.push('#'); result.push_str(&to_rust_string(env,fragment)); }
+    let value = from_rust_string(env,result);
+    autorelease(env,value)
+}
+- (id)URL {
+    let value: id = msg![env; this string];
+    if value == nil { nil } else { msg_class![env; NSURL URLWithString:value] }
+}
+- (id)URLRelativeToURL:(id)_base { msg![env; this URL] }
+- (id)percentEncodedPath { msg![env; this path] }
+- (())setPercentEncodedPath:(id)value { () = msg![env; this setPath:value]; }
+- (id)percentEncodedQuery { msg![env; this query] }
+- (())setPercentEncodedQuery:(id)value { () = msg![env; this setQuery:value]; }
+- (id)percentEncodedFragment { msg![env; this fragment] }
+- (())setPercentEncodedFragment:(id)value { () = msg![env; this setFragment:value]; }
+- (id)percentEncodedHost { msg![env; this host] }
+- (())setPercentEncodedHost:(id)value { () = msg![env; this setHost:value]; }
+- (id)percentEncodedUser { msg![env; this user] }
+- (())setPercentEncodedUser:(id)value { () = msg![env; this setUser:value]; }
+- (id)percentEncodedPassword { msg![env; this password] }
+- (())setPercentEncodedPassword:(id)value { () = msg![env; this setPassword:value]; }
+- (())dealloc {
+    let host = std::mem::take(env.objc.borrow_mut::<URLComponentsHostObject>(this));
+    release(env,host.scheme);
+    release(env,host.user);
+    release(env,host.password);
+    release(env,host.host);
+    release(env,host.port);
+    release(env,host.path);
+    release(env,host.query);
+    release(env,host.fragment);
+    env.objc.dealloc_object(this,&mut env.mem);
+}
+@end
 
 @implementation NSURL: NSObject
 
@@ -368,6 +605,41 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)isFileURL {
     matches!(env.objc.borrow(this), NSURLHostObject::FileURL { .. })
+}
+
+// https://developer.apple.com/documentation/foundation/nsurl/checkresourceisreachableandreturnerror(_:)
+- (bool)checkResourceIsReachableAndReturnError:(MutPtr<id>)error {
+    // Foundation only defines this operation for file URLs.
+    let file_url = match env.objc.borrow::<NSURLHostObject>(this) {
+        NSURLHostObject::FileURL { ns_string, working_directory } => {
+            Some((*ns_string, working_directory.clone()))
+        }
+        NSURLHostObject::OtherURL { .. } => None,
+    };
+    let (domain, code) = if let Some((path, working_directory)) = file_url {
+        if path != nil {
+            let path = to_rust_string(env, path);
+            if !path.is_empty() {
+                let absolute = if path.starts_with('/') {
+                    GuestPathBuf::from(path.into_owned())
+                } else {
+                    working_directory.join(path.as_ref())
+                };
+                if env.fs.exists(&absolute) {
+                    return true;
+                }
+            }
+        }
+        ("NSCocoaErrorDomain", 260i32) // NSFileReadNoSuchFileError
+    } else {
+        ("NSURLErrorDomain", -1002i32) // NSURLErrorUnsupportedURL
+    };
+    if !error.is_null() {
+        let domain = get_static_str(env, domain);
+        let failure: id = msg_class![env; NSError errorWithDomain:domain code:code userInfo:nil];
+        env.mem.write(error, failure);
+    }
+    false
 }
 
 // MARK: - String representations
@@ -723,7 +995,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         // Apple docs: NSURLPathKey — "The file system path for the URL",
         // returned as an NSString. This is the toll-free-bridged equivalent
         // of -[NSURL path].
-        "NSURLPathKey" => {
+        "NSURLPathKey" | "NSURLCanonicalPathKey" => {
             let path: id = msg![env; this path];
             if !value.is_null() { env.mem.write(value, path); }
             true
@@ -742,6 +1014,27 @@ pub const CLASSES: ClassExports = objc_classes! {
             let is_dir: bool = msg![env; this hasDirectoryPath];
             let ns_bool = msg_class![env; NSNumber numberWithBool:(!is_dir)];
             if !value.is_null() { env.mem.write(value, ns_bool); }
+            true
+        }
+        "NSURLIsReadableKey" | "NSURLIsWritableKey" | "NSURLIsExecutableKey" => {
+            let path: id = msg![env; this path];
+            if path == nil {
+                if !value.is_null() { env.mem.write(value, nil); }
+                return false;
+            }
+            let path_str = to_rust_string(env, path);
+            let (exists, readable, writable, executable) = env.fs.access(crate::fs::GuestPath::new(&path_str));
+            if !exists {
+                if !value.is_null() { env.mem.write(value, nil); }
+                return false;
+            }
+            let access = match key_str.as_ref() {
+                "NSURLIsReadableKey" => readable,
+                "NSURLIsWritableKey" => writable,
+                _ => executable,
+            };
+            let result: id = msg_class![env; NSNumber numberWithBool:access];
+            if !value.is_null() { env.mem.write(value, result); }
             true
         }
         _ => {

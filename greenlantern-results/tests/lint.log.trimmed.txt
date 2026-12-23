@@ -1,0 +1,11 @@
+### lint.log (4 lines) - errors and warnings
+
+### lint.log (locations)
+
+### lint.log (error context: 14 lines after each error)
+
+### lint.log (last 120 lines)
+long comment lines: 365
+clippy exit status: 101
+clippy warnings: 1080
+doc exit status: 101

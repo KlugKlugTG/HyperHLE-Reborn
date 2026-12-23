@@ -10,17 +10,43 @@
 //! clipping, fills) rather than being inert stubs.
 
 use crate::frameworks::core_graphics::cg_path::{
-    CGPathHostObject, CGPathRef, PathElement,
+    arc_elements, CGPathHostObject, CGPathRef, CGPathRelease, PathElement,
 };
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
-use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
-use crate::mem::{ConstVoidPtr, MutVoidPtr};
-use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, NSZonePtr};
+use crate::frameworks::core_graphics::cg_context::*;
+use super::ui_graphics::UIGraphicsGetCurrentContext;
+use crate::mem::{ConstPtr, GuestUSize, MutPtr, MutVoidPtr};
+use crate::objc::{autorelease, id, msg, msg_class, nil, objc_classes, ClassExports, NSZonePtr};
 use crate::Environment;
 
-#[derive(Default)]
+#[derive(Clone)]
 struct UIBezierPathHostObject {
     elements: Vec<PathElement>,
+    line_width: f32,
+    line_cap: i32,
+    line_join: i32,
+    miter_limit: f32,
+    flatness: f32,
+    even_odd: bool,
+    dash_phase: f32,
+    dash_pattern: Vec<f32>,
+    cached_path: CGPathRef,
+}
+impl Default for UIBezierPathHostObject {
+    fn default() -> Self {
+        Self {
+            elements: Vec::new(),
+            line_width: 1.0,
+            line_cap: 0,
+            line_join: 0,
+            miter_limit: 10.0,
+            flatness: 0.6,
+            even_odd: false,
+            dash_phase: 0.0,
+            dash_pattern: Vec::new(),
+            cached_path: nil,
+        }
+    }
 }
 impl crate::objc::HostObject for UIBezierPathHostObject {}
 
@@ -38,6 +64,7 @@ impl UIBezierPathHostObject {
                 PathElement::LineTo(bl),
                 PathElement::Close,
             ],
+            ..Self::default()
         }
     }
 
@@ -84,6 +111,7 @@ impl UIBezierPathHostObject {
                 },
                 PathElement::Close,
             ],
+            ..Self::default()
         }
     }
 
@@ -129,6 +157,7 @@ impl UIBezierPathHostObject {
                 },
                 PathElement::Close,
             ],
+            ..Self::default()
         }
     }
 
@@ -204,6 +233,41 @@ impl UIBezierPathHostObject {
     }
 }
 
+fn mutable_elements(env: &mut Environment, path: id) -> &mut Vec<PathElement> {
+    let cached = std::mem::take(&mut env.objc.borrow_mut::<UIBezierPathHostObject>(path).cached_path);
+    CGPathRelease(env, cached);
+    &mut env.objc.borrow_mut::<UIBezierPathHostObject>(path).elements
+}
+
+fn draw_path(env: &mut Environment, path: id, stroke: bool, blend: Option<(i32, f32)>) {
+    let context = UIGraphicsGetCurrentContext(env);
+    if context.is_null() {
+        return;
+    }
+    let style = env.objc.borrow::<UIBezierPathHostObject>(path);
+    let (width, cap, join, miter, flatness, even_odd) = (
+        style.line_width, style.line_cap, style.line_join, style.miter_limit,
+        style.flatness, style.even_odd,
+    );
+    let (dash_phase, dash_pattern) = (style.dash_phase, style.dash_pattern.clone());
+    let cg_path: CGPathRef = msg![env; path CGPath];
+    CGContextSaveGState(env, context);
+    if let Some((mode, alpha)) = blend {
+        CGContextSetBlendMode(env, context, mode);
+        CGContextSetAlpha(env, context, alpha);
+    }
+    CGContextSetLineWidth(env, context, width);
+    CGContextSetLineCap(env, context, cap);
+    CGContextSetLineJoin(env, context, join);
+    CGContextSetMiterLimit(env, context, miter);
+    CGContextSetFlatness(env, context, flatness);
+    set_line_dash(env, context, dash_phase, &dash_pattern);
+    CGContextBeginPath(env, context);
+    CGContextAddPath(env, context, cg_path);
+    CGContextDrawPath(env, context, if stroke { 2 } else { i32::from(even_odd) });
+    CGContextRestoreGState(env, context);
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -217,26 +281,26 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)bezierPath {
     let path: id = msg![env; this alloc];
-    path
+    autorelease(env, path)
 }
 
 + (id)bezierPathWithRect:(CGRect)rect {
     let path: id = msg![env; this alloc];
     *env.objc.borrow_mut::<UIBezierPathHostObject>(path) = UIBezierPathHostObject::from_rect(rect);
-    path
+    autorelease(env, path)
 }
 
 + (id)bezierPathWithOvalInRect:(CGRect)rect {
     let path: id = msg![env; this alloc];
     *env.objc.borrow_mut::<UIBezierPathHostObject>(path) = UIBezierPathHostObject::from_oval_in_rect(rect);
-    path
+    autorelease(env, path)
 }
 
 + (id)bezierPathWithRoundedRect:(CGRect)rect cornerRadius:(f32)corner_radius {
     let path: id = msg![env; this alloc];
     *env.objc.borrow_mut::<UIBezierPathHostObject>(path) =
         UIBezierPathHostObject::from_rounded_rect(rect, corner_radius);
-    path
+    autorelease(env, path)
 }
 
 + (id)bezierPathWithCGPath:(MutVoidPtr)cg_path {
@@ -249,9 +313,22 @@ pub const CLASSES: ClassExports = objc_classes! {
             .clone();
         *env.objc.borrow_mut::<UIBezierPathHostObject>(path) = UIBezierPathHostObject {
             elements,
+            ..Default::default()
         };
     }
-    path
+    autorelease(env, path)
+}
+
++ (id)bezierPathWithArcCenter:(CGPoint)center radius:(f32)radius startAngle:(f32)start endAngle:(f32)end clockwise:(bool)clockwise {
+    let path: id = msg![env; this alloc];
+    () = msg![env; path addArcWithCenter:center radius:radius startAngle:start endAngle:end clockwise:clockwise];
+    autorelease(env, path)
+}
+
+- (())addArcWithCenter:(CGPoint)center radius:(f32)radius startAngle:(f32)start endAngle:(f32)end clockwise:(bool)clockwise {
+    let elements = mutable_elements(env, this);
+    let arc = arc_elements(center, radius, start, end, clockwise, !elements.is_empty());
+    elements.extend(arc);
 }
 
 - (id)init {
@@ -260,57 +337,49 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)copyWithZone:(NSZonePtr)_zone {
-    let elements = env.objc.borrow::<UIBezierPathHostObject>(this).elements.clone();
-    let copy: id = msg_class![env; UIBezierPath alloc];
-    *env.objc.borrow_mut::<UIBezierPathHostObject>(copy) = UIBezierPathHostObject { elements };
+    let mut style = env.objc.borrow::<UIBezierPathHostObject>(this).clone();
+    style.cached_path = nil;
+    let class: id = msg![env; this class];
+    let copy: id = msg![env; class alloc];
+    *env.objc.borrow_mut::<UIBezierPathHostObject>(copy) = style;
     copy
 }
 
 - (())dealloc {
+    let cached = env.objc.borrow::<UIBezierPathHostObject>(this).cached_path;
+    CGPathRelease(env, cached);
     env.objc.dealloc_object(this, &mut env.mem)
 }
 
 // MARK: - Constructing a path
 
 - (())moveToPoint:(CGPoint)point {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .push(PathElement::MoveTo(point));
 }
 
 - (())addLineToPoint:(CGPoint)point {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .push(PathElement::LineTo(point));
 }
 
 - (())addCurveToPoint:(CGPoint)to controlPoint1:(CGPoint)c1 controlPoint2:(CGPoint)c2 {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .push(PathElement::CurveTo { c1, c2, to });
 }
 
 - (())addQuadCurveToPoint:(CGPoint)to controlPoint:(CGPoint)control {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .push(PathElement::QuadCurveTo { control, to });
 }
 
 - (())closePath {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .push(PathElement::Close);
 }
 
 - (())removeAllPoints {
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .clear();
 }
 
@@ -323,9 +392,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         .borrow::<UIBezierPathHostObject>(path)
         .elements
         .clone();
-    env.objc
-        .borrow_mut::<UIBezierPathHostObject>(this)
-        .elements
+    mutable_elements(env, this)
         .extend(elements);
 }
 
@@ -358,35 +425,91 @@ pub const CLASSES: ClassExports = objc_classes! {
     host.contains_point(point)
 }
 
-- (MutVoidPtr)CGPath {
+- (CGPathRef)CGPath {
     let host = env.objc.borrow::<UIBezierPathHostObject>(this);
+    if host.cached_path != nil {
+        return host.cached_path;
+    }
     let elements = host.elements.clone();
     let class = env.objc.get_known_class("_touchHLE_CGPath", &mut env.mem);
-    let cg_path = env.objc.alloc_object(
-        class,
-        Box::new(CGPathHostObject {
-            elements,
-            mutable: false,
-        }),
-        &mut env.mem,
+    let path = env.objc.alloc_object(
+        class, Box::new(CGPathHostObject { elements, mutable: false }), &mut env.mem,
     );
-    cg_path.cast()
+    env.objc.borrow_mut::<UIBezierPathHostObject>(this).cached_path = path;
+    path
+}
+
+- (())setCGPath:(CGPathRef)path {
+    let elements = if path == nil {
+        Vec::new()
+    } else {
+        env.objc.borrow::<CGPathHostObject>(path).elements.clone()
+    };
+    *mutable_elements(env, this) = elements;
 }
 
 - (MutVoidPtr)cgPath {
     // Modern spelling of the same property.
-    let cg: MutVoidPtr = msg![env; this CGPath];
-    cg
+    let cg: CGPathRef = msg![env; this CGPath];
+    cg.cast()
 }
 
-// MARK: - Drawing (no-ops without a graphics context target)
+// https://developer.apple.com/documentation/uikit/uibezierpath
+- (f32)lineWidth { env.objc.borrow::<UIBezierPathHostObject>(this).line_width }
+- (())setLineWidth:(f32)width { env.objc.borrow_mut::<UIBezierPathHostObject>(this).line_width = width; }
+- (i32)lineCapStyle { env.objc.borrow::<UIBezierPathHostObject>(this).line_cap }
+- (())setLineCapStyle:(i32)cap { env.objc.borrow_mut::<UIBezierPathHostObject>(this).line_cap = cap; }
+- (i32)lineJoinStyle { env.objc.borrow::<UIBezierPathHostObject>(this).line_join }
+- (())setLineJoinStyle:(i32)join { env.objc.borrow_mut::<UIBezierPathHostObject>(this).line_join = join; }
+- (f32)miterLimit { env.objc.borrow::<UIBezierPathHostObject>(this).miter_limit }
+- (())setMiterLimit:(f32)limit { env.objc.borrow_mut::<UIBezierPathHostObject>(this).miter_limit = limit; }
+- (f32)flatness { env.objc.borrow::<UIBezierPathHostObject>(this).flatness }
+- (())setFlatness:(f32)flatness { env.objc.borrow_mut::<UIBezierPathHostObject>(this).flatness = flatness; }
+- (bool)usesEvenOddFillRule { env.objc.borrow::<UIBezierPathHostObject>(this).even_odd }
+- (())setUsesEvenOddFillRule:(bool)enabled { env.objc.borrow_mut::<UIBezierPathHostObject>(this).even_odd = enabled; }
 
-- (())fill { }
-- (())stroke { }
-- (())fillWithBlendMode:(i32)_blend_mode alpha:(f32)_alpha { }
-- (())strokeWithBlendMode:(i32)_blend_mode alpha:(f32)_alpha { }
-- (())addClip { }
-- (())setLineDash:(ConstVoidPtr)_pattern count:(crate::mem::GuestUSize)_count phase:(f32)_phase { }
+- (())fill { draw_path(env, this, false, None); }
+- (())stroke { draw_path(env, this, true, None); }
+- (())fillWithBlendMode:(i32)blend_mode alpha:(f32)alpha { draw_path(env, this, false, Some((blend_mode, alpha))); }
+- (())strokeWithBlendMode:(i32)blend_mode alpha:(f32)alpha { draw_path(env, this, true, Some((blend_mode, alpha))); }
+- (())addClip {
+    let context = UIGraphicsGetCurrentContext(env);
+    if !context.is_null() {
+        let cg_path: CGPathRef = msg![env; this CGPath];
+        CGContextBeginPath(env, context);
+        CGContextAddPath(env, context, cg_path);
+        if env.objc.borrow::<UIBezierPathHostObject>(this).even_odd {
+            CGContextEOClip(env, context);
+        } else {
+            CGContextClip(env, context);
+        }
+    }
+}
+- (())setLineDash:(ConstPtr<f32>)pattern count:(GuestUSize)count phase:(f32)phase {
+    let values = if pattern.is_null() {
+        Vec::new()
+    } else {
+        (0..count.min(65536)).map(|i| env.mem.read(pattern + i)).collect()
+    };
+    let path = env.objc.borrow_mut::<UIBezierPathHostObject>(this);
+    path.dash_pattern = values;
+    path.dash_phase = phase;
+}
+
+- (())getLineDash:(MutPtr<f32>)pattern count:(MutPtr<GuestUSize>)count phase:(MutPtr<f32>)phase {
+    let path = env.objc.borrow::<UIBezierPathHostObject>(this);
+    if !count.is_null() {
+        env.mem.write(count, path.dash_pattern.len() as GuestUSize);
+    }
+    if !phase.is_null() {
+        env.mem.write(phase, path.dash_phase);
+    }
+    if !pattern.is_null() {
+        for (i, &length) in path.dash_pattern.iter().enumerate() {
+            env.mem.write(pattern + i as u32, length);
+        }
+    }
+}
 
 @end
 

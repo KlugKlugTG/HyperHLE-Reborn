@@ -687,6 +687,29 @@ mod enumeration_unit_tests {
     }
 }
 
+fn natural_compare(a: &str, b: &str) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let (mut a, mut b) = (a, b);
+    while !a.is_empty() && !b.is_empty() {
+        let x = a.chars().next().unwrap();
+        let y = b.chars().next().unwrap();
+        if x.is_ascii_digit() && y.is_ascii_digit() {
+            let nx = a.bytes().take_while(u8::is_ascii_digit).count();
+            let ny = b.bytes().take_while(u8::is_ascii_digit).count();
+            let dx = a[..nx].trim_start_matches('0');
+            let dy = b[..ny].trim_start_matches('0');
+            let order = dx.len().cmp(&dy.len()).then_with(|| dx.cmp(dy));
+            if order != Ordering::Equal { return order; }
+            a = &a[nx..]; b = &b[ny..];
+        } else {
+            let order = x.cmp(&y);
+            if order != Ordering::Equal { return order; }
+            a = &a[x.len_utf8()..]; b = &b[y.len_utf8()..];
+        }
+    }
+    a.len().cmp(&b.len())
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -1033,6 +1056,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     let str = to_rust_string(env, str).to_string();
     to_rust_string(env, this).contains(&str)
+}
+
+- (NSComparisonResult)localizedStandardCompare:(id)other {
+    if other == nil { return NSOrderedDescending; }
+    // Finder-style numeric sort without overflowing on long digit sequences.
+    let a = to_rust_string(env, this).to_lowercase();
+    let b = to_rust_string(env, other).to_lowercase();
+    let order = natural_compare(&a, &b);
+    match order {
+        std::cmp::Ordering::Less => NSOrderedAscending,
+        std::cmp::Ordering::Equal => NSOrderedSame,
+        std::cmp::Ordering::Greater => NSOrderedDescending,
+    }
 }
 
 - (NSComparisonResult)localizedCompare:(id)other {
@@ -1841,6 +1877,27 @@ pub const CLASSES: ClassExports = objc_classes! {
         font
     };
     ui_font::size_with_font(env, font, &text, None)
+}
+
+// UIStringDrawing.h pairs the returned point size with the fontSize:
+// variant of drawAtPoint:. Measure before applying the line break mode.
+- (CGSize)sizeWithFont:(id)font
+           minFontSize:(CGFloat)minimum
+        actualFontSize:(MutPtr<CGFloat>)actual
+              forWidth:(CGFloat)width
+         lineBreakMode:(UILineBreakMode)mode {
+    let original: CGFloat = msg![env; font pointSize];
+    let natural: CGSize = msg![env; this sizeWithFont:font];
+    let size = if natural.width > width && natural.width > 0.0 {
+        (original * width / natural.width).max(minimum).min(original)
+    } else {
+        original
+    };
+    if !actual.is_null() {
+        env.mem.write(actual, size);
+    }
+    let scaled: id = if size == original { font } else { msg![env; font fontWithSize:size] };
+    msg![env; this sizeWithFont:scaled forWidth:width lineBreakMode:mode]
 }
 
 - (CGSize)sizeWithFont:(id)font forWidth:(CGFloat)width lineBreakMode:(UILineBreakMode)line_break_mode {

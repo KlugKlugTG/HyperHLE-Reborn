@@ -28,7 +28,10 @@ impl<T: Copy + Default + Eq + Ord + SafeRead + Debug> GenericChar<T> {
         ch: T,
         count: GuestUSize,
         dest_count: GuestUSize,
-    ) -> MutPtr<T> {
+    ) -> MutPtr<T>
+    where
+        T: Into<i64>,
+    {
         // FORTIFY_SOURCE-style overflow check. On real Apple libc the guest
         // would abort via __chk_fail(); we cap the write at the declared
         // buffer size, log loudly, and let the guest keep running. A host
@@ -67,10 +70,26 @@ impl<T: Copy + Default + Eq + Ord + SafeRead + Debug> GenericChar<T> {
             );
             return dest;
         }
-        for i in 0..actual {
-            env.mem.write(dest + i, ch);
-        }
+        Self::fill_chars(&mut env.mem, dest, ch, actual);
         dest
+    }
+
+    fn fill_chars(mem: &mut crate::mem::Mem, dest: MutPtr<T>, ch: T, count: GuestUSize)
+    where
+        T: Into<i64>,
+    {
+        // Check an ordinary byte range once. Keep individual writes for
+        // wide characters and fills that start in the protected region.
+        if count == 0 {
+            return;
+        }
+        if guest_size_of::<T>() == 1 && dest.to_bits() >= mem.null_segment_size() {
+            mem.bytes_at_mut(dest.cast(), count).fill(ch.into() as u8);
+        } else {
+            for i in 0..count {
+                mem.write(dest + i, ch);
+            }
+        }
     }
 
     pub(super) fn memcpy(
@@ -504,4 +523,23 @@ impl<T: Copy + Default + Eq + Ord + SafeRead + Debug> GenericChar<T> {
             i += 1;
         }
     }
+}
+
+#[test]
+fn byte_and_wide_fills_preserve_adjacent_bytes() {
+    let mut mem = crate::mem::Mem::new();
+    mem.set_null_segment_size(0x4000);
+    let p = mem.alloc(18).cast::<u8>();
+    GenericChar::fill_chars(&mut mem, p, 0xab, 18);
+    GenericChar::fill_chars(&mut mem, p + 1, 0, 16);
+    assert_eq!(mem.read(p), 0xab);
+    assert_eq!(mem.bytes_at(p + 1, 16), &[0; 16]);
+    assert_eq!(mem.read(p + 17), 0xab);
+    let wide = (p + 1).cast::<i32>();
+    GenericChar::fill_chars(&mut mem, wide, -12345, 4);
+    for i in 0..4 {
+        assert_eq!(mem.read(wide + i), -12345);
+    }
+    assert_eq!(mem.read(p + 17), 0xab);
+    GenericChar::<u8>::fill_chars(&mut mem, Ptr::null(), 1, 0);
 }

@@ -1,0 +1,1394 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :app
+WARNING: The option setting 'android.defaults.buildfeatures.buildconfig=true' is deprecated.
+The current default is 'false'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+To keep using this feature, add the following to your module-level build.gradle files:
+    android.buildFeatures.buildConfig = true
+or from Android Studio, click: `Refactor` > `Migrate BuildConfig to Gradle Build Files`.
+
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:mergeDebugResources
+
+> Task :app:processDebugMainManifest
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:84:5-85 Warning:
+	Element uses-feature#android.hardware.camera at AndroidManifest.xml:84:5-85 duplicated with element declared at AndroidManifest.xml:47:5-49:36
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:85:5-91 Warning:
+	Element uses-feature#android.hardware.camera.front at AndroidManifest.xml:85:5-91 duplicated with element declared at AndroidManifest.xml:50:5-52:36
+/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/app/src/main/AndroidManifest.xml:86:5-89 Warning:
+	Element uses-feature#android.hardware.microphone at AndroidManifest.xml:86:5-89 duplicated with element declared at AndroidManifest.xml:53:5-55:36
+
+> Task :app:processDebugManifest
+> Task :app:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:configureNdkBuildDebug[x86_64]
+> Task :app:buildNdkBuildDebug[x86_64]
+> Task :app:externalNativeBuildDebug
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugManifestForPackage
+> Task :app:checkDebugDuplicateClasses
+> Task :app:compressDebugAssets
+> Task :app:processDebugResources
+> Task :app:desugarDebugFileDependencies
+> Task :app:compileDebugKotlin
+> Task :app:mergeExtDexDebug
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processDebugJavaRes
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+
+> Task :app:buildCargoNdkDebug
+    Building x86_64 (x86_64-linux-android)
+ Downloading crates ...
+  Downloaded ab_glyph_rasterizer v0.1.10
+  Downloaded adler2 v2.0.1
+  Downloaded allocator-api2 v0.2.21
+  Downloaded ansi_term v0.12.1
+  Downloaded quote v1.0.45
+  Downloaded aho-corasick v1.1.4
+  Downloaded anyhow v1.0.102
+  Downloaded ahash v0.8.12
+  Downloaded atty v0.2.14
+  Downloaded cargo-platform v0.1.9
+  Downloaded crypto-common v0.1.7
+  Downloaded extended v0.1.0
+  Downloaded heck v0.4.1
+  Downloaded digest v0.10.7
+  Downloaded find-msvc-tools v0.1.9
+  Downloaded caf v0.1.0
+  Downloaded percent-encoding v2.3.2
+  Downloaded mimalloc v0.1.52
+  Downloaded powerfmt v0.2.0
+  Downloaded fallible-streaming-iterator v0.1.9
+  Downloaded generic-array v0.14.7
+  Downloaded nibarchive v0.1.0
+  Downloaded clap_lex v0.2.4
+  Downloaded itoa v1.0.18
+  Downloaded md-5 v0.10.6
+  Downloaded num-conv v0.2.1
+  Downloaded cargo-license v0.5.1
+  Downloaded form_urlencoded v1.2.2
+  Downloaded idna_adapter v1.2.2
+  Downloaded equivalent v1.0.2
+  Downloaded nasm-rs v0.3.2
+  Downloaded block-buffer v0.10.4
+  Downloaded lazy_static v1.5.0
+  Downloaded proc-macro-error-attr v1.0.4
+  Downloaded potential_utf v0.1.5
+  Downloaded csv-core v0.1.13
+  Downloaded getopts v0.2.24
+  Downloaded rusqlite v0.29.0
+  Downloaded bitflags v1.3.2
+  Downloaded cargo_metadata v0.15.4
+  Downloaded cpufeatures v0.2.17
+  Downloaded deranged v0.5.8
+  Downloaded displaydoc v0.2.6
+  Downloaded getrandom v0.2.17
+  Downloaded hashlink v0.8.4
+  Downloaded jobserver v0.1.35
+  Downloaded pkg-config v0.3.33
+  Downloaded cfg-if v1.0.4
+  Downloaded fallible-iterator v0.2.0
+  Downloaded gl_generator v0.14.0
+  Downloaded proc-macro-error v1.0.4
+  Downloaded autocfg v1.5.0
+  Downloaded clap_derive v3.2.25
+  Downloaded num-complex v0.4.6
+  Downloaded cmake v0.1.58
+  Downloaded os_str_bytes v6.6.1
+  Downloaded litemap v0.8.2
+  Downloaded byteorder v1.5.0
+  Downloaded camino v1.2.2
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded subtle v2.6.1
+  Downloaded hound v3.5.1
+  Downloaded once_cell v1.21.4
+  Downloaded bitflags v2.11.1
+  Downloaded symphonia-codec-pcm v0.6.0
+  Downloaded bzip2 v0.4.4
+  Downloaded crc32fast v1.5.0
+  Downloaded icu_properties v2.2.0
+  Downloaded icu_provider v2.2.0
+  Downloaded miniz_oxide v0.8.9
+  Downloaded num-traits v0.2.19
+  Downloaded indexmap v1.9.3
+  Downloaded log v0.4.29
+  Downloaded openh264 v0.9.8
+  Downloaded plist v1.9.0
+  Downloaded proc-macro2 v1.0.106
+  Downloaded symphonia-codec-adpcm v0.6.0
+  Downloaded version_check v0.9.5
+  Downloaded yoke-derive v0.8.2
+  Downloaded bytemuck v1.25.0
+  Downloaded icu_locale_core v2.2.0
+  Downloaded icu_normalizer v2.2.0
+  Downloaded icu_normalizer_data v2.2.0
+  Downloaded base64 v0.22.1
+  Downloaded corosensei v0.3.3
+  Downloaded flate2 v1.1.9
+  Downloaded memchr v2.8.0
+  Downloaded cc v1.2.62
+  Downloaded hashbrown v0.12.3
+  Downloaded icu_collections v2.2.0
+  Downloaded indexmap v2.14.0
+  Downloaded strsim v0.10.0
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded version-compare v0.1.1
+  Downloaded zerofrom-derive v0.1.7
+  Downloaded hashbrown v0.17.1
+  Downloaded windows-link v0.2.1
+  Downloaded hashbrown v0.14.5
+  Downloaded icu_properties_data v2.2.0
+  Downloaded idna v1.1.0
+  Downloaded owned_ttf_parser v0.15.2
+  Downloaded untrusted v0.9.0
+  Downloaded mach_object v0.1.17
+  Downloaded regex v1.12.3
+  Downloaded quick-xml v0.38.4
+  Downloaded quick-xml v0.39.4
+  Downloaded clap v3.2.25
+  Downloaded webpki-roots v0.26.11
+  Downloaded same-file v1.0.6
+  Downloaded time-core v0.1.8
+  Downloaded zerofrom v0.1.8
+  Downloaded scopeguard v1.2.0
+  Downloaded sha1 v0.10.6
+  Downloaded symphonia-codec-alac v0.6.0
+  Downloaded utf8_iter v1.0.4
+  Downloaded libmimalloc-sys v0.1.49
+  Downloaded shlex v1.3.0
+  Downloaded simd-adler32 v0.3.9
+  Downloaded rusttype v0.9.3
+  Downloaded khronos_api v3.1.0
+  Downloaded bzip2-sys v0.1.13+1.0.8
+  Downloaded rustls-pki-types v1.15.1
+  Downloaded symphonia v0.6.0
+  Downloaded thiserror v1.0.69
+  Downloaded zerovec-derive v0.11.3
+  Downloaded thiserror-impl v1.0.69
+  Downloaded walkdir v2.5.0
+  Downloaded synstructure v0.13.2
+  Downloaded zeroize v1.9.0
+  Downloaded sha2 v0.10.9
+  Downloaded libc v0.2.186
+  Downloaded openh264-sys2 v0.9.8
+  Downloaded csv v1.4.0
+  Downloaded symphonia-common v0.6.0
+  Downloaded symphonia-format-riff v0.6.0
+  Downloaded symphonia-format-caf v0.6.0
+  Downloaded encoding_rs v0.8.35
+  Downloaded smallvec v1.15.1
+  Downloaded tinystr v0.8.3
+  Downloaded yoke v0.8.3
+  Downloaded termcolor v1.4.1
+  Downloaded writeable v0.6.3
+  Downloaded zmij v1.0.21
+  Downloaded semver v1.0.28
+  Downloaded symphonia-metadata v0.6.0
+  Downloaded time-macros v0.2.27
+  Downloaded unicode-ident v1.0.24
+  Downloaded serde_derive v1.0.228
+  Downloaded ryu v1.0.23
+  Downloaded toml v0.5.11
+  Downloaded symphonia-format-isomp4 v0.6.0
+  Downloaded xml-rs v0.8.28
+  Downloaded textwrap v0.16.2
+  Downloaded serde_core v1.0.228
+  Downloaded uuid v1.23.1
+  Downloaded serde v1.0.228
+  Downloaded symphonia-bundle-mp3 v0.6.0
+  Downloaded zerotrie v0.2.4
+  Downloaded safe_arch v1.2.0
+  Downloaded url v2.5.8
+  Downloaded zip v0.6.6
+  Downloaded rustls-webpki v0.103.13
+  Downloaded typenum v1.20.0
+  Downloaded unicode-segmentation v1.12.0
+  Downloaded ureq v2.12.1
+  Downloaded regex-lite v0.1.9
+  Downloaded libsqlite3-sys v0.26.0
+  Downloaded symphonia-core v0.6.0
+  Downloaded ttf-parser v0.15.2
+  Downloaded serde_json v1.0.149
+  Downloaded zerovec v0.11.6
+  Downloaded wide v1.7.1
+  Downloaded webpki-roots v1.0.9
+  Downloaded time v0.3.47
+  Downloaded vcpkg v0.2.15
+  Downloaded syn v2.0.117
+  Downloaded unicode-width v0.2.2
+  Downloaded zerocopy v0.8.48
+  Downloaded rustls v0.23.42
+  Downloaded regex-syntax v0.8.10
+  Downloaded regex-automata v0.4.14
+  Downloaded ring v0.17.14
+  Downloaded windows-sys v0.61.2
+   Compiling libc v0.2.186
+   Compiling shlex v1.3.0
+   Compiling find-msvc-tools v0.1.9
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling version_check v0.9.5
+   Compiling autocfg v1.5.0
+   Compiling smallvec v1.15.1
+   Compiling syn v2.0.117
+   Compiling cfg-if v1.0.4
+   Compiling num-traits v0.2.19
+   Compiling bytemuck v1.25.0
+   Compiling log v0.4.29
+   Compiling stable_deref_trait v1.2.1
+   Compiling lazy_static v1.5.0
+   Compiling serde_core v1.0.228
+   Compiling jobserver v0.1.35
+   Compiling cc v1.2.62
+   Compiling bitflags v2.11.1
+   Compiling num-complex v0.4.6
+   Compiling symphonia-core v0.6.0
+   Compiling synstructure v0.13.2
+   Compiling cmake v0.1.58
+   Compiling serde v1.0.228
+   Compiling zerofrom-derive v0.1.7
+   Compiling yoke-derive v0.8.2
+   Compiling zerovec-derive v0.11.3
+   Compiling displaydoc v0.2.6
+   Compiling zmij v1.0.21
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.3
+   Compiling serde_derive v1.0.228
+   Compiling thiserror v1.0.69
+   Compiling proc-macro-error-attr v1.0.4
+   Compiling generic-array v0.14.7
+   Compiling pkg-config v0.3.33
+   Compiling khronos_api v3.1.0
+   Compiling zerovec v0.11.6
+   Compiling syn v1.0.109
+   Compiling regex-lite v0.1.9
+   Compiling tinystr v0.8.3
+   Compiling litemap v0.8.2
+   Compiling writeable v0.6.3
+   Compiling potential_utf v0.1.5
+   Compiling icu_locale_core v2.2.0
+   Compiling symphonia-metadata v0.6.0
+   Compiling zerotrie v0.2.4
+   Compiling thiserror-impl v1.0.69
+   Compiling proc-macro-error v1.0.4
+   Compiling icu_properties_data v2.2.0
+   Compiling memchr v2.8.0
+   Compiling icu_normalizer_data v2.2.0
+   Compiling typenum v1.20.0
+   Compiling utf8_iter v1.0.4
+   Compiling icu_collections v2.2.0
+   Compiling icu_provider v2.2.0
+   Compiling ring v0.17.14
+   Compiling indexmap v1.9.3
+   Compiling zeroize v1.9.0
+   Compiling xml-rs v0.8.28
+   Compiling zerocopy v0.8.48
+   Compiling version-compare v0.1.1
+   Compiling serde_json v1.0.149
+   Compiling camino v1.2.2
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.18
+   Compiling sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+   Compiling gl_generator v0.14.0
+   Compiling rustls-pki-types v1.15.1
+   Compiling symphonia-common v0.6.0
+   Compiling ahash v0.8.12
+   Compiling hashbrown v0.12.3
+   Compiling anyhow v1.0.102
+   Compiling heck v0.4.1
+   Compiling os_str_bytes v6.6.1
+   Compiling same-file v1.0.6
+   Compiling crc32fast v1.5.0
+   Compiling walkdir v2.5.0
+   Compiling clap_lex v0.2.4
+   Compiling icu_normalizer v2.2.0
+   Compiling icu_properties v2.2.0
+   Compiling clap_derive v3.2.25
+   Compiling cargo-platform v0.1.9
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling csv-core v0.1.13
+   Compiling getrandom v0.2.17
+   Compiling nasm-rs v0.3.2
+   Compiling semver v1.0.28
+   Compiling atty v0.2.14
+   Compiling time-core v0.1.8
+   Compiling strsim v0.10.0
+   Compiling termcolor v1.4.1
+   Compiling textwrap v0.16.2
+   Compiling powerfmt v0.2.0
+   Compiling adler2 v2.0.1
+   Compiling vcpkg v0.2.15
+   Compiling untrusted v0.9.0
+   Compiling simd-adler32 v0.3.9
+   Compiling bitflags v1.3.2
+   Compiling ryu v1.0.23
+   Compiling unicode-width v0.2.2
+   Compiling num-conv v0.2.1
+   Compiling time-macros v0.2.27
+   Compiling getopts v0.2.24
+   Compiling libsqlite3-sys v0.26.0
+   Compiling csv v1.4.0
+   Compiling clap v3.2.25
+   Compiling miniz_oxide v0.8.9
+   Compiling deranged v0.5.8
+   Compiling openh264-sys2 v0.9.8
+   Compiling cargo_metadata v0.15.4
+   Compiling digest v0.10.7
+   Compiling idna_adapter v1.2.2
+   Compiling toml v0.5.11
+   Compiling bzip2-sys v0.1.13+1.0.8
+   Compiling libmimalloc-sys v0.1.49
+   Compiling rustls v0.23.42
+   Compiling byteorder v1.5.0
+   Compiling percent-encoding v2.3.2
+   Compiling allocator-api2 v0.2.21
+   Compiling ansi_term v0.12.1
+   Compiling time v0.3.47
+   Compiling hashbrown v0.14.5
+   Compiling cargo-license v0.5.1
+   Compiling form_urlencoded v1.2.2
+   Compiling flate2 v1.1.9
+   Compiling idna v1.1.0
+   Compiling rustls-webpki v0.103.13
+   Compiling touchHLE_gl_bindings v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/gles/gl_bindings)
+   Compiling webpki-roots v1.0.9
+   Compiling aho-corasick v1.1.4
+   Compiling touchHLE_dynarmic_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/cpu/dynarmic_wrapper)
+   Compiling touchHLE_libxml2_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/frameworks/libxml2_wrapper)
+   Compiling touchHLE_openal_soft_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/audio/openal_soft_wrapper)
+   Compiling touchHLE_stb_image_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/stb_image_wrapper)
+   Compiling touchHLE_pvrt_decompress_wrapper v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/image/pvrt_decompress_wrapper)
+   Compiling safe_arch v1.2.0
+   Compiling corosensei v0.3.3
+   Compiling hashbrown v0.17.1
+   Compiling base64 v0.22.1
+   Compiling touchHLE_version v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/src/version)
+   Compiling cpufeatures v0.2.17
+   Compiling extended v0.1.0
+   Compiling sdl2 v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)
+   Compiling regex-syntax v0.8.10
+   Compiling subtle v2.6.1
+   Compiling ttf-parser v0.15.2
+   Compiling equivalent v1.0.2
+   Compiling indexmap v2.14.0
+   Compiling regex-automata v0.4.14
+   Compiling owned_ttf_parser v0.15.2
+   Compiling symphonia-format-riff v0.6.0
+   Compiling wide v1.7.1
+   Compiling webpki-roots v0.26.11
+   Compiling url v2.5.8
+   Compiling touchHLE v0.2.3 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn)
+   Compiling hashlink v0.8.4
+   Compiling symphonia-codec-alac v0.6.0
+   Compiling symphonia-codec-aac v0.6.0 (/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/vendor/symphonia-codec-aac)
+   Compiling symphonia-format-isomp4 v0.6.0
+error: failed to run custom build command for `sdl2-sys v0.37.0 (https://github.com/touchHLE/rust-sdl2?tag=touchHLE-3#b67f98fe)`
+
+Caused by:
+  process didn't exit successfully: `/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/debug/build/sdl2-sys/0c71225707e43248/out/build_script_build` (exit status: 101)
+  --- stdout
+  CMAKE_TOOLCHAIN_FILE_x86_64-linux-android = None
+  CMAKE_TOOLCHAIN_FILE_x86_64_linux_android = None
+  TARGET_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_x86_64-linux-android = None
+  CMAKE_GENERATOR_x86_64_linux_android = None
+  TARGET_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = None
+  CMAKE_PREFIX_PATH_x86_64-linux-android = None
+  CMAKE_PREFIX_PATH_x86_64_linux_android = None
+  TARGET_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_x86_64-linux-android = None
+  CMAKE_x86_64_linux_android = None
+  TARGET_CMAKE = None
+  CMAKE = None
+  -- Android: Targeting API '21' with architecture 'x86_64', ABI 'x86_64', and processor 'x86_64'
+  -- Android: Selected unified Clang toolchain
+  -- The C compiler identification is Clang 14.0.7
+  -- The CXX compiler identification is Clang 14.0.7
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - done
+  -- Check for working C compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+  -- Detecting C compile features
+  -- Detecting C compile features - done
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1")
+  -- Looking for __GLIBC__
+  -- Looking for __GLIBC__ - not found
+  -- Performing Test HAVE_GCC_WALL
+  -- Performing Test HAVE_GCC_WALL - Success
+  -- Performing Test HAVE_GCC_NO_STRICT_ALIASING
+  -- Performing Test HAVE_GCC_NO_STRICT_ALIASING - Success
+  -- Performing Test HAVE_GCC_WDECLARATION_AFTER_STATEMENT
+  -- Performing Test HAVE_GCC_WDECLARATION_AFTER_STATEMENT - Success
+  -- Performing Test HAVE_GCC_ATOMICS
+  -- Performing Test HAVE_GCC_ATOMICS - Success
+  -- Performing Test HAVE_GCC_PREFERRED_STACK_BOUNDARY
+  -- Performing Test HAVE_GCC_PREFERRED_STACK_BOUNDARY - Failed
+  -- Performing Test HAVE_GCC_FVISIBILITY
+  -- Performing Test HAVE_GCC_FVISIBILITY - Success
+  -- Performing Test HAVE_GCC_WSHADOW
+  -- Performing Test HAVE_GCC_WSHADOW - Success
+  -- Performing Test HAVE_NO_UNDEFINED
+  -- Performing Test HAVE_NO_UNDEFINED - Success
+  -- Performing Test HAVE_MMX
+  -- Performing Test HAVE_MMX - Success
+  -- Performing Test HAVE_3DNOW
+  -- Performing Test HAVE_3DNOW - Success
+  -- Performing Test HAVE_SSE
+  -- Performing Test HAVE_SSE - Success
+  -- Performing Test HAVE_SSE2
+  -- Performing Test HAVE_SSE2 - Success
+  -- Performing Test HAVE_SSE3
+  -- Performing Test HAVE_SSE3 - Success
+  -- Looking for immintrin.h
+  -- Looking for immintrin.h - found
+  -- Performing Test HAVE_ALTIVEC_H_HDR
+  -- Performing Test HAVE_ALTIVEC_H_HDR - Failed
+  -- Performing Test HAVE_ALTIVEC
+  -- Performing Test HAVE_ALTIVEC - Failed
+  -- Looking for ctype.h
+  -- Looking for ctype.h - found
+  -- Looking for float.h
+  -- Looking for float.h - found
+  -- Looking for iconv.h
+  -- Looking for iconv.h - found
+  -- Looking for inttypes.h
+  -- Looking for inttypes.h - found
+  -- Looking for limits.h
+  -- Looking for limits.h - found
+  -- Looking for malloc.h
+  -- Looking for malloc.h - found
+  -- Looking for math.h
+  -- Looking for math.h - found
+  -- Looking for memory.h
+  -- Looking for memory.h - found
+  -- Looking for signal.h
+  -- Looking for signal.h - found
+  -- Looking for stdarg.h
+  -- Looking for stdarg.h - found
+  -- Looking for stddef.h
+  -- Looking for stddef.h - found
+  -- Looking for stdint.h
+  -- Looking for stdint.h - found
+  -- Looking for stdio.h
+  -- Looking for stdio.h - found
+  -- Looking for stdlib.h
+  -- Looking for stdlib.h - found
+  -- Looking for string.h
+  -- Looking for string.h - found
+  -- Looking for strings.h
+  -- Looking for strings.h - found
+  -- Looking for sys/types.h
+  -- Looking for sys/types.h - found
+  -- Looking for wchar.h
+  -- Looking for wchar.h - found
+  -- Looking for libunwind.h
+  -- Looking for libunwind.h - not found
+  -- Looking for linux/input.h
+  -- Looking for linux/input.h - found
+  -- Looking for 7 include files stddef.h, ..., float.h
+  -- Looking for 7 include files stddef.h, ..., float.h - found
+  -- Looking for M_PI
+  -- Looking for M_PI - found
+  -- Performing Test HAVE_MPROTECT
+  -- Performing Test HAVE_MPROTECT - Success
+  -- Looking for strtod
+  -- Looking for strtod - found
+  -- Looking for malloc
+  -- Looking for malloc - found
+  -- Looking for calloc
+  -- Looking for calloc - found
+  -- Looking for realloc
+  -- Looking for realloc - found
+  -- Looking for free
+  -- Looking for free - found
+  -- Looking for getenv
+  -- Looking for getenv - found
+  -- Looking for setenv
+  -- Looking for setenv - found
+  -- Looking for putenv
+  -- Looking for putenv - found
+  -- Looking for unsetenv
+  -- Looking for unsetenv - found
+  -- Looking for bsearch
+  -- Looking for bsearch - found
+  -- Looking for qsort
+  -- Looking for qsort - found
+  -- Looking for abs
+  -- Looking for abs - found
+  -- Looking for bcopy
+  -- Looking for bcopy - found
+  -- Looking for memset
+  -- Looking for memset - found
+  -- Looking for memcpy
+  -- Looking for memcpy - found
+  -- Looking for memmove
+  -- Looking for memmove - found
+  -- Looking for memcmp
+  -- Looking for memcmp - found
+  -- Looking for strlen
+  -- Looking for strlen - found
+  -- Looking for strlcpy
+  -- Looking for strlcpy - found
+  -- Looking for strlcat
+  -- Looking for strlcat - found
+  -- Looking for _strrev
+  -- Looking for _strrev - not found
+  -- Looking for _strupr
+  -- Looking for _strupr - not found
+  -- Looking for _strlwr
+  -- Looking for _strlwr - not found
+  -- Looking for index
+  -- Looking for index - not found
+  -- Looking for rindex
+  -- Looking for rindex - not found
+  -- Looking for strchr
+  -- Looking for strchr - found
+  -- Looking for strrchr
+  -- Looking for strrchr - found
+  -- Looking for strstr
+  -- Looking for strstr - found
+  -- Looking for strtok_r
+  -- Looking for strtok_r - found
+  -- Looking for itoa
+  -- Looking for itoa - not found
+  -- Looking for _ltoa
+  -- Looking for _ltoa - not found
+  -- Looking for _uitoa
+  -- Looking for _uitoa - not found
+  -- Looking for _ultoa
+  -- Looking for _ultoa - not found
+  -- Looking for strtol
+  -- Looking for strtol - found
+  -- Looking for strtoul
+  -- Looking for strtoul - found
+  -- Looking for _i64toa
+  -- Looking for _i64toa - not found
+  -- Looking for _ui64toa
+  -- Looking for _ui64toa - not found
+  -- Looking for strtoll
+  -- Looking for strtoll - found
+  -- Looking for strtoull
+  -- Looking for strtoull - found
+  -- Looking for atoi
+  -- Looking for atoi - found
+  -- Looking for atof
+  -- Looking for atof - found
+  -- Looking for strcmp
+  -- Looking for strcmp - found
+  -- Looking for strncmp
+  -- Looking for strncmp - found
+  -- Looking for _stricmp
+  -- Looking for _stricmp - not found
+  -- Looking for strcasecmp
+  -- Looking for strcasecmp - found
+  -- Looking for _strnicmp
+  -- Looking for _strnicmp - not found
+  -- Looking for strncasecmp
+  -- Looking for strncasecmp - found
+  -- Looking for strcasestr
+  -- Looking for strcasestr - found
+  -- Looking for wcscmp
+  -- Looking for wcscmp - found
+  -- Looking for _wcsdup
+  -- Looking for _wcsdup - not found
+  -- Looking for wcsdup
+  -- Looking for wcsdup - found
+  -- Looking for wcslcat
+  -- Looking for wcslcat - found
+  -- Looking for wcslcpy
+  -- Looking for wcslcpy - found
+  -- Looking for wcslen
+  -- Looking for wcslen - found
+  -- Looking for wcsncmp
+  -- Looking for wcsncmp - found
+  -- Looking for wcsstr
+  -- Looking for wcsstr - found
+  -- Looking for wcscasecmp
+  -- Looking for wcscasecmp - found
+  -- Looking for _wcsicmp
+  -- Looking for _wcsicmp - not found
+  -- Looking for wcsncasecmp
+  -- Looking for wcsncasecmp - found
+  -- Looking for _wcsnicmp
+  -- Looking for _wcsnicmp - not found
+  -- Looking for sscanf
+  -- Looking for sscanf - found
+  -- Looking for vsscanf
+  -- Looking for vsscanf - found
+  -- Looking for vsnprintf
+  -- Looking for vsnprintf - found
+  -- Looking for fopen64
+  -- Looking for fopen64 - not found
+  -- Looking for fseeko
+  -- Looking for fseeko - found
+  -- Looking for fseeko64
+  -- Looking for fseeko64 - not found
+  -- Looking for _Exit
+  -- Looking for _Exit - found
+  -- Looking for sigaction
+  -- Looking for sigaction - found
+  -- Looking for setjmp
+  -- Looking for setjmp - found
+  -- Looking for nanosleep
+  -- Looking for nanosleep - found
+  -- Looking for sysconf
+  -- Looking for sysconf - found
+  -- Looking for sysctlbyname
+  -- Looking for sysctlbyname - not found
+  -- Looking for getauxval
+  -- Looking for getauxval - found
+  -- Looking for elf_aux_info
+  -- Looking for elf_aux_info - not found
+  -- Looking for poll
+  -- Looking for poll - found
+  -- Looking for pow in m
+  -- Looking for pow in m - found
+  -- Looking for atan
+  -- Looking for atan - found
+  -- Looking for atan2
+  -- Looking for atan2 - found
+  -- Looking for atanf
+  -- Looking for atanf - found
+  -- Looking for atan2f
+  -- Looking for atan2f - found
+  -- Looking for ceil
+  -- Looking for ceil - found
+  -- Looking for ceilf
+  -- Looking for ceilf - found
+  -- Looking for copysign
+  -- Looking for copysign - found
+  -- Looking for copysignf
+  -- Looking for copysignf - found
+  -- Looking for cos
+  -- Looking for cos - found
+  -- Looking for cosf
+  -- Looking for cosf - found
+  -- Looking for exp
+  -- Looking for exp - found
+  -- Looking for expf
+  -- Looking for expf - found
+  -- Looking for fabs
+  -- Looking for fabs - found
+  -- Looking for fabsf
+  -- Looking for fabsf - found
+  -- Looking for floor
+  -- Looking for floor - found
+  -- Looking for floorf
+  -- Looking for floorf - found
+  -- Looking for fmod
+  -- Looking for fmod - found
+  -- Looking for fmodf
+  -- Looking for fmodf - found
+  -- Looking for log
+  -- Looking for log - found
+  -- Looking for logf
+  -- Looking for logf - found
+  -- Looking for log10
+  -- Looking for log10 - found
+  -- Looking for log10f
+  -- Looking for log10f - found
+  -- Looking for lround
+  -- Looking for lround - found
+  -- Looking for lroundf
+  -- Looking for lroundf - found
+  -- Looking for pow
+  -- Looking for pow - found
+  -- Looking for powf
+  -- Looking for powf - found
+  -- Looking for round
+  -- Looking for round - found
+  -- Looking for roundf
+  -- Looking for roundf - found
+  -- Looking for scalbn
+  -- Looking for scalbn - found
+  -- Looking for scalbnf
+  -- Looking for scalbnf - found
+  -- Looking for sin
+  -- Looking for sin - found
+  -- Looking for sinf
+  -- Looking for sinf - found
+  -- Looking for sqrt
+  -- Looking for sqrt - found
+  -- Looking for sqrtf
+  -- Looking for sqrtf - found
+  -- Looking for tan
+  -- Looking for tan - found
+  -- Looking for tanf
+  -- Looking for tanf - found
+  -- Looking for acos
+  -- Looking for acos - found
+  -- Looking for acosf
+  -- Looking for acosf - found
+  -- Looking for asin
+  -- Looking for asin - found
+  -- Looking for asinf
+  -- Looking for asinf - found
+  -- Looking for trunc
+  -- Looking for trunc - found
+  -- Looking for truncf
+  -- Looking for truncf - found
+  -- Looking for iconv_open in iconv
+  -- Looking for iconv_open in iconv - not found
+  -- Looking for iconv_open in c
+  -- Looking for iconv_open in c - not found
+  -- Looking for alloca.h
+  -- Looking for alloca.h - found
+  -- Looking for alloca
+  -- Looking for alloca - found
+  -- Looking for alloca
+  -- Looking for alloca - found
+  -- Looking for alloca
+  -- Looking for alloca - not found
+  -- Performing Test HAVE_SA_SIGACTION
+  -- Performing Test HAVE_SA_SIGACTION - Success
+  -- Looking for dlopen
+  -- Looking for dlopen - found
+  -- Performing Test HAVE_O_CLOEXEC
+  -- Performing Test HAVE_O_CLOEXEC - Success
+  -- Performing Test HAVE_ARM_MODE
+  -- Performing Test HAVE_ARM_MODE - Success
+  -- Performing Test VULKAN_PASSED_ANDROID_CHECKS
+  -- Performing Test VULKAN_PASSED_ANDROID_CHECKS - Success
+  -- Performing Test HAVE_PTHREADS
+  -- Performing Test HAVE_PTHREADS - Success
+  -- Performing Test HAVE_RECURSIVE_MUTEXES
+  -- Performing Test HAVE_RECURSIVE_MUTEXES - Success
+  -- Performing Test HAVE_PTHREADS_SEM
+  -- Performing Test HAVE_PTHREADS_SEM - Success
+  -- Performing Test HAVE_SEM_TIMEDWAIT
+  -- Performing Test HAVE_SEM_TIMEDWAIT - Success
+  -- Looking for include file pthread.h
+  -- Looking for include file pthread.h - found
+  -- Looking for include file pthread_np.h
+  -- Looking for include file pthread_np.h - not found
+  -- Performing Test HAVE_PTHREAD_SETNAME_NP
+  -- Performing Test HAVE_PTHREAD_SETNAME_NP - Success
+  -- Found Git: /usr/bin/git (found version "2.56.1")
+  -- 
+  -- SDL2 was configured with the following options:
+  -- 
+  -- Platform: Android-21
+  -- 64-bit:   TRUE
+  -- Compiler: /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
+  -- Revision: SDL-2.26.4-g07d0f51fa
+  -- 
+  -- Subsystems:
+  --   Atomic:	ON
+  --   Audio:	ON
+  --   Video:	ON
+  --   Render:	ON
+  --   Events:	ON
+  --   Joystick:	ON
+  --   Haptic:	ON
+  --   Hidapi:	ON
+  --   Power:	ON
+  --   Threads:	ON
+  --   Timers:	ON
+  --   File:	ON
+  --   Loadso:	ON
+  --   CPUinfo:	ON
+  --   Filesystem:	ON
+  --   Sensor:	ON
+  --   Locale:	ON
+  --   Misc:	ON
+  -- 
+  -- Options:
+  --   SDL2_DISABLE_INSTALL        (Wanted: OFF): OFF
+  --   SDL2_DISABLE_SDL2MAIN       (Wanted: OFF): OFF
+  --   SDL2_DISABLE_UNINSTALL      (Wanted: OFF): OFF
+  --   SDL_3DNOW                   (Wanted: ON): ON
+  --   SDL_ALSA                    (Wanted: OFF): OFF
+  --   SDL_ALSA_SHARED             (Wanted: OFF): OFF
+  --   SDL_ALTIVEC                 (Wanted: ON): OFF
+  --   SDL_ARMNEON                 (Wanted: OFF): OFF
+  --   SDL_ARMSIMD                 (Wanted: OFF): OFF
+  --   SDL_ARTS                    (Wanted: OFF): OFF
+  --   SDL_ARTS_SHARED             (Wanted: OFF): OFF
+  --   SDL_ASAN                    (Wanted: OFF): OFF
+  --   SDL_ASSEMBLY                (Wanted: ON): ON
+  --   SDL_ASSERTIONS              (Wanted: auto): auto
+  --   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+  --   SDL_CCACHE                  (Wanted: ON): OFF
+  --   SDL_CLOCK_GETTIME           (Wanted: ON): ON
+  --   SDL_COCOA                   (Wanted: OFF): OFF
+  --   SDL_DBUS                    (Wanted: OFF): OFF
+  --   SDL_DIRECTFB                (Wanted: OFF): OFF
+  --   SDL_DIRECTFB_SHARED         (Wanted: OFF): OFF
+  --   SDL_DIRECTX                 (Wanted: OFF): OFF
+  --   SDL_DISKAUDIO               (Wanted: ON): ON
+  --   SDL_DUMMYAUDIO              (Wanted: ON): ON
+  --   SDL_DUMMYVIDEO              (Wanted: ON): ON
+  --   SDL_ESD                     (Wanted: OFF): OFF
+  --   SDL_ESD_SHARED              (Wanted: OFF): OFF
+  --   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+  --   SDL_FUSIONSOUND             (Wanted: OFF): OFF
+  --   SDL_FUSIONSOUND_SHARED      (Wanted: OFF): OFF
+  --   SDL_GCC_ATOMICS             (Wanted: ON): ON
+  --   SDL_HIDAPI                  (Wanted: ON): ON
+  --   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+  --   SDL_HIDAPI_LIBUSB           (Wanted: OFF): OFF
+  --   SDL_IBUS                    (Wanted: OFF): OFF
+  --   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+  --   SDL_JACK                    (Wanted: OFF): OFF
+  --   SDL_JACK_SHARED             (Wanted: OFF): OFF
+  --   SDL_KMSDRM                  (Wanted: OFF): OFF
+  --   SDL_KMSDRM_SHARED           (Wanted: OFF): OFF
+  --   SDL_LIBC                    (Wanted: ON): ON
+  --   SDL_LIBSAMPLERATE           (Wanted: OFF): OFF
+  --   SDL_LIBSAMPLERATE_SHARED    (Wanted: OFF): OFF
+  --   SDL_METAL                   (Wanted: OFF): OFF
+  --   SDL_MMX                     (Wanted: ON): ON
+  --   SDL_NAS                     (Wanted: OFF): OFF
+  --   SDL_NAS_SHARED              (Wanted: OFF): OFF
+  --   SDL_OFFSCREEN               (Wanted: ON): ON
+  --   SDL_OPENGL                  (Wanted: ON): OFF
+  --   SDL_OPENGLES                (Wanted: ON): ON
+  --   SDL_OSS                     (Wanted: OFF): OFF
+  --   SDL_PIPEWIRE                (Wanted: OFF): OFF
+  --   SDL_PIPEWIRE_SHARED         (Wanted: OFF): OFF
+  --   SDL_PTHREADS                (Wanted: ON): ON
+  --   SDL_PTHREADS_SEM            (Wanted: ON): ON
+  --   SDL_PULSEAUDIO              (Wanted: OFF): OFF
+  --   SDL_PULSEAUDIO_SHARED       (Wanted: OFF): OFF
+  --   SDL_RENDER_D3D              (Wanted: OFF): OFF
+  --   SDL_RENDER_METAL            (Wanted: OFF): OFF
+  --   SDL_RPATH                   (Wanted: OFF): OFF
+  --   SDL_RPI                     (Wanted: OFF): OFF
+  --   SDL_SNDIO                   (Wanted: OFF): OFF
+  --   SDL_SNDIO_SHARED            (Wanted: OFF): OFF
+  --   SDL_SSE                     (Wanted: ON): ON
+  --   SDL_SSE2                    (Wanted: ON): ON
+  --   SDL_SSE3                    (Wanted: ON): ON
+  --   SDL_SSEMATH                 (Wanted: ON): ON
+  --   SDL_STATIC_PIC              (Wanted: OFF): OFF
+  --   SDL_SYSTEM_ICONV            (Wanted: ON): OFF
+  --   SDL_TESTS                   (Wanted: OFF): OFF
+  --   SDL_VENDOR_INFO             (Wanted: ): OFF
+  --   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+  --   SDL_VIVANTE                 (Wanted: OFF): OFF
+  --   SDL_VULKAN                  (Wanted: ON): ON
+  --   SDL_WASAPI                  (Wanted: OFF): OFF
+  --   SDL_WAYLAND                 (Wanted: OFF): OFF
+  --   SDL_WAYLAND_LIBDECOR        (Wanted: OFF): OFF
+  --   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: OFF): OFF
+  --   SDL_WAYLAND_QT_TOUCH        (Wanted: OFF): OFF
+  --   SDL_WAYLAND_SHARED          (Wanted: OFF): OFF
+  --   SDL_X11                     (Wanted: OFF): OFF
+  --   SDL_X11_SHARED              (Wanted: OFF): OFF
+  --   SDL_X11_XCURSOR             (Wanted: OFF): OFF
+  --   SDL_X11_XDBE                (Wanted: OFF): OFF
+  --   SDL_X11_XFIXES              (Wanted: OFF): OFF
+  --   SDL_X11_XINPUT              (Wanted: OFF): OFF
+  --   SDL_X11_XRANDR              (Wanted: OFF): OFF
+  --   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
+  --   SDL_X11_XSHAPE              (Wanted: OFF): OFF
+  --   SDL_XINPUT                  (Wanted: OFF): OFF
+  -- 
+  --  CFLAGS:         -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17 -idirafter "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/src/video/khronos"
+  --  EXTRA_CFLAGS:   -Wall -fno-strict-aliasing -Wdeclaration-after-statement -fvisibility=hidden -Wshadow -fcolor-diagnostics -mmmx -m3dnow -msse -msse2 -msse3
+  --  EXTRA_LDFLAGS:  -Wl,--no-undefined
+  --  EXTRA_LIBS:    m;OpenSLES;dl;log;android;GLESv1_CM;GLESv2
+  -- 
+  --  Build Shared Library: ON
+  --  Build Static Library: OFF
+  -- 
+  -- If something was not detected, although the libraries
+  -- were installed, then make sure you have set the
+  -- CFLAGS and LDFLAGS environment variables correctly.
+  -- 
+  -- Configuring done (9.5s)
+  -- Generating done (0.0s)
+  -- Build files have been written to: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build
+  [  0%] Generating include/SDL.h
+  [  1%] Generating include/SDL_assert.h
+  [  1%] Generating include/SDL_atomic.h
+  [  1%] Generating include/SDL_audio.h
+  [  2%] Generating include/SDL_bits.h
+  [  2%] Generating include/SDL_blendmode.h
+  [  2%] Generating include/SDL_clipboard.h
+  [  3%] Generating include/SDL_copying.h
+  [  3%] Generating include/SDL_cpuinfo.h
+  [  3%] Generating include/SDL_egl.h
+  [  4%] Generating include/SDL_endian.h
+  [  4%] Generating include/SDL_error.h
+  [  4%] Generating include/SDL_events.h
+  [  5%] Generating include/SDL_filesystem.h
+  [  5%] Generating include/SDL_gamecontroller.h
+  [  6%] Generating include/SDL_gesture.h
+  [  6%] Generating include/SDL_guid.h
+  [  6%] Generating include/SDL_haptic.h
+  [  7%] Generating include/SDL_hidapi.h
+  [  7%] Generating include/SDL_hints.h
+  [  7%] Generating include/SDL_joystick.h
+  [  8%] Generating include/SDL_keyboard.h
+  [  8%] Generating include/SDL_keycode.h
+  [  8%] Generating include/SDL_loadso.h
+  [  9%] Generating include/SDL_locale.h
+  [  9%] Generating include/SDL_log.h
+  [ 10%] Generating include/SDL_main.h
+  [ 10%] Generating include/SDL_messagebox.h
+  [ 10%] Generating include/SDL_metal.h
+  [ 11%] Generating include/SDL_misc.h
+  [ 11%] Generating include/SDL_mouse.h
+  [ 11%] Generating include/SDL_mutex.h
+  [ 12%] Generating include/SDL_name.h
+  [ 12%] Generating include/SDL_opengl.h
+  [ 12%] Generating include/SDL_opengl_glext.h
+  [ 13%] Generating include/SDL_opengles.h
+  [ 13%] Generating include/SDL_opengles2.h
+  [ 13%] Generating include/SDL_opengles2_gl2.h
+  [ 14%] Generating include/SDL_opengles2_gl2ext.h
+  [ 14%] Generating include/SDL_opengles2_gl2platform.h
+  [ 15%] Generating include/SDL_opengles2_khrplatform.h
+  [ 15%] Generating include/SDL_pixels.h
+  [ 15%] Generating include/SDL_platform.h
+  [ 16%] Generating include/SDL_power.h
+  [ 16%] Generating include/SDL_quit.h
+  [ 16%] Generating include/SDL_rect.h
+  [ 17%] Generating include/SDL_render.h
+  [ 17%] Generating include/SDL_rwops.h
+  [ 17%] Generating include/SDL_scancode.h
+  [ 18%] Generating include/SDL_sensor.h
+  [ 18%] Generating include/SDL_shape.h
+  [ 19%] Generating include/SDL_stdinc.h
+  [ 19%] Generating include/SDL_surface.h
+  [ 19%] Generating include/SDL_system.h
+  [ 20%] Generating include/SDL_syswm.h
+  [ 20%] Generating include/SDL_test.h
+  [ 20%] Generating include/SDL_test_assert.h
+  [ 21%] Generating include/SDL_test_common.h
+  [ 21%] Generating include/SDL_test_compare.h
+  [ 21%] Generating include/SDL_test_crc32.h
+  [ 22%] Generating include/SDL_test_font.h
+  [ 22%] Generating include/SDL_test_fuzzer.h
+  [ 22%] Generating include/SDL_test_harness.h
+  [ 23%] Generating include/SDL_test_images.h
+  [ 23%] Generating include/SDL_test_log.h
+  [ 24%] Generating include/SDL_test_md5.h
+  [ 24%] Generating include/SDL_test_memory.h
+  [ 24%] Generating include/SDL_test_random.h
+  [ 25%] Generating include/SDL_thread.h
+  [ 25%] Generating include/SDL_timer.h
+  [ 25%] Generating include/SDL_touch.h
+  [ 26%] Generating include/SDL_types.h
+  [ 26%] Generating include/SDL_version.h
+  [ 26%] Generating include/SDL_video.h
+  [ 27%] Generating include/SDL_vulkan.h
+  [ 27%] Generating include/begin_code.h
+  [ 28%] Generating include/close_code.h
+  [ 28%] Built target sdl_headers_copy
+  [ 28%] Building C object CMakeFiles/SDL2main.dir/src/main/android/SDL_android_main.c.o
+  [ 29%] Linking C static library libSDL2main.a
+  [ 29%] Built target SDL2main
+  [ 29%] Building C object CMakeFiles/SDL2.dir/src/SDL.c.o
+  [ 29%] Building C object CMakeFiles/SDL2.dir/src/SDL_assert.c.o
+  [ 30%] Building C object CMakeFiles/SDL2.dir/src/SDL_dataqueue.c.o
+  [ 30%] Building C object CMakeFiles/SDL2.dir/src/SDL_error.c.o
+  [ 30%] Building C object CMakeFiles/SDL2.dir/src/SDL_guid.c.o
+  [ 31%] Building C object CMakeFiles/SDL2.dir/src/SDL_hints.c.o
+  [ 31%] Building C object CMakeFiles/SDL2.dir/src/SDL_list.c.o
+  [ 31%] Building C object CMakeFiles/SDL2.dir/src/SDL_log.c.o
+  [ 32%] Building C object CMakeFiles/SDL2.dir/src/SDL_utils.c.o
+  [ 32%] Building C object CMakeFiles/SDL2.dir/src/atomic/SDL_atomic.c.o
+  [ 32%] Building C object CMakeFiles/SDL2.dir/src/atomic/SDL_spinlock.c.o
+  [ 33%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_audio.c.o
+  [ 33%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_audiocvt.c.o
+  [ 34%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_audiodev.c.o
+  [ 34%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_audiotypecvt.c.o
+  [ 34%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_mixer.c.o
+  [ 35%] Building C object CMakeFiles/SDL2.dir/src/audio/SDL_wave.c.o
+  [ 35%] Building C object CMakeFiles/SDL2.dir/src/cpuinfo/SDL_cpuinfo.c.o
+  [ 35%] Building C object CMakeFiles/SDL2.dir/src/dynapi/SDL_dynapi.c.o
+  [ 36%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_clipboardevents.c.o
+  [ 36%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_displayevents.c.o
+  [ 36%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_dropevents.c.o
+  [ 37%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_events.c.o
+  [ 37%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_gesture.c.o
+  [ 37%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_keyboard.c.o
+  [ 38%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_keysym_to_scancode.c.o
+  [ 38%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_mouse.c.o
+  [ 39%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_quit.c.o
+  [ 39%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_scancode_tables.c.o
+  [ 39%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_touch.c.o
+  [ 40%] Building C object CMakeFiles/SDL2.dir/src/events/SDL_windowevents.c.o
+  [ 40%] Building C object CMakeFiles/SDL2.dir/src/events/imKStoUCS.c.o
+  [ 40%] Building C object CMakeFiles/SDL2.dir/src/file/SDL_rwops.c.o
+  [ 41%] Building C object CMakeFiles/SDL2.dir/src/haptic/SDL_haptic.c.o
+  [ 41%] Building C object CMakeFiles/SDL2.dir/src/hidapi/SDL_hidapi.c.o
+  [ 41%] Building C object CMakeFiles/SDL2.dir/src/joystick/SDL_gamecontroller.c.o
+  [ 42%] Building C object CMakeFiles/SDL2.dir/src/joystick/SDL_joystick.c.o
+  [ 42%] Building C object CMakeFiles/SDL2.dir/src/joystick/controller_type.c.o
+  [ 43%] Building C object CMakeFiles/SDL2.dir/src/libm/e_atan2.c.o
+  [ 43%] Building C object CMakeFiles/SDL2.dir/src/libm/e_exp.c.o
+  [ 43%] Building C object CMakeFiles/SDL2.dir/src/libm/e_fmod.c.o
+  [ 44%] Building C object CMakeFiles/SDL2.dir/src/libm/e_log.c.o
+  [ 44%] Building C object CMakeFiles/SDL2.dir/src/libm/e_log10.c.o
+  [ 44%] Building C object CMakeFiles/SDL2.dir/src/libm/e_pow.c.o
+  [ 45%] Building C object CMakeFiles/SDL2.dir/src/libm/e_rem_pio2.c.o
+  [ 45%] Building C object CMakeFiles/SDL2.dir/src/libm/e_sqrt.c.o
+  [ 45%] Building C object CMakeFiles/SDL2.dir/src/libm/k_cos.c.o
+  [ 46%] Building C object CMakeFiles/SDL2.dir/src/libm/k_rem_pio2.c.o
+  [ 46%] Building C object CMakeFiles/SDL2.dir/src/libm/k_sin.c.o
+  [ 46%] Building C object CMakeFiles/SDL2.dir/src/libm/k_tan.c.o
+  [ 47%] Building C object CMakeFiles/SDL2.dir/src/libm/s_atan.c.o
+  [ 47%] Building C object CMakeFiles/SDL2.dir/src/libm/s_copysign.c.o
+  [ 48%] Building C object CMakeFiles/SDL2.dir/src/libm/s_cos.c.o
+  [ 48%] Building C object CMakeFiles/SDL2.dir/src/libm/s_fabs.c.o
+  [ 48%] Building C object CMakeFiles/SDL2.dir/src/libm/s_floor.c.o
+  [ 49%] Building C object CMakeFiles/SDL2.dir/src/libm/s_scalbn.c.o
+  [ 49%] Building C object CMakeFiles/SDL2.dir/src/libm/s_sin.c.o
+  [ 49%] Building C object CMakeFiles/SDL2.dir/src/libm/s_tan.c.o
+  [ 50%] Building C object CMakeFiles/SDL2.dir/src/locale/SDL_locale.c.o
+  [ 50%] Building C object CMakeFiles/SDL2.dir/src/misc/SDL_url.c.o
+  [ 50%] Building C object CMakeFiles/SDL2.dir/src/power/SDL_power.c.o
+  [ 51%] Building C object CMakeFiles/SDL2.dir/src/render/SDL_d3dmath.c.o
+  [ 51%] Building C object CMakeFiles/SDL2.dir/src/render/SDL_render.c.o
+  [ 52%] Building C object CMakeFiles/SDL2.dir/src/render/SDL_yuv_sw.c.o
+  [ 52%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d/SDL_render_d3d.c.o
+  [ 52%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d/SDL_shaders_d3d.c.o
+  [ 53%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d11/SDL_render_d3d11.c.o
+  [ 53%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d11/SDL_shaders_d3d11.c.o
+  [ 53%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d12/SDL_render_d3d12.c.o
+  [ 54%] Building C object CMakeFiles/SDL2.dir/src/render/direct3d12/SDL_shaders_d3d12.c.o
+  [ 54%] Building C object CMakeFiles/SDL2.dir/src/render/opengl/SDL_render_gl.c.o
+  [ 54%] Building C object CMakeFiles/SDL2.dir/src/render/opengl/SDL_shaders_gl.c.o
+  [ 55%] Building C object CMakeFiles/SDL2.dir/src/render/opengles/SDL_render_gles.c.o
+  [ 55%] Building C object CMakeFiles/SDL2.dir/src/render/opengles2/SDL_render_gles2.c.o
+  [ 55%] Building C object CMakeFiles/SDL2.dir/src/render/opengles2/SDL_shaders_gles2.c.o
+  [ 56%] Building C object CMakeFiles/SDL2.dir/src/render/ps2/SDL_render_ps2.c.o
+  [ 56%] Building C object CMakeFiles/SDL2.dir/src/render/psp/SDL_render_psp.c.o
+  [ 57%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_blendfillrect.c.o
+  [ 57%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_blendline.c.o
+  [ 57%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_blendpoint.c.o
+  [ 58%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_drawline.c.o
+  [ 58%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_drawpoint.c.o
+  [ 58%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_render_sw.c.o
+  [ 59%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_rotate.c.o
+  [ 59%] Building C object CMakeFiles/SDL2.dir/src/render/software/SDL_triangle.c.o
+  [ 59%] Building C object CMakeFiles/SDL2.dir/src/render/vitagxm/SDL_render_vita_gxm.c.o
+  [ 60%] Building C object CMakeFiles/SDL2.dir/src/render/vitagxm/SDL_render_vita_gxm_memory.c.o
+  [ 60%] Building C object CMakeFiles/SDL2.dir/src/render/vitagxm/SDL_render_vita_gxm_tools.c.o
+  [ 61%] Building C object CMakeFiles/SDL2.dir/src/sensor/SDL_sensor.c.o
+  [ 61%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_crc16.c.o
+  [ 61%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_crc32.c.o
+  [ 62%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_getenv.c.o
+  [ 62%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_iconv.c.o
+  [ 62%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_malloc.c.o
+  [ 63%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_mslibc.c.o
+  [ 63%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_qsort.c.o
+  [ 63%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_stdlib.c.o
+  [ 64%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_string.c.o
+  [ 64%] Building C object CMakeFiles/SDL2.dir/src/stdlib/SDL_strtokr.c.o
+  [ 64%] Building C object CMakeFiles/SDL2.dir/src/thread/SDL_thread.c.o
+  [ 65%] Building C object CMakeFiles/SDL2.dir/src/timer/SDL_timer.c.o
+  [ 65%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_RLEaccel.c.o
+  [ 66%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit.c.o
+  [ 66%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_0.c.o
+  [ 66%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_1.c.o
+  [ 67%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_A.c.o
+  [ 67%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_N.c.o
+  [ 67%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_auto.c.o
+  [ 68%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_copy.c.o
+  [ 68%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_blit_slow.c.o
+  [ 68%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_bmp.c.o
+  [ 69%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_clipboard.c.o
+  [ 69%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_egl.c.o
+  [ 70%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_fillrect.c.o
+  [ 70%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_pixels.c.o
+  [ 70%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_rect.c.o
+  [ 71%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_shape.c.o
+  [ 71%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_stretch.c.o
+  [ 71%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_surface.c.o
+  [ 72%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_video.c.o
+  [ 72%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_vulkan_utils.c.o
+  [ 72%] Building C object CMakeFiles/SDL2.dir/src/video/SDL_yuv.c.o
+  [ 73%] Building C object CMakeFiles/SDL2.dir/src/video/yuv2rgb/yuv_rgb.c.o
+  [ 73%] Building C object CMakeFiles/SDL2.dir/src/audio/dummy/SDL_dummyaudio.c.o
+  [ 73%] Building C object CMakeFiles/SDL2.dir/src/audio/disk/SDL_diskaudio.c.o
+  [ 74%] Building C object CMakeFiles/SDL2.dir/src/loadso/dlopen/SDL_sysloadso.c.o
+  [ 74%] Building C object CMakeFiles/SDL2.dir/src/joystick/virtual/SDL_virtualjoystick.c.o
+  [ 75%] Building C object CMakeFiles/SDL2.dir/src/video/dummy/SDL_nullevents.c.o
+  [ 75%] Building C object CMakeFiles/SDL2.dir/src/video/dummy/SDL_nullframebuffer.c.o
+  [ 75%] Building C object CMakeFiles/SDL2.dir/src/video/dummy/SDL_nullvideo.c.o
+  [ 76%] Building C object CMakeFiles/SDL2.dir/src/video/offscreen/SDL_offscreenevents.c.o
+  [ 76%] Building C object CMakeFiles/SDL2.dir/src/video/offscreen/SDL_offscreenframebuffer.c.o
+  [ 76%] Building C object CMakeFiles/SDL2.dir/src/video/offscreen/SDL_offscreenopengles.c.o
+  [ 77%] Building C object CMakeFiles/SDL2.dir/src/video/offscreen/SDL_offscreenvideo.c.o
+  [ 77%] Building C object CMakeFiles/SDL2.dir/src/video/offscreen/SDL_offscreenwindow.c.o
+  [ 77%] Building C object CMakeFiles/SDL2.dir/src/core/android/SDL_android.c.o
+  [ 78%] Building C object CMakeFiles/SDL2.dir/usr/local/lib/android/sdk/ndk/25.2.9519653/sources/android/cpufeatures/cpu-features.c.o
+  [ 78%] Building C object CMakeFiles/SDL2.dir/src/misc/android/SDL_sysurl.c.o
+  [ 79%] Building C object CMakeFiles/SDL2.dir/src/audio/android/SDL_androidaudio.c.o
+  [ 79%] Building C object CMakeFiles/SDL2.dir/src/audio/openslES/SDL_openslES.c.o
+  [ 79%] Building C object CMakeFiles/SDL2.dir/src/audio/aaudio/SDL_aaudio.c.o
+  [ 80%] Building C object CMakeFiles/SDL2.dir/src/filesystem/android/SDL_sysfilesystem.c.o
+  [ 80%] Building C object CMakeFiles/SDL2.dir/src/haptic/android/SDL_syshaptic.c.o
+  [ 80%] Building CXX object CMakeFiles/SDL2.dir/src/hidapi/android/hid.cpp.o
+  [ 81%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_combined.c.o
+  [ 81%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_gamecube.c.o
+  [ 81%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_luna.c.o
+  [ 82%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_ps3.c.o
+  [ 82%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_ps4.c.o
+  [ 82%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_ps5.c.o
+  [ 83%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_rumble.c.o
+  [ 83%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_shield.c.o
+  [ 84%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_stadia.c.o
+  [ 84%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_steam.c.o
+  [ 84%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_switch.c.o
+  [ 85%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_wii.c.o
+  [ 85%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_xbox360.c.o
+  [ 85%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_xbox360w.c.o
+  [ 86%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapi_xboxone.c.o
+  [ 86%] Building C object CMakeFiles/SDL2.dir/src/joystick/hidapi/SDL_hidapijoystick.c.o
+  [ 86%] Building C object CMakeFiles/SDL2.dir/src/joystick/android/SDL_sysjoystick.c.o
+  [ 87%] Building C object CMakeFiles/SDL2.dir/src/joystick/steam/SDL_steamcontroller.c.o
+  [ 87%] Building C object CMakeFiles/SDL2.dir/src/power/android/SDL_syspower.c.o
+  [ 87%] Building C object CMakeFiles/SDL2.dir/src/locale/android/SDL_syslocale.c.o
+  [ 88%] Building C object CMakeFiles/SDL2.dir/src/timer/unix/SDL_systimer.c.o
+  [ 88%] Building C object CMakeFiles/SDL2.dir/src/sensor/android/SDL_androidsensor.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidclipboard.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidevents.c.o
+  [ 89%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidgl.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidkeyboard.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidmessagebox.c.o
+  [ 90%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidmouse.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidtouch.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidvideo.c.o
+  [ 91%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidvulkan.c.o
+  [ 92%] Building C object CMakeFiles/SDL2.dir/src/video/android/SDL_androidwindow.c.o
+  [ 92%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_systhread.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_sysmutex.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_syscond.c.o
+  [ 93%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_systls.c.o
+  [ 94%] Building C object CMakeFiles/SDL2.dir/src/thread/pthread/SDL_syssem.c.o
+  [ 94%] Linking CXX shared library libSDL2.so
+  [ 94%] Built target SDL2
+  [ 94%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_assert.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_common.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_compare.c.o
+  [ 95%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_crc32.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_font.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_fuzzer.c.o
+  [ 96%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_harness.c.o
+  [ 97%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageBlit.c.o
+  [ 97%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageBlitBlend.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imageFace.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imagePrimitives.c.o
+  [ 98%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_imagePrimitivesBlend.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_log.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_md5.c.o
+  [ 99%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_memory.c.o
+  [100%] Building C object CMakeFiles/SDL2_test.dir/src/test/SDL_test_random.c.o
+  [100%] Linking C static library libSDL2_test.a
+  [100%] Built target SDL2_test
+  Install the project...
+  -- Install configuration: "Release"
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2.so
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2main.a
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2_test.a
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Targets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Targets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2mainTargets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2mainTargets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2main/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2testTargets.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2testTargets-release.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/ndk-modules/SDL2test/Android.mk
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2Config.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/cmake/SDL2/SDL2ConfigVersion.cmake
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_assert.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_atomic.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_audio.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_bits.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_blendmode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_clipboard.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_copying.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_cpuinfo.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_egl.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_endian.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_error.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_events.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_filesystem.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_gamecontroller.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_gesture.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_guid.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_haptic.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_hidapi.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_hints.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_joystick.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_keyboard.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_keycode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_loadso.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_locale.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_log.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_main.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_messagebox.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_metal.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_misc.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_mouse.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_mutex.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_name.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengl.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengl_glext.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2ext.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_gl2platform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_opengles2_khrplatform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_pixels.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_platform.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_power.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_quit.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_rect.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_render.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_rwops.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_scancode.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_sensor.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_shape.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_stdinc.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_surface.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_system.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_syswm.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_assert.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_common.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_compare.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_crc32.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_font.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_fuzzer.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_harness.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_images.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_log.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_md5.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_memory.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_test_random.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_thread.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_timer.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_touch.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_types.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_version.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_video.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_vulkan.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/begin_code.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/close_code.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_revision.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/include/SDL2/SDL_config.h
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/licenses/SDL2/LICENSE.txt
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/pkgconfig/sdl2.pc
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/bin/sdl2-config
+  -- Installing: /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/share/aclocal/sdl2.m4
+  cargo:root=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out
+  cargo:rustc-link-search=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib64
+  cargo:rustc-link-search=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib
+  cargo:include=/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL/include
+  cargo:rustc-flags=-l SDL2
+
+  --- stderr
+  running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" && CMAKE_PREFIX_PATH="" LC_ALL="C" "cmake" "/home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/SDL" "-B" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" "-DCMAKE_CONFIGURATION_TYPES=Release" "-DANDROID_NDK=/usr/local/lib/android/sdk/ndk/25.2.9519653" "-DSDL_SHARED=ON" "-DSDL_STATIC=OFF" "-DCMAKE_SYSTEM_NAME=Android" "-DCMAKE_SYSTEM_PROCESSOR=x86_64" "-DCMAKE_INSTALL_PREFIX=/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out" "-DCMAKE_C_FLAGS= -fcommon -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17" "-DCMAKE_C_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_CXX_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21" "-DCMAKE_CXX_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" "-DCMAKE_ASM_FLAGS= -DANDROID -ffunction-sections -fdata-sections -fPIC -m64 --target=x86_64-linux-android -w --target=x86_64-linux-android21 -std=gnu17" "-DCMAKE_ASM_COMPILER=/usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" "-DCMAKE_BUILD_TYPE=Release"
+  CMake Deprecation Warning at CMakeLists.txt:5 (cmake_minimum_required):
+    Compatibility with CMake < 3.5 will be removed from a future version of
+    CMake.
+
+    Update the VERSION argument <min> value or use a ...<max> suffix to tell
+    CMake that the project does not need compatibility with older versions.
+
+
+  CMake Deprecation Warning at CMakeLists.txt:3147 (cmake_minimum_required):
+    Compatibility with CMake < 3.5 will be removed from a future version of
+    CMake.
+
+    Update the VERSION argument <min> value or use a ...<max> suffix to tell
+    CMake that the project does not need compatibility with older versions.
+
+
+  CMake Warning:
+    Manually-specified variables were not used by the project:
+
+      CMAKE_ASM_COMPILER
+      CMAKE_ASM_FLAGS
+      CMAKE_CONFIGURATION_TYPES
+
+
+  running: cd "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" && LC_ALL="C" MAKEFLAGS="-j --jobserver-fds=3,9 --jobserver-auth=3,9" "cmake" "--build" "/home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/build" "--target" "install" "--config" "Release"
+
+  thread 'main' (7579) panicked at /home/runner/.cargo/git/checkouts/rust-sdl2-ea3c374813cf7148/b67f98f/sdl2-sys/build.rs:475:13:
+  Failed to copy SDL2 dynamic library from /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/build/sdl2-sys/2804b8a646902a3f/out/lib/libSDL2main.a to /home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/target/x86_64-linux-android/debug/deps/libSDL2main.a
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+warning: build failed, waiting for other jobs to finish...
+warning: unused dependency `cmake`
+   --> Cargo.toml:152:1
+    |
+152 | cmake = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `cmake`
+warning: unused dependency `gl_generator`
+   --> Cargo.toml:153:1
+    |
+153 | gl_generator = { workspace = true }
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: consider removing the dependency on `gl_generator`
+warning: `touchHLE` (manifest) generated 2 warnings
+note: If the build failed due to a missing target, you can run this command:
+note: 
+note:     rustup target install x86_64-linux-android
+
+> Task :app:buildCargoNdkDebug FAILED
+[Incubating] Problems report is available at: file:///home/runner/work/HyperHLE-Reborn/HyperHLE-Reborn/android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:buildCargoNdkDebug'.
+> Process 'command 'cargo'' finished with non-zero exit value 101
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 42s
+30 actionable tasks: 30 executed

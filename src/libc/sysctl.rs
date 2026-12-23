@@ -37,7 +37,9 @@ static SYSCTL_VALUES: [((i32, i32), &str, SysInfoType); 38] = [
     ((0,0), "hw.cpusubtype" , SysInfoType::Int32(6)),
     ((6,4), "hw.byteorder" , SysInfoType::Int32(1234)), // little-endian
     ((6,12), "hw.machine_arch" , String(b"armv6")), // overridden dynamically below
-    ((6,13), "hw.vectorunit" , SysInfoType::Int32(1)), // VFP present
+    // XNU on ARM reports zero even with VFP or NEON. See ml_cpu_get_info_type.
+    // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/arm/machine_routines_common.c
+    ((6,13), "hw.vectorunit", SysInfoType::Int32(0)),
     ((6,15), "hw.cpufrequency" , SysInfoType::Int64(412000000)),
     ((6,16), "hw.cpufrequency_max", SysInfoType::Int64(412000000)),
     ((6,14), "hw.busfrequency" , SysInfoType::Int64(103000000)),
@@ -145,10 +147,7 @@ fn sysctl(
     // hw.machine_arch (HW_MACHINE_ARCH) depends on the emulated device: the
     // ARM1176-based models are armv6, the Cortex-A8+ models are armv7.
     if name0 == 6 && name1 == 12 {
-        let arch: &'static [u8] = match env.window().device_family().machine_name() {
-            "iPhone1,1" | "iPhone1,2" | "iPod1,1" | "iPod2,1" => b"armv6",
-            _ => b"armv7",
-        };
+        let arch: &[u8] = if env.device_family().is_armv6() { b"armv6" } else { b"armv7" };
         return sysctl_generic(
             env,
             |_env| Some(("hw.machine_arch", SysInfoType::String(arch))),
@@ -162,7 +161,7 @@ fn sysctl(
     // hw.machine depends on the emulated device family
     // В SYSCTL_VALUES hw.machine соответствует ключу (6, 1)
     if name0 == 6 && name1 == 1 {
-        let machine_bytes: &'static [u8] = env.window().device_family().machine_name().as_bytes();
+        let machine_bytes: &'static [u8] = env.device_family().machine_name().as_bytes();
         // write directly: length + null terminator
         let len = machine_bytes.len() as GuestUSize + 1;
         if oldp.is_null() {
@@ -264,15 +263,11 @@ fn sysctlbyname(
             // sysctlbyname (e.g. BioShock's device whitelist) would always
             // see the first-gen iPhone regardless of --device-family.
             if name_str == "hw.machine" {
-                let machine: &'static str = env.window().device_family().machine_name();
+                let machine: &'static str = env.device_family().machine_name();
                 return Some(("hw.machine", String(machine.as_bytes())));
             }
             if name_str == "hw.machine_arch" {
-                let machine: &'static str = env.window().device_family().machine_name();
-                let arch: &'static [u8] = match machine {
-                    "iPhone1,1" | "iPhone1,2" | "iPod1,1" | "iPod2,1" => b"armv6",
-                    _ => b"armv7",
-                };
+                let arch: &[u8] = if env.device_family().is_armv6() { b"armv6" } else { b"armv7" };
                 return Some(("hw.machine_arch", SysInfoType::String(arch)));
             }
             if name_str == "machdep.cpu.vendor" {
@@ -309,24 +304,15 @@ fn sysctlbyname(
             if name_str == "sysctl.proc_native" {
                 return Some(("sysctl.proc_native", SysInfoType::Int32(1)));
             }
-            // `hw.optional.*` CPU-capability probes. Frontends (RetroArch
-            // among them) use them to pick a CPU core: it asks for NEON and
-            // falls back to plain C when the answer is not "present". The
-            // emulated CPU is an ARMv7-A with VFPv3 and NEON, and it has none
-            // of the ARMv8 crypto extensions. Answering -1 for these made the
-            // query look failed, so the app always took the slowest path.
+            // ARM1176 supports VFP, but lacks NEON, VFPv3 and Thumb-2.
             if let Some(feature) = name_str.strip_prefix("hw.optional.") {
-                let supported = matches!(
-                    feature,
-                    "floatingpoint"
-                        | "vfp"
-                        | "vfpv3"
-                        | "neon"
-                        | "neon_fp16"
-                        | "neon_hpfp"
-                        | "armv7"
-                        | "thumb2"
-                );
+                let supported = match feature {
+                    "floatingpoint" | "vfp" => true,
+                    "vfpv3" | "neon" | "neon_fp16" | "neon_hpfp" | "armv7" | "thumb2" => {
+                        !env.device_family().is_armv6()
+                    }
+                    _ => false,
+                };
                 // The lookup must answer with a `&'static str`, so report the
                 // generic capability name; the value is what the caller reads.
                 log_dbg!(

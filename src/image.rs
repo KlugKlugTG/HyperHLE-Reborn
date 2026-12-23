@@ -44,10 +44,15 @@ const PNG_MAGIC_NUMBER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
 impl Image {
     pub fn from_bytes(bytes: &[u8]) -> Result<Image, String> {
+        Self::from_bytes_with_channels(bytes).map(|(image, _)| image)
+    }
+
+    /// The channel count describes the decoded source before expansion to RGBA.
+    pub fn from_bytes_with_channels(bytes: &[u8]) -> Result<(Image, c_int), String> {
         let len: c_int = bytes.len().try_into().unwrap();
         let mut x: c_int = 0;
         let mut y: c_int = 0;
-        let mut _channels_in_file: c_int = 0;
+        let mut channels_in_file: c_int = 0;
 
         // TODO: we're currently assuming this is sRGB, can we check somehow?
         let pixels = unsafe {
@@ -65,7 +70,7 @@ impl Image {
                 len,
                 &mut x,
                 &mut y,
-                &mut _channels_in_file,
+                &mut channels_in_file,
                 4,
             )
         };
@@ -92,10 +97,13 @@ impl Image {
             }
         }
 
-        Ok(Image {
-            pixels: PixelStore::StbImage(pixels),
-            dimensions: (width, height),
-        })
+        Ok((
+            Image {
+                pixels: PixelStore::StbImage(pixels),
+                dimensions: (width, height),
+            },
+            channels_in_file,
+        ))
     }
 
     /// TODO: This shouldn't really exist, it's a workaround for `CGImage`
@@ -148,25 +156,16 @@ impl Image {
         }
     }
 
-    /// Get value of a pixel as linear RGBA (not sRGB!) with premultiplied
-    /// alpha. 0 on the y axis is the top of the image.
+    /// Get a premultiplied sRGB pixel. The first row is the top of the image.
     ///
     /// Returns [None] if `at` is out-of-bounds.
-    pub fn get_pixel(&self, at: (i32, i32)) -> Option<(f32, f32, f32, f32)> {
+    pub fn get_pixel(&self, at: (u32, u32)) -> Option<[u8; 4]> {
         let (x, y) = at;
-        let (x_usize, y_usize) = (x as usize, y as usize);
         let (width, height) = self.dimensions;
-        let (width, height) = (width as usize, height as usize);
 
-        if x >= 0 && x_usize < width && y >= 0 && y_usize < height {
-            let rgba = &self.pixels()[y_usize * width * 4 + x_usize * 4..][..4];
-            let [r, g, b, a]: [u8; 4] = rgba.try_into().unwrap();
-            Some((
-                gamma_decode(r as f32 / 255.0),
-                gamma_decode(g as f32 / 255.0),
-                gamma_decode(b as f32 / 255.0),
-                a as f32 / 255.0, // alpha is linear
-            ))
+        if x < width && y < height {
+            let offset = (y as usize * width as usize + x as usize) * 4;
+            Some(self.pixels()[offset..offset + 4].try_into().unwrap())
         } else {
             None
         }

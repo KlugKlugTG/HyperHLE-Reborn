@@ -74,7 +74,37 @@ fn base64_encode_with_options(input: &[u8], options: NSUInteger) -> Vec<u8> {
         .join(&line_ending[..])
 }
 
-fn base64_encode(input: &[u8]) -> Vec<u8> {
+fn base64_decode(input: &[u8], ignore_unknown: bool) -> Option<Vec<u8>> {
+    let mut quartet = [0u8; 4];
+    let mut used = 0;
+    let mut ended = false;
+    let mut result = Vec::new();
+    for &byte in input {
+        let value = match byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' => 62, b'/' => 63, b'=' => 64,
+            _ if ignore_unknown => continue,
+            _ => return None,
+        };
+        if ended { return None; }
+        quartet[used] = value;
+        used += 1;
+        if used == 4 {
+            let [a,b,c,d] = quartet;
+            if a == 64 || b == 64 || (c == 64 && d != 64) { return None; }
+            result.push((a << 2) | (b >> 4));
+            if c != 64 { result.push((b << 4) | (c >> 2)); }
+            if d != 64 { result.push((c << 6) | d); }
+            ended = c == 64 || d == 64;
+            used = 0;
+        }
+    }
+    (used == 0).then_some(result)
+}
+
+pub(crate) fn base64_encode(input: &[u8]) -> Vec<u8> {
     const ALPHABET: &[u8; 64] =
         b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = Vec::with_capacity(input.len().div_ceil(3) * 4);
@@ -224,6 +254,31 @@ pub const CLASSES: ClassExports = objc_classes! {
     host_object.bytes = alloc;
     host_object.length = length;
     this
+}
+
+- (id)initWithBase64EncodedString:(id)string options:(NSUInteger)options {
+    if string == nil { release(env, this); return nil; }
+    let input = to_rust_string(env, string);
+    let Some(decoded) = base64_decode(input.as_bytes(), options & 1 != 0) else {
+        release(env, this); return nil;
+    };
+    let length = decoded.len() as NSUInteger;
+    if length == 0 { return this; }
+    let bytes = env.mem.alloc(length);
+    env.mem.bytes_at_mut(bytes.cast(), length).copy_from_slice(&decoded);
+    msg![env; this initWithBytesNoCopy:bytes length:length freeWhenDone:true]
+}
+- (id)initWithBase64EncodedData:(id)data options:(NSUInteger)options {
+    if data == nil { release(env, this); return nil; }
+    let input = to_rust_slice(env, data);
+    let Some(decoded) = base64_decode(input, options & 1 != 0) else {
+        release(env, this); return nil;
+    };
+    let length = decoded.len() as NSUInteger;
+    if length == 0 { return this; }
+    let bytes = env.mem.alloc(length);
+    env.mem.bytes_at_mut(bytes.cast(), length).copy_from_slice(&decoded);
+    msg![env; this initWithBytesNoCopy:bytes length:length freeWhenDone:true]
 }
 
 - (id)initWithData:(id)data {

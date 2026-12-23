@@ -9,13 +9,13 @@
 use crate::audio;
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::audio_toolbox::audio_converter::{
-    convert_pcm, pcm_shape_from_asbd, pcm_shapes_equal,
+    abl_frames, convert_pcm, pcm_shape_from_asbd, pcm_shapes_equal, write_pcm_abl, PcmLayout,
 };
 use crate::frameworks::audio_toolbox::audio_file::{
     create_output_path, persist_writable_audio_file, AudioFileHostObject, AudioFileID,
     State as AudioFileState,
 };
-use crate::frameworks::carbon_core::{eofErr, OSStatus};
+use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
     kAudioFormatLinearPCM, AudioStreamBasicDescription,
@@ -498,6 +498,20 @@ pub fn ExtAudioFileRead(
     let out_buffer = abl.first_buffer.data;
     let max_bytes = abl.first_buffer.data_byte_size;
 
+    let client_layout = State::get(&mut env.framework_state)
+        .ext_audio_files.get(&in_ext_audio_file)
+        .and_then(|host| host.client_format)
+        .and_then(|format| PcmLayout::from_asbd(&format));
+    let frames_requested = if let Some(layout) = client_layout {
+        let Some(capacity) = abl_frames(env, io_data.cast(), layout) else {
+            log_once!("ExtAudioFileRead: invalid client PCM AudioBufferList");
+            return kExtAudioFileError_InvalidDataFormat;
+        };
+        frames_requested.min(capacity)
+    } else {
+        frames_requested
+    };
+
     let Some(host) = State::get(&mut env.framework_state)
         .ext_audio_files
         .get_mut(&in_ext_audio_file)
@@ -536,24 +550,16 @@ pub fn ExtAudioFileRead(
     // instead of returning raw file bytes.
     let native_asbd = build_asbd(&host.audio_file);
     let native_shape = pcm_shape_from_asbd(&native_asbd);
-    let client_shape = host.client_format.and_then(|f| pcm_shape_from_asbd(&f));
-    let needs_conversion = match (&native_shape, &client_shape) {
-        (Some(n), Some(c)) => !pcm_shapes_equal(n, c),
-        _ => false,
-    };
-
-    if needs_conversion {
-        let native = native_shape.unwrap();
-        let client = client_shape.unwrap();
+    if let (Some(native), Some(layout)) = (native_shape, client_layout) {
+        let client = layout.shape;
         let native_bpf = native.bytes_per_frame as u64;
-        let client_bpf = client.bytes_per_frame as u64;
 
         // Native frames needed to produce the requested number of client
-        // frames (rate ratio), plus one frame of margin for interpolation.
+        // frames (rate ratio), without consuming an extra frame per read.
         let native_frames_needed = if native.sample_rate.max(1.0) == client.sample_rate.max(1.0) {
             frames_requested
         } else {
-            ((frames_requested as f64) * native.sample_rate / client.sample_rate).ceil() as u32 + 1
+            ((frames_requested as f64) * native.sample_rate / client.sample_rate).ceil() as u32
         };
         let native_bytes_needed = native_frames_needed as u64 * native_bpf;
 
@@ -588,33 +594,22 @@ pub fn ExtAudioFileRead(
         let native_frames_read = (bytes_read / native_bpf as usize) as u64;
         host.frame_position += native_frames_read;
 
-        let converted = convert_pcm(&staging, &native, &client);
-
-        if out_buffer.is_null() {
-            env.mem.write(io_num_frames, 0);
-            abl.first_buffer.data_byte_size = 0;
-            env.mem.write(io_data, abl);
-            return 0;
-        }
-
-        let out_bytes = (converted.len() as u32).min(max_bytes) as usize;
-        if out_bytes > 0 {
-            let out_slice = env.mem.bytes_at_mut(out_buffer.cast(), out_bytes as u32);
-            out_slice.copy_from_slice(&converted[..out_bytes]);
-        }
-        let produced_client_frames = if client_bpf > 0 {
-            out_bytes as u64 / client_bpf
+        let converted = if pcm_shapes_equal(&native, &client) {
+            staging
         } else {
-            0
+            convert_pcm(&staging, &native, &client)
         };
+        let limit = frames_requested as usize * client.bytes_per_frame as usize;
+        let Some(produced_client_frames) = write_pcm_abl(
+            env, io_data.cast(), layout, &converted[..converted.len().min(limit)]
+        ) else {
+            return kExtAudioFileError_InvalidDataFormat;
+        };
+        env.mem.write(io_num_frames, produced_client_frames);
 
-        env.mem.write(io_num_frames, produced_client_frames as u32);
-        abl.first_buffer.data_byte_size = (produced_client_frames * client_bpf) as u32;
-        env.mem.write(io_data, abl);
-
-        if native_frames_read < native_frames_needed as u64 {
-            return eofErr;
-        }
+        // Per ExtendedAudioFile.h, ExtAudioFileRead signals EOF by returning
+        // noErr (0) with *ioNumberFrames == 0 (or fewer frames than requested
+        // on the final read), never eofErr (-39).
         return 0;
     }
 
@@ -669,11 +664,9 @@ pub fn ExtAudioFileRead(
     abl.first_buffer.data_byte_size = bytes_read as u32;
     env.mem.write(io_data, abl);
 
-    if bytes_read < bytes_to_read as usize {
-        eofErr
-    } else {
-        0
-    }
+    // Per ExtendedAudioFile.h, EOF is reported via *ioNumberFrames == 0 with
+    // return status noErr (0).
+    0
 }
 
 pub fn ExtAudioFileSeek(

@@ -31,11 +31,15 @@ pub const CORE_AUDIO: super::HostDylib = super::HostDylib {
 pub const CF_NETWORK: super::HostDylib = super::HostDylib {
     path: "/System/Library/Frameworks/CFNetwork.framework/CFNetwork",
     aliases: &[],
-    class_exports: &[frameworks::cf_http_message::CLASSES],
+    class_exports: &[
+        frameworks::cf_http_message::CLASSES,
+        frameworks::cf_http_message::authentication::CLASSES,
+    ],
     constant_exports: &[frameworks::cf_network::CONSTANTS],
     function_exports: &[
         frameworks::cf_network::FUNCTIONS,
         frameworks::cf_http_message::FUNCTIONS,
+        frameworks::cf_http_message::authentication::FUNCTIONS,
     ],
 };
 
@@ -209,11 +213,22 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::mopub::DYLIB,
     &frameworks::javascript_core::DYLIB,
     &libc::DYLIB,
+    &libc::system_components::cache::DYLIB,
+    &libc::system_components::corecrypto::DYLIB,
+    &libc::system_components::dnsinfo::DYLIB,
+    &libc::system_components::launch::DYLIB,
+    &libc::system_components::removefile::DYLIB,
+    &libc::system_components::sandbox::DYLIB,
+    &libc::system_components::xpc::DYLIB,
     &objc::DYLIB,
     &crate::environment::app_picker::DYLIB, // Not a real library; special internal classes.
     &frameworks::audio_toolbox::DYLIB,
     &frameworks::avfoundation::DYLIB,
     &frameworks::assets_library::DYLIB,
+    &frameworks::calculate::DYLIB,
+    &frameworks::cloud_kit::DYLIB,
+    &frameworks::user_notifications::DYLIB,
+    &frameworks::user_notifications::AUTHENTICATION_DYLIB,
     &frameworks::core_animation::DYLIB,
     &frameworks::core_foundation::DYLIB,
     &frameworks::core_graphics::DYLIB,

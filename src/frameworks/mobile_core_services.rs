@@ -19,13 +19,155 @@
 //! dylib …` at startup, which can spook users into reporting otherwise-fine
 //! apps as broken (e.g. HyperHLE appdb report #23, Mutant Fridge).
 //!
-//! This stub exists so the dependency is recognized and the warning is
-//! suppressed. Real UTType handling is not implemented; functions that
-//! actually need to consult UTType data should be added here as they come up.
+//! This compatibility layer covers the common tag/identifier conversions and
+//! exports frequently referenced constants. Less common UTType mappings can be
+//! added here as apps exercise them.
 
 use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
+use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
+use crate::objc::id;
+use crate::Environment;
+use crate::export_c_func;
 
-pub const FUNCTIONS: FunctionExports = &[];
+fn uti_for_tag(tag_class: &str, tag: &str) -> Option<&'static str> {
+    let tag = tag.to_ascii_lowercase();
+    if tag_class.contains("filename-extension") {
+        Some(match tag.as_str() {
+            "jpg" | "jpeg" => "public.jpeg",
+            "png" => "public.png",
+            "gif" => "com.compuserve.gif",
+            "tif" | "tiff" => "public.tiff",
+            "bmp" => "com.microsoft.bmp",
+            "pdf" => "com.adobe.pdf",
+            "txt" => "public.plain-text",
+            "html" | "htm" => "public.html",
+            "json" => "public.json",
+            "xml" => "public.xml",
+            "mp3" => "public.mp3",
+            "mp4" => "public.mpeg-4",
+            "mov" => "com.apple.quicktime-movie",
+            "wav" => "com.microsoft.waveform-audio",
+            "zip" => "public.zip-archive",
+            _ => return None,
+        })
+    } else if tag_class.contains("mime-type") {
+        Some(match tag.as_str() {
+            "image/jpeg" => "public.jpeg",
+            "image/png" => "public.png",
+            "image/gif" => "com.compuserve.gif",
+            "application/pdf" => "com.adobe.pdf",
+            "text/plain" => "public.plain-text",
+            "text/html" => "public.html",
+            "application/json" => "public.json",
+            "video/mp4" => "public.mpeg-4",
+            "audio/mpeg" => "public.mp3",
+            _ => return None,
+        })
+    } else {
+        None
+    }
+}
+
+fn UTTypeCreatePreferredIdentifierForTag(
+    env: &mut Environment,
+    tag_class: id,
+    tag: id,
+    _conforming_to: id,
+) -> id {
+    let tag_class = to_rust_string(env, tag_class).into_owned();
+    let tag = to_rust_string(env, tag).into_owned();
+    uti_for_tag(&tag_class, &tag).map_or(crate::objc::nil, |uti| {
+        from_rust_string(env, uti.to_string())
+    })
+}
+
+fn UTTypeCopyPreferredTagWithClass(env: &mut Environment, uti: id, tag_class: id) -> id {
+    let uti = to_rust_string(env, uti).into_owned();
+    let tag_class = to_rust_string(env, tag_class).into_owned();
+    let tag = if tag_class.contains("filename-extension") {
+        match uti.as_str() {
+            "public.jpeg" => "jpg",
+            "public.png" => "png",
+            "com.compuserve.gif" => "gif",
+            "public.tiff" => "tiff",
+            "com.adobe.pdf" => "pdf",
+            "public.plain-text" => "txt",
+            "public.html" => "html",
+            "public.json" => "json",
+            "public.mpeg-4" => "mp4",
+            "public.mp3" => "mp3",
+            _ => return crate::objc::nil,
+        }
+    } else if tag_class.contains("mime-type") {
+        match uti.as_str() {
+            "public.jpeg" => "image/jpeg",
+            "public.png" => "image/png",
+            "com.compuserve.gif" => "image/gif",
+            "com.adobe.pdf" => "application/pdf",
+            "public.plain-text" => "text/plain",
+            "public.html" => "text/html",
+            "public.json" => "application/json",
+            "public.mpeg-4" => "video/mp4",
+            "public.mp3" => "audio/mpeg",
+            _ => return crate::objc::nil,
+        }
+    } else {
+        return crate::objc::nil;
+    };
+    from_rust_string(env, tag.to_string())
+}
+
+/// Direct supertypes of the UTIs this framework knows about, mirroring the
+/// public type hierarchy declared in Apple's `UTType.h`
+/// (`public.image` conforms to `public.data`, `public.movie` and
+/// `public.audio` to `public.audiovisual-content`, and so on).
+fn uti_supertypes(uti: &str) -> &'static [&'static str] {
+    match uti {
+        "public.png" | "public.jpeg" | "com.compuserve.gif" | "public.tiff"
+        | "com.microsoft.bmp" => &["public.image"],
+        "public.image" | "public.movie" | "public.audio" => &["public.audiovisual-content"],
+        "public.audiovisual-content" => &["public.data"],
+        "com.apple.quicktime-movie" => &["public.movie"],
+        "public.mpeg-4" => &["public.movie", "public.data"],
+        "public.mp3" | "com.microsoft.waveform-audio" => &["public.audio"],
+        "public.html" | "public.json" | "public.xml" | "public.plain-text" => &["public.text"],
+        "public.text" | "public.zip-archive" | "com.adobe.pdf" => &["public.data"],
+        "public.c-source" | "public.objective-c-source" => &["public.source-code"],
+        "public.source-code" => &["public.plain-text"],
+        _ => &[],
+    }
+}
+
+fn uti_conforms_to(uti: &str, target: &str, depth: u32) -> bool {
+    if uti == target {
+        return true;
+    }
+    if depth > 16 {
+        return false;
+    }
+    uti_supertypes(uti)
+        .iter()
+        .any(|supertype| uti_conforms_to(supertype, target, depth + 1))
+}
+
+/// `Boolean UTTypeConformsTo(CFStringRef inUTI, CFStringRef inConformsToUTI)`
+/// — whether a UTI conforms to another UTI, directly or through the type
+/// hierarchy. Used by apps to ask e.g. "is this file a `public.image`?".
+/// <https://developer.apple.com/documentation/coreservices/1444079-uttypeconformsto>
+fn UTTypeConformsTo(env: &mut Environment, uti: id, conforms_to: id) -> bool {
+    if uti.is_null() || conforms_to.is_null() {
+        return false;
+    }
+    let uti = to_rust_string(env, uti).into_owned();
+    let conforms_to = to_rust_string(env, conforms_to).into_owned();
+    uti_conforms_to(&uti, &conforms_to, 0)
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(UTTypeCreatePreferredIdentifierForTag(_, _, _)),
+    export_c_func!(UTTypeCopyPreferredTagWithClass(_, _)),
+    export_c_func!(UTTypeConformsTo(_, _)),
+];
 
 // kUTTagClass* / kUTType* are CFStringRef constants exported by
 // MobileCoreServices. Apps reference them in `__nl_symbol_ptr` via the

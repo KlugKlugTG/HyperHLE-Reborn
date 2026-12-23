@@ -105,6 +105,11 @@ extern "C" fn touchHLE_cpu_write_u64(mem: *mut touchHLE_Mem, addr: VAddr, value:
 
 pub struct Cpu {
     dynarmic_wrapper: *mut touchHLE_DynarmicWrapper,
+    // Dynarmic stores both arrays inline in its heap-allocated JIT state.
+    // Context switches copy their contents in place. Keep the addresses,
+    // not snapshots of the registers, across guest/host transitions.
+    regs: *mut [u32; 16],
+    extregs: *mut [u32; 64],
     /// Copy of the direct memory access pointer used to check it has not
     /// changed. If this is null, direct memory access is not in use.
     direct_memory_access_ptr: *const std::ffi::c_void,
@@ -180,38 +185,40 @@ impl Cpu {
         let dynarmic_wrapper = unsafe {
             touchHLE_DynarmicWrapper_new(direct_memory_access_ptr, null_page_count, fastmem_enabled)
         };
+        // SAFETY: the wrapper owns one JIT for its lifetime. Neither moving
+        // Cpu nor swapping guest contexts moves the underlying register files.
+        let (regs, extregs) = unsafe {
+            (
+                touchHLE_DynarmicWrapper_regs_mut(dynarmic_wrapper).cast(),
+                touchHLE_DynarmicWrapper_extregs_mut(dynarmic_wrapper).cast(),
+            )
+        };
         Cpu {
             dynarmic_wrapper,
+            regs,
+            extregs,
             direct_memory_access_ptr,
         }
     }
 
     pub fn regs(&self) -> &[u32; 16] {
-        unsafe {
-            let ptr = touchHLE_DynarmicWrapper_regs_const(self.dynarmic_wrapper);
-            &*(ptr as *const [u32; 16])
-        }
+        // SAFETY: the borrow of Cpu prevents JIT execution or conflicting access.
+        unsafe { &*self.regs }
     }
     pub fn regs_mut(&mut self) -> &mut [u32; 16] {
-        unsafe {
-            let ptr = touchHLE_DynarmicWrapper_regs_mut(self.dynarmic_wrapper);
-            &mut *(ptr as *mut [u32; 16])
-        }
+        // SAFETY: the borrow of Cpu prevents JIT execution or conflicting access.
+        unsafe { &mut *self.regs }
     }
 
     /// The VFP/Advanced SIMD register file, as 32 64-bit D registers (each
     /// stored as its low word followed by its high word).
     pub fn extregs(&self) -> &[u32; 64] {
-        unsafe {
-            let ptr = touchHLE_DynarmicWrapper_extregs_const(self.dynarmic_wrapper);
-            &*(ptr as *const [u32; 64])
-        }
+        // SAFETY: the borrow of Cpu prevents JIT execution or conflicting access.
+        unsafe { &*self.extregs }
     }
     pub fn extregs_mut(&mut self) -> &mut [u32; 64] {
-        unsafe {
-            let ptr = touchHLE_DynarmicWrapper_extregs_mut(self.dynarmic_wrapper);
-            &mut *(ptr as *mut [u32; 64])
-        }
+        // SAFETY: the borrow of Cpu prevents JIT execution or conflicting access.
+        unsafe { &mut *self.extregs }
     }
 
     /// Dump the registers of the current cpu to the log output.
@@ -356,6 +363,21 @@ impl Cpu {
             svc => CpuState::Svc(svc as u32),
         }
     }
+}
+
+#[test]
+fn register_views_follow_context_switches() {
+    let mut cpu = Cpu::new(None);
+    let mut other = CpuContext::new();
+    cpu.regs_mut()[3] = 42;
+    cpu.extregs_mut()[31] = 17;
+    cpu.swap_context(&mut other);
+    cpu.regs_mut()[3] = 84;
+    cpu.extregs_mut()[31] = 34;
+    cpu.swap_context(&mut other);
+    assert_eq!((cpu.regs()[3], cpu.extregs()[31]), (42, 17));
+    cpu.swap_context(&mut other);
+    assert_eq!((cpu.regs()[3], cpu.extregs()[31]), (84, 34));
 }
 
 #[cfg(all(test, any(target_os = "linux", target_os = "android")))]

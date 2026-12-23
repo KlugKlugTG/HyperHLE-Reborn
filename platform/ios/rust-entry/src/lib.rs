@@ -178,7 +178,7 @@ pub unsafe extern "C" fn touchhle_ios_run_game(
         }
     };
 
-    let mut args = vec!["touchHLE".to_owned(), path];
+    let mut args = vec!["HyperHLE".to_owned(), path];
 
     if (1..=4).contains(&scale_hack) {
         args.push(format!("--scale-hack={scale_hack}"));

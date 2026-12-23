@@ -13,7 +13,7 @@ use crate::dyld::{ConstantExports, HostConstant};
 use crate::environment::ThreadId;
 use crate::frameworks::audio_toolbox::audio_queue::{handle_audio_queue, AudioQueueRef};
 use crate::frameworks::audio_toolbox::audio_services::tick_system_sound_completions;
-use crate::frameworks::audio_toolbox::audio_unit::{render_audio_unit, AudioUnit};
+use crate::frameworks::audio_toolbox::audio_unit::{render_audio_unit_on_run_loop, AudioUnit};
 use crate::frameworks::core_animation::ca_transaction;
 use crate::frameworks::core_foundation::cf_run_loop::{
     kCFRunLoopCommonModes, kCFRunLoopDefaultMode, CFRunLoopRef,
@@ -59,7 +59,7 @@ pub(crate) struct NSRunLoopHostObject {
     /// Strong references to `CFRunLoopSourceRef` objects (toll-free bridged
     /// via `_touchHLE_CFRunLoopSource`) currently registered in this run
     /// loop, per Apple's CFRunLoopAddSource semantics.
-    pub(crate) sources: Vec<id>,
+    pub(crate) sources: Vec<(id, String)>,
     /// Strong references to `CFRunLoopObserverRef` objects registered with
     /// this run loop (per CFRunLoopAddObserver semantics).
     pub(crate) observers: Vec<id>,
@@ -70,14 +70,53 @@ pub(crate) struct NSRunLoopHostObject {
     /// input, but tracking them keeps ownership correct and lets apps that
     /// attach a port purely to keep `-[NSRunLoop run]` alive work.
     ports: Vec<id>,
-    /// Set by CFRunLoopStop; cleared at the start of the next run.
-    pub(crate) stopped: bool,
+    pub(crate) activations: Activations,
     pub(crate) owner_thread: ThreadId,
     pub(crate) current_mode: Option<String>,
     pub(crate) common_modes: std::collections::HashSet<String>,
     pub(crate) blocks: Vec<(Vec<String>, crate::mem::MutVoidPtr)>,
 }
 impl HostObject for NSRunLoopHostObject {}
+
+impl NSRunLoopHostObject {
+    pub(crate) fn accepts_mode(&self, candidate: &str) -> bool {
+        let mode = self
+            .current_mode
+            .as_deref()
+            .unwrap_or(kCFRunLoopDefaultMode);
+        candidate == mode
+            || (candidate == kCFRunLoopCommonModes
+                && (mode == kCFRunLoopDefaultMode || self.common_modes.contains(mode)))
+    }
+}
+
+// CFRunLoopStop only affects the innermost active invocation.
+// https://developer.apple.com/documentation/corefoundation/cfrunloopstop(_:)
+#[derive(Default)]
+pub(crate) struct Activations(Vec<bool>);
+
+impl Activations {
+    fn enter(&mut self) {
+        self.0.push(false);
+    }
+
+    fn leave(&mut self) {
+        self.0.pop().expect("unbalanced run loop activation");
+    }
+
+    pub(crate) fn stop(&mut self) -> bool {
+        if let Some(flag) = self.0.last_mut() {
+            *flag = true;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn stopped(&self) -> bool {
+        self.0.last() == Some(&true)
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -371,18 +410,10 @@ pub(crate) fn remove_timer(env: &mut Environment, run_loop: id, timer: id) {
 /// by `-[NSRunLoop runMode:beforeDate:]`.
 pub(crate) fn drain_blocks(env: &mut Environment, run_loop: id) {
     let state = env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop);
-    let mode = state
-        .current_mode
-        .as_deref()
-        .unwrap_or(kCFRunLoopDefaultMode);
-    let common = mode == kCFRunLoopDefaultMode || state.common_modes.contains(mode);
     let mut pending = Vec::new();
     let mut ready = Vec::new();
     for (modes, block) in std::mem::take(&mut state.blocks) {
-        if modes
-            .iter()
-            .any(|candidate| candidate == mode || (common && candidate == kCFRunLoopCommonModes))
-        {
+        if modes.iter().any(|candidate| state.accepts_mode(candidate)) {
             ready.push(block);
         } else {
             pending.push((modes, block));
@@ -396,7 +427,7 @@ pub(crate) fn drain_blocks(env: &mut Environment, run_loop: id) {
 }
 
 pub fn run_run_loop_single_iteration(env: &mut Environment, run_loop: id) {
-    run_run_loop(env, run_loop, /* single_iteration: */ true, None)
+    run_run_loop(env, run_loop, /* single_iteration: */ true, None);
 }
 
 pub fn run_run_loop(
@@ -405,6 +436,27 @@ pub fn run_run_loop(
     single_iteration: bool,
     unix_time_limit: Option<f64>,
 ) {
+    run_activation(env, run_loop, single_iteration, unix_time_limit, false);
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) enum RunResult {
+    Stopped,
+    TimedOut,
+    HandledSource,
+}
+
+pub(crate) fn run_activation(
+    env: &mut Environment,
+    run_loop: id,
+    single_iteration: bool,
+    unix_time_limit: Option<f64>,
+    return_after_source: bool,
+) -> RunResult {
+    env.objc
+        .borrow_mut::<NSRunLoopHostObject>(run_loop)
+        .activations
+        .enter();
     let inserted_default_mode = env
         .objc
         .borrow::<NSRunLoopHostObject>(run_loop)
@@ -438,7 +490,7 @@ pub fn run_run_loop(
     }
 
     let mut first_iteration = true;
-    loop {
+    let result = loop {
         let mut sleep_until = None;
 
         if first_iteration {
@@ -515,9 +567,7 @@ pub fn run_run_loop(
             .extend_from_slice(&env.objc.borrow::<NSRunLoopHostObject>(run_loop).audio_units);
 
         for audio_unit in audio_units_tmp.drain(..) {
-            if !env.options.audio_unit_render_thread {
-                render_audio_unit(env, audio_unit);
-            }
+            render_audio_unit_on_run_loop(env, audio_unit);
         }
 
         // Process Audio Services completion callbacks. Apple's
@@ -526,6 +576,26 @@ pub fn run_run_loop(
         // single run loop, so we poll OpenAL source state once per tick
         // and dispatch finished completions here.
         tick_system_sound_completions(env);
+
+        if env.is_guest_termination_requested() {
+            break RunResult::Stopped;
+        }
+        let handled = crate::frameworks::core_foundation::cf_run_loop::perform_sources(
+            env,
+            run_loop,
+            return_after_source,
+        );
+        if handled && return_after_source {
+            break RunResult::HandledSource;
+        }
+        if env
+            .objc
+            .borrow::<NSRunLoopHostObject>(run_loop)
+            .activations
+            .stopped()
+        {
+            break RunResult::Stopped;
+        }
 
         // Unfortunately, touchHLE has to poll for certain things repeatedly;
         // it can't just wait until the next event appears.
@@ -543,30 +613,27 @@ pub fn run_run_loop(
         // apps can't do more than 60fps so this should be fine.
         let limit = Duration::from_millis(1000 / 60);
         env.sleep(sleep_until.map_or(limit, |i| i.duration_since(Instant::now()).min(limit)));
+        // Flush the opt-in runtime profile from the run loop as well as from
+        // presentRenderbuffer::. An app that is stuck between two frames (or
+        // that draws without presenting) is exactly the case the profile is
+        // there to explain, and it would otherwise never be reported.
+        crate::runtime_profile::report();
         crate::frameworks::core_foundation::cf_run_loop::fire_observers(
             env,
             run_loop,
             crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopAfterWaiting,
         );
 
-        if single_iteration {
-            crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                env,
-                run_loop,
-                crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-            );
-            break;
+        if env
+            .objc
+            .borrow::<NSRunLoopHostObject>(run_loop)
+            .activations
+            .stopped()
+        {
+            break RunResult::Stopped;
         }
-
-        // CFRunLoopStop sets this flag to break out of the loop.
-        if env.objc.borrow::<NSRunLoopHostObject>(run_loop).stopped {
-            env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop).stopped = false;
-            crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                env,
-                run_loop,
-                crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-            );
-            break;
+        if single_iteration {
+            break RunResult::TimedOut;
         }
 
         if let Some(limit) = unix_time_limit {
@@ -583,20 +650,23 @@ pub fn run_run_loop(
                 .unwrap_or_default()
                 .as_secs_f64();
             if now_secs >= limit {
-                crate::frameworks::core_foundation::cf_run_loop::fire_observers(
-                    env,
-                    run_loop,
-                    crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
-                );
-                break;
+                break RunResult::TimedOut;
             }
         }
+    };
+    if !env.is_guest_termination_requested() {
+        crate::frameworks::core_foundation::cf_run_loop::fire_observers(
+            env,
+            run_loop,
+            crate::frameworks::core_foundation::cf_run_loop::kCFRunLoopExit,
+        );
     }
+    let host = env.objc.borrow_mut::<NSRunLoopHostObject>(run_loop);
+    host.activations.leave();
     if inserted_default_mode {
-        env.objc
-            .borrow_mut::<NSRunLoopHostObject>(run_loop)
-            .current_mode = None;
+        host.current_mode = None;
     }
+    result
 }
 
 /// Helper method for `mainRunLoop` and `currentRunLoop` NSThread class methods
@@ -615,7 +685,7 @@ pub(crate) fn run_loop_for_thread(env: &mut Environment, this: Class, thread_id:
             sources: Vec::new(),
             observers: Vec::new(),
             ports: Vec::new(),
-            stopped: false,
+            activations: Activations::default(),
             owner_thread: thread_id,
             current_mode: None,
             common_modes: Default::default(),
@@ -637,4 +707,28 @@ pub(crate) fn run_loop_for_thread(env: &mut Environment, this: Class, thread_id:
         .foundation
         .ns_run_loop
         .run_loop
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Activations;
+
+    #[test]
+    fn stop_is_local_to_the_active_invocation() {
+        let mut runs = Activations::default();
+        assert!(!runs.stop());
+        runs.enter();
+        runs.enter();
+        assert!(runs.stop());
+        assert!(runs.stopped());
+        runs.leave();
+        assert!(!runs.stopped());
+        assert!(runs.stop());
+        runs.enter();
+        assert!(!runs.stopped());
+        runs.leave();
+        assert!(runs.stopped());
+        runs.leave();
+        assert!(!runs.stop());
+    }
 }

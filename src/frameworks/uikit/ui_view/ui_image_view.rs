@@ -28,6 +28,8 @@ struct UIImageViewHostObject {
     superclass: super::UIViewHostObject,
     /// `UIImage*`
     image: id,
+    highlighted_image: id,
+    highlighted: bool,
     /// `NSArray<UIImage *>*`
     animation_images: id,
     /// Total duration of one animation cycle. `0.0` means the default
@@ -40,6 +42,7 @@ struct UIImageViewHostObject {
     /// Index of the animation frame currently displayed, to avoid redundant
     /// layer updates.
     current_frame: Option<NSUInteger>,
+    drawn_image: id, // Retained.
 }
 impl_HostObject_with_superclass!(UIImageViewHostObject);
 
@@ -76,11 +79,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     let &UIImageViewHostObject {
         superclass: _,
         image,
+        highlighted_image,
         animation_images,
+        drawn_image,
         ..
     } = env.objc.borrow(this);
     release(env, image);
+    release(env, highlighted_image);
     release(env, animation_images);
+    release(env, drawn_image);
     msg_super![env; this dealloc]
 }
 
@@ -120,6 +127,33 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
+- (id)initWithImage:(id)image highlightedImage:(id)highlighted {
+    let this: id = msg![env; this initWithImage:image];
+    () = msg![env; this setHighlightedImage:highlighted];
+    this
+}
+
+- (id)highlightedImage {
+    env.objc.borrow::<UIImageViewHostObject>(this).highlighted_image
+}
+
+- (())setHighlightedImage:(id)image {
+    retain(env, image);
+    let host = env.objc.borrow_mut::<UIImageViewHostObject>(this);
+    let old = std::mem::replace(&mut host.highlighted_image, image);
+    release(env, old);
+    refresh_image(env, this);
+}
+
+- (bool)isHighlighted {
+    env.objc.borrow::<UIImageViewHostObject>(this).highlighted
+}
+
+- (())setHighlighted:(bool)highlighted {
+    env.objc.borrow_mut::<UIImageViewHostObject>(this).highlighted = highlighted;
+    refresh_image(env, this);
+}
+
 - (id)image {
     env.objc.borrow::<UIImageViewHostObject>(this).image
 }
@@ -130,10 +164,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, new_image);
     release(env, old_image);
 
-    // While animating, the animation frames take precedence over the image.
-    if env.objc.borrow::<UIImageViewHostObject>(this).animation_start.is_none() {
-        set_layer_contents(env, this, new_image);
-    }
+    refresh_image(env, this);
+}
+
+- (())drawRect:(CGRect)rect {
+    let image = env.objc.borrow::<UIImageViewHostObject>(this).drawn_image;
+    () = msg![env; image drawInRect:rect];
 }
 
 - (id)animationImages {
@@ -202,9 +238,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let state = &mut env.framework_state.uikit.ui_view.ui_image_view;
     state.animating_views.retain(|&view| view != this);
 
-    // Restore the normal image.
-    let image = env.objc.borrow::<UIImageViewHostObject>(this).image;
-    set_layer_contents(env, this, image);
+    refresh_image(env, this);
 
     release(env, this);
 }
@@ -228,9 +262,27 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
+fn refresh_image(env: &mut Environment, this: id) {
+    let view = env.objc.borrow::<UIImageViewHostObject>(this);
+    if view.animation_start.is_some() {
+        return;
+    }
+    let image = if view.highlighted && view.highlighted_image != nil {
+        view.highlighted_image
+    } else {
+        view.image
+    };
+    set_layer_contents(env, this, image);
+}
+
 fn set_layer_contents(env: &mut Environment, this: id, image: id) {
     let layer: id = msg![env; this layer];
-    let cg_image: CGImageRef = if image == nil {
+    let resizable = crate::frameworks::uikit::ui_image::is_resizable(env, image);
+    let image_to_draw = if resizable { image } else { nil };
+    retain(env, image_to_draw);
+    let host = env.objc.borrow_mut::<UIImageViewHostObject>(this);
+    let old = std::mem::replace(&mut host.drawn_image, image_to_draw);
+    let cg_image: CGImageRef = if image == nil || resizable {
         CGImageRef::null()
     } else {
         msg![env; image CGImage]
@@ -242,6 +294,15 @@ fn set_layer_contents(env: &mut Environment, this: id, image: id) {
         () = msg![env; layer setContentsScale:scale];
     }
     () = msg![env; layer setContents:cg_image];
+    if resizable || old != nil {
+        () = msg![env; layer setNeedsDisplayOnBoundsChange:resizable];
+        if resizable {
+            () = msg![env; this setNeedsDisplay];
+        } else {
+            crate::frameworks::core_animation::ca_layer::clear_drawing_backing(env, layer);
+        }
+    }
+    release(env, old);
 }
 
 /// Advance a single animating image view; stops the animation if it has

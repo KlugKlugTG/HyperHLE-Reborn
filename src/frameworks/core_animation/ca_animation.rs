@@ -135,7 +135,7 @@ impl Default for CAAnimationHostObject {
 }
 
 #[derive(Default)]
-struct CAPropertyAnimationHostObject {
+pub(super) struct CAPropertyAnimationHostObject {
     superclass: CAAnimationHostObject,
     key_path: id, // NSString*
 }
@@ -297,8 +297,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setTimingFunction:(id)timingFunction { // CAMediaTimingFunction*
     log_dbg!("[(CAAnimation*){:?} setTimingFunction:{:?}]", this, timingFunction);
-    env.objc.borrow_mut::<CAAnimationHostObject>(this).timing_function = timingFunction;
     retain(env, timingFunction);
+    let old = std::mem::replace(
+        &mut env.objc.borrow_mut::<CAAnimationHostObject>(this).timing_function,
+        timingFunction,
+    );
+    release(env, old);
 }
 - (id)timingFunction {
     env.objc.borrow::<CAAnimationHostObject>(this).timing_function
@@ -392,7 +396,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setKeyPath:(id)path { // NSString*
     log_dbg!("[(CAPropertyAnimation*){:?} setKeyPath:{:?} ({:?})]", this, path, to_rust_string(env, path));
     let path_copy: id = msg![env; path copy];
-    env.objc.borrow_mut::<CAPropertyAnimationHostObject>(this).key_path = path_copy;
+    let old = std::mem::replace(
+        &mut env.objc.borrow_mut::<CAPropertyAnimationHostObject>(this).key_path,
+        path_copy,
+    );
+    release(env, old);
 }
 - (id)keyPath {
     env.objc.borrow::<CAPropertyAnimationHostObject>(this).key_path

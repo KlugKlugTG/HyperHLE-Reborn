@@ -11,15 +11,12 @@ use super::posix_io::{
 };
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::fs::{FsError, GuestPath};
-use crate::libc::errno::{
-    set_errno, EACCES, EBADF, EINVAL, EIO, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW,
-};
+use crate::libc::errno::{set_errno, EACCES, EBADF, EINVAL, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW};
 use crate::libc::string::strlen;
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead};
 use crate::Environment;
 
 use std::collections::HashMap;
-use std::io::Write;
 
 // Standard C functions
 
@@ -46,6 +43,7 @@ unsafe impl SafeRead for FILE {}
 pub struct State {
     file_streams: HashMap<MutPtr<FILE>, FILEHostObject>,
     next_temporary_file_id: u64,
+    tmpnam_buffer: Option<MutPtr<u8>>,
 }
 impl State {
     fn get_mut(env: &mut Environment) -> &mut Self {
@@ -191,7 +189,7 @@ fn fopen(env: &mut Environment, filename: ConstPtr<u8>, mode: ConstPtr<u8>) -> M
 /// descriptor. The mode string is advisory here; the descriptor's flags were
 /// fixed at open() time.
 fn fdopen(env: &mut Environment, fd: posix_io::FileDescriptor, _mode: ConstPtr<u8>) -> MutPtr<FILE> {
-    if fd < 0 {
+    if !env.libc_state.posix_io.is_fd_open(fd) {
         set_errno(env, EBADF);
         return Ptr::null();
     }
@@ -325,6 +323,10 @@ fn fread(
             return 0;
         }
     };
+    if total_size == 0 {
+        return 0;
+    }
+    let FILE { fd } = env.mem.read(file_ptr);
     let FILEHostObject {
         ref mut pushbacks, ..
     } = env
@@ -335,16 +337,13 @@ fn fread(
         let to_copy = pushbacks.len().min(total_size as usize);
         let offset = pushbacks.len() - to_copy;
 
-        _ = &pushbacks[offset..].reverse();
+        pushbacks[offset..].reverse();
         let to_copy: GuestUSize = to_copy.try_into().unwrap();
         env.mem
             .bytes_at_mut(buffer.cast(), to_copy)
             .copy_from_slice(&pushbacks[offset..]);
         pushbacks.truncate(offset);
 
-        if total_size == to_copy {
-            return total_size;
-        }
         total_size -= to_copy;
         let ptr: MutPtr<u8> = buffer.cast();
         buffer = (ptr + to_copy).cast();
@@ -352,7 +351,15 @@ fn fread(
     } else {
         0
     };
-    let FILE { fd } = env.mem.read(file_ptr);
+    // ungetc rewinds the descriptor for each pushed-back byte. Consume those
+    // positions before reading from the descriptor again, as fgetc does.
+    if already_read != 0 && posix_io::lseek(env, fd, off_t::from(already_read), SEEK_CUR) < 0 {
+        env.libc_state
+            .stdio
+            .get_file_host_obj_mut(&mut env.mem, file_ptr)
+            .error = true;
+        return already_read / item_size;
+    }
     // Real stdio `fread` keeps issuing read(2) calls until it has satisfied the
     // full request, hit end-of-file, or hit an error, and it sets the stream's
     // EOF indicator when a read returns 0 before the request is filled. A
@@ -394,6 +401,47 @@ fn fread(
             .error = true;
     }
     (total_read + already_read) / item_size
+}
+
+fn getline(env: &mut Environment, line: MutPtr<MutPtr<u8>>, cap: MutPtr<GuestUSize>, stream: MutPtr<FILE>) -> i32 {
+    if line.is_null() || cap.is_null() || stream.is_null() {
+        set_errno(env, crate::libc::errno::EINVAL);
+        return -1;
+    }
+    let mut buf = env.mem.read(line);
+    let mut capacity = env.mem.read(cap);
+    let mut length = 0u32;
+    loop {
+        let c = fgetc(env, stream);
+        if c == EOF {
+            if length == 0 || ferror(env, stream) != 0 { return -1; }
+            break;
+        }
+        if buf.is_null() || length + 1 >= capacity {
+            let new_capacity = if buf.is_null() { 128 } else { capacity.saturating_mul(2).max(128) };
+            if new_capacity > i32::MAX as u32 {
+                set_errno(env, crate::libc::errno::ENOMEM);
+                return -1;
+            }
+            buf = if buf.is_null() {
+                env.mem.alloc(new_capacity).cast()
+            } else {
+                env.mem.realloc(buf.cast(), new_capacity).cast()
+            };
+            capacity = new_capacity;
+            env.mem.write(line, buf);
+            env.mem.write(cap, capacity);
+        }
+        env.mem.write(buf + length, c as u8);
+        length += 1;
+        if c == i32::from(b'\n') { break; }
+    }
+    env.mem.write(buf + length, 0u8);
+    length as i32
+}
+
+fn __swbuf(env: &mut Environment, c: i32, stream: MutPtr<FILE>) -> i32 {
+    fputc(env, c & 0xff, stream)
 }
 
 fn fgetc(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
@@ -574,53 +622,12 @@ fn fwrite(
         }
     };
 
-    // TODO: Refactor, use traits instead of this hack
-    match fd {
-        STDOUT_FILENO => {
-            let buffer_slice = env.mem.bytes_at(buffer.cast(), total_size);
-            match std::io::stdout().write(buffer_slice) {
-                Ok(bytes_written) => (bytes_written / (item_size as usize)) as GuestUSize,
-                Err(_err) => {
-                    // The host write failed; report a plausible errno
-                    // (the guest fd itself is valid, so EIO fits best).
-                    set_errno(env, EIO);
-                    env.libc_state
-                        .stdio
-                        .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                        .error = true;
-                    0
-                }
-            }
+    match posix_io::write(env, fd, buffer, total_size) {
+        -1 => {
+            env.libc_state.stdio.get_file_host_obj_mut(&mut env.mem, file_ptr).error = true;
+            0
         }
-        STDERR_FILENO => {
-            let buffer_slice = env.mem.bytes_at(buffer.cast(), total_size);
-            match std::io::stderr().write(buffer_slice) {
-                Ok(bytes_written) => (bytes_written / (item_size as usize)) as GuestUSize,
-                Err(_err) => {
-                    // The host write failed; report a plausible errno
-                    // (the guest fd itself is valid, so EIO fits best).
-                    set_errno(env, EIO);
-                    env.libc_state
-                        .stdio
-                        .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                        .error = true;
-                    0
-                }
-            }
-        }
-        _ => match posix_io::write(env, fd, buffer, total_size) {
-            -1 => {
-                env.libc_state
-                    .stdio
-                    .get_file_host_obj_mut(&mut env.mem, file_ptr)
-                    .error = true;
-                0
-            }
-            bytes_written => {
-                let bytes_written: GuestUSize = bytes_written.try_into().unwrap();
-                bytes_written / item_size
-            }
-        },
+        bytes_written => bytes_written as GuestUSize / item_size,
     }
 }
 
@@ -838,15 +845,9 @@ fn fflush(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
 }
 
 fn puts(env: &mut Environment, s: ConstPtr<u8>) -> i32 {
-    // errno is cleared at entry; posix_io (and explicit error paths)
-    // set the real errno when an operation fails.
-    set_errno(env, 0);
-
-    let ok = std::io::stdout().write_all(env.mem.cstr_at(s)).is_ok()
-        && std::io::stdout().write_all(b"\n").is_ok();
-    if !ok {
-        // POSIX: puts() returns EOF when the write fails.
-        log!("Warning: puts() failed to write to stdout; returning EOF.");
+    let mut bytes = env.mem.cstr_at(s).to_vec();
+    bytes.push(b'\n');
+    if posix_io::write_bytes(env, STDOUT_FILENO, &bytes) != bytes.len() as i32 {
         return EOF;
     }
     // 0 is the nonnegative success value BSD libc (hence iPhone OS)
@@ -855,18 +856,10 @@ fn puts(env: &mut Environment, s: ConstPtr<u8>) -> i32 {
 }
 
 fn putchar(env: &mut Environment, c: u8) -> i32 {
-    // errno is cleared at entry; posix_io (and explicit error paths)
-    // set the real errno when an operation fails.
-    set_errno(env, 0);
-
-    // putchar() returns the written character (as unsigned char cast to
-    // int) on success, or EOF when the write fails.
-    match std::io::stdout().write(std::slice::from_ref(&c)) {
-        Ok(_) => c as i32,
-        Err(_) => {
-            log!("Warning: putchar() failed to write to stdout; returning EOF.");
-            EOF
-        }
+    if posix_io::write_bytes(env, STDOUT_FILENO, &[c]) == 1 {
+        c as i32
+    } else {
+        EOF
     }
 }
 
@@ -914,6 +907,28 @@ fn remove(env: &mut Environment, path: ConstPtr<u8>) -> i32 {
             log_dbg!("remove('{}') failed: {:?}", path_owned, e);
             set_errno(env, errno);
             -1
+        }
+    }
+}
+
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/tmpnam.3.html
+// tmpnam returns an unused guest path without creating a file. A null
+// argument requests storage reused on the next call.
+fn tmpnam(env: &mut Environment, buffer: MutPtr<u8>) -> MutPtr<u8> {
+    let dst = if buffer.is_null() {
+        *env.libc_state.stdio.tmpnam_buffer.get_or_insert_with(|| env.mem.alloc(1024).cast())
+    } else {
+        buffer
+    };
+    loop {
+        let counter = &mut State::get_mut(env).next_temporary_file_id;
+        *counter = counter.wrapping_add(1);
+        let name = format!("/tmp/tmp.{:016x}", *counter);
+        if !env.fs.exists(GuestPath::new(&name)) {
+            let len = name.len() as GuestUSize;
+            env.mem.bytes_at_mut(dst, len).copy_from_slice(name.as_bytes());
+            env.mem.write(dst + len, 0);
+            return dst;
         }
     }
 }
@@ -1096,6 +1111,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(freopen(_, _, _)),
     export_c_func!(fread(_, _, _, _)),
     export_c_func!(fgetc(_)),
+    export_c_func!(getline(_, _, _)),
+    export_c_func!(__swbuf(_, _)),
     export_c_func!(getc(_)),
     export_c_func!(ungetc(_, _)),
     export_c_func!(fgets(_, _, _)),
@@ -1118,6 +1135,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(puts(_)),
     export_c_func!(putchar(_)),
     export_c_func!(remove(_)),
+    export_c_func!(tmpnam(_)),
     export_c_func!(tmpfile()),
     export_c_func!(setbuf(_, _)),
     export_c_func!(setvbuf(_, _, _, _)),
