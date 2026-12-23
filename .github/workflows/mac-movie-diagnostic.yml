@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   test-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [trace, bounded-refresh]
     runs-on: macos-15-intel
     timeout-minutes: 90
     env:
@@ -148,10 +152,19 @@ jobs:
           add("  unexpectedFinishReason = ![reason isEqual:", '  printf("MOVIE_CALLBACK before_count=%d state=%d expected=%d reason=%d time=%.6f\\n", movie_finish_count,(int)[player playbackState],(int)expectedFinishReason,(int)[reason intValue],(double)[[NSDate date] timeIntervalSince1970]);\n  unexpectedFinishReason = ![reason isEqual:')
           add("  if (!result) {\n    [player play];\n    [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];",'  if (!result) {\n    double started=[[NSDate date] timeIntervalSince1970];\n    [player play];\n    [loop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.4]];\n    printf("MOVIE_AFTER count=%d state=%d elapsed=%.6f\\n", movie_finish_count,(int)[player playbackState],(double)[[NSDate date] timeIntervalSince1970]-started);')
           p.write_text(s)
+          m=Path("src/frameworks/media_player/movie_player.rs")
+          ms=m.read_text()
+          anchor="    let now = Instant::now();\n    loop {\n        let pending = &mut State::get(env).pending_notifications;"
+          assert ms.count(anchor)==1
+          ms=ms.replace("if let Some(finish_at) = finish_at {","if let Some(finish_at) = finish_at { eprintln!(\"MOVIE_SCHED player={player:?} due={:?} audio={audio_playing}\", finish_at.checked_duration_since(Instant::now()));")
+          if "${{ matrix.lane }}" == "bounded-refresh":
+              ms=ms.replace(anchor, "    let budget = State::get(env).pending_notifications.len();\n    for _ in 0..budget {\n        let now = Instant::now();\n        let pending = &mut State::get(env).pending_notifications;")
+          ms=ms.replace("        if deadline > now {", "        if deadline > now { eprintln!(\"MOVIE_WAIT captured_late={:?} actual_remaining={:?}\",now.elapsed(),deadline.checked_duration_since(Instant::now()));")
+          m.write_text(ms)
           PY
           bad=0
           for i in 1 2 3; do
             cargo test --target x86_64-apple-darwin -- --nocapture >"$RUNNER_TEMP/trace$i.log" 2>&1 || bad=1
-            grep -aE 'MOVIE_CALLBACK|MOVIE_AFTER|test_movie_prepare_without_autoplay|Passed [0-9]+ out of|error:' "$RUNNER_TEMP/trace$i.log" || tail -30 "$RUNNER_TEMP/trace$i.log"
+            grep -aE 'MOVIE_SCHED|MOVIE_WAIT|MOVIE_CALLBACK|MOVIE_AFTER|test_movie_prepare_without_autoplay|Passed [0-9]+ out of|error:' "$RUNNER_TEMP/trace$i.log" || tail -30 "$RUNNER_TEMP/trace$i.log"
           done
           exit $bad
