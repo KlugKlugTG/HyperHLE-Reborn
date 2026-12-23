@@ -162,7 +162,17 @@ impl Binding {
         match self {
             Self::Gamepad(button) => button.display_name().to_string(),
             Self::Key(key) => format!("{key:?}"),
-            Self::Mouse(button) => format!("Mouse {button:?}"),
+            Self::Mouse(button) => {
+                use sdl2::mouse::MouseButton::*;
+                match button {
+                    Left => "LMB",
+                    Right => "RMB",
+                    Middle => "MMB",
+                    X1 => "X1",
+                    X2 => "X2",
+                    Unknown => "?",
+                }.to_string()
+            }
         }
     }
 }
@@ -1538,6 +1548,9 @@ fn apply_input(ui: &mut Ui, button: Binding, pressed: bool) -> Option<Vec<Marker
     }
     if pressed {
         if let Some(index) = ui.bind_target.take() {
+            if button == Binding::Key(sdl2::keyboard::Scancode::Escape) {
+                return Some(Vec::new());
+            }
             if index < ui.markers.len() {
                 release_marker(ui, index);
                 if button == Binding::Key(sdl2::keyboard::Scancode::Delete) {
@@ -2004,11 +2017,7 @@ unsafe fn build_scene(
             rect.h - 2.0 * inset,
             fill,
         );
-        let label = if armed {
-            "?".to_string()
-        } else {
-            marker.label()
-        };
+        let label = marker.label();
         // Centred by eye: the atlas has no side bearings to measure with.
         // `s` shrinks when a long label would not fit the marker, so "L1" and
         // "<LS" both stay inside it at any screen size.
@@ -2030,6 +2039,22 @@ unsafe fn build_scene(
             label_size,
             label_color,
         );
+    }
+    if let Some((_, rect)) = layout.markers.iter().find(|(i, _)| Some(*i) == ui.bind_target) {
+        let lines = ["PRESS KEY / MOUSE / PAD", "ESC CANCEL   DEL REMOVE"];
+        let width = (146.0 * s).min(viewport.2 as f32);
+        let height = (29.0 * s).min(viewport.3 as f32);
+        let x = (rect.x + (rect.w - width) * 0.5).clamp(0.0, viewport.2 as f32 - width);
+        let above = rect.y - height - 3.0 * s;
+        let y = if above >= 0.0 { above } else {
+            (rect.y + rect.h + 3.0 * s).min(viewport.3 as f32 - height)
+        };
+        scene.rect(x, y, width, height, COL_PANEL);
+        let font = (9.0 * s).min(width / 16.0).min(height / 3.0);
+        for (line, text) in lines.iter().enumerate() {
+            let color = if line == 0 { COL_TEXT } else { COL_TEXT_DIM };
+            scene.text(gles, text, x + font * 0.5, y + font * (0.4 + line as f32 * 1.25), font, color);
+        }
     }
     Some(scene)
 }
@@ -2849,6 +2874,19 @@ mod tests {
         assert!((ui.markers[0].y - 200.0 / 320.0).abs() < 0.01);
         // A drag must not arm the marker for binding.
         assert_eq!(ui.bind_target, None);
+    }
+
+    #[test]
+    fn cancelling_a_rebind_preserves_the_marker_and_its_binding() {
+        let mut ui = ui_with_marker(0.5, 0.5);
+        let binding = Binding::Gamepad(Button::A);
+        ui.markers[0].button = Some(binding);
+        tap(&mut ui, (240.0, 160.0), VIEWPORT);
+        let escape = Binding::Key(sdl2::keyboard::Scancode::Escape);
+        assert!(apply_input(&mut ui, escape, true).unwrap().is_empty());
+        assert_eq!(ui.bind_target, None);
+        assert_eq!(ui.markers[0].button, Some(binding));
+        assert!(apply_input(&mut ui, escape, true).is_none());
     }
 
     #[test]

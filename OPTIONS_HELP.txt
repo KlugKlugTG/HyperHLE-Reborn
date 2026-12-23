@@ -544,7 +544,7 @@ Other options:
         keyboard key, mouse button or gamepad button to bind it. To bind the
         left mouse button, click again anywhere, including on the marker. Holding the
         bound input touches the marker's position until you release it.
-        Press Delete to remove the selected marker. On a touchscreen, tap
+        Press Escape to cancel a binding change or Delete to remove the marker. On a touchscreen, tap
         the selected marker again to remove it. Use "Clear all" to
         remove every marker for this app.
 
