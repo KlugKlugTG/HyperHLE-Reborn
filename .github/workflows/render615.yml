@@ -10,7 +10,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: '66a2f14aef1a4f7f157ad98cc97a954e40ed874a'
+  SOURCE: '74bde597611a9c1b867e01ac7f2bc475e3439fa5'
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
   ALSOFT_DRIVERS: "null"
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [guitar-hero]
+        game: [stella]
         backend: [on_gl2]
     env:
       GAME: ${{ matrix.game }}
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 51653838229
+          run-id: 51656336892
           name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Install Xvfb, Mesa and input tools
@@ -51,8 +51,8 @@ jobs:
           sha256sum emulator/HyperHLE | tee results/binary.sha256
       - name: Fetch the game on the runner
         run: |
-          if [[ "$GAME" == maple* ]]; then
-            url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplestory.thief_1.1_ios-3.1.2_maplethief_c048933d.ipa'
+          if [[ "$GAME" == stella* ]]; then
+            url='https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20Stella/Angry%20Birds%20Stella%201.0.0.ipa'
           else
             url=$(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
           fi
@@ -74,16 +74,16 @@ jobs:
           PY
       - name: Drive and capture the game
         run: |
-          if [[ "$GAME" == maple* ]]; then
-            export TOUCHHLE_TRACE_MSGS=0 TOUCHHLE_TRACE_LAYER_DRAW=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_ROTATION=1
-            STEPS='1:-'
+          if [[ "$GAME" == stella* ]]; then
+            export RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1
+            STEPS='0.1:- 1:- 1:- 2:- 3:- 3:- 5:- 5:0.5,0.5 4:- 5:- 5:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
           fi
           args=()
           for step in $STEPS; do args+=(--step "$step"); done
           if [[ "$BACKEND" != on_gl2 ]]; then export SDL_VIDEO_X11_FORCE_EGL=1; fi
-          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 --require-touch-delivery --require-nonblack-frame --require-frame-change --require-frame-content -- --force-composition --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
+          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 --require-touch-delivery --require-nonblack-frame --require-frame-change --require-frame-content -- --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
       - name: Summarize and assemble contact sheet
         if: always()
         run: |
@@ -92,8 +92,8 @@ jobs:
             tail -15 emulator.log | cut -b 1-240
             grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' emulator.log | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 | tee errors.txt || true
             grep -Ei 'TOUCH-|rotation|presenter|FBO-TRACE|readback|Driver info|RBSIZE|Viewport|scissor|orthof|frustum|native draw|MapleThief\[|TexImage|Texture|panic' emulator.log | cut -b 1-1300 | head -175 | tee summary.txt || true
-            tail -n 55 emulator.log > last.txt
-            grep -Ei "TOUCH-|SetState|UIControl|MapleThief\[|WARN|PANIC|ERROR|LAYER-DRAW|MSGTRACE.*(drawRect|touches|click|Play|press|release|start|menu|choose|setTitle|alert|keyBoard|field|keyboard)" emulator.log | grep -v FULLSCREEN | cut -c1-440 | head -2500 > calls.txt || true
+            tail -n 150 emulator.log > last.txt
+            grep -Ei "TOUCH-|SetState|UIControl|MapleThief\[|WARN|PANIC|ERROR|LAYER-DRAW|NULL-PAGE|rejected|guest|unimplemented|faked|unresolved|MSGTRACE.*(drawRect|touches|click|Play|press|release|start|menu|choose|setTitle|alert|keyBoard|field|keyboard)" emulator.log | grep -v FULLSCREEN | cut -c1-440 | head -2500 > calls.txt || true
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 3x -geometry '300x210+1+1' -quality 85 sheet.jpg
       - uses: actions/upload-artifact@v4
