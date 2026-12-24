@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 76393a4c538154d155a90333c850b13d42c15669
+          ref: 51dd63c494d1de507f6fd1301f0b227f8e2d6a6f
           submodules: recursive
           fetch-depth: 1
           persist-credentials: false
@@ -254,6 +254,8 @@ jobs:
           package=$("$aapt" dump badging HyperHLE-emulator.apk | sed -n "s/^package: name=\x27\([^\x27]*\)\x27.*/\1/p")
           test -n "$package"
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global policy_control immersive.preconfirms=*
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
           adb shell am start -W -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/picker.log"
           adb shell am force-stop "$package"
@@ -269,9 +271,14 @@ jobs:
           adb shell am start -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/start.log"
           # Keep guest networking at the emulator default; this is a display reproduction only.
           elapsed=0
-          for target in 2 5 10 18 30 48 70 95 120 150 180; do
+          for target in 5 15 35 60 80 100 120 145 170 190 215 240 270 300 330 360 390 420; do
             sleep "$((target-elapsed))"
             adb exec-out screencap -p > "$RESULT_DIR/step-$(printf "%03d" "$target").png"
+            if [[ $target == 15 ]]; then
+              adb shell uiautomator dump /sdcard/screen.xml || true
+              adb exec-out cat /sdcard/screen.xml > "$RESULT_DIR/screen.xml" || true
+              if grep -q 'Got it' "$RESULT_DIR/screen.xml"; then adb shell input tap 1460 502; fi
+            fi
             elapsed=$target
           done
           adb logcat -d -v threadtime > "$RESULT_DIR/logcat.txt"
@@ -279,6 +286,8 @@ jobs:
           montage "$RESULT_DIR"/step-*.png -tile 3x -geometry '350x200+2+2' -background '#333333' -quality 88 "$RESULT_DIR/frames.jpg"
           grep -aE 'Auto-launching:|Identifier:|EAGLContext .* FPS:|FATAL|SIGSEGV' "$RESULT_DIR/logcat.txt" | tail -15 || true
           grep -aF 'Identifier: com.naturalmotion.customstreetracer2' "$RESULT_DIR/logcat.txt" "$RESULT_DIR/HyperHLE_log.txt"
+          grep -aF 'iPhone6 device family is chosen' "$RESULT_DIR/HyperHLE_log.txt"
+          grep -aF 'AppDataRoot/AssetBundles/High/' "$RESULT_DIR/HyperHLE_log.txt" | tail -2
           adb shell pidof "$package"
       - name: Archive logs and frames (not the APK or IPA)
         uses: actions/upload-artifact@v4
