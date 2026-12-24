@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: '424ae537ed5f263b462dd1fb9c7a9ee1e9e20b92'
+  SOURCE: 'd22eb20e33057b78b72f96bfe5d7650505d59f57'
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
   ALSOFT_DRIVERS: "null"
