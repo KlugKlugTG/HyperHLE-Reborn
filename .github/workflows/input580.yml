@@ -1,7 +1,7 @@
-name: Game input verification 580
+name: Trace game preferences 580
 on:
   push:
-    branches: [diagnostics/580-input]
+    branches: [diagnostics/580-prefs]
 permissions:
   contents: read
   actions: read
@@ -17,6 +17,41 @@ env:
   TOUCHHLE_TRACE_TOUCHES: "1"
   LIBGL_ALWAYS_SOFTWARE: "1"
 jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GAME: trench-run
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get install -qq -y aria2
+      - name: Fetch the game on the runner
+        run: |
+          if [[ "$GAME" == charlie* ]]; then
+            url='https://archive.org/download/charlie-the-steak-hd-ios-all-versions/Cracked/32-bit/Charlie%2C%20the%20Steak%20HD%201.2%20%28642%29%2032-bit%20644917768-838598294%20Cracked.ipa'
+          else
+            url=$(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          if ! timeout 180 aria2c --dir="$RUNNER_TEMP" --out=game.ipa --max-connection-per-server=4 --split=4 --min-split-size=8M --timeout=25 --connect-timeout=15 --max-tries=2 --file-allocation=none --summary-interval=15 "$url"; then
+            curl -fLSs --retry 2 --connect-timeout 20 --max-time 300 "$url" -o "$RUNNER_TEMP/game.ipa" --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          fi
+          sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          python3 - <<'PY'
+          import os, plistlib, re, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
+              for name in app.namelist():
+                  if name.endswith('.plist'):
+                      try:
+                          print("PREF-PLIST", name, str(plistlib.loads(app.read(name)))[:5500])
+                      except Exception:
+                          print("PREF-ERROR", name, app.read(name)[:120])
+                  elif re.search(r'pref|setting|config|dogfight|default|difficulty|[.]xml$|[.]txt$',name,re.I):
+                      print("PREF-FILE",name, str(app.read(name)[:120]))
+              data=app.read("Payload/TrenchBuild.app/TrenchBuild")
+              print("PREF-SYMBOLS", sorted(set(re.findall(rb'[a-zA-Z0-9_:.]{0,35}(?:tietoshoot|dogfight|settings|prefs|defaults|difficulty|[.]plist)[a-zA-Z0-9_:.]{0,50}',data,re.I)))[:220])
+          PY
   build:
     env:
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -49,6 +84,17 @@ jobs:
       - uses: lukka/get-cmake@latest
         with:
           cmakeVersion: "~3.29.0"
+      - name: Observe Foundation preferences and plist loading on CI
+        run: |
+          cd src/frameworks/foundation
+          sed -i '/^- (id)objectForKey:(id)key {/a\    if key != nil { log!("PREF-READ {:?} {}", this, to_rust_string(env,key)); }' ns_user_defaults.rs
+          sed -i '/^- (())setObject:(id)object forKey:(id)key {/a\    if key != nil { let desc: id = msg![env; object description]; if desc != nil { log!("PREF-WRITE {:?} {} {:?}", this, to_rust_string(env,key), to_rust_string(env,desc)); } }' ns_user_defaults.rs
+          sed -i '/^- (())registerDefaults:(id)registration_dictionary {/a\    let desc: id = msg![env; registration_dictionary description]; if desc != nil { log!("PREF-REGISTER {:?} {:?}", this, to_rust_string(env,desc)); }' ns_user_defaults.rs
+          sed -i '/^- (bool)synchronize {/a\    log!("PREF-SYNC {:?}", this);' ns_user_defaults.rs
+          sed -i '/^pub(super) fn deserialize_plist_from_file(/,/^}/s/log_dbg!(/log!(/' ns_property_list_serialization.rs
+          sed -i '/^    let path = path_for_resource_helper(env, bundle, name, nil, directory, extension);/a\    log!("PREF-RESOURCE {:?} {:?} {:?}", ns_string::to_rust_string(env,name), (extension != nil).then(|| ns_string::to_rust_string(env,extension)), (path != nil).then(|| ns_string::to_rust_string(env,path)));' ns_bundle.rs
+          sed -i '/pub fn open<P: AsRef<GuestPath>>/a\        log!("PREF-OPEN {:?}", path.as_ref().as_str());' ../../fs.rs
+          git diff --stat
       - run: cargo build --release --locked
       - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
       - uses: actions/upload-artifact@v4
@@ -103,7 +149,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [charlie, trench-run]
+        game: [trench-run]
     env:
       GAME: ${{ matrix.game }}
     steps:
@@ -173,6 +219,9 @@ jobs:
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
           tail -n 160 emulator.log > last.txt
+          grep -Ei "PREF-|plist|default|settings|array|dogfight|tiestoshoot|index out" emulator.log | cut -b 1-2000 | head -1200 > prefs.txt || true
+          find ../emulator -type f -name '*.plist' -print | head -20 || true
+          grep -Ei 'PREF-(READ|WRITE|REGISTER|SYNC)|Reading plist|parse plist' prefs.txt | head -85 || true
           grep -Ei 'mission|start game|xwing|unity|timebase|checking|level_switch|gesture|panic|warning|error|end game' emulator.log | cut -b1-240 | tail -150 > summary.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -181,6 +230,7 @@ jobs:
           path: |
             results/sheet.jpg
             results/last.txt
+            results/prefs.txt
             results/summary.txt
             results/metrics.json
       - uses: actions/upload-artifact@v4
