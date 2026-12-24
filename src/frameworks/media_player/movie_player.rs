@@ -6,8 +6,8 @@
  */
 //! `MPMoviePlayerController` and `MPMoviePlayerViewController`.
 //!
-//! `MPMoviePlayerController` uses the bundled OpenH264 decoder for H.264 MP4
-//! movies, then presents decoded frames through the Core Animation layer. The
+//! `MPMoviePlayerController` decodes H.264 and MPEG-4 Visual movies
+//! and presents decoded frames through the Core Animation layer. The
 //! controller also reproduces Apple's asynchronous load and playback lifecycle.
 //!
 //! 1. By default, `initWithContentURL:` starts the legacy asynchronous preload
@@ -350,7 +350,7 @@ struct MPMoviePlayerControllerHostObject {
     /// back as 0.0 whenever the movie is paused or stopped.
     playback_rate: f64,
     load_state: MPMovieLoadState,
-    /// Natural dimensions reported by the supported H.264 video track.
+    /// Natural dimensions reported by the supported video track.
     video_info: Option<MovieVideoInfo>,
     /// Placeholder dimensions used when the movie has no supported video track.
     natural_size: CGSize,
@@ -888,7 +888,7 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
             }
             if let Some(info) = MovieVideo::probe(&bytes) {
                 log_dbg!(
-                    "MPMoviePlayerController {:?}: H.264 video is {}x{}",
+                    "MPMoviePlayerController {:?}: video is {}x{}",
                     this,
                     info.width,
                     info.height

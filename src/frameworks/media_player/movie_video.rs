@@ -4,25 +4,27 @@
  * If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! Built-in H.264 video decoding for `MPMoviePlayerController`.
+//! Shared H.264 and MPEG-4 Visual decoding for MediaPlayer and AVFoundation.
 
 use openh264::decoder::{Decoder, DecoderConfig, Flush};
 use openh264::formats::YUVSource;
 use openh264::OpenH264API;
+use oxideav_mpeg4video::{decoder::Mpeg4VideoDecoder, DecodedFrame};
 use std::collections::VecDeque;
 use std::io::Cursor;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use symphonia::core::codecs::video::well_known::{
-    extra_data::VIDEO_EXTRA_DATA_ID_AVC_DECODER_CONFIG, CODEC_ID_H264,
+    extra_data::VIDEO_EXTRA_DATA_ID_AVC_DECODER_CONFIG, CODEC_ID_H264, CODEC_ID_MPEG4,
 };
+use symphonia::core::codecs::video::VIDEO_EXTRA_DATA_ID_NULL;
 use symphonia::core::codecs::CodecParameters;
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::units::TimeBase;
+use symphonia::core::units::{TimeBase, Timestamp};
 
 const MAX_QUEUED_FRAMES: usize = 4;
 const MAX_FRAME_PIXELS: usize = 8_294_400;
@@ -63,12 +65,21 @@ struct SharedFrames {
     changed: Condvar,
 }
 
+enum VideoConfig {
+    Avc {
+        nal_length_size: usize,
+        parameter_sets: Vec<u8>,
+    },
+    Mpeg4 {
+        headers: Box<[u8]>,
+    },
+}
+
 struct VideoTrackInfo {
     track_id: u32,
     time_base: TimeBase,
-    nal_length_size: usize,
-    parameter_sets: Vec<u8>,
-    video: MovieVideoInfo,
+    config: VideoConfig,
+    encoded: MovieVideoInfo,
     transform: TrackTransform,
 }
 
@@ -81,7 +92,7 @@ pub struct MovieVideo {
 }
 
 // ISO BMFF / QuickTime tkhd stores the display transform independently
-// of the encoded H.264 dimensions. Typical phone movies use quarter turns
+// of the encoded dimensions. Typical phone movies use quarter turns
 // (occasionally mirrored). Translation only positions the transformed
 // rectangle; for movie contents we normalize it to its own bounding box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -209,9 +220,9 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
             let Some(CodecParameters::Video(video)) = track.codec_params.as_ref() else {
                 return None;
             };
-            (video.codec == CODEC_ID_H264).then_some((track, video))
+            matches!(video.codec, CODEC_ID_H264 | CODEC_ID_MPEG4).then_some((track, video))
         })
-        .ok_or_else(|| "no H.264 video track".to_string())?;
+        .ok_or_else(|| "no supported video track".to_string())?;
     let width = u32::from(
         video
             .width
@@ -237,12 +248,28 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
     let time_base = track
         .time_base
         .unwrap_or_else(|| TimeBase::try_from_recip(24).unwrap());
-    let config = video
-        .extra_data
-        .iter()
-        .find(|entry| entry.id == VIDEO_EXTRA_DATA_ID_AVC_DECODER_CONFIG)
-        .ok_or_else(|| "AVC decoder configuration is missing".to_string())?;
-    let (nal_length_size, parameter_sets) = avcc_to_annex_b(&config.data)?;
+    let config = if video.codec == CODEC_ID_H264 {
+        let config = video
+            .extra_data
+            .iter()
+            .find(|entry| entry.id == VIDEO_EXTRA_DATA_ID_AVC_DECODER_CONFIG)
+            .ok_or("AVC decoder configuration is missing")?;
+        let (nal_length_size, parameter_sets) = avcc_to_annex_b(&config.data)?;
+        VideoConfig::Avc {
+            nal_length_size,
+            parameter_sets,
+        }
+    } else {
+        // Symphonia exposes esds DecoderSpecificInfo without an extra-data
+        // type. Some writers put the VOL header in the first sample instead.
+        let headers = video
+            .extra_data
+            .iter()
+            .find(|entry| entry.id == VIDEO_EXTRA_DATA_ID_NULL)
+            .map(|entry| entry.data.clone())
+            .unwrap_or_default();
+        VideoConfig::Mpeg4 { headers }
+    };
 
     let transform = read_track_transform(movie_bytes, track.id);
     log!(
@@ -252,16 +279,17 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
     Ok(VideoTrackInfo {
         track_id: track.id,
         time_base,
-        nal_length_size,
-        parameter_sets,
-        video: transform.dimensions(width, height),
+        config,
+        encoded: MovieVideoInfo { width, height },
         transform,
     })
 }
 
-
-
-
+impl VideoTrackInfo {
+    fn display_size(&self) -> MovieVideoInfo {
+        self.transform.dimensions(self.encoded.width, self.encoded.height)
+    }
+}
 
 pub(crate) fn media_tracks(movie_bytes: &[u8]) -> Vec<MovieMediaTrackInfo> {
     let stream = MediaSourceStream::new(
@@ -462,6 +490,186 @@ fn queue_frame(shared: &SharedFrames, frame: MovieFrame) -> bool {
     true
 }
 
+// MPEG-4 Visual uses studio-range YCbCr 4:2:0. OxideAV keeps full 16x16
+// macroblocks for prediction. Crop before applying the track matrix, then
+// write bottom-up rows directly into the Core Animation texture.
+fn mpeg4_frame(
+    frame: &DecodedFrame,
+    info: &VideoTrackInfo,
+    cycle: u64,
+) -> Result<MovieFrame, String> {
+    let width = info.encoded.width as usize;
+    let height = info.encoded.height as usize;
+    let stride = frame.width();
+    if frame.bits_per_pixel() != 8 || width > stride || height > frame.height() {
+        return Err("unsupported MPEG-4 Visual frame depth or dimensions".into());
+    }
+    let pts = frame
+        .pts()
+        .and_then(|pts| info.time_base.calc_time(Timestamp::new(pts)))
+        .ok_or("missing MPEG-4 Visual presentation time")?
+        .as_secs_f64()
+        .max(0.0);
+    let display = info.display_size();
+    let mut rgba = vec![0; width * height * 4];
+    let luma = frame.luma_samples();
+    let cb = frame.cb_samples();
+    let cr = frame.cr_samples();
+    for y in 0..height {
+        for x in 0..width {
+            let chroma = (y / 2) * (stride / 2) + x / 2;
+            let u = i32::from(cb[chroma]) - 128;
+            let v = i32::from(cr[chroma]) - 128;
+            // ITU-R BT.601, scaled by 256 with round-to-nearest.
+            let l = 298 * (i32::from(luma[y * stride + x]) - 16) + 128;
+            let channel = |delta: i32| ((l + delta) >> 8).clamp(0, 255) as u8;
+            let (dx, dy) = info.transform.pixel(x, y, width, height);
+            let i = ((display.height as usize - dy - 1) * display.width as usize + dx) * 4;
+            rgba[i..i + 4].copy_from_slice(&[
+                channel(409 * v),
+                channel(-100 * u - 208 * v),
+                channel(516 * u),
+                255,
+            ]);
+        }
+    }
+    Ok(MovieFrame {
+        rgba,
+        width: display.width,
+        height: display.height,
+        pts,
+        cycle,
+    })
+}
+
+fn decode_cycle(
+    movie_bytes: Arc<[u8]>,
+    shared: &SharedFrames,
+    info: &VideoTrackInfo,
+    cycle: u64,
+) -> Result<bool, String> {
+    let stream = MediaSourceStream::new(Box::new(Cursor::new(movie_bytes)), Default::default());
+    let mut format = symphonia::default::get_probe()
+        .probe(
+            &Hint::new(),
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .map_err(|error| format!("container probe failed: {error}"))?;
+    let mut next_sample = || loop {
+        if is_stopped(shared) {
+            return Ok(None);
+        }
+        match format.next_packet() {
+            Ok(Some(packet)) if packet.track_id != info.track_id => continue,
+            Ok(packet) => return Ok(packet),
+            Err(SymphoniaError::IoError(error))
+                if error.kind() == std::io::ErrorKind::UnexpectedEof =>
+            {
+                return Ok(None);
+            }
+            Err(SymphoniaError::DecodeError(error)) => {
+                log!("MPMoviePlayerController video: skipping malformed MP4 packet: {error}");
+            }
+            Err(error) => return Err(format!("packet read failed: {error}")),
+        }
+    };
+    let mut decoded_any = false;
+    let mut emit = |frame: MovieFrame| {
+        if !decoded_any {
+            log!("MPMoviePlayerController video: decoded first frame at {:.3}s", frame.pts);
+            decoded_any = true;
+        }
+        queue_frame(shared, frame)
+    };
+
+    match &info.config {
+        VideoConfig::Mpeg4 { headers } => {
+            let mut decoder = Mpeg4VideoDecoder::new();
+            if !headers.is_empty() {
+                decoder.decode(headers).map_err(|e| format!("MPEG-4 headers: {e}"))?;
+                if let Some(vol) = decoder.vol() {
+                    if usize::from(vol.width) * usize::from(vol.height) > MAX_FRAME_PIXELS {
+                        return Err("oversized MPEG-4 Visual object layer".into());
+                    }
+                }
+            }
+            loop {
+                let sample = next_sample()?;
+                // The decoder carries packet PTS through display reordering.
+                // Flush the final reference picture only at end of stream.
+                let frames = match &sample {
+                    Some(packet) => decoder
+                        .decode_with_pts(&packet.data, Some(packet.pts.get()))
+                        .map_err(|e| format!("MPEG-4 Visual decode failed: {e}"))?,
+                    None => decoder.flush(),
+                };
+                for frame in frames {
+                    if !emit(mpeg4_frame(&frame, info, cycle)?) {
+                        return Ok(false);
+                    }
+                }
+                if sample.is_none() {
+                    break;
+                }
+            }
+        }
+        VideoConfig::Avc {
+            nal_length_size,
+            parameter_sets,
+        } => {
+            // Flushing each access unit breaks references for B-frames.
+            let config = DecoderConfig::new().flush_after_decode(Flush::NoFlush);
+            let mut decoder = Decoder::with_api_config(OpenH264API::from_source(), config)
+                .map_err(|e| format!("OpenH264 init failed: {e}"))?;
+            decoder.decode(parameter_sets).map_err(|e| format!("AVC headers: {e}"))?;
+
+            let mut pending_pts = Vec::new();
+            let mut last_pts: Option<f64> = None;
+            let mut frame_duration = 1.0 / 24.0;
+            loop {
+                let sample = next_sample()?;
+                let fallback = last_pts.map_or(0.0, |last| last + frame_duration);
+                let mut output = |yuv, pts: f64| -> Result<bool, String> {
+                    let frame = make_frame(yuv, pts, info.transform, cycle)?;
+                    if let Some(previous) = last_pts {
+                        if pts > previous {
+                            frame_duration = (pts - previous).clamp(1.0 / 240.0, 1.0);
+                        }
+                    }
+                    last_pts = Some(pts);
+                    Ok(emit(frame))
+                };
+                let Some(packet) = sample else {
+                    let delayed = decoder.flush_remaining().map_err(|e| format!("AVC flush: {e}"))?;
+                    for yuv in delayed {
+                        if !output(yuv, next_pts(&mut pending_pts, fallback).max(0.0))? {
+                            return Ok(false);
+                        }
+                    }
+                    break;
+                };
+                let (annex_b, has_picture) = packet_to_annex_b(&packet.data, *nal_length_size)?;
+                if !has_picture {
+                    continue;
+                }
+                let pts = info.time_base.calc_time(packet.pts)
+                    .map_or(fallback, |time| time.as_secs_f64());
+                pending_pts.push(pts);
+                if let Some(yuv) = decoder.decode(&annex_b)
+                    .map_err(|e| format!("OpenH264 decode failed at {pts:.3}s: {e}"))?
+                {
+                    if !output(yuv, next_pts(&mut pending_pts, pts).max(0.0))? {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+    }
+    Ok(decoded_any)
+}
+
 fn decode_movie(
     movie_bytes: Arc<[u8]>,
     shared: Arc<SharedFrames>,
@@ -469,163 +677,21 @@ fn decode_movie(
     info: VideoTrackInfo,
 ) {
     let mut cycle = 0u64;
-    loop {
-        if is_stopped(&shared) {
-            return;
-        }
-        let stream = MediaSourceStream::new(
-            Box::new(Cursor::new(movie_bytes.to_vec())),
-            Default::default(),
-        );
-        let mut format = match symphonia::default::get_probe().probe(
-            &Hint::new(),
-            stream,
-            FormatOptions::default(),
-            MetadataOptions::default(),
-        ) {
-            Ok(format) => format,
+    while !is_stopped(&shared) {
+        match decode_cycle(movie_bytes.clone(), &shared, &info, cycle) {
+            Ok(true) if looping => cycle = cycle.saturating_add(1),
+            Ok(_) => break,
             Err(error) => {
-                log!("MPMoviePlayerController video: container probe failed: {error}");
-                return;
-            }
-        };
-        // Flushing after every access unit breaks OpenH264 reference state for B-frame streams.
-        let decoder_config = DecoderConfig::new().flush_after_decode(Flush::NoFlush);
-        let mut decoder = match Decoder::with_api_config(OpenH264API::from_source(), decoder_config)
-        {
-            Ok(decoder) => decoder,
-            Err(error) => {
-                log!("MPMoviePlayerController video: OpenH264 init failed: {error}");
-                return;
-            }
-        };
-        if let Err(error) = decoder.decode(&info.parameter_sets) {
-            log!("MPMoviePlayerController video: OpenH264 rejected AVC headers: {error}");
-            return;
-        }
-
-        let mut pending_pts = Vec::new();
-        let mut last_pts = None;
-        let mut frame_duration = 1.0 / 24.0;
-        let mut decoded_any = false;
-        loop {
-            if is_stopped(&shared) {
-                return;
-            }
-            let packet = match format.next_packet() {
-                Ok(Some(packet)) => packet,
-                Ok(None) => break,
-                Err(SymphoniaError::IoError(error))
-                    if error.kind() == std::io::ErrorKind::UnexpectedEof =>
-                {
-                    break;
-                }
-                Err(SymphoniaError::DecodeError(error)) => {
-                    log!("MPMoviePlayerController video: skipping malformed MP4 packet: {error}");
-                    continue;
-                }
-                Err(SymphoniaError::ResetRequired) => {
-                    log!("MPMoviePlayerController video: MP4 stream requested a decoder reset");
-                    return;
-                }
-                Err(error) => {
-                    log!("MPMoviePlayerController video: packet read failed: {error}");
-                    return;
-                }
-            };
-            if packet.track_id != info.track_id {
-                continue;
-            }
-
-            let (annex_b, has_picture) = match packet_to_annex_b(&packet.data, info.nal_length_size)
-            {
-                Ok(sample) => sample,
-                Err(error) => {
-                    log!("MPMoviePlayerController video: invalid AVC sample: {error}");
-                    return;
-                }
-            };
-            if !has_picture {
-                continue;
-            }
-            let pts = info.time_base.calc_time(packet.pts).map_or_else(
-                || last_pts.map_or(0.0, |last| last + frame_duration),
-                |time| time.as_secs_f64(),
-            );
-            pending_pts.push(pts);
-            let decoded = match decoder.decode(&annex_b) {
-                Ok(decoded) => decoded,
-                Err(error) => {
-                    let failed_pts = next_pts(&mut pending_pts, pts);
-                    log!("MPMoviePlayerController video: OpenH264 decode failed at {failed_pts:.3}s: {error}");
-                    return;
-                }
-            };
-            let Some(yuv) = decoded else {
-                continue;
-            };
-            let frame_pts = next_pts(&mut pending_pts, pts).max(0.0);
-            let frame = match make_frame(yuv, frame_pts, info.transform, cycle) {
-                Ok(frame) => frame,
-                Err(error) => {
-                    log!("MPMoviePlayerController video: {error}");
-                    return;
-                }
-            };
-            if let Some(previous) = last_pts {
-                if frame_pts > previous {
-                    frame_duration = (frame_pts - previous).clamp(1.0 / 240.0, 1.0);
-                }
-            }
-            last_pts = Some(frame_pts);
-            if !decoded_any {
-                log!("MPMoviePlayerController video: decoded first frame at {frame_pts:.3}s");
-            }
-            decoded_any = true;
-            if !queue_frame(&shared, frame) {
-                return;
+                log!("MPMoviePlayerController video: {error}");
+                break;
             }
         }
-
-        let delayed_frames = match decoder.flush_remaining() {
-            Ok(frames) => frames,
-            Err(error) => {
-                log!("MPMoviePlayerController video: couldn't flush delayed H.264 frames: {error}");
-                Vec::new()
-            }
-        };
-        for yuv in delayed_frames {
-            let fallback = last_pts.map_or(0.0, |pts| pts + frame_duration);
-            let frame_pts = next_pts(&mut pending_pts, fallback).max(0.0);
-            let frame = match make_frame(yuv, frame_pts, info.transform, cycle) {
-                Ok(frame) => frame,
-                Err(error) => {
-                    log!("MPMoviePlayerController video: {error}");
-                    return;
-                }
-            };
-            if let Some(previous) = last_pts {
-                if frame_pts > previous {
-                    frame_duration = (frame_pts - previous).clamp(1.0 / 240.0, 1.0);
-                }
-            }
-            last_pts = Some(frame_pts);
-            decoded_any = true;
-            if !queue_frame(&shared, frame) {
-                return;
-            }
-        }
-
-        if !looping || !decoded_any {
-            return;
-        }
-        cycle = cycle.saturating_add(1);
     }
 }
 
 impl MovieVideo {
     pub fn probe(movie_bytes: &[u8]) -> Option<MovieVideoInfo> {
-        video_track_info(movie_bytes).ok().map(|info| info.video)
+        video_track_info(movie_bytes).ok().map(|info| info.display_size())
     }
 
     pub fn start(movie_bytes: &[u8], looping: bool) -> Option<MovieVideo> {
@@ -636,7 +702,11 @@ impl MovieVideo {
                 return None;
             }
         };
-        let video_info = info.video;
+        let video_info = info.display_size();
+        let codec = match &info.config {
+            VideoConfig::Avc { .. } => "H.264 (OpenH264)",
+            VideoConfig::Mpeg4 { .. } => "MPEG-4 Visual (OxideAV)",
+        };
         let shared = Arc::new(SharedFrames {
             state: Mutex::new(QueueState {
                 frames: VecDeque::new(),
@@ -657,7 +727,7 @@ impl MovieVideo {
             }
         };
         log!(
-            "MPMoviePlayerController video: decoding {}x{} H.264 movie with OpenH264 (looping: {})",
+            "MPMoviePlayerController video: decoding {}x{} {codec} movie (looping: {})",
             video_info.width,
             video_info.height,
             looping
@@ -821,6 +891,39 @@ mod tests {
             frame_count, 8,
             "decoder did not deliver eight frames in time"
         );
+    }
+
+    // Fixture generated with ffmpeg -f lavfi -i testsrc2=size=34x18:rate=24
+    // -frames:v 8 -c:v mpeg4 -bf 0 -q:v 3 -pix_fmt yuv420p -flags +bitexact
+    // -fflags +bitexact -map_metadata -1 mpeg4-smoke.mp4
+    // https://developer.apple.com/documentation/coremedia/kcmvideocodectype_mpeg4video
+    #[test]
+    fn mpeg4_visual_crops_padding_and_drains_the_last_picture() {
+        let bytes = include_bytes!("../../../tests/fixtures/mpeg4-smoke.mp4");
+        assert_eq!(
+            MovieVideo::probe(bytes),
+            Some(MovieVideoInfo {
+                width: 34,
+                height: 18,
+            })
+        );
+        let mut movie = MovieVideo::start(bytes, false).expect("MPEG-4 Visual should open");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        for index in 0..8 {
+            let pts = f64::from(index) / 24.0;
+            let frame = loop {
+                if let Some(frame) = movie.take_frame(pts) {
+                    break frame;
+                }
+                assert!(Instant::now() < deadline, "missing MPEG-4 frame {index}");
+                thread::sleep(Duration::from_millis(1));
+            };
+            assert_eq!((frame.width, frame.height), (34, 18));
+            assert_eq!(frame.rgba.len(), 34 * 18 * 4);
+            assert!((frame.pts - pts).abs() < 0.001);
+            assert!(frame.rgba.chunks_exact(4).all(|pixel| pixel[3] == 255));
+            assert!(frame.rgba.chunks_exact(4).any(|pixel| pixel[0] > 180));
+        }
     }
 
     #[test]

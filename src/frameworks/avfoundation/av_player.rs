@@ -6,9 +6,9 @@
 //! AVFoundation video playback classes: `AVAsset` / `AVURLAsset`,
 //! `AVPlayerItem`, `AVPlayer` and `AVPlayerLayer`.
 //!
-//! AVPlayer assets are demuxed with Symphonia and H.264 frames are decoded
-//! with the same OpenH264 pipeline used by MPMoviePlayerController. Frames
-//! are presented through AVPlayerLayer's Core Animation backing store.
+//! AVPlayer shares demuxing and H.264 and MPEG-4 Visual decoding with
+//! MPMoviePlayerController. AVPlayerLayer presents the decoded frames
+//! through its Core Animation backing store.
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::{ns_string, ns_url, NSUInteger};
