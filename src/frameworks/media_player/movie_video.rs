@@ -167,6 +167,30 @@ fn find_movie_box<'a>(mut data: &'a [u8], kind: [u8; 4]) -> Option<&'a [u8]> {
     None
 }
 
+/// ISO/IEC 14496-12, Movie Header Box. All ones means unknown duration,
+/// with the field width determined by the FullBox version.
+pub(crate) fn mp4_duration(movie: &[u8]) -> Option<f64> {
+    let moov = find_movie_box(movie, *b"moov")?;
+    let header = find_movie_box(moov, *b"mvhd")?;
+    let (timescale, duration) = match *header.first()? {
+        0 => {
+            let scale = u32::from_be_bytes(header.get(12..16)?.try_into().ok()?);
+            let ticks = u32::from_be_bytes(header.get(16..20)?.try_into().ok()?);
+            (scale, u64::from((ticks != u32::MAX).then_some(ticks)?))
+        }
+        1 => {
+            let scale = u32::from_be_bytes(header.get(20..24)?.try_into().ok()?);
+            let ticks = u64::from_be_bytes(header.get(24..32)?.try_into().ok()?);
+            (scale, (ticks != u64::MAX).then_some(ticks)?)
+        }
+        _ => return None,
+    };
+    if timescale == 0 || duration == 0 {
+        return None;
+    }
+    Some(duration as f64 / f64::from(timescale))
+}
+
 fn read_track_transform(movie: &[u8], track_id: u32) -> TrackTransform {
     let Some(mut tracks) = find_movie_box(movie, *b"moov") else {
         return TrackTransform::IDENTITY;
@@ -490,6 +514,31 @@ fn queue_frame(shared: &SharedFrames, frame: MovieFrame) -> bool {
     true
 }
 
+// ISO/IEC 14496-2 §6.2. The object layer can arrive in esds or in-band,
+// including a later sample. Check it before the decoder allocates reference
+// pictures. The container's sample entry cannot bound those allocations.
+fn check_mpeg4_headers(data: &[u8], mut profile: u8) -> Result<(), String> {
+    for (offset, code) in data.windows(4).enumerate() {
+        match code {
+            [0, 0, 1, 0xb0] => {
+                profile = *data.get(offset + 4).ok_or("truncated MPEG-4 profile")?;
+            }
+            [0, 0, 1, 0x20..=0x2f] => {
+                let vol = oxideav_mpeg4video::parse_video_object_layer(&data[offset..], profile)
+                    .map_err(|e| format!("invalid MPEG-4 Visual object layer: {e}"))?;
+                let oversized = |w: u16, h: u16| usize::from(w) * usize::from(h) > MAX_FRAME_PIXELS;
+                if oversized(vol.width, vol.height)
+                    || vol.sprite_geometry.is_some_and(|s| oversized(s.width, s.height))
+                {
+                    return Err("oversized MPEG-4 Visual object layer".into());
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 // MPEG-4 Visual uses studio-range YCbCr 4:2:0. OxideAV keeps full 16x16
 // macroblocks for prediction. Crop before applying the track matrix, then
 // write bottom-up rows directly into the Core Animation texture.
@@ -501,7 +550,10 @@ fn mpeg4_frame(
     let width = info.encoded.width as usize;
     let height = info.encoded.height as usize;
     let stride = frame.width();
-    if frame.bits_per_pixel() != 8 || width > stride || height > frame.height() {
+    if frame.bits_per_pixel() != 8
+        || width.next_multiple_of(16) != stride
+        || height.next_multiple_of(16) != frame.height()
+    {
         return Err("unsupported MPEG-4 Visual frame depth or dimensions".into());
     }
     let pts = frame
@@ -588,21 +640,22 @@ fn decode_cycle(
         VideoConfig::Mpeg4 { headers } => {
             let mut decoder = Mpeg4VideoDecoder::new();
             if !headers.is_empty() {
-                decoder.decode(headers).map_err(|e| format!("MPEG-4 headers: {e}"))?;
-                if let Some(vol) = decoder.vol() {
-                    if usize::from(vol.width) * usize::from(vol.height) > MAX_FRAME_PIXELS {
-                        return Err("oversized MPEG-4 Visual object layer".into());
-                    }
-                }
+                check_mpeg4_headers(headers, decoder.profile_level())?;
+                decoder
+                    .decode(headers)
+                    .map_err(|e| format!("MPEG-4 headers: {e}"))?;
             }
             loop {
                 let sample = next_sample()?;
                 // The decoder carries packet PTS through display reordering.
                 // Flush the final reference picture only at end of stream.
                 let frames = match &sample {
-                    Some(packet) => decoder
-                        .decode_with_pts(&packet.data, Some(packet.pts.get()))
-                        .map_err(|e| format!("MPEG-4 Visual decode failed: {e}"))?,
+                    Some(packet) => {
+                        check_mpeg4_headers(&packet.data, decoder.profile_level())?;
+                        decoder
+                            .decode_with_pts(&packet.data, Some(packet.pts.get()))
+                            .map_err(|e| format!("MPEG-4 Visual decode failed: {e}"))?
+                    }
                     None => decoder.flush(),
                 };
                 for frame in frames {
@@ -623,7 +676,9 @@ fn decode_cycle(
             let config = DecoderConfig::new().flush_after_decode(Flush::NoFlush);
             let mut decoder = Decoder::with_api_config(OpenH264API::from_source(), config)
                 .map_err(|e| format!("OpenH264 init failed: {e}"))?;
-            decoder.decode(parameter_sets).map_err(|e| format!("AVC headers: {e}"))?;
+            decoder
+                .decode(parameter_sets)
+                .map_err(|e| format!("AVC headers: {e}"))?;
 
             let mut pending_pts = Vec::new();
             let mut last_pts: Option<f64> = None;
@@ -631,7 +686,9 @@ fn decode_cycle(
             loop {
                 let sample = next_sample()?;
                 let fallback = last_pts.map_or(0.0, |last| last + frame_duration);
-                let mut output = |yuv, pts: f64| -> Result<bool, String> {
+                let mut output = |yuv, pending: &mut Vec<f64>| -> Result<bool, String> {
+                    let predicted = last_pts.map_or(0.0, |last| last + frame_duration);
+                    let pts = next_pts(pending, predicted).max(0.0);
                     let frame = make_frame(yuv, pts, info.transform, cycle)?;
                     if let Some(previous) = last_pts {
                         if pts > previous {
@@ -642,9 +699,11 @@ fn decode_cycle(
                     Ok(emit(frame))
                 };
                 let Some(packet) = sample else {
-                    let delayed = decoder.flush_remaining().map_err(|e| format!("AVC flush: {e}"))?;
+                    let delayed = decoder
+                        .flush_remaining()
+                        .map_err(|e| format!("AVC flush: {e}"))?;
                     for yuv in delayed {
-                        if !output(yuv, next_pts(&mut pending_pts, fallback).max(0.0))? {
+                        if !output(yuv, &mut pending_pts)? {
                             return Ok(false);
                         }
                     }
@@ -654,13 +713,16 @@ fn decode_cycle(
                 if !has_picture {
                     continue;
                 }
-                let pts = info.time_base.calc_time(packet.pts)
+                let pts = info
+                    .time_base
+                    .calc_time(packet.pts)
                     .map_or(fallback, |time| time.as_secs_f64());
                 pending_pts.push(pts);
-                if let Some(yuv) = decoder.decode(&annex_b)
+                if let Some(yuv) = decoder
+                    .decode(&annex_b)
                     .map_err(|e| format!("OpenH264 decode failed at {pts:.3}s: {e}"))?
                 {
-                    if !output(yuv, next_pts(&mut pending_pts, pts).max(0.0))? {
+                    if !output(yuv, &mut pending_pts)? {
                         return Ok(false);
                     }
                 }
@@ -793,6 +855,32 @@ mod tests {
     use std::thread;
     use std::time::{Duration, Instant};
 
+    fn atom(name: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
+        let mut out = ((8 + bytes.len()) as u32).to_be_bytes().to_vec();
+        out.extend_from_slice(name);
+        out.extend_from_slice(bytes);
+        out
+    }
+
+    #[test]
+    fn movie_duration_respects_version_and_box_bounds() {
+        // https://github.com/pdeljanov/Symphonia/blob/main/symphonia-format-isomp4/src/atoms/mvhd.rs
+        for version in [0, 1] {
+            let mut header = vec![0; if version == 0 { 12 } else { 20 }];
+            header[0] = version;
+            header.extend_from_slice(&1000u32.to_be_bytes());
+            let duration = |ticks: &[u8]| {
+                let mvhd = atom(b"mvhd", &[header.as_slice(), ticks].concat());
+                super::mp4_duration(&atom(b"moov", &mvhd))
+            };
+            let len = if version == 0 { 4 } else { 8 };
+            assert_eq!(duration(&1500u64.to_be_bytes()[8 - len..]), Some(1.5));
+            assert_eq!(duration(&[0xff; 8][..len]), None);
+            assert_eq!(duration(&[0; 8][..len]), None);
+            assert_eq!(duration(&[1; 8][..len - 1]), None);
+        }
+    }
+
     #[test]
     fn quicktime_track_matrix_rotates_display_dimensions_and_pixels() {
         let transform = super::TrackTransform { a: 0, b: 1, c: -1, d: 0 };
@@ -803,12 +891,6 @@ mod tests {
         assert_eq!(transform.dimensions(64, 48), MovieVideoInfo { width: 48, height: 64 });
         assert_eq!(transform.pixel(0, 0, 64, 48), (47, 0));
         assert_eq!(transform.pixel(63, 47, 64, 48), (0, 63));
-        fn atom(name: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
-            let mut out = ((8 + bytes.len()) as u32).to_be_bytes().to_vec();
-            out.extend_from_slice(name);
-            out.extend_from_slice(bytes);
-            out
-        }
         let mut tkhd = vec![0u8; 84];
         tkhd[12..16].copy_from_slice(&7u32.to_be_bytes());
         tkhd[40..76].copy_from_slice(&matrix);
@@ -891,6 +973,13 @@ mod tests {
             frame_count, 8,
             "decoder did not deliver eight frames in time"
         );
+    }
+
+    #[test]
+    fn truncated_mpeg4_headers_are_rejected_before_picture_decode() {
+        assert!(super::check_mpeg4_headers(&[0, 0, 1, 0xb0], 0).is_err());
+        assert!(super::check_mpeg4_headers(&[0, 0, 1, 0x20], 0).is_err());
+        assert!(super::check_mpeg4_headers(&[0, 0, 1, 0xb6], 0).is_ok());
     }
 
     // Fixture generated with ffmpeg -f lavfi -i testsrc2=size=34x18:rate=24
