@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9f652f005af0e2a728d32e5486729ddbbe8fac8c
+          ref: 2571b50c4014b7916b50245f760b6c4b465ae515
           submodules: recursive
           fetch-depth: 1
           persist-credentials: false
@@ -160,7 +160,7 @@ jobs:
 
       - name: Build the x86_64 APK
         run: |
-          set -uo pipefail
+          set -uo pipefail; set +e
           mkdir -p "$RESULT_DIR"
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
           (
@@ -170,6 +170,7 @@ jobs:
               "$GRADLE" assembleRelease --no-daemon
           ) > gradle-build.log 2>&1
           status=$?
+          set -e
           # A Gradle failure used to lose its own output: the log stayed on the
           # runner and only the exit code reached the branch.
           {
