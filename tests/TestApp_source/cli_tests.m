@@ -9003,6 +9003,7 @@ int test_munmap_rounded_tail(void);
 int test_munmap_split_mapping(void);
 int test_sys_icache_invalidate(void);
 int test_vm_remap_fixed_code_page(void);
+int test_vm_map_memory_entry(void);
 int test_NSUserDefaults_persistentDomain(void);
 int test_NSData_base64EncodedStringWithOptions(void);
 int test_NSPropertyListSerialization_write(void);
@@ -9460,6 +9461,7 @@ struct {
     FUNC_DEF(test_munmap_split_mapping),
     FUNC_DEF(test_sys_icache_invalidate),
     FUNC_DEF(test_vm_remap_fixed_code_page),
+    FUNC_DEF(test_vm_map_memory_entry),
     FUNC_DEF(test_NSUserDefaults_persistentDomain),
     FUNC_DEF(test_libxml_xpath_public_structs),
     FUNC_DEF(test_libxml_xpath_scalar_layouts),
