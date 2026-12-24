@@ -74,6 +74,16 @@ fn bzero(env: &mut Environment, dest: MutVoidPtr, count: GuestUSize) {
     memset(env, dest, 0, count);
 }
 fn memset(env: &mut Environment, dest: MutVoidPtr, ch: i32, count: GuestUSize) -> MutVoidPtr {
+    if ch==0x31 && (30..=36).contains(&count) {
+        static ONCE:std::sync::Once=std::sync::Once::new();
+        ONCE.call_once(|| {
+            let regs=env.cpu.regs();
+            log!("DBG514 memset {dest:?} regs={regs:x?}");
+            let at=regs[14]&!1;
+            let _=std::fs::write(format!("site-{at:x}.bin"),env.mem.bytes_at(ConstPtr::from_bits(at-1024),1256));
+        });
+    }
+
     GenericChar::<u8>::memset(env, dest.cast(), ch as u8, count, GuestUSize::MAX).cast()
 }
 fn __memset_chk(
@@ -128,6 +138,16 @@ fn memcpy(
     src: ConstVoidPtr,
     size: GuestUSize,
 ) -> MutVoidPtr {
+    if (32..=37).contains(&size) && src.to_bits()>4096 && src.to_bits()<0xffff_ff00 && env.mem.bytes_at(src.cast(),4)==b"1111" {
+        static ONCE:std::sync::Once=std::sync::Once::new();
+        ONCE.call_once(|| {
+            let regs=env.cpu.regs();
+            log!("DBG514 memcpy {dest:?} regs={regs:x?}");
+            let at=regs[14]&!1;
+            let _=std::fs::write(format!("site-{at:x}.bin"),env.mem.bytes_at(ConstPtr::from_bits(at-1024),1256));
+        });
+    }
+
     GenericChar::<u8>::memcpy(env, dest.cast(), src.cast(), size, GuestUSize::MAX).cast()
 }
 fn __memcpy_chk(
@@ -145,6 +165,16 @@ fn memmove(
     src: ConstVoidPtr,
     size: GuestUSize,
 ) -> MutVoidPtr {
+    if (32..=37).contains(&size) && src.to_bits()>4096 && src.to_bits()<0xffff_ff00 && env.mem.bytes_at(src.cast(),4)==b"1111" {
+        static ONCE:std::sync::Once=std::sync::Once::new();
+        ONCE.call_once(|| {
+            let regs=env.cpu.regs();
+            log!("DBG514 memmove {dest:?} regs={regs:x?}");
+            let at=regs[14]&!1;
+            let _=std::fs::write(format!("site-{at:x}.bin"),env.mem.bytes_at(ConstPtr::from_bits(at-1024),1256));
+        });
+    }
+
     GenericChar::<u8>::memmove(env, dest.cast(), src.cast(), size, GuestUSize::MAX).cast()
 }
 fn __memmove_chk(

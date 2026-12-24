@@ -17,7 +17,7 @@ env:
   TOUCHHLE_FRAME_TIMES: "1"
   TOUCHHLE_STALL_DIAG: "1"
   TOUCHHLE_PROFILE_RUNTIME: "1"
-  STEPS: "1:- 20:- 14:- 11:- 10:- 12:- 20:- 23:- 22:- 22:0.642,0.823 4:- 6:- 14:-"
+  STEPS: "1:- 12:- 13:- 34:- 42:- 55:0.642,0.823 5:- 10:-"
 jobs:
   build:
     env:
@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: [control, escape, binary]
+        path: [trace]
     env:
       API: ${{ matrix.path }}
       TOUCHHLE_TRACE_TOUCHES: "1"
@@ -134,6 +134,19 @@ jobs:
             )
           done
           mkdir preview
+          python3 -m pip install --quiet capstone
+          python3 - <<'PY'
+          from pathlib import Path
+          import capstone
+          md=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
+          md.skipdata=True
+          for p in Path('.').rglob("site-*.bin"):
+              at=int(p.stem.split('-')[1],16)
+              with open("preview/calls-%x.log"%at,"w") as out:
+                  for ins in md.disasm(p.read_bytes(),at-1024):
+                      print("%08x  %-10s %s"%(ins.address,ins.mnemonic,ins.op_str),file=out)
+              p.unlink()
+          PY
           cp "results/$API/frames.jpg" preview/
           grep -aE 'DBG514|shader.*error|link failed' "results/$API/emulator.log" | cut -b 1-600 | head -14000 > preview/trace.txt || true
           grep -aE 'Mesa: error:' "results/$API/emulator.log" | cut -b11-250 | sort | uniq -c | sort -rn | head -30 >> preview/trace.txt || true

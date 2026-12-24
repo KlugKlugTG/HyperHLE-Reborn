@@ -677,6 +677,16 @@ pub(super) fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i
     // carried with replacement characters; the same bytes always map to the
     // same name, which keeps repeated opens of one cache entry consistent.
     let raw=env.mem.cstr_at(path);
+    if raw.windows(8).any(|w|w==b"11111111") {
+        static ONCE:std::sync::Once=std::sync::Once::new();
+        ONCE.call_once(|| {
+            let regs=env.cpu.regs();
+            log!("DBG514 key {path:?} regs={regs:x?}");
+            let at=regs[14]&!1;
+            // Only diagnostic input to the runner-side Thumb call site trace.
+            let _=std::fs::write(format!("site-{at:x}.bin"),env.mem.bytes_at(ConstPtr::from_bits(at-1024),1040));
+        });
+    }
     let mut encoded=String::new();
     for chunk in raw.utf8_chunks() {
         encoded.push_str(chunk.valid());
