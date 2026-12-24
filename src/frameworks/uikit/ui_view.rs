@@ -468,6 +468,25 @@ fn init_common(env: &mut Environment, this: id) -> id {
     // A view's backing layer is not retained by the view.
     env.objc.borrow_mut::<UIViewHostObject>(this).layer = layer;
 
+    // UIKit schedules the first draw without an explicit setNeedsDisplay.
+    // Leave it to the normal display pass, after subclass initialization
+    // and layout. Built-in controls manage their own invalidation, notably
+    // UIImageView, which can display an image without a bitmap context.
+    // https://developer.apple.com/documentation/uikit/uiview/draw(_:)
+    let class = ObjC::read_isa(this, &env.mem);
+    if ["drawRect:", "drawLayer:inContext:", "displayLayer:"]
+        .into_iter()
+        .filter_map(|name| env.objc.lookup_selector(name))
+        .any(|sel| {
+            matches!(
+                env.objc.class_get_method_implementation(class, sel),
+                Some(crate::objc::IMP::Guest(_))
+            )
+        })
+    {
+        () = msg![env; layer setNeedsDisplay];
+    }
+
     this
 }
 

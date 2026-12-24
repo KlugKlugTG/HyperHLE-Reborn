@@ -1024,8 +1024,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let int_width = size.width.round() as GuestUSize;
     let int_height = size.height.round() as GuestUSize;
-    // --- ФИКС КРАША 0x0 ---
+    // A view can be attached before layout gives it a drawable size.
+    // Keep its pending draw until a bitmap can actually be allocated.
     if int_width == 0 || int_height == 0 {
+        env.objc.borrow_mut::<CALayerHostObject>(this).needs_display = true;
         return;
     }
 
