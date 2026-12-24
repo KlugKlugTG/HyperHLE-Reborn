@@ -1,4 +1,4 @@
-name: Trace game preferences 580
+name: Observe fullscreen window orientation after a five minute mission
 on:
   push:
     branches: [diagnostics/580-prefs]
@@ -97,6 +97,11 @@ jobs:
           sed -i '/^    standard_defaults: Option<id>,/a\    shared_app: Option<id>,' ns_user_defaults.rs
           sed -i '/^    \/\/ Now, load from disk/a\    if let Some(dict) = State::get(env).shared_app { let dict = crate::objc::retain(env,dict); env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).app_domain_dict = dict; return this; }' ns_user_defaults.rs
           sed -i '/^    env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).app_domain_dict = dict;/a\    let shared = crate::objc::retain(env,dict); State::get(env).shared_app = Some(shared);' ns_user_defaults.rs
+          sed -i '/^- (())setTransform:(CGAffineTransform)transform {/a\    let cls: Class = msg![env; this class]; log!("MOVIE-TRANSFORM {:?} {} {:?} lr={:#x}", this,env.objc.get_class_name(cls),transform,env.cpu.regs()[crate::cpu::Cpu::LR]);' ../uikit/ui_view.rs
+          sed -i '/^- (id)windows {/a\    log!("MOVIE-WINDOWS {:?} key={:?} lr={:#x}",env.framework_state.uikit.ui_view.ui_window.windows,env.framework_state.uikit.ui_view.ui_window.key_window,env.cpu.regs()[crate::cpu::Cpu::LR]);' ../uikit/ui_application.rs
+          sed -i '/^- (())setHidden:(bool)is_hidden {/a\    log!("MOVIE-HIDDEN {:?} {:?}", this, is_hidden);' ../uikit/ui_view/ui_window.rs
+          sed -i '/^- (())play {/a\    log!("MOVIE-PLAY {:?} lr={:#x}",this,env.cpu.regs()[crate::cpu::Cpu::LR]);' ../media_player/movie_player.rs
+          sed -i '/^- (id)objectAtIndex:(NSUInteger)/a\    if env.cpu.regs()[crate::cpu::Cpu::LR] == 0x379224 { log!("MOVIE-ARRAY {:?}", this); }' ns_array.rs
           git diff --stat
           git diff ns_user_defaults.rs
       - run: cargo build --release --locked
@@ -207,11 +212,11 @@ jobs:
             export TOUCHHLE_IAP_EMULATION=1
             STEPS='1:- 4:0.50,0.965 2:0.50,0.82 1:- 3:- 3:0.50,0.056 1:0.20,0.18 2:- 1:0.50,0.50>0.50,0.175@1 1:- 2:0.94,0.04 1:- 3:-'
           else
-            STEPS='2:- 5:- 8:- 8:- 5:0.50,0.11 4:0.81,0.53 4:0.72,0.35 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 1:- 1:- 1:- 1:- 3:- 4:- 4:0.50,0.50 2:- 3:- 3:- 4:- 8:-'
+            STEPS='2:- 5:- 8:- 8:- 5:0.50,0.11 4:0.81,0.53 4:0.72,0.35 3:- 3:- 2:- 2:- 2:- 2:0.79,0.64*4 2:0.19,0.12 2:- 2:0.79,0.64 3:- 8:- 15:- 30:- 45:- 45:- 45:- 45:- 30:- 10:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:-'
           fi
           args=()
           for step in $STEPS; do args+=(--step "$step"); done
-          timeout 240 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-frame-change --require-nonblack-frame -- --overlay=off --no-error-popup | tee results/tap.log
+          timeout 520 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-frame-change --require-nonblack-frame -- --overlay=off --no-error-popup | tee results/tap.log
       - name: Summarize and assemble contact sheet
         if: always()
         run: |
@@ -223,6 +228,8 @@ jobs:
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
           tail -n 160 emulator.log > last.txt
+          grep -Ei "MOVIE-(WINDOWS|TRANSFORM|HIDDEN|ARRAY|PLAY)|MPMoviePlayer|Movie orientation|shown on screen|objectAtIndex|Show Screen|Show Intro|Play movie|Start Game|Shell created|Mission did end|GO TO GAME|MovieViewController|TOUCH-TARGET" emulator.log | cut -b 1-420 > movie.txt || true
+          tail -35 movie.txt
           grep -v 'PREF-DICT' emulator.log | grep -Ei "PREF-|plist|default|settings|array|dogfight|tiestoshoot|index out" | cut -b 1-2000 | head -1200 > prefs.txt || true
           grep -Ei 'orientation|tilt|rotation|landscape|accelero|TOUCH-|Mission|dogfight|level|tie[Ss]ToShoot' emulator.log | tail -175 > dict.txt || true
           find ../emulator -type f -name '*.plist' -print | head -20 || true
@@ -237,6 +244,7 @@ jobs:
             results/last.txt
             results/prefs.txt
             results/dict.txt
+            results/movie.txt
             results/summary.txt
             results/metrics.json
       - uses: actions/upload-artifact@v4
