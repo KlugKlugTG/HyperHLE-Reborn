@@ -72,10 +72,36 @@ jobs:
               binary=app.read(b[:-10]+info['CFBundleExecutable'])
               print(sorted(set(re.findall(rb'_gl[A-Z][a-zA-Z0-9_]+',binary))))
           PY
+      - name: Identify guest calls leading to NULL writes
+        run: |
+          python3 -m pip install --quiet --target "$RUNNER_TEMP/pylibs" capstone
+          PYTHONPATH="$RUNNER_TEMP/pylibs" python3 - <<'PY' >results/context.txt
+          import os,zipfile,struct,capstone
+          app=zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/game.ipa')
+          print([n for n in app.namelist() if 'slingshot.lua' in n.lower()][:10])
+          data=app.read(next(n for n in app.namelist() if n.endswith('.app/Purple')))
+          if data[:4]==bytes.fromhex('cafebabe'):
+              arch=[struct.unpack_from('>5I',data,8+20*i) for i in range(struct.unpack_from('>I',data,4)[0])]
+              print(arch)
+              off=next(a[2] for a in arch if a[0]==12 and a[1]&255==9)
+              data=data[off:]
+          p=28
+          for _ in range(struct.unpack_from('<I',data,16)[0]):
+              cmd,n=struct.unpack_from('<II',data,p)
+              if cmd==1 and data[p+8:p+14]==b'__TEXT':
+                  base=struct.unpack_from('<I',data,p+24)[0]
+              p+=n
+          print(hex(base))
+          cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
+          cs.skipdata=True
+          for lo,hi in [(0x39fb80,0x39fe70),(0x3a13a0,0x3a1540),(0x39f7a0,0x39f8e0),(0x64cf0,0x64e00),(0x82970,0x82a38)]:
+              for i in cs.disasm(data[lo-base:hi-base],lo):
+                  print('%08x  %-9s %s'%(i.address,i.mnemonic,i.op_str))
+          PY
       - name: Drive and capture the game
         run: |
           if [[ "$GAME" == stella* ]]; then
-            export RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1
+            export TOUCHHLE_DUMP_SHADER_SOURCE=1 TOUCHHLE_TRACE_RESOURCES=1 RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1
             STEPS='0.1:- 1:- 1:- 2:- 3:- 3:- 5:- 5:0.5,0.5 4:- 5:- 5:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
