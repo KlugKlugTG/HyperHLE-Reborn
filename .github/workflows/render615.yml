@@ -94,7 +94,7 @@ jobs:
           print(hex(base))
           cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
           cs.skipdata=True
-          for lo,hi in [(0x454430,0x4547d0),(0x602700,0x602a00)]:
+          for lo,hi in [(0x454280,0x4547d0),(0x44a4e0,0x44a630),(0x602700,0x602a00)]:
               for i in cs.disasm(data[lo-base:hi-base],lo):
                   print('%08x  %-9s %s'%(i.address,i.mnemonic,i.op_str))
           PY
@@ -102,7 +102,7 @@ jobs:
         run: |
           if [[ "$GAME" == stella* ]]; then
             export TOUCHHLE_DUMP_SHADER_SOURCE=1 TOUCHHLE_TRACE_RESOURCES=1 RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1
-            STEPS='0.1:- 1:- 1:- 2:- 3:- 3:- 5:- 5:0.5,0.5 4:- 5:- 5:-'
+            STEPS='0.3:- 3:- 4:- 6:- 4:0.49,0.50 3:- 6:- 6:- 6:- 5:- 5:- 6:- 7:- 6:- 6:- 6:- 6:- 5:- 5:- 6:0.25,0.59>0.055,0.685@1.25 0.4:- 1:- 2:- 4:- 5:- 6:- 5:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
           fi

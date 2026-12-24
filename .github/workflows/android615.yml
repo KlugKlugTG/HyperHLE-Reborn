@@ -137,7 +137,7 @@ jobs:
           adb logcat -c
           adb shell am start -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/start.log"
           started=$SECONDS
-          for target in 2 5 10 15 25 28 33 40 47 53 60 65 70 75 80 85 90 95 100 105 110; do
+          for target in 2 5 10 15 25 28 33 40 47 53 60 65 70 75 80 85 90 95 100 105 110 125 140 155 170; do
             remaining=$((started + target - SECONDS))
             if ((remaining > 0)); then sleep "$remaining"; fi
             adb exec-out screencap -p > "$RESULT_DIR/step-$(printf "%03d" "$target").png"
@@ -160,8 +160,8 @@ jobs:
             fi
             # Tap within the centered 480x320 landscape viewport.
             read w h < <(identify -format '%w %h\n' "$RESULT_DIR/step-$(printf "%03d" "$target").png")
-            if [[ $target == 60 && $w -gt $h ]]; then
-              adb shell input tap "$((w/2))" "$((h/2))"
+            if [[ $target == 53 || $target == 70 && $w -gt $h ]]; then
+              adb shell input swipe "$((w*49/100))" "$((h/2))" "$((w*49/100))" "$((h/2))" 180
             fi
           done
           adb logcat -d -v threadtime > "$RESULT_DIR/logcat.txt"
