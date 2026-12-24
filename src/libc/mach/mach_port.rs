@@ -25,7 +25,7 @@ const KERN_UREFS_OVERFLOW: i32 = 19;
 pub(super) struct Port {
     pub send_refs: u32,
     /// A memory object is a kernel port. Only its send right is local.
-    pub memory_entry: Option<MemoryEntry>,
+    pub memory_entry: Option<Box<MemoryEntry>>,
     pub messages: VecDeque<Vec<u8>>,
 }
 
@@ -126,7 +126,7 @@ fn mach_port_insert_right(
         return KERN_INVALID_NAME;
     };
     match disposition {
-        20 if port.memory_entry.is_none() => (), // MAKE_SEND from the receive right
+        20 if port.memory_entry.is_none() => (), // MAKE_SEND
         19 if port.send_refs != 0 => (),         // COPY_SEND
         17 if port.send_refs != 0 => return KERN_SUCCESS, // MOVE_SEND to the same name
         _ => return KERN_INVALID_RIGHT,

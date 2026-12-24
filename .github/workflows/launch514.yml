@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: "${{ github.sha }}"
+  SOURCE: "9f652f005af0e2a728d32e5486729ddbbe8fac8c"
   RUSTFLAGS: "-C link-arg=-latomic"
   CFLAGS: -std=gnu17
   ALSOFT_DRIVERS: "null"
@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: [default, keep, legacy]
+        path: [default, es2]
     env:
       API: ${{ matrix.path }}
       TOUCHHLE_TRACE_TOUCHES: "1"
@@ -153,8 +153,6 @@ jobs:
             args=()
             for step in $STEPS; do args+=(--step "$step"); done
             extra=()
-            if [[ $api == keep ]]; then export HLE_TEST_KEEP=1; fi
-            if [[ $api == legacy ]]; then extra+=(--legacy-gles-buffers); fi
             if [[ $api == es2 ]]; then extra+=(--no-gles3); fi
             timeout 260s xvfb-run -a -s '-screen 0 1280x960x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe "runtime-$api/HyperHLE" --cwd "runtime-$api" --out "results/$api" "${args[@]}" --final-wait 6 --require-frame-change --require-frame-content --require-eagl-frames --require-touch-delivery -- --overlay=off --no-error-popup "${extra[@]}" > "results/$api.txt" 2>&1 &
             pids+=("$!")

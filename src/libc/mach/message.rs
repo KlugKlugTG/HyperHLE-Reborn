@@ -182,9 +182,8 @@ fn mach_msg(
     if msg.is_null() || msg.to_bits().checked_add(rcv_size).is_none() {
         return MACH_RCV_INVALID_DATA;
     }
-    if !matches!(env.libc_state.mach_ports.ports.get(&rcv_name),
-        Some(port) if port.memory_entry.is_none())
-    {
+    let ports = &env.libc_state.mach_ports.ports;
+    if !matches!(ports.get(&rcv_name), Some(port) if port.memory_entry.is_none()) {
         return MACH_RCV_INVALID_NAME;
     }
     let start = Instant::now();
