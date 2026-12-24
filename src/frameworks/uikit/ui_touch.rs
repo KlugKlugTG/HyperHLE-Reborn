@@ -671,10 +671,15 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
                         touchhle_send_cocos_touch_aliases_to_chain(
                             env, view, "ended", deliver, event,
                         );
-                        log_touch_delivery("TOUCH-END", &TOUCH_ENDED_DIAGNOSTICS, count as usize);
                     }
                 }
                 release(env, deliver);
+                // A recognizer can cancel delivery to the view, but UIKit
+                // still receives the finger lift and ends the gesture.
+                if phase == UITouchPhaseEnded {
+                    let ended: NSUInteger = msg![env; touches count];
+                    log_touch_delivery("TOUCH-END", &TOUCH_ENDED_DIAGNOSTICS, ended as usize);
+                }
             }
             UITouchPhaseCancelled => {
                 super::ui_gesture_recognizer::touches_cancelled(env, view, touches);
