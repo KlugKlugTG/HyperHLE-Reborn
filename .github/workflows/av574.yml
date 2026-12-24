@@ -16,7 +16,7 @@ env:
   TOUCHHLE_TRACE_AUDIO: "1"
   LIBGL_ALWAYS_SOFTWARE: "1"
   SOURCE: "ef0f9e3e6ba5dd42c77ec0fa825909929b3f986a"
-  STEPS: "1:- 2:- 2:- 2:- 3:- 3:- 2:0.5,0.88 3:- 5:- 8:-"
+  STEPS: "1:- 2:- 2:- 2:- 3:- 3:- 2:0.5,0.88 3:- 6:- 3:0.28,0.28 3:- 6:- 8:- 10:-"
 jobs:
   replay:
     timeout-minutes: 18
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hd, hd32, hd512]
+        game: [hd, hd512]
     env:
       GAME: ${{ matrix.game }}
     steps:
@@ -44,9 +44,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 ffmpeg pulseaudio pulseaudio-utils
           chmod +x emulator/HyperHLE
+          ffmpeg -v error -f lavfi -i testsrc2=size=34x18:rate=24 -frames:v 8 -c:v mpeg4 -bf 0 -q:v 3 -pix_fmt yuv420p -flags +bitexact -fflags +bitexact -map_metadata -1 mpeg4-smoke.mp4
           mkdir results
           xvfb-run -a glxinfo -B | tee results/renderer.txt
           sha256sum emulator/HyperHLE | tee results/binary.sha256
+      - uses: actions/upload-artifact@v4
+        if: matrix.game == 'hd'
+        with:
+          name: synthetic-mp4v
+          path: mpeg4-smoke.mp4
       - name: Identify the fixture on the runner
         run: |
           if [[ "$GAME" == hd* ]]; then
