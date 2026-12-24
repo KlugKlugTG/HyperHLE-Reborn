@@ -78,6 +78,14 @@ struct UIRuntimeEventConnectionHostObject {
 }
 impl_HostObject_with_superclass!(UIRuntimeEventConnectionHostObject);
 
+#[derive(Default)]
+struct OutletCollection {
+    superclass: UIRuntimeConnectionHostObject,
+    append: bool,
+    collection_class: Class,
+}
+impl_HostObject_with_superclass!(OutletCollection);
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -439,63 +447,67 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
-// UIRuntimeOutletCollectionConnection is used by NIBs compiled with Xcode 4+
-// for IBOutletCollection properties. Unlike a regular outlet (single object),
-// an outlet collection appends its destination to an NSMutableArray stored
-// under the given key on the source object.
-//
-// Apple's runtime implementation:
-// 1. Gets the existing array via [source valueForKey:label]
-// 2. If nil, creates a new NSMutableArray and sets it via setValue:forKey:
-// 3. Adds the destination to the array via addObject:
-//
-// Reference: https://developer.apple.com/library/archive/documentation/General/Conceptual/CocoaEncyclopedia/OutletCollections/OutletCollections.html
+// https://github.com/darlinghq/darling/blob/master/src/private-frameworks/UIKitCore/src/UINibArchiveClasses.m
 @implementation UIRuntimeOutletCollectionConnection: UIRuntimeConnection
 
 + (id)alloc {
-    let host_object = Box::<UIRuntimeConnectionHostObject>::default();
-    env.objc.alloc_object(this, host_object, &mut env.mem)
+    env.objc.alloc_object(this, Box::<OutletCollection>::default(), &mut env.mem)
+}
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "addsContentToExistingCollection");
+    let has_flag: bool = msg![env; coder containsValueForKey:key];
+    let append = !has_flag || msg![env; coder decodeBoolForKey:key];
+    let key = get_static_str(env, "runtimeCollectionClassName");
+    let name: id = msg![env; coder decodeObjectForKey:key];
+    let collection_class = if name == nil {
+        nil
+    } else {
+        let name = to_rust_string(env, name);
+        env.objc.try_get_known_class(&name, &mut env.mem).unwrap_or(nil)
+    };
+    let host = env.objc.borrow_mut::<OutletCollection>(this);
+    host.append = append;
+    host.collection_class = collection_class;
+    this
 }
 
 - (())connect {
-    let &UIRuntimeConnectionHostObject { destination, label, source } = env.objc.borrow(this);
+    let &OutletCollection { superclass: UIRuntimeConnectionHostObject {
+        destination, label, source
+    }, append, collection_class } = env.objc.borrow(this);
+    if source == nil || destination == nil || label == nil { return; }
 
-    if source == nil || destination == nil || label == nil {
-        return;
-    }
-
-    // UIView returns an immutable snapshot. Appending to it neither
-    // attaches the recognizer nor establishes its weak view pointer.
-    // https://developer.apple.com/documentation/uikit/uiview/addgesturerecognizer(_:)
-    if to_rust_string(env, label) == "gestureRecognizers" {
-        let view_class = env.objc.get_known_class("UIView", &mut env.mem);
-        if msg![env; source isKindOfClass:view_class] {
-            () = msg![env; source addGestureRecognizer:destination];
-            return;
+    // A connection may supply one outlet or the entire array at once.
+    // Always call the setter. Getters such as UIView.gestureRecognizers
+    // return immutable snapshots, and the setter also attaches each item.
+    let array_class: Class = msg_class![env; NSArray class];
+    let set_class: Class = msg_class![env; NSSet class];
+    let values: id = msg_class![env; NSMutableArray new];
+    if append {
+        let existing: id = msg![env; source valueForKey:label];
+        if msg![env; existing isKindOfClass:array_class] {
+            () = msg![env; values addObjectsFromArray:existing];
+        } else if msg![env; existing isKindOfClass:set_class] {
+            let objects: id = msg![env; existing allObjects];
+            () = msg![env; values addObjectsFromArray:objects];
         }
     }
-
-    // Try to get the existing array for this key
-    let existing_array: id = msg![env; source valueForKey:label];
-
-    if existing_array != nil {
-        // Array already exists, just add the destination to it
-        () = msg![env; existing_array addObject:destination];
+    if msg![env; destination isKindOfClass:array_class] {
+        () = msg![env; values addObjectsFromArray:destination];
     } else {
-        // Create a new NSMutableArray, add the destination, and set it
-        let new_array: id = msg_class![env; NSMutableArray new];
-        () = msg![env; new_array addObject:destination];
-        () = msg![env; source setValue:new_array forKey:label];
-        release(env, new_array);
+        () = msg![env; values addObject:destination];
     }
-}
-
-- (())dealloc {
-    let &UIRuntimeConnectionHostObject { destination, label, source } = env.objc.borrow(this);
-    release(env, destination);
-    release(env, label);
-    release(env, source);
-    env.objc.dealloc_object(this, &mut env.mem)
+    let collection: id = if collection_class != nil
+        && env.objc.class_is_subclass_of(collection_class, set_class)
+    {
+        msg![env; collection_class setWithArray:values]
+    } else {
+        values
+    };
+    () = msg![env; source setValue:collection forKey:label];
+    release(env, values);
 }
 
 @end
@@ -649,7 +661,8 @@ fn archived_gestures_receive_touches_after_nib_loading() {
         dict([
             ("$class", uid(14)),
             ("UISource", uid(1)),
-            ("UIDestination", uid(5)),
+            ("UIDestination", uid(16)),
+            ("addsContentToExistingCollection", true.into()),
             ("UILabel", uid(7)),
         ]),
         "gestureRecognizers".into(),
@@ -666,6 +679,7 @@ fn archived_gestures_receive_touches_after_nib_loading() {
         class("UIPanGestureRecognizer"),
         class("UIRuntimeOutletCollectionConnection"),
         class("UIRuntimeEventConnection"),
+        dict([("$class", uid(11)), ("NS.objects", Value::Array(vec![uid(5)]))]),
     ];
     let archive = dict([
         ("$archiver", "NSKeyedArchiver".into()),
