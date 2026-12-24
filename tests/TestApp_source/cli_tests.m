@@ -9161,6 +9161,10 @@ int test_munmap_split_mapping(void) {
   return result;
 }
 
+@interface NSArray (SharedDomainsTest)
+- (BOOL)containsObject:(id)object;
+@end
+
 @interface NSUserDefaults (SharedDomainsTest)
 + (void)resetStandardUserDefaults;
 - (instancetype)initWithSuiteName:(NSString *)name;
@@ -9168,6 +9172,11 @@ int test_munmap_split_mapping(void) {
 - (void)removeSuiteNamed:(NSString *)name;
 - (void)removePersistentDomainForName:(NSString *)name;
 - (void)setPersistentDomain:(NSDictionary *)values forName:(NSString *)name;
+- (void)setVolatileDomain:(NSDictionary *)values forName:(NSString *)name;
+- (NSDictionary *)volatileDomainForName:(NSString *)name;
+- (void)removeVolatileDomainForName:(NSString *)name;
+- (NSArray *)volatileDomainNames;
+- (NSDictionary *)dictionaryRepresentation;
 - (void)setInteger:(NSInteger)value forKey:(NSString *)key;
 - (NSInteger)integerForKey:(NSString *)key;
 - (id)dataForKey:(NSString *)key;
@@ -9178,6 +9187,9 @@ int test_munmap_split_mapping(void) {
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html
 // https://github.com/apple-oss-distributions/CF/blob/main/CFApplicationPreferences.c
 // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/UserDefaults.swift
+// https://github.com/touchHLE/touchHLE/blob/trunk/src/frameworks/foundation/ns_user_defaults.rs
+// https://developer.apple.com/documentation/foundation/userdefaults/addsuite(named:)
+// https://developer.apple.com/documentation/foundation/userdefaults/volatiledomainnames
 int test_NSUserDefaults_shared_domains(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *key = @"TestAppSharedSetting";
@@ -9199,6 +9211,7 @@ int test_NSUserDefaults_shared_domains(void) {
     result = -3;
   NSUserDefaults *other = [[NSUserDefaults alloc] initWithSuiteName:suite];
   [other setInteger:77 forKey:key];
+  [other setInteger:42 forKey:@"OldSetting"];
   [later addSuiteNamed:suite];
   if ([later integerForKey:key] != 53)
     result = -4;
@@ -9206,12 +9219,39 @@ int test_NSUserDefaults_shared_domains(void) {
   if ([later integerForKey:key] != 77 || [reader integerForKey:key] != 12)
     result = -5;
   [reader setPersistentDomain:@{key : @"88"} forName:suite];
-  if ([other integerForKey:key] != 88 || [later integerForKey:key] != 88)
+  if ([other integerForKey:key] != 88 || [later integerForKey:key] != 88 ||
+      [other objectForKey:@"OldSetting"])
     result = -6;
+  NSString *second = @"org.touchhle.TestApp.SecondSuite";
+  [reader setPersistentDomain:@{key : @"99"} forName:second];
+  [later addSuiteNamed:second];
+  if ([later integerForKey:key] != 88 ||
+      ![[[later dictionaryRepresentation] objectForKey:key] isEqual:@"88"])
+    result = -7;
   [later removeSuiteNamed:suite];
+  if ([later integerForKey:key] != 99 || [other integerForKey:key] != 88)
+    result = -8;
+  [later removeSuiteNamed:second];
+  [reader removePersistentDomainForName:second];
   [reader removePersistentDomainForName:suite];
   if ([other integerForKey:key] != 12 || [later integerForKey:key] != 12)
-    result = -7;
+    result = -9;
+
+  NSString *args = @"NSArgumentDomain";
+  [reader setInteger:53 forKey:key];
+  [reader setVolatileDomain:@{key : @"7"} forName:args];
+  if ([reader integerForKey:key] != 7 || [later integerForKey:key] != 53 ||
+      ![[reader volatileDomainNames] containsObject:args] ||
+      ![[[reader dictionaryRepresentation] objectForKey:key] isEqual:@"7"])
+    result = -10;
+  [reader setVolatileDomain:@{@"Other" : @"5"} forName:args];
+  if ([reader integerForKey:key] != 53 || [later volatileDomainForName:args] ||
+      ![[[reader volatileDomainForName:args] objectForKey:@"Other"] isEqual:@"5"])
+    result = -11;
+  [reader removeVolatileDomainForName:args];
+  if ([reader volatileDomainForName:args] || [[reader volatileDomainNames] containsObject:args])
+    result = -12;
+  [reader removeObjectForKey:key];
   [reader release];
   [later release];
   [other release];

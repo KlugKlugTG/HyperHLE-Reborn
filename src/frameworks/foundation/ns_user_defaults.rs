@@ -8,7 +8,7 @@
 //! References:
 //! - Apple's [Preferences and Settings Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html).
 
-use super::{ns_string, NSInteger, NSUInteger};
+use super::{ns_array, ns_string, NSInteger, NSUInteger};
 use crate::frameworks::foundation::ns_string::to_rust_string;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, Class, ClassExports, HostObject,
@@ -39,8 +39,32 @@ struct NSUserDefaultsHostObject {
     // Borrowed from State. Keep the same dictionary when replacing a domain.
     app_domain_dict: id,
     suites: Vec<id>,
+    // Owned immutable snapshots. Only the registration domain is shared.
+    volatile: HashMap<String, id>,
 }
 impl HostObject for NSUserDefaultsHostObject {}
+
+fn volatile_domain(env: &mut Environment, defaults: id, name: &str) -> id {
+    if name == "NSRegistrationDomain" {
+        return State::get(env).registration;
+    }
+    env.objc
+        .borrow::<NSUserDefaultsHostObject>(defaults)
+        .volatile
+        .get(name)
+        .copied()
+        .unwrap_or(nil)
+}
+
+// A domain snapshot excludes values from other search domains.
+fn domain_snapshot(env: &mut Environment, dict: id) -> id {
+    let count: NSUInteger = msg![env; dict count];
+    if count == 0 {
+        return nil;
+    }
+    let snapshot: id = msg![env; dict copy];
+    autorelease(env, snapshot)
+}
 
 // Only read and write preference files inside the app sandbox.
 fn valid_domain(name: &str) -> bool {
@@ -146,16 +170,18 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
-// A domain snapshot excludes registration defaults and other search domains.
+- (())dealloc {
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    for dict in std::mem::take(&mut host.volatile).into_values() {
+        release(env, dict);
+    }
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+
 - (id)persistentDomainForName:(id)domain_name {
     let name = to_rust_string(env, domain_name);
     let dict = persistent_domain(env, &name);
-    let count: NSUInteger = msg![env; dict count];
-    if count == 0 {
-        return nil;
-    }
-    let snapshot: id = msg![env; dict copy];
-    autorelease(env, snapshot)
+    domain_snapshot(env, dict)
 }
 
 - (id)dictionaryRepresentation { // NSDictionary *
@@ -172,6 +198,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; dict addEntriesFromDictionary:suite];
     }
     () = msg![env; dict addEntriesFromDictionary:app_domain_dict];
+    let arguments = volatile_domain(env, this, "NSArgumentDomain");
+    if arguments != nil {
+        () = msg![env; dict addEntriesFromDictionary:arguments];
+    }
     autorelease(env, dict)
 }
 
@@ -279,17 +309,39 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-- (())setVolatileDomain:(id)domain forName:(id)_domain_name {
-    let reg = State::get(env).registration;
-    () = msg![env; reg addEntriesFromDictionary:domain];
+// https://developer.apple.com/documentation/foundation/userdefaults/setvolatiledomain(_:forname:)
+- (())setVolatileDomain:(id)domain forName:(id)domain_name {
+    let name = to_rust_string(env, domain_name).into_owned();
+    if name == "NSRegistrationDomain" {
+        let registration = State::get(env).registration;
+        () = msg![env; registration setDictionary:domain];
+        return;
+    }
+    let copy: id = msg![env; domain copy];
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    if let Some(previous) = host.volatile.insert(name, copy) {
+        release(env, previous);
+    }
 }
 
-- (id)volatileDomainForName:(id)_domain_name { // NSString*
-    nil
+// https://developer.apple.com/documentation/foundation/userdefaults/volatiledomain(forname:)
+- (id)volatileDomainForName:(id)domain_name {
+    let name = to_rust_string(env, domain_name);
+    let dict = volatile_domain(env, this, &name);
+    domain_snapshot(env, dict)
 }
 
-- (())removeVolatileDomainForName:(id)_domain_name { // NSString*
-    // Stub.
+- (())removeVolatileDomainForName:(id)domain_name {
+    let name = to_rust_string(env, domain_name);
+    if name == "NSRegistrationDomain" {
+        let registration = State::get(env).registration;
+        () = msg![env; registration removeAllObjects];
+        return;
+    }
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    if let Some(previous) = host.volatile.remove(name.as_ref()) {
+        release(env, previous);
+    }
 }
 
 - (id)persistentDomainNames {
@@ -303,13 +355,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)volatileDomainNames {
-    msg_class![env; NSArray new]
+    let host = env.objc.borrow::<NSUserDefaultsHostObject>(this);
+    let mut names: Vec<_> = host.volatile.keys().cloned().collect();
+    let registration = State::get(env).registration;
+    let count: NSUInteger = msg![env; registration count];
+    if count != 0 { names.push("NSRegistrationDomain".to_owned()); }
+    let names = names.into_iter().map(|name| ns_string::from_rust_string(env, name)).collect();
+    let array = ns_array::from_vec(env, names);
+    autorelease(env, array)
 }
 
 // MARK: - Notifications
 
-// Suites are searched after the receiver's own domain. Writes still
-// target the domain selected at initialization.
+// Suites follow the receiver's domain in the order they were added.
+// Writes still target the domain selected at initialization.
 // https://developer.apple.com/documentation/foundation/userdefaults/addsuite(named:)
 - (())addSuiteNamed:(id)suite_name {
     let name = to_rust_string(env, suite_name);
@@ -355,6 +414,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)objectForKey:(id)key { // NSString*
+    let arguments = volatile_domain(env, this, "NSArgumentDomain");
+    if arguments != nil {
+        let value: id = msg![env; arguments objectForKey:key];
+        if value != nil { return value; }
+    }
     let app_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     let res: id = msg![env; app_domain_dict objectForKey:key];
     if res != nil {
