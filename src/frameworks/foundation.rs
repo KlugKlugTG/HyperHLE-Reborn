@@ -17,8 +17,9 @@
 
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::foundation::ns_string::CFStringGetCharactersPtr;
-use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr};
-use crate::objc::{autorelease, id, msg_class, retain};
+use crate::libc::mach::{init::MACH_TASK_SELF, vm_map};
+use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK};
+use crate::objc::{autorelease, id, msg_class, nil, retain};
 use crate::Environment;
 
 pub mod _nib_archive_decoder;
@@ -1652,6 +1653,89 @@ pub type NSInteger = i32;
 
 pub type NSUInteger = u32;
 
+// NSZone.h reports the guest's VM page size, including on 16 KiB hosts.
+// https://developer.apple.com/documentation/foundation/nspagesize()
+// https://developer.apple.com/documentation/foundation/nslogpagesize()
+fn NSPageSize(_env: &mut Environment) -> NSUInteger {
+    PAGE_SIZE
+}
+
+fn NSLogPageSize(_env: &mut Environment) -> NSUInteger {
+    PAGE_SIZE.ilog2()
+}
+
+fn NSRoundUpToMultipleOfPageSize(_env: &mut Environment, bytes: NSUInteger) -> NSUInteger {
+    bytes.checked_next_multiple_of(PAGE_SIZE).unwrap_or(0)
+}
+
+fn NSRoundDownToMultipleOfPageSize(_env: &mut Environment, bytes: NSUInteger) -> NSUInteger {
+    bytes & !PAGE_SIZE_ALIGN_MASK
+}
+
+// https://developer.apple.com/documentation/foundation/nsallocatememorypages(_:)
+fn NSAllocateMemoryPages(env: &mut Environment, bytes: NSUInteger) -> MutVoidPtr {
+    match vm_map::allocate_pages(env, bytes) {
+        Ok(address) => MutVoidPtr::from_bits(address),
+        Err(_) => {
+            let name = ns_string::get_static_str(env, "NSInvalidArgumentException");
+            let reason = ns_string::get_static_str(env, "Unable to allocate memory pages");
+            let exception: id = msg_class![env; NSException exceptionWithName:name
+                                                          reason:reason userInfo:nil];
+            crate::objc::objc_exception_throw(env, exception);
+            MutVoidPtr::null()
+        }
+    }
+}
+
+// https://developer.apple.com/documentation/foundation/nsdeallocatememorypages(_:_:)
+fn NSDeallocateMemoryPages(env: &mut Environment, ptr: MutVoidPtr, bytes: NSUInteger) {
+    vm_map::vm_deallocate(env, MACH_TASK_SELF, ptr.to_bits(), bytes);
+}
+
+// https://developer.apple.com/documentation/foundation/nscopymemorypages(_:_:_:)
+fn NSCopyMemoryPages(env: &mut Environment, src: ConstVoidPtr, dst: MutVoidPtr, bytes: NSUInteger) {
+    env.mem.memmove(dst, src, bytes);
+}
+
+#[test]
+fn foundation_memory_pages_use_guest_vm_and_copy_only_requested_bytes() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let env = &mut Environment::new_without_app(options, icon).unwrap();
+    let page = NSPageSize(env);
+    assert_eq!(1u32 << NSLogPageSize(env), page);
+    assert_eq!(NSRoundDownToMultipleOfPageSize(env, page + 3), page);
+    assert_eq!(NSRoundUpToMultipleOfPageSize(env, page + 3), 2 * page);
+    assert_eq!(NSRoundUpToMultipleOfPageSize(env, page), page);
+    assert!(NSAllocateMemoryPages(env, 0).is_null());
+    assert!(vm_map::allocate_pages(env, NSUInteger::MAX).is_err());
+
+    let src = NSAllocateMemoryPages(env, page + 3);
+    let dst = NSAllocateMemoryPages(env, page + 3);
+    for ptr in [src, dst] {
+        assert!(!ptr.is_null());
+        assert_eq!(ptr.to_bits() % page, 0);
+        assert_eq!(env.mem.malloc_size(ptr.cast_const()), 2 * page);
+        let bytes = env.mem.bytes_at(ptr.cast_const().cast(), 2 * page);
+        assert!(bytes.iter().all(|&b| b == 0));
+    }
+    env.mem.bytes_at_mut(src.cast(), 2 * page).fill(42);
+    NSCopyMemoryPages(env, src.cast_const(), dst, page + 3);
+    let bytes = env.mem.bytes_at(dst.cast_const().cast(), 2 * page);
+    assert_eq!(&bytes[page as usize..][..4], &[42, 42, 42, 0]);
+    NSDeallocateMemoryPages(env, src, page + 3);
+    assert!(!env.mem.is_known_allocation(src.to_bits()));
+    NSDeallocateMemoryPages(env, dst, page);
+    assert!(env.mem.is_known_allocation(dst.to_bits()));
+    vm_map::vm_deallocate(env, MACH_TASK_SELF, dst.to_bits() + page, page);
+    assert!(!env.mem.is_known_allocation(dst.to_bits()));
+}
+
 // this should be equal to NSIntegerMax
 pub const NSNotFound: i32 = 0x7fffffff;
 
@@ -1793,6 +1877,13 @@ fn hash_helper<T: std::hash::Hash>(hashable: &T) -> NSUInteger {
 }
 
 const FUNCTIONS: FunctionExports = &[
+    export_c_func!(NSPageSize()),
+    export_c_func!(NSLogPageSize()),
+    export_c_func!(NSRoundUpToMultipleOfPageSize(_)),
+    export_c_func!(NSRoundDownToMultipleOfPageSize(_)),
+    export_c_func!(NSAllocateMemoryPages(_)),
+    export_c_func!(NSDeallocateMemoryPages(_, _)),
+    export_c_func!(NSCopyMemoryPages(_, _, _)),
     export_c_func!(NSUnionRange(_, _)),
     export_c_func!(NSIntersectionRange(_, _)),
     export_c_func!(NSStringFromRange(_)),

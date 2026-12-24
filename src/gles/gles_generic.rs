@@ -434,10 +434,9 @@ pub trait GLES {
     unsafe fn driver_description(&self) -> String {
         gles_unimplemented!(self, "driver_description not implemented by this backend")
     }
-    /// Returns `true` if this backend is a real OpenGL ES 2.0 / 3.0 driver and
-    /// therefore does NOT support fixed-function pipeline calls (`MatrixMode`,
-    /// `EnableClientState`, `Color4f`, …). Used by `present_renderbuffer` so it
-    /// can take a shader-based code path on such backends.
+    /// Whether presentation uses a shader-based ES 2/3 host. The ES 1
+    /// translator also runs on such a host. For guest fixed-function calls
+    /// check [Self::supports_fixed_function] instead.
     fn is_es2(&self) -> bool {
         false
     }

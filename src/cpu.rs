@@ -475,6 +475,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn privileged_arm_transfers_raise_guest_exceptions_at_the_faulting_pc() {
+        // ARMv7-A ARM, A8.8 (LDM, STM, RFE, SRS). User mode has no SPSR.
+        // https://developer.arm.com/documentation/ddi0406/latest/
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let code = mem.alloc(24).cast::<u32>();
+        mem.write(code, 0xe3a0_002a); // mov r0, #42
+        let transfers = [
+            0xe8d0_0002, // ldmia r0, {r1}^
+            0xe8c0_0002, // stmia r0, {r1}^
+            0xe8f0_8002, // ldmia r0!, {r1, pc}^
+            0xf8b0_0a00, // rfeia r0!
+            0xf96d_0513, // srsdb sp!, #0x13
+        ];
+        for (i, op) in transfers.into_iter().enumerate() {
+            mem.write(code + i as u32 + 1, op);
+        }
+        let mut cpu = Cpu::new(None);
+        cpu.set_cpsr(Cpu::CPSR_USER_MODE);
+        cpu.regs_mut()[Cpu::PC] = code.to_bits();
+        for i in 0..transfers.len() {
+            let pc = (code + i as u32 + 1).to_bits();
+            assert!(matches!(
+                cpu.run_or_step(&mut mem, Some(&mut 32)),
+                CpuState::Error(CpuError::UndefinedInstruction)
+            ));
+            assert_eq!(cpu.last_exception_pc(), pc);
+            assert_eq!(cpu.regs()[Cpu::PC], pc + 4);
+            assert_eq!(cpu.regs()[0], 42);
+        }
+    }
+
+    #[test]
+    fn arm_user_mode_observes_cps_and_predication_without_affecting_thumb() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let code = mem.alloc(12).cast::<u32>();
+        mem.write(code, 0xf10c_0080); // cpsid i
+        mem.write(code + 1, 0x08d0_0002); // ldmeq r0, {r1}^
+        mem.write(code + 2, 0xe8d0_2031); // Thumb movs r0, #49 followed by 0xe8d0
+        let mut cpu = Cpu::new(Some(&mut mem));
+        cpu.regs_mut()[Cpu::PC] = code.to_bits();
+        cpu.set_cpsr(Cpu::CPSR_USER_MODE);
+        for i in 1..=2 {
+            assert!(matches!(cpu.run_or_step(&mut mem, None), CpuState::Normal));
+            assert_eq!(cpu.regs()[Cpu::PC], (code + i).to_bits());
+            assert_eq!(cpu.cpsr(), Cpu::CPSR_USER_MODE);
+        }
+        cpu.set_cpsr(Cpu::CPSR_USER_MODE | Cpu::CPSR_THUMB);
+        assert!(matches!(cpu.run_or_step(&mut mem, None), CpuState::Normal));
+        assert_eq!(cpu.regs()[0], 49);
+        assert_eq!(cpu.regs()[Cpu::PC], code.to_bits() + 10);
+    }
+
+    #[test]
     fn long_straight_line_blocks_yield_and_resume_at_the_next_instruction() {
         for thumb in [false, true] {
             let mut mem = Mem::new();

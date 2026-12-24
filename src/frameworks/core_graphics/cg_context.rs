@@ -1203,7 +1203,7 @@ pub fn CGContextDrawTiledImage(
 
 /// Solve |p - (c0 + t*(c1-c0))| = r0 + t*(r1-r0). The largest
 /// admissible root is the last circle painted when the circles overlap.
-fn radial_gradient_parameter(
+pub(super) fn radial_gradient_parameter(
     point: CGPoint,
     start: CGPoint,
     start_radius: CGFloat,
@@ -1257,6 +1257,18 @@ pub fn CGContextDrawRadialGradient(
         || start_radius < 0.0 || end_radius < 0.0 {
         return;
     }
+    let sample = super::cg_gradient::color_sampler(env, gradient);
+    draw_gradient(env, context, |point| {
+        radial_gradient_parameter(point, start_center, start_radius, end_center, end_radius, options)
+    }, sample);
+}
+
+pub(super) fn draw_gradient(
+    env: &mut Environment,
+    context: CGContextRef,
+    parameter: impl Fn(CGPoint) -> Option<CGFloat>,
+    sample: impl Fn(CGFloat) -> (CGFloat, CGFloat, CGFloat, CGFloat),
+) {
     let host = env.objc.borrow::<CGContextHostObject>(context);
     let transform = host.transform;
     let alpha = host.alpha;
@@ -1264,12 +1276,11 @@ pub fn CGContextDrawRadialGradient(
     let determinant = transform.a * transform.d - transform.b * transform.c;
     if !determinant.is_finite() || determinant == 0.0 { return; }
     let inverse = transform.invert();
-    let sample = super::cg_gradient::color_sampler(env, gradient);
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
     for y in 0..drawer.height() {
         for x in 0..drawer.width() {
             let point = inverse.apply_to_point(CGPoint { x: x as f32 + 0.5, y: y as f32 + 0.5 });
-            if let Some(t) = radial_gradient_parameter(point, start_center, start_radius, end_center, end_radius, options) {
+            if let Some(t) = parameter(point) {
                 let (r, g, b, a) = sample(t);
                 drawer.put_srgba_pixel((x as i32, y as i32), (r, g, b, a * alpha), blend);
             }

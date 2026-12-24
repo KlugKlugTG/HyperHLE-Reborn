@@ -1673,11 +1673,7 @@ unsafe fn composite_sublayers(
     // Per Apple's CALayer documentation (iOS 2.0+):
     //   "Sublayers that share the same value in their zPosition property
     //    are rendered in the order they appear in the sublayers array."
-    sublayers.sort_by(|&a, &b| {
-        let z_a = env.objc.borrow::<CALayerHostObject>(a).z_position;
-        let z_b = env.objc.borrow::<CALayerHostObject>(b).z_position;
-        z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
-    });
+    sublayers.sort_by(|&a, &b| CALayerHostObject::compare_z_position(&env.objc, a, b));
     for child_layer in sublayers {
         composite_layer_recursive(
             env,

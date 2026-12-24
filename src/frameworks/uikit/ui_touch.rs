@@ -49,10 +49,6 @@ fn log_touch_delivery(marker: &str, counter: &AtomicUsize, count: usize) {
     }
 }
 
-/// A touch with no event for this long is no longer part of a live gesture;
-/// its Up/Cancel was lost. Used to reclaim stale touches safely.
-const STALE_TOUCH_SECONDS: f64 = 10.0;
-
 pub type UITouchPhase = NSInteger;
 pub const UITouchPhaseBegan: UITouchPhase = 0;
 pub const UITouchPhaseMoved: UITouchPhase = 1;
@@ -74,7 +70,10 @@ pub struct State {
 pub(super) fn cancel_for_gesture(env: &mut Environment, touches: &[id]) {
     let mut groups: HashMap<id, Vec<id>> = HashMap::new();
     for &touch in touches {
-        if !env.framework_state.uikit.ui_touch.cancelled_by_gesture.insert(touch) { continue; }
+        if !deliver_to_view(env, touch) {
+            continue;
+        }
+        env.framework_state.uikit.ui_touch.cancelled_by_gesture.insert(touch);
         let view: id = msg![env; touch view];
         if view != nil { groups.entry(view).or_default().push(touch); }
     }
@@ -94,13 +93,24 @@ pub(super) fn cancel_for_gesture(env: &mut Environment, touches: &[id]) {
     }
 }
 
+fn deliver_to_view(env: &Environment, touch: id) -> bool {
+    !is_secondary_touch(env, touch)
+        && !env.framework_state.uikit.ui_touch.cancelled_by_gesture.contains(&touch)
+}
+
 fn touches_for_view_delivery(env: &mut Environment, touches: id) -> id {
+    let count: NSUInteger = msg![env; touches count];
+    if count == 1 {
+        let touch: id = msg![env; touches anyObject];
+        if deliver_to_view(env, touch) {
+            return retain(env, touches);
+        }
+    }
     let filtered: id = msg_class![env; NSMutableSet new];
     let array: id = msg![env; touches allObjects];
-    let count: NSUInteger = msg![env; array count];
     for i in 0..count {
         let touch: id = msg![env; array objectAtIndex:i];
-        if !env.framework_state.uikit.ui_touch.cancelled_by_gesture.contains(&touch) {
+        if deliver_to_view(env, touch) {
             () = msg![env; filtered addObject:touch];
         }
     }
@@ -162,29 +172,39 @@ pub(super) struct UITouchHostObject {
     start_location: CGPoint,
     /// How many Moved updates this touch has received. Diagnostics only.
     move_count: u32,
+    /// A single-touch view was already tracking another finger at hit-test
+    /// time. Only its gesture recognizers see this contact through release.
+    secondary: bool,
 }
 impl HostObject for UITouchHostObject {}
 
-/// Cancel a touch whose Up/Cancel was lost, exactly like a real cancel, and
-/// drop it from the tracking table. `reason` is shown in the log.
-fn stale_cancel_and_release(env: &mut Environment, finger_id: FingerId, touch: id, reason: &str) {
+pub(super) fn is_secondary_touch(env: &Environment, touch: id) -> bool {
+    env.objc
+        .get_host_object(touch)
+        .and_then(|obj| obj.as_any().downcast_ref::<UITouchHostObject>())
+        .is_some_and(|host| host.secondary)
+}
+
+/// Cancel a touch displaced by a new down for the same finger ID.
+fn stale_cancel_and_release(env: &mut Environment, finger_id: FingerId, touch: id) {
     static HEALS: AtomicUsize = AtomicUsize::new(0);
     let n = HEALS.fetch_add(1, Ordering::Relaxed) + 1;
     log!(
-        "Warning: touch {:?} {} [heal {}]; delivering touchesCancelled and dropping it.",
+        "Warning: touch {:?} restarted without ending [heal {}]; cancelling the old touch.",
         finger_id,
-        reason,
         n
     );
     let stale_view: id = touch_ivars(env, touch, |v| v.view);
     if stale_view != nil {
-        // Phase 4 (`UITouchPhaseCancelled`) mirrors `cancel_for_gesture`.
-        touch_ivars(env, touch, |v| v.phase = 4);
+        touch_ivars(env, touch, |v| v.phase = UITouchPhaseCancelled);
         let stale_set: id = msg_class![env; NSMutableSet new];
         () = msg![env; stale_set addObject:touch];
-        let cancel_event = ui_event::new_event(env, stale_set);
-        () = msg![env; stale_view touchesCancelled:stale_set withEvent:cancel_event];
-        release(env, cancel_event);
+        super::ui_gesture_recognizer::touches_cancelled(env, stale_view, stale_set);
+        if deliver_to_view(env, touch) {
+            let cancel_event = ui_event::new_event(env, stale_set);
+            () = msg![env; stale_view touchesCancelled:stale_set withEvent:cancel_event];
+            release(env, cancel_event);
+        }
         release(env, stale_set);
     }
     env.framework_state
@@ -192,11 +212,6 @@ fn stale_cancel_and_release(env: &mut Environment, finger_id: FingerId, touch: i
         .ui_touch
         .cancelled_by_gesture
         .remove(&touch);
-    env.framework_state
-        .uikit
-        .ui_touch
-        .current_touches
-        .remove(&finger_id);
     release(env, touch);
 }
 
@@ -433,6 +448,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host_object = Box::new(UITouchHostObject {
         start_location: CGPoint { x: 0.0, y: 0.0 },
         move_count: 0,
+        secondary: false,
     });
     // The guest allocation must cover the ivars (see `UITouchIvars`): guest
     // engines bit-copy the whole 0x40-byte object and message the copy.
@@ -648,11 +664,17 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
     for ((view, phase), touches) in groups {
         match phase {
             UITouchPhaseBegan => {
-                () = msg![env; view touchesBegan:touches withEvent:event];
+                let deliver = touches_for_view_delivery(env, touches);
+                let count: NSUInteger = msg![env; deliver count];
+                if count != 0 {
+                    () = msg![env; view touchesBegan:deliver withEvent:event];
+                }
                 super::ui_gesture_recognizer::touches_began(env, view, touches);
-                touchhle_send_cocos_touch_aliases_to_chain(env, view, "began", touches, event);
-                let count: NSUInteger = msg![env; touches count];
-                log_touch_delivery("TOUCH-DIAG", &TOUCH_BEGAN_DIAGNOSTICS, count as usize);
+                if count != 0 {
+                    touchhle_send_cocos_touch_aliases_to_chain(env, view, "began", deliver, event);
+                    log_touch_delivery("TOUCH-DIAG", &TOUCH_BEGAN_DIAGNOSTICS, count as usize);
+                }
+                release(env, deliver);
             }
             UITouchPhaseMoved | UITouchPhaseEnded => {
                 if phase == UITouchPhaseMoved {
@@ -685,7 +707,12 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
             }
             UITouchPhaseCancelled => {
                 super::ui_gesture_recognizer::touches_cancelled(env, view, touches);
-                () = msg![env; view touchesCancelled:touches withEvent:event];
+                let deliver = touches_for_view_delivery(env, touches);
+                let count: NSUInteger = msg![env; deliver count];
+                if count != 0 {
+                    () = msg![env; view touchesCancelled:deliver withEvent:event];
+                }
+                release(env, deliver);
             }
             _ => {}
         }
@@ -997,7 +1024,7 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             .current_touches
             .remove(&finger_id)
         {
-            stale_cancel_and_release(env, finger_id, stale_touch, "restarted without ending");
+            stale_cancel_and_release(env, finger_id, stale_touch);
         }
 
         let location = CGPoint {
@@ -1036,25 +1063,17 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
         .values()
         .cloned()
         .collect();
+    let mut occupied_views = HashSet::new();
     for touch in existing_touches {
         let _: () = msg![env; all_touches_set addObject:touch];
+        if !is_secondary_touch(env, touch) {
+            occupied_views.insert(touch_ivars(env, touch, |v| v.view));
+        }
     }
 
     let event = ui_event::new_event(env, all_touches_set);
     autorelease(env, event);
-    let current_touch_ids: Vec<id> = env
-        .framework_state
-        .uikit
-        .ui_touch
-        .current_touches
-        .values()
-        .cloned()
-        .collect();
-    let views_with_existing_touches: HashSet<id> = current_touch_ids
-        .into_iter()
-        .map(|touch| touch_ivars(env, touch, |v| v.view))
-        .collect();
-    let mut view_touches: HashMap<id, id> = HashMap::new();
+    let mut has_target = false;
     let touches_arr: id = msg![env; touches allObjects];
     let touches_count: NSUInteger = msg![env;
         touches_arr count];
@@ -1197,73 +1216,19 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             }
         }
 
+        // A stationary finger can stay down indefinitely. Only a new
+        // press with the same ID proves that its release was lost.
+        // Limit view callbacks to the first finger, but keep every touch
+        // for the window and gesture recognizers through its own release.
+        // https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled
         let is_multi_touch_enabled: bool = msg![env; view isMultipleTouchEnabled];
-        if !is_multi_touch_enabled
+        if !occupied_views.insert(view)
+            && !is_multi_touch_enabled
             && !touchhle_cocos_should_allow_multitouch(env, view)
-            && (view_touches.contains_key(&view) || views_with_existing_touches.contains(&view))
         {
-            // The view already has a finger and refuses multi-touch. Real iOS
-            // delivers only the first touch of a sequence and KEEPS it alive;
-            // the old code silently deleted the tracked touch instead, so the
-            // first finger turned into a ghost (no more Moved/Ended, and the
-            // view was never told it ended). Unity-style input state machines
-            // then stalled and later swipes were randomly ignored.
-            let active: Vec<(FingerId, id)> = env
-                .framework_state
-                .uikit
-                .ui_touch
-                .current_touches
-                .iter()
-                .map(|(&fid, &t)| (fid, t))
-                .collect();
-            let stale: Vec<(FingerId, id)> = active
-                .into_iter()
-                .filter(|&(_, t)| {
-                    touch_ivars(env, t, |v| {
-                        v.view == view
-                            && t != touch
-                            && (timestamp - v.timestamp) > STALE_TOUCH_SECONDS
-                    })
-                })
-                .collect();
-            if !stale.is_empty() {
-                // Very old touches cannot be part of a live gesture; their
-                // Up/Cancel was lost long ago. Cancel them visibly, then let
-                // the newcomer through.
-                for (fid, t) in stale {
-                    stale_cancel_and_release(env, fid, t, "stale on single-touch view");
-                }
-            } else {
-                // A live second finger on a single-touch view: like real iOS,
-                // keep the tracked touch intact and drop the newcomer.
-                log_dbg!("Second finger on single-touch view; dropping the new touch.");
-                let new_finger = env
-                    .framework_state
-                    .uikit
-                    .ui_touch
-                    .current_touches
-                    .iter()
-                    .find(|(_, &v)| v == touch)
-                    .map(|(&k, _)| k);
-                if let Some(new_finger) = new_finger {
-                    env.framework_state
-                        .uikit
-                        .ui_touch
-                        .current_touches
-                        .remove(&new_finger);
-                }
-                release(env, touch);
-                continue;
-            }
+            env.objc.borrow_mut::<UITouchHostObject>(touch).secondary = true;
         }
-
-        if let Entry::Vacant(e) = view_touches.entry(view) {
-            let s: id = msg_class![env; NSMutableSet new];
-            autorelease(env, s);
-            e.insert(s);
-        }
-        let v_set: id = *view_touches.get(&view).unwrap();
-        let _: () = msg![env; v_set addObject:touch];
+        has_target = true;
         retain(env, view);
         retain(env, window);
         touch_ivars(env, touch, |v| {
@@ -1273,7 +1238,7 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
         });
     }
 
-    if !view_touches.is_empty() {
+    if has_target {
         dispatch_event(env, event);
     }
     release(env, pool);
@@ -1522,14 +1487,11 @@ fn handle_touches_up(env: &mut Environment, map: HashMap<FingerId, Coords>) {
     // released when the autorelease pool drains.
     for (finger_id, touch) in touches_to_remove {
         env.framework_state.uikit.ui_touch.cancelled_by_gesture.remove(&touch);
-        if let Some(current_touch) = env
-            .framework_state
-            .uikit
-            .ui_touch
-            .current_touches
-            .remove(&finger_id)
-        {
-            release(env, current_touch);
+        // A nested event loop may already have reused this finger ID.
+        let current = &mut env.framework_state.uikit.ui_touch.current_touches;
+        if current.get(&finger_id) == Some(&touch) {
+            current.remove(&finger_id);
+            release(env, touch);
         }
     }
 
@@ -1584,6 +1546,13 @@ mod event_dispatch_tests {
         assert_eq!(count, 1);
         let all: id = msg![env; event allTouches];
         assert!(msg![env; all containsObject:touch]);
+        let for_view: id = msg![env; event touchesForView:this];
+        assert!(msg![env; for_view containsObject:touch]);
+        if !msg![env; this isMultipleTouchEnabled] {
+            let count: NSUInteger = msg![env; for_view count];
+            assert_eq!(count, 1);
+            assert!(!is_secondary_touch(env, touch));
+        }
         DELIVERY
             .lock()
             .unwrap()
@@ -1600,12 +1569,8 @@ mod event_dispatch_tests {
     }
 
     // Inject real host touch events because headless TestApp cannot generate
-    // SDL input. Check the full application -> window -> view path, including
-    // interception and a key-window change halfway through a gesture.
-    // https://developer.apple.com/documentation/uikit/uiwindow/sendevent(_:)
-    #[test]
-    fn host_touches_pass_through_application_and_original_window() {
-        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    // SDL input. All tests hold ENVIRONMENT_TEST_LOCK while using these hooks.
+    fn setup(multi_touch: bool) -> (Environment, id, id, id, id, CGRect) {
         DELIVERY.lock().unwrap().clear();
         FORWARD.store(true, Ordering::Relaxed);
         let options = crate::options::Options {
@@ -1661,6 +1626,7 @@ mod event_dispatch_tests {
             "touchesBegan:withEvent:",
             "touchesMoved:withEvent:",
             "touchesEnded:withEvent:",
+            "touchesCancelled:withEvent:",
         ] {
             let selector = env.objc.lookup_selector_or_register(name, &mut env.mem);
             assert!(class_addMethod(
@@ -1683,8 +1649,18 @@ mod event_dispatch_tests {
         let view: id = msg![&mut env; view_class alloc];
         let view: id = msg![&mut env; view initWithFrame:frame];
         () = msg![&mut env; window addSubview:view];
-        () = msg![&mut env; view setMultipleTouchEnabled:true];
+        () = msg![&mut env; view setMultipleTouchEnabled:multi_touch];
         () = msg![&mut env; window makeKeyAndVisible];
+        (env, pool, application, window, view, frame)
+    }
+
+    // Check the full application -> window -> view path, including
+    // interception and a key-window change halfway through a gesture.
+    // https://developer.apple.com/documentation/uikit/uiwindow/sendevent(_:)
+    #[test]
+    fn host_touches_pass_through_application_and_original_window() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let (mut env, pool, application, window, view, frame) = setup(true);
         let view_refs = env.objc.get_refcount(view);
         let window_refs = env.objc.get_refcount(window);
         handle_event(
@@ -1745,6 +1721,111 @@ mod event_dispatch_tests {
         // Both forwarded and intercepted touches must drop their targets.
         assert_eq!(env.objc.get_refcount(view), view_refs);
         assert_eq!(env.objc.get_refcount(window), window_refs);
+        release(&mut env, pool);
+    }
+
+    fn view_callbacks() -> Vec<String> {
+        DELIVERY
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|name| name.starts_with("touches"))
+            .cloned()
+            .collect()
+    }
+
+    // https://developer.apple.com/documentation/uikit/uiview/ismultipletouchenabled
+    // https://github.com/touchHLE/touchHLE/blob/trunk/src/frameworks/uikit/ui_touch.rs
+    #[test]
+    fn single_touch_view_keeps_its_first_finger_and_tracks_the_second() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let (mut env, pool, _, window, view, _) = setup(false);
+        let view_refs = env.objc.get_refcount(view);
+        let window_refs = env.objc.get_refcount(window);
+        let first = FingerId::Touch(0);
+        let second = FingerId::Touch(1);
+        let third = FingerId::Touch(2);
+        let down = |finger| Event::TouchesDown(HashMap::from([(finger, (20.0, 20.0))]));
+        let up = |finger| Event::TouchesUp(HashMap::from([(finger, (40.0, 20.0))]));
+        handle_event(&mut env, down(first));
+        let primary = env.framework_state.uikit.ui_touch.current_touches[&first];
+        // Simulate a long stationary hold without waiting in the test.
+        touch_ivars(&mut env, primary, |v| v.timestamp -= 30.0);
+        handle_event(&mut env, down(second));
+        let active = &env.framework_state.uikit.ui_touch.current_touches;
+        assert_eq!(active.len(), 2);
+        assert_eq!(active[&first], primary);
+        assert!(is_secondary_touch(&env, active[&second]));
+        handle_event(
+            &mut env,
+            Event::TouchesMove(HashMap::from([
+                (first, (40.0, 20.0)),
+                (second, (50.0, 20.0)),
+            ])),
+        );
+        handle_event(&mut env, up(first));
+        // The secondary contact never acquires the view mid-gesture.
+        handle_event(
+            &mut env,
+            Event::TouchesMove(HashMap::from([(second, (60.0, 20.0))])),
+        );
+        handle_event(&mut env, down(third));
+        handle_event(&mut env, up(second));
+        handle_event(&mut env, up(third));
+        assert_eq!(
+            view_callbacks(),
+            [
+                "touchesBegan:withEvent:",
+                "touchesMoved:withEvent:",
+                "touchesEnded:withEvent:",
+                "touchesBegan:withEvent:",
+                "touchesEnded:withEvent:",
+            ]
+        );
+        assert!(env.framework_state.uikit.ui_touch.current_touches.is_empty());
+        assert_eq!(env.objc.get_refcount(view), view_refs);
+        assert_eq!(env.objc.get_refcount(window), window_refs);
+        release(&mut env, pool);
+    }
+
+    // https://developer.apple.com/documentation/uikit/uigesturerecognizer/cancelstouchesinview
+    #[test]
+    fn pinch_on_a_single_touch_view_cancels_only_the_delivered_finger() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let (mut env, pool, _, _, view, _) = setup(false);
+        let pinch: id = {
+            let env = &mut env;
+            msg_class![env; UIPinchGestureRecognizer new]
+        };
+        () = msg![&mut env; view addGestureRecognizer:pinch];
+        let first = FingerId::Touch(0);
+        let second = FingerId::Touch(1);
+        for contact in [(first, (20.0, 20.0)), (second, (40.0, 20.0))] {
+            handle_event(&mut env, Event::TouchesDown(HashMap::from([contact])));
+        }
+        handle_event(
+            &mut env,
+            Event::TouchesMove(HashMap::from([(second, (60.0, 20.0))])),
+        );
+        let scale: CGFloat = msg![&mut env; pinch scale];
+        assert!((scale - 2.0).abs() < 0.001);
+        handle_event(
+            &mut env,
+            Event::TouchesUp(HashMap::from([
+                (first, (20.0, 20.0)),
+                (second, (60.0, 20.0)),
+            ])),
+        );
+        let state: NSInteger = msg![&mut env; pinch state];
+        assert_eq!(state, super::super::ui_gesture_recognizer::UIGestureRecognizerStateRecognized);
+        assert_eq!(
+            view_callbacks(),
+            ["touchesBegan:withEvent:", "touchesCancelled:withEvent:"]
+        );
+        let touches = &env.framework_state.uikit.ui_touch;
+        assert!(touches.current_touches.is_empty());
+        assert!(touches.cancelled_by_gesture.is_empty());
+        release(&mut env, pinch);
         release(&mut env, pool);
     }
 }

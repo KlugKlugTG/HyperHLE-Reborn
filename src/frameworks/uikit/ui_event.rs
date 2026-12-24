@@ -79,7 +79,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     for i in 0..touches_count {
         let touch: id = msg![env; touches_arr objectAtIndex:i];
         let view = msg![env; touch view];
-        if view_ == view {
+        // A single-touch view gets its original finger, regardless of
+        // the order in which allObjects enumerates the event's contacts.
+        // https://developer.apple.com/documentation/uikit/uievent/touches(for:)-9neb4
+        if view_ == view && !super::ui_touch::is_secondary_touch(env, touch) {
             let _: () = msg![env; touches_for_view addObject:touch];
             if !msg![env; view isMultipleTouchEnabled] {
                 break;
@@ -98,8 +101,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     touches
 }
 
-// Add to @implementation UIEvent:
-
 - (id)touchesForWindow:(id)window {
     let &UIEventHostObject { touches, .. } = env.objc.borrow(this);
     let result: id = msg_class![env; NSMutableSet new];
@@ -107,12 +108,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let count: NSUInteger = msg![env; touches_arr count];
     for i in 0..count {
         let touch: id = msg![env; touches_arr objectAtIndex:i];
-        let touch_view: id = msg![env; touch view];
-        if touch_view != nil {
-            let touch_window: id = msg![env; touch_view window];
-            if touch_window == window {
-                let _: () = msg![env; result addObject:touch];
-            }
+        // Keep the original window even if the view has been detached.
+        // https://developer.apple.com/documentation/uikit/uievent/touches(for:)-767rm
+        let touch_window: id = msg![env; touch window];
+        if touch_window == window {
+            let _: () = msg![env; result addObject:touch];
         }
     }
     // `-allObjects` returns an autoreleased array; releasing it here would

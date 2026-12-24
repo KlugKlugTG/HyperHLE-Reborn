@@ -19,7 +19,7 @@ pub type CGFunctionRef = CFTypeRef;
 /// Function pointers are kept as raw guest addresses (0 = none).
 #[derive(Copy, Clone)]
 #[repr(C, packed)]
-struct CGFunctionCallbacks {
+pub(super) struct CGFunctionCallbacks {
     version: u32,
     evaluate: u32,
     release_info: u32,
@@ -29,8 +29,8 @@ unsafe impl SafeRead for CGFunctionCallbacks {}
 #[derive(Default)]
 pub struct CGFunctionHostObject {
     info: MutVoidPtr,
-    domain_dimension: GuestUSize,
-    range_dimension: GuestUSize,
+    pub(super) domain_dimension: GuestUSize,
+    pub(super) range_dimension: GuestUSize,
     /// 2 floats per input dimension (min, max); empty if no domain given.
     domain: Vec<CGFloat>,
     /// 2 floats per output dimension; empty if no range given.
@@ -74,7 +74,7 @@ fn read_floats(env: &mut Environment, ptr: ConstPtr<CGFloat>, count: usize) -> V
 /// `CGFunctionRef CGFunctionCreate(void *info, size_t domainDimension,
 ///   const CGFloat *domain, size_t rangeDimension, const CGFloat *range,
 ///   const CGFunctionCallbacks *callbacks)`
-fn CGFunctionCreate(
+pub(super) fn CGFunctionCreate(
     env: &mut Environment,
     info: MutVoidPtr,
     domain_dimension: GuestUSize,

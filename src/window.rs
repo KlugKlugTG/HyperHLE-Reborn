@@ -16,7 +16,9 @@
 pub(crate) mod desktop_controls;
 mod geometry;
 mod native_aspect_ratio;
+mod overlay_touches;
 
+use crate::button_bind::MarkerAction as TouchAction;
 use crate::gles::present::present_frame;
 use crate::gles::{
     create_gles1_ctx_no_parent_stack, create_gles2_ctx_no_parent_stack, GLESContext,
@@ -1367,6 +1369,7 @@ pub struct Window {
     window: sdl2::video::Window,
     event_pump: sdl2::EventPump,
     event_queue: VecDeque<Event>,
+    overlay_touches: overlay_touches::OverlayTouches,
     last_polled: Instant,
     /// The time of the poll before it, which is the step the "Bind buttons"
     /// camera integrates over.
@@ -1815,6 +1818,7 @@ impl Window {
             window,
             event_pump,
             event_queue: VecDeque::new(),
+            overlay_touches: Default::default(),
             auto_taps: {
                 let mut taps = Vec::new();
                 if std::env::var_os("TOUCHHLE_GD_AUTOPLAY").is_some() {
@@ -2234,16 +2238,6 @@ impl Window {
             }
         }
 
-        // If the game owns this drag, a menu that missed its own
-        // mouse-up during a focus or mode change cannot steal the release.
-        fn guest_drag(_window: &Window) -> bool {
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            if let Some(controls) = &_window.desktop {
-                return controls.pointer.is_some();
-            }
-            false
-        }
-
         fn transform_virt_accel_coords(window: &Window, (in_x, in_y): (i32, i32)) -> (f32, f32) {
             let coords = window.mouse_drawable_coords((in_x, in_y));
             let (x, y) = geometry::normalize_viewport_coords(coords, window.viewport());
@@ -2385,7 +2379,7 @@ impl Window {
                 _ => {}
             }
 
-            self.event_queue.push_back(match event {
+            let guest_event = match event {
                 E::Quit { .. } => Event::Quit,
                 E::Window {
                     win_event: sdl2::event::WindowEvent::Close,
@@ -2398,13 +2392,12 @@ impl Window {
                     ..
                 } => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_down(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::button_bind::touch_down(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::trainer_ui::touch_down(abs_coords, self.viewport()) {
+                    if self.overlay_touches.consume(
+                        FingerId::Mouse,
+                        TouchAction::Down,
+                        abs_coords,
+                        self.viewport(),
+                    ) {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
@@ -2422,11 +2415,12 @@ impl Window {
                     x, y, mousestate, ..
                 } if mousestate.left() => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if !guest_drag(self)
-                        && (crate::quick_menu::touch_motion(abs_coords, self.viewport())
-                            || crate::button_bind::touch_motion(abs_coords, self.viewport())
-                            || crate::trainer_ui::touch_motion(abs_coords, self.viewport()))
-                    {
+                    if self.overlay_touches.consume(
+                        FingerId::Mouse,
+                        TouchAction::Move,
+                        abs_coords,
+                        self.viewport(),
+                    ) {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
@@ -2447,11 +2441,12 @@ impl Window {
                     ..
                 } => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if !guest_drag(self)
-                        && (crate::quick_menu::touch_up(abs_coords, self.viewport())
-                            || crate::button_bind::touch_up(abs_coords, self.viewport())
-                            || crate::trainer_ui::touch_up(abs_coords, self.viewport()))
-                    {
+                    if self.overlay_touches.consume(
+                        FingerId::Mouse,
+                        TouchAction::Up,
+                        abs_coords,
+                        self.viewport(),
+                    ) {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
@@ -2703,44 +2698,23 @@ impl Window {
                     // (in worst case we separate multi-touches in several ones)
                     // TODO: handle out of order touches
                     let curr_timestamp = timestamp;
-                    let abs_coords = finger_absolute_coords(self, (x, y));
-                    // The quick menu's button and panel get first dibs,
-                    // then the trainer overlay (Cheat Engine-style).
-                    let quick_menu_consumed = match event {
-                        E::FingerDown { .. } => {
-                            crate::quick_menu::touch_down(abs_coords, self.viewport())
+                    let action = match event {
+                        E::FingerDown { .. } => TouchAction::Down,
+                        E::FingerUp { .. } => TouchAction::Up,
+                        _ => TouchAction::Move,
+                    };
+                    let mut map = HashMap::new();
+                    let mut add_finger = |window: &mut Window, id, point| {
+                        let finger = FingerId::Touch(id);
+                        let abs = finger_absolute_coords(window, point);
+                        let viewport = window.viewport();
+                        if !window.overlay_touches.consume(finger, action, abs, viewport) {
+                            let coords = transform_input_coords(window, abs, false);
+                            log_dbg!("Finger {:?} at {:?} -> {:?}", finger, point, coords);
+                            map.insert(finger, coords);
                         }
-                        E::FingerUp { .. } => crate::quick_menu::touch_up(abs_coords, self.viewport()),
-                        _ => crate::quick_menu::touch_motion(abs_coords, self.viewport()),
                     };
-                    let bind_consumed = !quick_menu_consumed
-                        && match event {
-                            E::FingerDown { .. } => {
-                                crate::button_bind::touch_down(abs_coords, self.viewport())
-                            }
-                            E::FingerUp { .. } => {
-                                crate::button_bind::touch_up(abs_coords, self.viewport())
-                            }
-                            _ => crate::button_bind::touch_motion(abs_coords, self.viewport()),
-                        };
-                    let trainer_consumed = !quick_menu_consumed
-                        && !bind_consumed
-                        && match event {
-                            E::FingerDown { .. } => {
-                                crate::trainer_ui::touch_down(abs_coords, self.viewport())
-                            }
-                            E::FingerUp { .. } => {
-                                crate::trainer_ui::touch_up(abs_coords, self.viewport())
-                            }
-                            _ => crate::trainer_ui::touch_motion(abs_coords, self.viewport()),
-                        };
-                    let coords = transform_input_coords(self, abs_coords, false);
-                    log_dbg!("Finger event x {}, y {}, coords {:?}", x, y, coords);
-                    let mut map = if quick_menu_consumed || bind_consumed || trainer_consumed {
-                        HashMap::new()
-                    } else {
-                        HashMap::from([(FingerId::Touch(finger_id), coords)])
-                    };
+                    add_finger(self, finger_id, (x, y));
                     while let Some(next) = self.event_pump.poll_event() {
                         match next {
                             E::Unknown { .. } => (),
@@ -2768,39 +2742,7 @@ impl Window {
                                 y,
                                 ..
                             } if timestamp == curr_timestamp && next.is_same_kind_as(&event) => {
-                                let abs_coords = finger_absolute_coords(self, (x, y));
-                                let quick_menu_consumed = match next {
-                                    E::FingerDown { .. } => {
-                                        crate::quick_menu::touch_down(abs_coords, self.viewport())
-                                    }
-                                    E::FingerUp { .. } => crate::quick_menu::touch_up(abs_coords, self.viewport()),
-                                    _ => crate::quick_menu::touch_motion(abs_coords, self.viewport()),
-                                };
-                                let bind_consumed = !quick_menu_consumed
-                                    && match next {
-                                        E::FingerDown { .. } => {
-                                            crate::button_bind::touch_down(abs_coords, self.viewport())
-                                        }
-                                        E::FingerUp { .. } => {
-                                            crate::button_bind::touch_up(abs_coords, self.viewport())
-                                        }
-                                        _ => crate::button_bind::touch_motion(abs_coords, self.viewport()),
-                                    };
-                                let trainer_consumed = !quick_menu_consumed
-                                    && !bind_consumed
-                                    && match next {
-                                        E::FingerDown { .. } => {
-                                            crate::trainer_ui::touch_down(abs_coords, self.viewport())
-                                        }
-                                        E::FingerUp { .. } => {
-                                            crate::trainer_ui::touch_up(abs_coords, self.viewport())
-                                        }
-                                        _ => crate::trainer_ui::touch_motion(abs_coords, self.viewport()),
-                                    };
-                                let coords = transform_input_coords(self, abs_coords, false);
-                                if !quick_menu_consumed && !bind_consumed && !trainer_consumed {
-                                    map.insert(FingerId::Touch(finger_id), coords);
-                                }
+                                add_finger(self, finger_id, (x, y));
                             }
                             E::MultiGesture { timestamp, .. } if timestamp == curr_timestamp => {
                                 // TODO: handle gestures
@@ -2820,18 +2762,10 @@ impl Window {
                         continue;
                     }
                     log_dbg!("Finishing multi-touch for {:?} with {:?}", event, map);
-                    match event {
-                        E::FingerUp { .. } => Event::TouchesUp(map),
-                        E::FingerMotion { .. } => Event::TouchesMove(map),
-                        E::FingerDown { .. } => Event::TouchesDown(map),
-                        _ => {
-                            // Outer arm matches FingerUp/Motion/Down only.
-                            log!(
-                                "Warning: unexpected event {:?} in multi-touch arm; treating as TouchesMove.",
-                                event
-                            );
-                            Event::TouchesMove(map)
-                        }
+                    match action {
+                        TouchAction::Up => Event::TouchesUp(map),
+                        TouchAction::Move => Event::TouchesMove(map),
+                        TouchAction::Down => Event::TouchesDown(map),
                     }
                 }
                 E::KeyDown {
@@ -2920,7 +2854,8 @@ impl Window {
                     Event::TextInput(TextInputEvent::Text(text))
                 }
                 _ => continue,
-            })
+            };
+            self.event_queue.push_back(guest_event);
         }
         #[cfg(target_os = "windows")]
         {

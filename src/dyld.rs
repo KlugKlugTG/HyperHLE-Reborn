@@ -322,6 +322,79 @@ fn link_cxxabi_typeinfo(
     ti.cast().cast_const()
 }
 
+/// The bundled iOS 4 libstdc++ leaves scratch values in r0 after constructing
+/// or destroying strings and standard exceptions. Its string copy constructor
+/// and runtime_error base constructor leave the result of SjLj unregistration
+/// there. ARM callers can reuse r0 as the receiver of the next call or store
+/// a derived class's vtable through it.
+/// https://github.com/ARM-software/abi-aa/blob/main/cppabi32/cppabi32.rst (GC++ABI §3.1.5)
+/// https://github.com/apple-oss-distributions/libstdcxx/blob/libstdcxx-39/libstdcxx/libstdc++-v3/include/bits/basic_string.tcc
+/// https://github.com/apple-oss-distributions/libstdcxx/blob/libstdcxx-39/libstdcxx/libstdc++-v3/src/stdexcept.cc
+pub(crate) fn adapt_libstdcxx_this_returns(dylib: &mut MachO, mem: &mut Mem) {
+    if !matches!(
+        dylib.loaded_path.as_str(),
+        "/usr/lib/libstdc++.6.dylib" | "/usr/lib/libstdc++.6.0.9.dylib"
+    ) {
+        return;
+    }
+
+    let mut wrap = |name: String| {
+        let Some(entry) = dylib.external_symbols.get_mut(&name) else {
+            return;
+        };
+        // A guest call keeps SjLj unwinding entirely in the guest.
+        // Preserve stack alignment and the target's ARM/Thumb bit.
+        let code = [
+            0xe92d_4001, // push {r0, lr}
+            0xe59f_c004, // ldr ip, [pc, #4]
+            0xe12f_ff3c, // blx ip
+            0xe8bd_8001, // pop {r0, pc}
+            *entry,
+        ];
+        let stub: MutPtr<u32> = mem.alloc(4 * code.len() as u32).cast();
+        for (i, instruction) in code.into_iter().enumerate() {
+            mem.write(stub + i as u32, instruction);
+        }
+        *entry = stub.to_bits();
+        dylib.exported_symbols.insert(name, *entry);
+    };
+
+    // Match only exact, register-only overloads. The substring constructor
+    // with an allocator takes a stack argument. D0 (deleting destructor)
+    // returns void.
+    for variant in ["1", "2"] {
+        for suffix in [
+            "ERKSsmm",
+            "ERKSaIcE",
+            "EPKcRKSaIcE",
+            "EPKcmRKSaIcE",
+            "EmcRKSaIcE",
+            "IPKcEET_S2_RKSaIcE",
+            "IPcEET_S1_RKSaIcE",
+            "IN9__gnu_cxx17__normal_iteratorIPcSsEEEET_S4_RKSaIcE",
+        ] {
+            wrap(format!("__ZNSsC{variant}{suffix}"));
+        }
+        // Each of these takes a const std::string& as its sole argument.
+        for ty in [
+            "Ss",
+            "St11logic_error",
+            "St12domain_error",
+            "St16invalid_argument",
+            "St12length_error",
+            "St12out_of_range",
+            "St13runtime_error",
+            "St11range_error",
+            "St14overflow_error",
+            "St15underflow_error",
+            "St8ios_base7failure",
+        ] {
+            wrap(format!("__ZN{ty}C{variant}ERKSs"));
+            wrap(format!("__ZN{ty}D{variant}Ev"));
+        }
+    }
+}
+
 /// Make `std::string((const char*)NULL)` construct an empty string instead of
 /// looping forever / corrupting memory.
 ///
@@ -2641,6 +2714,63 @@ mod lazy_link_recovery_tests {
             ios_sdk_major: None,
             mapped_segments: vec![0x1000..0x2000],
         }
+    }
+
+    #[test]
+    fn string_return_adapters_only_wrap_known_bundled_overloads() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let copy = "__ZNSsC2ERKSs";
+        let mut image = mock_binary(copy, 0x1011, "__text", true);
+        super::adapt_libstdcxx_this_returns(&mut image, &mut mem);
+        assert_eq!(image.external_symbols[copy], 0x1011);
+
+        image.loaded_path = "/usr/lib/libstdc++.6.dylib".into();
+        let excluded = ["__ZNSsD0Ev", "__ZNSsC1ERKSsmmRKSaIcE", "__ZNSsC1ERKSs_extra"];
+        for name in excluded {
+            image.external_symbols.insert(name.into(), 0x1021);
+        }
+        super::adapt_libstdcxx_this_returns(&mut image, &mut mem);
+        let entry = image.external_symbols[copy];
+        assert_eq!(entry, image.exported_symbols[copy]);
+        assert_ne!(entry, 0x1011);
+        for name in excluded {
+            assert_eq!(image.external_symbols[name], 0x1021);
+        }
+    }
+
+    #[test]
+    fn thumb_exception_base_constructor_returns_the_derived_object() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        // Simulate the old constructor. Store an argument in the object,
+        // then clobber r0 as the SjLj cleanup does.
+        let code: MutPtr<u32> = mem.alloc(12).cast();
+        mem.write(code, 0x2000_6001); // str r1, [r0] / movs r0, #0
+        mem.write(code + 1, 0xbf00_4770); // bx lr / nop
+        mem.write(code + 2, 0xe120_0070); // ARM bkpt
+        let symbol = "__ZNSt13runtime_errorC2ERKSs";
+        let mut image = mock_binary(symbol, code.to_bits() | 1, "__text", true);
+        image.loaded_path = "/usr/lib/libstdc++.6.0.9.dylib".into();
+        super::adapt_libstdcxx_this_returns(&mut image, &mut mem);
+
+        let object = mem.alloc_and_write(0u32);
+        let sp = mem.alloc(32).to_bits() + 32;
+        let mut cpu = Cpu::new(None);
+        cpu.branch(crate::abi::GuestFunction::from_addr_with_thumb_bit(
+            image.external_symbols[symbol],
+        ));
+        cpu.regs_mut()[0] = object.to_bits();
+        cpu.regs_mut()[1] = 42;
+        cpu.regs_mut()[Cpu::SP] = sp;
+        cpu.regs_mut()[Cpu::LR] = (code + 2).to_bits();
+        assert!(matches!(
+            cpu.run_or_step(&mut mem, Some(&mut 100)),
+            crate::cpu::CpuState::Error(crate::cpu::CpuError::Breakpoint)
+        ));
+        assert_eq!(mem.read(object), 42);
+        assert_eq!(cpu.regs()[0], object.to_bits());
+        assert_eq!(cpu.regs()[Cpu::SP], sp);
     }
 
     #[test]

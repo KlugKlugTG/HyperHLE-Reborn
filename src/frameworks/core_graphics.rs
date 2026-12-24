@@ -22,6 +22,7 @@ pub mod cg_image;
 pub mod cg_layer;
 pub mod cg_path;
 pub mod cg_pattern;
+pub mod cg_shading;
 
 pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     path: "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
@@ -38,6 +39,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         cg_layer::CLASSES,
         cg_path::CLASSES,
         cg_pattern::CLASSES,
+        cg_shading::CLASSES,
     ],
     constant_exports: &[
         cg_affine_transform::CONSTANTS,
@@ -61,6 +63,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         cg_layer::FUNCTIONS,
         cg_path::FUNCTIONS,
         cg_pattern::FUNCTIONS,
+        cg_shading::FUNCTIONS,
     ],
 };
 

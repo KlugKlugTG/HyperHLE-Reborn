@@ -11,7 +11,8 @@ use crate::frameworks::core_graphics::cg_affine_transform::{
 };
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string;
-use crate::objc::{id, msg, msg_class, nil, objc_classes, release, Class, ClassExports};
+use crate::mem::Mem;
+use crate::objc::{id, msg, msg_class, nil, objc_classes, release, Class, ClassExports, ObjC};
 use crate::Environment;
 
 // MARK: - EAGLDrawable property key constants
@@ -171,28 +172,63 @@ fn layer_has_visible_area(hidden: bool, opacity: f32, bounds: CGRect) -> bool {
     !hidden && opacity > 0.0 && bounds.size.width > 0.0 && bounds.size.height > 0.0
 }
 
-fn layer_subtree_may_draw_pixels(env: &Environment, layer: id, depth: usize) -> bool {
+fn layer_subtree_may_draw_pixels(
+    objc: &ObjC,
+    mem: &Mem,
+    eagl_class: Class,
+    layer: id,
+    depth: usize,
+) -> bool {
     const MAX_DEPTH: usize = 128;
     if depth >= MAX_DEPTH {
         return true;
     }
-    let (hidden, opacity, bounds, sublayer_count) = {
-        let host = env.objc.borrow::<CALayerHostObject>(layer);
-        (host.hidden, host.opacity, host.bounds, host.sublayers.len())
-    };
-    if hidden || opacity <= 0.0 {
+    let host = objc.borrow::<CALayerHostObject>(layer);
+    if host.hidden {
         return false;
     }
-    if layer_has_visible_area(hidden, opacity, bounds) {
+    if !host.animations.is_empty() || !host.anonymous_animations.is_empty() {
         return true;
     }
-    for index in 0..sublayer_count {
-        let child = env.objc.borrow::<CALayerHostObject>(layer).sublayers[index];
-        if layer_subtree_may_draw_pixels(env, child, depth + 1) {
-            return true;
-        }
+    if host.opacity <= 0.0 {
+        return false;
     }
-    false
+    // A clear input-only view can sit above the drawable without forcing
+    // readback. A pending display or an EAGL layer can produce pixels even
+    // before it has a backing store.
+    if layer_has_visible_area(host.hidden, host.opacity, host.bounds)
+        && (host.needs_display
+            || host.contents != nil
+            || host.cg_context.is_some()
+            || host.presented_pixels.is_some()
+            || host.presented_directly
+            || host.background_color.is_some_and(|color| color.a > 0.0)
+            || host.background_pattern_cg_image != nil
+            || host.border_width > 0.0
+            || objc.class_is_subclass_of(ObjC::read_isa(layer, mem), eagl_class))
+    {
+        return true;
+    }
+    host.sublayers
+        .iter()
+        .any(|&child| layer_subtree_may_draw_pixels(objc, mem, eagl_class, child, depth + 1))
+}
+
+// Match composite_sublayers: max_by selects the last child on a tie.
+// https://developer.apple.com/documentation/quartzcore/calayer/sublayers
+// https://developer.apple.com/documentation/quartzcore/calayer/zposition
+fn frontmost_visible_sublayer(
+    objc: &ObjC,
+    mem: &Mem,
+    eagl_class: Class,
+    layer: id,
+) -> Option<id> {
+    objc.borrow::<CALayerHostObject>(layer)
+        .sublayers
+        .iter()
+        .copied()
+        .filter(|&child| layer_subtree_may_draw_pixels(objc, mem, eagl_class, child, 0))
+        .max_by(|&a, &b| CALayerHostObject::compare_z_position(objc, a, b))
 }
 
 // =========================================================================
@@ -385,6 +421,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
     // layers inside an autorotated root view are checked in screen space too.
     let mut parent_to_screen = CGAffineTransformIdentity;
     let mut saw_device_rotation = false;
+    let eagl_class: Class = msg_class![env; CAEAGLLayer class];
 
     loop {
         // assert!(layer != nil);
@@ -461,32 +498,8 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
             return nil;
         }
 
-        let sublayers = env
-            .objc
-            .borrow::<CALayerHostObject>(layer)
-            .sublayers
-            .clone();
         parent_to_screen = layer_to_screen;
-        let eagl_class: Class = msg_class![env; CAEAGLLayer class];
-        let mut fallback = None;
-        let mut eagl_pick = None;
-        for &candidate in sublayers.iter().rev() {
-            if !layer_subtree_may_draw_pixels(env, candidate, 0) {
-                continue;
-            }
-            if fallback.is_none() {
-                fallback = Some(candidate);
-            }
-            let bounds = env.objc.borrow::<CALayerHostObject>(candidate).bounds;
-            if bounds.size.width > 0.0
-                && bounds.size.height > 0.0
-                && msg![env; candidate isKindOfClass:eagl_class]
-            {
-                eagl_pick = Some(candidate);
-                break;
-            }
-        }
-        if let Some(next) = eagl_pick.or(fallback) {
+        if let Some(next) = frontmost_visible_sublayer(&env.objc, &env.mem, eagl_class, layer) {
             layer = next;
         } else {
             break;
@@ -500,8 +513,7 @@ pub fn find_fullscreen_eagl_layer(env: &mut Environment) -> id {
         return nil;
     }
 
-    let ca_eagl_layer_class: Class = msg_class![env; CAEAGLLayer class];
-    if !msg![env; layer isKindOfClass:ca_eagl_layer_class] {
+    if !msg![env; layer isKindOfClass:eagl_class] {
         if fullscreen_diag_should_log() {
             log!("FULLSCREEN-DIAG layer {:?} rejected: not a CAEAGLLayer", layer);
         }
@@ -698,6 +710,37 @@ mod fullscreen_layer_tests {
 #[cfg(test)]
 mod layer_visibility_tests {
     use super::*;
+
+    #[test]
+    fn visible_overlays_prevent_direct_presentation_in_compositor_order() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let mut objc = ObjC::new();
+        objc.register_host_selectors(&mut mem);
+        let class = objc.get_known_class("CALayer", &mut mem);
+        let eagl = objc.get_known_class("CAEAGLLayer", &mut mem);
+        let mut host = CALayerHostObject::default();
+        host.opacity = 1.0;
+        host.bounds.size.width = 320.0;
+        host.bounds.size.height = 480.0;
+        let gl = objc.alloc_object(eagl, Box::new(host.clone()), &mut mem);
+        let overlay = objc.alloc_object(class, Box::new(host.clone()), &mut mem);
+        host.sublayers = vec![gl, overlay];
+        let root = objc.alloc_object(class, Box::new(host), &mut mem);
+        let front = |objc: &ObjC| frontmost_visible_sublayer(objc, &mem, eagl, root).unwrap();
+        assert_eq!(front(&objc), gl);
+        objc.borrow_mut::<CALayerHostObject>(overlay).needs_display = true;
+        assert_eq!(front(&objc), overlay);
+        objc.borrow_mut::<CALayerHostObject>(gl).z_position = 1.0;
+        assert_eq!(front(&objc), gl);
+        objc.borrow_mut::<CALayerHostObject>(overlay).z_position = 2.0;
+        assert_eq!(front(&objc), overlay);
+        objc.borrow_mut::<CALayerHostObject>(overlay).hidden = true;
+        assert_eq!(front(&objc), gl);
+        objc.borrow_mut::<CALayerHostObject>(overlay).hidden = false;
+        objc.borrow_mut::<CALayerHostObject>(overlay).opacity = 0.0;
+        assert_eq!(front(&objc), gl);
+    }
 
     #[test]
     fn treats_zero_sized_and_invisible_layers_as_non_occluding() {

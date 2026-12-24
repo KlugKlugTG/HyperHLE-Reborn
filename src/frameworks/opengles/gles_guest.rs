@@ -531,34 +531,36 @@ fn glClientActiveTexture(env: &mut Environment, texture: GLenum) {
         gles.ClientActiveTexture(texture)
     })
 }
+unsafe fn set_client_array_enabled(
+    gles: &mut dyn GLES,
+    shadow: &mut GLShadowState,
+    array: GLenum,
+    enabled: bool,
+) {
+    // The ES1 translator uses a shader-based host but still exposes client
+    // arrays. Only reject the call when the fixed-function API is absent.
+    if !gles.supports_fixed_function() {
+        shadow.record_error(gles11::INVALID_OPERATION);
+        return;
+    }
+    shadow
+        .vertex_array_state
+        .set_client_state(array, shadow.client_active_texture, enabled);
+    if enabled {
+        gles.EnableClientState(array);
+    } else {
+        gles.DisableClientState(array);
+    }
+}
+
 fn glEnableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
-        // Fixed-function client arrays do not exist on ES 2/3.
-        // Do not mutate the ES 1 shadow or shader attribute bindings.
-        if gles.is_es2() {
-            shadow.record_error(gles11::INVALID_OPERATION);
-            return;
-        }
-        let unit = shadow.client_active_texture;
-        shadow
-            .vertex_array_state
-            .set_client_state(array, unit, true);
-        gles.EnableClientState(array)
+        set_client_array_enabled(gles, shadow, array, true)
     });
 }
 fn glDisableClientState(env: &mut Environment, array: GLenum) {
     with_ctx_mem_and_shadow(env, |gles, _mem, shadow| unsafe {
-        // Fixed-function client arrays do not exist on ES 2/3.
-        // Do not mutate the ES 1 shadow or shader attribute bindings.
-        if gles.is_es2() {
-            shadow.record_error(gles11::INVALID_OPERATION);
-            return;
-        }
-        let unit = shadow.client_active_texture;
-        shadow
-            .vertex_array_state
-            .set_client_state(array, unit, false);
-        gles.DisableClientState(array)
+        set_client_array_enabled(gles, shadow, array, false)
     });
 }
 
@@ -11103,6 +11105,51 @@ mod native_client_array_tests {
                 .unwrap();
             self.disabled.remove(index);
         }
+    }
+
+    // https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glEnableClientState.xml
+    #[test]
+    fn es1_client_arrays_work_on_shader_hosts_but_not_es2_contexts() {
+        struct ShaderHost {
+            fixed: bool,
+            calls: Vec<(GLenum, bool)>,
+        }
+        impl GLES for ShaderHost {
+            fn is_es2(&self) -> bool {
+                true
+            }
+            fn supports_fixed_function(&self) -> bool {
+                self.fixed
+            }
+            unsafe fn EnableClientState(&mut self, array: GLenum) {
+                self.calls.push((array, true));
+            }
+            unsafe fn DisableClientState(&mut self, array: GLenum) {
+                self.calls.push((array, false));
+            }
+        }
+        let mut host = ShaderHost {
+            fixed: true,
+            calls: Vec::new(),
+        };
+        let mut shadow = GLShadowState::default();
+        shadow.client_active_texture = 3;
+        for enable in [true, false] {
+            for array in [gles11::VERTEX_ARRAY, gles11::TEXTURE_COORD_ARRAY] {
+                unsafe { set_client_array_enabled(&mut host, &mut shadow, array, enable) };
+                assert_eq!(host.calls.pop(), Some((array, enable)));
+            }
+            let state = &shadow.vertex_array_state;
+            assert_eq!(state.fixed(FixedArray::Vertex).enabled, enable);
+            assert_eq!(state.tex_coord(3).unwrap().enabled, enable);
+            assert!(!state.tex_coord(0).unwrap().enabled);
+            assert!(shadow.errors.is_empty());
+        }
+        host.fixed = false;
+        unsafe { set_client_array_enabled(&mut host, &mut shadow, gles11::VERTEX_ARRAY, true) };
+        assert!(!shadow.vertex_array_state.fixed(FixedArray::Vertex).enabled);
+        assert!(host.calls.is_empty());
+        assert_eq!(shadow.errors.pop_front(), Some(gles11::INVALID_OPERATION));
     }
 
     #[test]

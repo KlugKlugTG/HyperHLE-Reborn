@@ -6,6 +6,7 @@
 //! POSIX `sys/stat.h`
 
 use super::{off_t, FileDescriptor};
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::{resolve_path, FsError, GuestFile, GuestPath};
 use crate::libc::errno::{set_errno, EACCES, EBADF, EEXIST, EFAULT, ENOENT, ENOTDIR};
@@ -281,8 +282,14 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
         set_errno(env, ENOENT);
         return -1;
     };
-    let guest_path = GuestPath::new(&resolved_path);
+    let st = stat_resolved(env, &path_str, &resolved_path);
+    env.mem.write(buf, st);
+    log_dbg!("stat({:?} {:?}, {:?}) -> 0", path, resolved_path, buf);
+    0
+}
 
+fn stat_resolved(env: &mut Environment, path_str: &str, resolved_path: &str) -> stat {
+    let guest_path = GuestPath::new(resolved_path);
     let mut st = stat::default();
 
     if let Some(minor) = env.fs.random_device_minor(guest_path) {
@@ -299,7 +306,7 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
                 // This happens when a corrupt IPA entry could be listed but not
                 // decompressed. Record it before Unity reaches fatal exit().
                 if size == 0 {
-                    env.note_missing_unity_player_archive(&path_str);
+                    env.note_missing_unity_player_archive(path_str);
                 }
                 st.st_size = size as off_t;
                 st.st_blksize = 4096;
@@ -308,7 +315,7 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
             Err(()) => {
                 // Preserve the historical best-effort stat result while ensuring
                 // an unreadable mandatory Unity archive cannot be frame-recovered.
-                env.note_missing_unity_player_archive(&path_str);
+                env.note_missing_unity_player_archive(path_str);
             }
         }
 
@@ -317,12 +324,140 @@ pub(crate) fn stat(env: &mut Environment, path: ConstPtr<u8>, buf: MutPtr<stat>)
         }
     }
     st.st_dev = GUEST_DEVICE;
-    st.st_ino = inode_for_path(env, &resolved_path);
+    st.st_ino = inode_for_path(env, resolved_path);
+    st
+}
 
-    // env.mem свободен для записи: path_str — это String, а не ссылка.
-    env.mem.write(buf, st);
+// https://github.com/apple-oss-distributions/Libc/blob/main/include/ftw.h
+#[repr(C)]
+struct Ftw {
+    base: i32,
+    level: i32,
+}
+unsafe impl SafeRead for Ftw {}
 
-    log_dbg!("stat({:?} {:?}, {:?}) -> 0", path, resolved_path, buf);
+// https://github.com/apple-oss-distributions/Libc/blob/main/gen/nftw.c
+fn nftw(
+    env: &mut Environment,
+    root: ConstPtr<u8>,
+    visit: GuestFunction,
+    nfds: i32,
+    flags: i32,
+) -> i32 {
+    use crate::libc::errno::{EINVAL, ENAMETOOLONG};
+    const FTW_F: i32 = 0;
+    const FTW_D: i32 = 1;
+    const FTW_DNR: i32 = 2;
+    const FTW_DP: i32 = 3;
+    const FTW_NS: i32 = 4;
+    // The guest filesystem has one device and no symlinks, so FTW_MOUNT
+    // and FTW_PHYS require no special traversal.
+    const FTW_DEPTH: i32 = 4;
+    const FTW_CHDIR: i32 = 8;
+
+    if !(1..=super::OPEN_MAX).contains(&nfds) || visit.to_ptr().is_null() {
+        set_errno(env, EINVAL);
+        return -1;
+    }
+    if root.is_null() {
+        set_errno(env, EFAULT);
+        return -1;
+    }
+    let path = env.mem.cstr_at_utf8(root).unwrap_or_default();
+    if path.is_empty() {
+        set_errno(env, ENOENT);
+        return -1;
+    }
+    if path.len() >= crate::libc::dirent::MAXPATHLEN {
+        set_errno(env, ENAMETOOLONG);
+        return -1;
+    }
+    let Some(resolved) = super::resolve_existing_guest_path(env, path) else {
+        set_errno(env, ENOENT);
+        return -1;
+    };
+    if !env.fs.is_dir(GuestPath::new(&resolved)) {
+        set_errno(env, ENOTDIR);
+        return -1;
+    }
+
+    // Keep the caller's path spelling separate from the absolute VFS path.
+    // Snapshot just one directory at a time, holding no open descriptors or
+    // borrows across a guest callback (which may remove the current entry).
+    let cwd = env.fs.working_directory().to_owned();
+    let path = path.trim_end_matches('/');
+    let path = if path.is_empty() { "/" } else { path };
+    let mut pending = vec![(path.to_owned(), resolved, 0, false)];
+    while let Some((path, resolved, level, post)) = pending.pop() {
+        let node = GuestPath::new(&resolved);
+        let (exists, readable, _, _) = env.fs.access(node);
+        let kind = if !exists {
+            FTW_NS
+        } else if !env.fs.is_dir(node) {
+            FTW_F
+        } else if post {
+            FTW_DP
+        } else if !readable {
+            FTW_DNR
+        } else if let Ok(entries) = env.fs.enumerate(node) {
+            let postorder = flags & FTW_DEPTH != 0;
+            if postorder {
+                pending.push((path.clone(), resolved.clone(), level, true));
+            }
+            let first = pending.len();
+            for name in entries {
+                if matches!(name, "." | "..") {
+                    continue;
+                }
+                let child = format!("{}/{}", path.trim_end_matches('/'), name);
+                let actual = format!("{}/{}", resolved.trim_end_matches('/'), name);
+                pending.push((child, actual, level + 1, false));
+            }
+            pending[first..].reverse();
+            if postorder {
+                continue;
+            }
+            FTW_D
+        } else {
+            FTW_DNR
+        };
+
+        let st = if exists {
+            stat_resolved(env, &path, &resolved)
+        } else {
+            set_errno(env, ENOENT);
+            stat::default()
+        };
+        if flags & FTW_CHDIR != 0 {
+            let dir = if kind == FTW_D {
+                node
+            } else {
+                node.parent()
+                    .filter(|p| !p.as_str().is_empty())
+                    .unwrap_or(GuestPath::new("/"))
+            };
+            if !env.fs.access(dir).3 || env.fs.change_working_directory(dir).is_err() {
+                set_errno(env, EACCES);
+                return -1;
+            }
+        }
+        let base = path.trim_end_matches('/').rfind('/').map_or(0, |i| i + 1) as i32;
+        let info = env.mem.alloc_and_write(Ftw { base, level });
+        let stat_ptr = env.mem.alloc_and_write(st);
+        let name = env.mem.alloc_and_write_cstr(path.as_bytes());
+        let result: i32 =
+            visit.call_from_host(env, (name.cast_const(), stat_ptr.cast_const(), kind, info));
+        env.mem.free(name.cast());
+        env.mem.free(stat_ptr.cast());
+        env.mem.free(info.cast());
+        if flags & FTW_CHDIR != 0 && env.fs.change_working_directory(&cwd).is_err() {
+            set_errno(env, ENOENT);
+            return -1;
+        }
+        if result != 0 {
+            return result;
+        }
+    }
     0
 }
 
@@ -416,4 +551,5 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(fstat(_, _)),
     export_c_func!(stat(_, _)),
     export_c_func!(lstat(_, _)),
+    export_c_func!(nftw(_, _, _, _)),
 ];

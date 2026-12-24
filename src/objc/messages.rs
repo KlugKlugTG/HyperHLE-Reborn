@@ -373,10 +373,29 @@ fn objc_msgSend_inner(
                     log!("CALLFUNC-BLOCK address={:#x} isa={:?} class={} words={:x?}", callback_address, callback_isa, env.objc.get_class_name(callback_isa), words);
                 }
             }
-            if sel_name.starts_with("addSubview") || sel_name.starts_with("insertSubview") || sel_name.starts_with("setFullscreen") || sel_name == "removeFromSuperview" || sel_name.starts_with("bringSubview") || sel_name.starts_with("sendSubview") {
+            if sel_name == "removeFromSuperview" {
+                // This selector takes no argument. R2 may contain anything,
+                // including a stale pointer from an unrelated call.
+                log!("VIEWOP {} {:?} {} lr={:#x}", env.objc.get_class_name(class),
+                    receiver, sel_name, env.cpu.regs()[14]);
+            } else if sel_name.starts_with("addSubview:")
+                || sel_name.starts_with("insertSubview:")
+                || sel_name.starts_with("setFullscreen:")
+                || sel_name == "bringSubviewToFront:"
+                || sel_name == "sendSubviewToBack:"
+            {
                 let r = env.cpu.regs();
-                let arg_class = if sel_name.starts_with("setFullscreen") || r[2] == 0 || r[2] < 0x1000 { "-".to_string() } else { env.objc.get_class_name(ObjC::read_isa(crate::mem::Ptr::from_bits(r[2]), &env.mem)).to_string() };
-                log!("VIEWOP {} {:?} {} arg={:#x}({}) r3={:#x} lr={:#x}", env.objc.get_class_name(class), receiver, sel_name, r[2], arg_class, r[3], r[14]);
+                let arg = Ptr::from_bits(r[2]);
+                let arg_class = if sel_name.starts_with("setFullscreen:")
+                    || env.objc.get_host_object(arg).is_none()
+                {
+                    "-"
+                } else {
+                    env.objc.get_class_name(ObjC::read_isa(arg, &env.mem))
+                };
+                log!("VIEWOP {} {:?} {} arg={:#x}({}) r3={:#x} lr={:#x}",
+                    env.objc.get_class_name(class), receiver, sel_name, r[2],
+                    arg_class, r[3], r[14]);
             }
             if matches!(sel_name, "setEnabled:" | "setHidden:" | "setTitle:forState:" | "setImage:forState:" | "setBackgroundImage:forState:") && env.objc.get_class_name(class) == "UIButton" {
                 let r = env.cpu.regs();

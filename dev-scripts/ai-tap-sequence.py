@@ -137,6 +137,17 @@ def client_rect(hwnd):
     return 0, 0, width, height
 
 
+def x11_move(hwnd, x, y):
+    # xdotool --sync waits for a *change* from the previous position.
+    # Repeated taps and slow drags can round to the same pixel, stalling
+    # until the timeout on every sample. Wait for the command to complete.
+    # https://github.com/jordansissel/xdotool/blob/master/cmd_mousemove.c
+    subprocess.run(
+        ["xdotool", "mousemove", "--window", str(hwnd), str(x), str(y)],
+        check=True,
+    )
+
+
 def tap(hwnd, fx, fy, tap_count=1):
     x0, y0, x1, y1 = client_rect(hwnd)
     x = int(x0 + (x1 - x0) * fx)
@@ -164,10 +175,7 @@ def tap(hwnd, fx, fy, tap_count=1):
                 time.sleep(0.08)
     else:
         subprocess.run(["xdotool", "windowfocus", "--sync", str(hwnd)], check=True)
-        subprocess.run(
-            ["xdotool", "mousemove", "--sync", "--window", str(hwnd), str(x), str(y)],
-            check=True,
-        )
+        x11_move(hwnd, x, y)
         for n in range(tap_count):
             subprocess.run(["xdotool", "mousedown", "1"], check=True)
             time.sleep(0.06)
@@ -209,8 +217,7 @@ def drag(hwnd, position):
             event = Quartz.kCGEventLeftMouseDragged if dragging else Quartz.kCGEventMouseMoved
             mac_mouse(event, px, py)
         else:
-            subprocess.run(["xdotool", "mousemove", "--sync", "--window",
-                            str(hwnd), str(px), str(py)], check=True)
+            x11_move(hwnd, px, py)
 
     if sys.platform == "win32":
         win32gui.SetForegroundWindow(hwnd)

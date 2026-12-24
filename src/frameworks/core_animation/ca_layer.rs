@@ -76,6 +76,7 @@ pub(crate) struct CALayerHostObject {
     pub(super) border_width: CGFloat,
     pub(super) border_color: Option<CGColorHostObject>,
     pub(super) needs_display: bool,
+    display_when_sized: bool,
     pub(super) needs_display_on_bounds_change: bool,
     pub(super) contents: id,
     pub(super) drawable_properties: id,
@@ -133,6 +134,13 @@ pub(crate) struct CALayerHostObject {
 impl HostObject for CALayerHostObject {}
 
 impl CALayerHostObject {
+    pub(super) fn compare_z_position(objc: &ObjC, a: id, b: id) -> std::cmp::Ordering {
+        let z_a = objc.borrow::<Self>(a).z_position;
+        let z_b = objc.borrow::<Self>(b).z_position;
+        z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
+    }
+
+
     /// Snapshot render state without copying an entire EAGL readback frame.
     /// Pixel uploads invalidate gles_texture_is_up_to_date; forced EAGL
     /// presentations always draw, even when the geometry stays the same.
@@ -504,6 +512,7 @@ pub(super) fn alloc_layer(env: &mut Environment, class: id) -> id {
         border_width: 0.0,
         border_color: None,
         needs_display: false,
+        display_when_sized: false,
         needs_display_on_bounds_change: false,
         contents: nil,
         drawable_properties: nil,
@@ -778,6 +787,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setBounds:(CGRect)bounds {
     let host_object = env.objc.borrow_mut::<CALayerHostObject>(this);
     let old_bounds = std::mem::replace(&mut host_object.bounds, bounds);
+    if host_object.display_when_sized
+        && bounds.size.width.round() > 0.0 && bounds.size.height.round() > 0.0
+    {
+        host_object.display_when_sized = false;
+        host_object.needs_display = true;
+    }
     if host_object.use_implicit_animations && old_bounds != bounds {
         let old_bounds: id = msg_class![env; NSValue valueWithCGRect:old_bounds];
         let bounds: id = msg_class![env; NSValue valueWithCGRect:bounds];
@@ -997,13 +1012,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setNeedsDisplayOnBoundsChange:(bool)value { env.objc.borrow_mut::<CALayerHostObject>(this).needs_display_on_bounds_change = value; }
 
 - (())displayIfNeeded {
-    if env.objc.borrow::<CALayerHostObject>(this).preserves_3d { return; }
-    let &mut CALayerHostObject {
-        ref mut needs_display,
-        delegate,
-        ..
-    } = env.objc.borrow_mut(this);
-    if !std::mem::take(needs_display) { return; }
+    let host = env.objc.borrow_mut::<CALayerHostObject>(this);
+    if !std::mem::take(&mut host.needs_display) || host.preserves_3d { return; }
+    // Respect layers that manage their own contents, including CAEAGLLayer.
+    // Clear first so a new request made while drawing survives this pass.
+    // https://developer.apple.com/documentation/quartzcore/calayer/display()
+    () = msg![env; this display];
+}
+
+- (())display {
+    let host = env.objc.borrow::<CALayerHostObject>(this);
+    if host.preserves_3d { return; }
+    let delegate = host.delegate;
     if delegate != nil && env.objc.object_has_method_named(&env.mem, delegate, "displayLayer:") {
         () = msg![env; delegate displayLayer:this];
         return;
@@ -1024,8 +1044,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let int_width = size.width.round() as GuestUSize;
     let int_height = size.height.round() as GuestUSize;
-    // --- ФИКС КРАША 0x0 ---
+    // A view can be attached before layout gives it a drawable size.
+    // Retry on the next usable bounds, without keeping the compositor
+    // busy every frame while the size is still zero.
     if int_width == 0 || int_height == 0 {
+        env.objc.borrow_mut::<CALayerHostObject>(this).display_when_sized = true;
         return;
     }
 
