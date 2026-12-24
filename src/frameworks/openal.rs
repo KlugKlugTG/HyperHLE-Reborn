@@ -45,6 +45,8 @@ pub struct State {
     /// produce different strings per device.
     strings_cache: HashMap<(MutPtr<GuestALCdevice>, ALenum), ConstPtr<u8>>,
     current_ctx: MutPtr<GuestALCcontext>,
+    /// First pending AL error for calls validated before reaching the host.
+    pending_al_errors: HashMap<MutPtr<GuestALCcontext>, ALenum>,
     /// "Zombie" context: when a guest app destroys the current context
     /// without first deleting its buffers/sources, we keep the host
     /// OpenAL context alive here so that subsequent `alDeleteBuffers`
@@ -313,6 +315,9 @@ fn alcGetString(
 }
 
 const ALC_INVALID_CONTEXT: ALCint = 0xA002;
+const AL_INVALID_VALUE: ALenum = 0xA003;
+const ALC_ATTRIBUTES_SIZE: ALCenum = 0x1002;
+const ALC_ALL_ATTRIBUTES: ALCenum = 0x1003;
 
 const PASSTHROUGH_CONTEXT_ATTRIBUTES: [ALCint; 4] =
     [ALC_FREQUENCY, ALC_REFRESH, ALC_SYNC, ALC_STEREO_SOURCES];
@@ -323,7 +328,8 @@ const PASSTHROUGH_CONTEXT_ATTRIBUTES: [ALCint; 4] =
 // the device's stereo sources. The host allocates objects on demand.
 // https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.h#L125-L128
 // https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.cpp#L2045-L2060
-const GUEST_MONO_SOURCE_MINIMUM: ALCint = 1024;
+const AL_MAXSOURCES: ALsizei = 256;
+const AL_MAXBUFFERS: ALsizei = 1024;
 
 fn alcCreateContext(
     env: &mut Environment,
@@ -331,7 +337,7 @@ fn alcCreateContext(
     attr_list: ConstPtr<i32>,
 ) -> MutPtr<GuestALCcontext> {
     let mut clean_attrs: Vec<ALCint> = Vec::new();
-    let mut mono_sources = GUEST_MONO_SOURCE_MINIMUM;
+    let mut mono_sources = 0;
     if !attr_list.is_null() {
         let mut ptr = attr_list;
         while env.mem.read(ptr) != 0 {
@@ -354,7 +360,6 @@ fn alcCreateContext(
             ptr += 2;
         }
     }
-    clean_attrs.extend([ALC_MONO_SOURCES, mono_sources, 0]);
 
     let state = State::get(env);
     // Per OpenAL spec, alcCreateContext with an invalid (e.g. NULL) device
@@ -367,11 +372,26 @@ fn alcCreateContext(
         return Ptr::null();
     };
 
+    // Source counts belong to the device. Passing attributes to OpenAL
+    // Soft on every subsequent context resets even a running device.
+    let configured = state
+        .contexts
+        .values()
+        .any(|ctx| ctx.GetContextsDevice() == host_device);
+    if !configured || mono_sources > 0 {
+        clean_attrs.extend([ALC_MONO_SOURCES, mono_sources.max(AL_MAXBUFFERS)]);
+    }
+    let attrs = if clean_attrs.is_empty() {
+        std::ptr::null()
+    } else {
+        clean_attrs.push(0);
+        clean_attrs.as_ptr()
+    };
     let res = unsafe {
         OpenALContext::new_with_device_and_attrlist(
             env.openal_manager.as_mut(),
             host_device,
-            clean_attrs.as_ptr(),
+            attrs,
         )
     };
     let Ok(ctx) = res else {
@@ -419,6 +439,7 @@ fn alcDestroyContext(env: &mut Environment, context: MutPtr<GuestALCcontext>) {
         return;
     };
 
+    State::get(env).pending_al_errors.remove(&context);
     // Track the device association so alcGetContextsDevice still works
     // for recently-destroyed contexts (apps query device after destroy).
     let device_ptr = {
@@ -595,11 +616,15 @@ fn alGetError(env: &mut Environment) -> i32 {
     // Apps probe alGetError between opening the device and making a
     // context current. Reading the error must not create a new ALC error.
     // https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.cpp#L1575-L1601
-    if State::get(env).current_ctx.is_null() {
-        return al::AL_NO_ERROR;
+    let state = State::get(env);
+    let pending = state.pending_al_errors.remove(&state.current_ctx);
+    if state.current_ctx.is_null() {
+        return pending.unwrap_or(al::AL_NO_ERROR);
     }
     try_get_context!(env, context, al::AL_NO_ERROR);
-    let res = unsafe { context.GetError() };
+    // Clear any later host error even if the guest already has one pending.
+    let host_error = unsafe { context.GetError() };
+    let res = pending.unwrap_or(host_error);
     if res != al::AL_NO_ERROR {
         log_once!("Audio: guest alGetError() reported error {:#x}; enable Debug log for details", res);
         log_dbg!("Audio: alGetError() => {:#x}", res);
@@ -683,7 +708,7 @@ fn alGetString(env: &mut Environment, param: ALenum) -> ConstPtr<u8> {
             0x0000 /* AL_NO_ERROR */         => b"No Error",
             0xA001 /* AL_INVALID_NAME */     => b"Invalid Name",
             0xA002 /* AL_INVALID_ENUM */     => b"Invalid Enum",
-            0xA003 /* AL_INVALID_VALUE */    => b"Invalid Value",
+            AL_INVALID_VALUE                => b"Invalid Value",
             0xA004 /* AL_INVALID_OPERATION */=> b"Invalid Operation",
             0xA005 /* AL_OUT_OF_MEMORY */    => b"Out of Memory",
             other => {
@@ -796,21 +821,41 @@ fn alGetListeneriv(env: &mut Environment, param: ALenum, values: MutPtr<ALint>) 
     unsafe { context.GetListeneriv(param, values) };
 }
 
-fn alGenSources(env: &mut Environment, n: ALsizei, sources: MutPtr<ALuint>) {
-    let n_usize: GuestUSize = match n.try_into() {
-        Ok(val) => val,
-        Err(_) => {
-            log!(
-                "Предупреждение: alGenSources вызван с отрицательным количеством {}",
-                n
-            );
-            return;
-        }
+fn generation_output(
+    env: &mut Environment,
+    n: ALsizei,
+    names: MutPtr<ALuint>,
+    limit: ALsizei,
+) -> Option<*mut ALuint> {
+    if n == 0 {
+        return None;
+    }
+    if (1..=limit).contains(&n) && !names.is_null() {
+        return Some(env.mem.ptr_at_mut(names, n as GuestUSize));
+    }
+
+    // A previous host error takes precedence over this validation error.
+    let state = &mut env.framework_state.openal;
+    let previous = state.contexts.get_mut(&state.current_ctx).map_or(
+        al::AL_NO_ERROR,
+        |ctx| unsafe { ctx.make_current(&mut env.openal_manager).GetError() },
+    );
+    let error = if previous == al::AL_NO_ERROR {
+        AL_INVALID_VALUE
+    } else {
+        previous
     };
-    let output = env.mem.ptr_at_mut(sources, n_usize);
+    state.pending_al_errors.entry(state.current_ctx).or_insert(error);
+    None
+}
+
+fn alGenSources(env: &mut Environment, n: ALsizei, sources: MutPtr<ALuint>) {
+    let Some(output) = generation_output(env, n, sources, AL_MAXSOURCES) else {
+        return;
+    };
     try_get_context!(env, context);
     unsafe { context.GenSources(n, output) };
-    if trace_openal_enabled() && n > 0 {
+    if trace_openal_enabled() {
         log!("alGenSources(n={}) -> first={}", n, env.mem.read(sources));
     }
 }
@@ -1143,19 +1188,11 @@ fn alSourceUnqueueBuffers(
 }
 
 fn alGenBuffers(env: &mut Environment, n: ALsizei, buffers: MutPtr<ALuint>) {
-    let n_usize: GuestUSize = match n.try_into() {
-        Ok(val) => val,
-        Err(_) => {
-            log!(
-                "Предупреждение: alGenBuffers вызван с отрицательным количеством {}",
-                n
-            );
-            return;
-        }
+    let Some(output) = generation_output(env, n, buffers, AL_MAXBUFFERS) else {
+        return;
     };
-    let buffers = env.mem.ptr_at_mut(buffers, n_usize);
     try_get_context!(env, context);
-    unsafe { context.GenBuffers(n, buffers) };
+    unsafe { context.GenBuffers(n, output) };
 }
 fn alDeleteBuffers(env: &mut Environment, n: ALsizei, buffers: ConstPtr<ALuint>) {
     let n_usize: GuestUSize = match n.try_into() {
@@ -1368,8 +1405,18 @@ fn alcGetIntegerv(
         .get(&device)
         .copied()
         .unwrap_or(std::ptr::null_mut());
-    let n = size as usize;
-    let mut buf: Vec<ALCint> = vec![0; n];
+    // The caller supplies capacity. Only ALC_ALL_ATTRIBUTES returns more
+    // than one integer. Preserve untouched values on failed queries too.
+    let size = if param == ALC_ALL_ATTRIBUTES {
+        let mut required = 0;
+        unsafe { al::alcGetIntegerv(host_device, ALC_ATTRIBUTES_SIZE, 1, &mut required) };
+        size.min(required.max(1))
+    } else {
+        1
+    };
+    let mut buf: Vec<ALCint> = (0..size as GuestUSize)
+        .map(|i| env.mem.read(values + i))
+        .collect();
     unsafe { al::alcGetIntegerv(host_device, param, size, buf.as_mut_ptr()) };
     for (i, v) in buf.iter().enumerate() {
         env.mem.write(values + i as GuestUSize, *v);

@@ -10268,7 +10268,8 @@ int test_OpenAL_source_bank_and_stream(void) {
     ALC_ATTRIBUTES_SIZE = 0x1002, ALC_ALL_ATTRIBUTES = 0x1003,
     ALC_MONO_SOURCES = 0x1010, AL_FORMAT_MONO16 = 0x1101,
     AL_SOURCE_STATE = 0x1010, AL_INITIAL = 0x1011, AL_PAUSED = 0x1013,
-    AL_STOPPED = 0x1014, AL_BUFFERS_QUEUED = 0x1015
+    AL_STOPPED = 0x1014, AL_BUFFERS_QUEUED = 0x1015,
+    AL_INVALID_NAME = 0xa001, AL_INVALID_VALUE = 0xa003
   };
   void *device = alcOpenDevice(NULL);
   if (!device)
@@ -10287,14 +10288,15 @@ int test_OpenAL_source_bank_and_stream(void) {
   }
 
   int result = 0;
-  int32_t count = 0, attrs[256], mono = 0;
-  alcGetIntegerv(device, ALC_ATTRIBUTES_SIZE, 1, &count);
-  if (count < 3 || count > 64 || count % 2 != 1) {
+  int32_t attrs[256] = {0, -1}, mono = 0;
+  alcGetIntegerv(device, ALC_ATTRIBUTES_SIZE, 2, attrs);
+  int32_t count = attrs[0];
+  if (count < 3 || count > 64 || count % 2 != 1 || attrs[1] != -1) {
     result = -3;
     goto cleanup;
   }
   memset(attrs, 0xff, sizeof(attrs));
-  alcGetIntegerv(device, ALC_ALL_ATTRIBUTES, count, attrs);
+  alcGetIntegerv(device, ALC_ALL_ATTRIBUTES, count + 1, attrs);
   for (int i = 0; i < count - 1; i += 2)
     if (attrs[i] == ALC_MONO_SOURCES)
       mono = attrs[i + 1];
@@ -10303,9 +10305,58 @@ int test_OpenAL_source_bank_and_stream(void) {
     goto cleanup;
   }
 
-  uint32_t bank[256], stream = 0, buffer = 0;
-  alGenSources(128, bank);
-  alGenSources(128, bank + 128);
+  // The next context on this device must inherit a larger capacity.
+  int32_t request[] = {ALC_MONO_SOURCES, 2048, 0};
+  void *large = alcCreateContext(device, request);
+  void *shared = alcCreateContext(device, NULL);
+  alcGetIntegerv(device, ALC_MONO_SOURCES, 1, &mono);
+  if (!large || !shared || mono < 2048)
+    result = -10;
+  if (shared)
+    alcDestroyContext(shared);
+  if (large)
+    alcDestroyContext(large);
+  if (result)
+    goto cleanup;
+
+  uint32_t bank[1025] = {0}, stream = 0, buffer = 0;
+  alGenSources(0, NULL);
+  alGenBuffers(0, NULL);
+  if (alGetError()) {
+    result = -11;
+    goto cleanup;
+  }
+  alGenSources(257, bank);
+  if (alGetError() != AL_INVALID_VALUE || bank[0] || bank[256]) {
+    result = -12;
+    goto cleanup;
+  }
+  alGenBuffers(1025, bank);
+  if (alGetError() != AL_INVALID_VALUE || bank[0] || bank[1024]) {
+    result = -13;
+    goto cleanup;
+  }
+  // Host and emulated errors share the first-error-until-read rule.
+  int32_t state = 0, queued = 0;
+  alGenSources(-1, bank);
+  alGetSourcei(0, AL_SOURCE_STATE, &state);
+  if (alGetError() != AL_INVALID_VALUE || alGetError()) {
+    result = -14;
+    goto cleanup;
+  }
+  alGetSourcei(0, AL_SOURCE_STATE, &state);
+  alGenBuffers(1, NULL);
+  if (alGetError() != AL_INVALID_NAME || alGetError()) {
+    result = -15;
+    goto cleanup;
+  }
+  alGenSources(1, NULL);
+  if (alGetError() != AL_INVALID_VALUE) {
+    result = -16;
+    goto cleanup;
+  }
+
+  alGenSources(256, bank);
   alGenSources(1, &stream);
   if (alGetError() || !stream) {
     result = -5;
@@ -10315,7 +10366,6 @@ int test_OpenAL_source_bank_and_stream(void) {
   alGenBuffers(1, &buffer);
   alBufferData(buffer, AL_FORMAT_MONO16, pcm, sizeof(pcm), 8000);
   alSourceQueueBuffers(stream, 1, &buffer);
-  int32_t state = 0, queued = 0;
   alGetSourcei(stream, AL_SOURCE_STATE, &state);
   alGetSourcei(stream, AL_BUFFERS_QUEUED, &queued);
   if (alGetError() || state != AL_INITIAL || queued != 1)
