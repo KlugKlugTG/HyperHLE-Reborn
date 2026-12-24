@@ -15,16 +15,96 @@ env:
   TOUCHHLE_FRAME_TIMES: "1"
   TOUCHHLE_TRACE_AUDIO: "1"
   LIBGL_ALWAYS_SOFTWARE: "1"
-  SOURCE: "ef0f9e3e6ba5dd42c77ec0fa825909929b3f986a"
-  STEPS: "1:- 2:- 2:- 2:- 3:- 3:- 2:0.5,0.88 3:- 6:- 3:0.28,0.28 4:0.28,0.28 3:- 6:- 8:- 10:- 15:- 15:-"
+  SOURCE: "8f3db6b3b533553f8eada406bb866b534a575230"
+  STEPS: "1:- 2:- 2:- 2:- 3:- 3:- 3:- 5:- 7:- 7:- 7:- 6:- 3:- 4:0.5,0.88 3:- 6:- 4:0.28,0.28 5:0.28,0.28 3:- 6:- 8:- 10:- 6:- 4:- 3:- 3:- 4:- 8:- 12:-"
 jobs:
+  build:
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emulator/
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked -- --nocapture
   replay:
+    needs: build
     timeout-minutes: 18
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        game: [hd, hd512]
+        game: [hd, ac2, angry-birds-hd]
     env:
       GAME: ${{ matrix.game }}
     steps:
@@ -37,8 +117,6 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: emulator
-          run-id: 51577691192
-          github-token: ${{ github.token }}
       - name: Set up Mesa and input
         run: |
           sudo apt-get update -qq
@@ -94,10 +172,6 @@ jobs:
           pactl load-module module-null-sink sink_name=game rate=44100
           pactl set-default-sink game
           export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=3
-          if [[ "$GAME" == hd32 || "$GAME" == hd512 ]]; then
-            printf '[general]\nsources=%s\n' "${GAME#hd}" >/tmp/mix.conf
-            export ALSOFT_CONF=/tmp/mix.conf
-          fi
           parec --device=game.monitor --format=s16le --rate=12000 --channels=1 --raw > /tmp/levels.raw &
           rec=$!
           args=()
@@ -120,7 +194,7 @@ jobs:
             python3 -c 'import sys, audioop; print([audioop.rms(b,2) for b in iter(lambda:sys.stdin.buffer.read(12000),b"")])' </tmp/levels.raw | tee rms.txt
           fi
           if [[ -s emulator.log ]]; then
-            grep -Ei 'source|error|0xa00|bufferdata.*1103' emulator.log | cut -b1-230 | tail -40 || true
+            grep -Ei 'alsourceplay|error|0xa00|decode failed|Max sources' emulator.log | cut -b1-230 | tail -40 || true
           fi
           shopt -s nullglob
           frames=(step*.png final*.png)
