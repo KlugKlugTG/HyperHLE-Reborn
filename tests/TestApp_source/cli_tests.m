@@ -4278,6 +4278,52 @@ int test_scandir() {
   return 0;
 }
 
+// https://github.com/apple-oss-distributions/Libc/blob/main/include/ftw.h
+struct WalkInfo {
+  int base, level;
+};
+static int visit_walk_entry(const char *name, const struct stat *st, int type,
+                            struct WalkInfo *info) {
+  const char *leaf = name + info->base;
+  if (type == 0) { // FTW_F
+    if (!S_ISREG(st->st_mode) || st->st_size != 1 || info->level != 1 ||
+        strcmp(leaf, "item") != 0)
+      return -1;
+    return unlink(leaf); // FTW_CHDIR should have selected its parent.
+  }
+  if (!S_ISDIR(st->st_mode) || info->level != 0 || strcmp(leaf, "walk") != 0)
+    return -1;
+  if (type == 1) // FTW_D. Stop before entering the children.
+    return 17;
+  return type == 3 ? rmdir(leaf) : -1; // FTW_DP follows the file.
+}
+
+static int test_nftw(void) {
+  typedef int (*Visitor)(const char *, const struct stat *, int,
+                         struct WalkInfo *);
+  int (*walk)(const char *, Visitor, int, int) = dlsym(RTLD_DEFAULT, "nftw");
+  char root[1024], file[1024], before[1024], after[1024];
+  if (!walk || !getcwd(before, sizeof(before)))
+    return -1;
+  snprintf(root, sizeof(root), "%s/walk", getenv("TMPDIR"));
+  snprintf(file, sizeof(file), "%s/item", root);
+  if (mkdir(root, 0700) != 0)
+    return -2;
+  FILE *item = fopen(file, "w");
+  if (!item || fwrite("x", 1, 1, item) != 1 || fclose(item))
+    return -3;
+  if (walk(root, visit_walk_entry, 0, 0) != -1 || errno != EINVAL ||
+      walk(file, visit_walk_entry, 1, 0) != -1 || errno != ENOTDIR)
+    return -4;
+  if (walk(root, visit_walk_entry, 1, 8) != 17 ||
+      !getcwd(after, sizeof(after)) || strcmp(before, after))
+    return -5;
+  if (walk(root, visit_walk_entry, 1, 4 | 8) != 0 ||
+      !getcwd(after, sizeof(after)) || strcmp(before, after))
+    return -6;
+  return access(root, F_OK) == -1 && errno == ENOENT ? 0 : -7;
+}
+
 int test_read_directory_as_fd() {
   FILE *dir_stream = fopen(path_test_app(), "r");
   if (dir_stream == NULL) {
@@ -9526,6 +9572,7 @@ struct {
     FUNC_DEF(test_strtol),
     FUNC_DEF(test_dirent),
     FUNC_DEF(test_scandir),
+    FUNC_DEF(test_nftw),
     FUNC_DEF(test_glob),
     FUNC_DEF(test_fnmatch),
     FUNC_DEF(test_strchr),
