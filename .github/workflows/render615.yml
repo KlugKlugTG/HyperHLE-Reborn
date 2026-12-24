@@ -1,0 +1,105 @@
+name: ES1 rendering and input 615
+on:
+  push:
+    branches: [diagnostics/615-rendering]
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  SOURCE: 'fd2859db66ff52d9d948792c2abbc85993b3b226'
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+  TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_TRACE_TOUCHES: "1"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+jobs:
+  replay:
+    timeout-minutes: 14
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [maple]
+        backend: [native, on_gl2, on_gles2]
+    env:
+      GAME: ${{ matrix.game }}
+      BACKEND: ${{ matrix.backend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51643621139
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install Xvfb, Mesa and input tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 python3-pil
+          chmod +x emulator/HyperHLE
+          mkdir results
+          xvfb-run -a glxinfo -B | tee results/renderer.txt
+          sha256sum emulator/HyperHLE | tee results/binary.sha256
+      - name: Fetch the game on the runner
+        run: |
+          if [[ "$GAME" == maple* ]]; then
+            url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplestory.thief_1.1_ios-3.1.2_maplethief_c048933d.ipa'
+          else
+            url=$(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          curl -fLSs --retry 3 --connect-timeout 20 --max-time 240 "$url" -o "$RUNNER_TEMP/game.ipa" --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          python3 - <<'PY' | tee results/info.txt
+          import os, plistlib, re, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
+              b, = [n for n in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+              info = plistlib.loads(app.read(b))
+              print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k})
+              print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+              binary=app.read(b[:-10]+info['CFBundleExecutable'])
+              print(sorted(set(re.findall(rb'_gl[A-Z][a-zA-Z0-9_]+',binary))))
+          PY
+      - name: Drive and capture the game
+        run: |
+          if [[ "$GAME" == maple* ]]; then
+            export TOUCHHLE_TRACE_POTATOGOLD_RENDER=1 TOUCHHLE_TRACE_NATIVE_GL_STATE=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_PRESENT=1
+            STEPS='1:- 2:- 3:- 3:- 3:- 3:0.50,0.5 2:- 3:- 3:- 3:-'
+          else
+            STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .steps | join(" ")' dev-scripts/compatibility/games.json)"
+          fi
+          args=()
+          for step in $STEPS; do args+=(--step "$step"); done
+          if [[ "$BACKEND" != on_gl2 ]]; then export SDL_VIDEO_X11_FORCE_EGL=1; fi
+          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 -- --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
+      - name: Summarize and assemble contact sheet
+        if: always()
+        run: |
+          cd results
+          if [[ -s emulator.log ]]; then
+            tail -15 emulator.log | cut -b 1-240
+            grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' emulator.log | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 | tee errors.txt || true
+            grep -Ei 'TOUCH-|rotation|presenter|FBO-TRACE|readback|Driver info|RBSIZE|Viewport|scissor|orthof|frustum|native draw|MapleThief\[|TexImage|Texture|panic' emulator.log | cut -b 1-1300 | head -175 | tee summary.txt || true
+            tail -n 55 emulator.log > last.txt
+          fi
+          montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 3x -geometry '300x210+1+1' -quality 85 sheet.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}-${{ matrix.backend }}-overview
+          path: |
+            results/sheet.jpg
+            results/*.txt
+            results/metrics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}-${{ matrix.backend }}-frames
+          path: results/
