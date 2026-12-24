@@ -1857,21 +1857,6 @@ fn _NSGetEnviron(env: &mut Environment) -> MutPtr<MutPtr<ConstPtr<u8>>> {
     env.libc_state.stdlib.environ
 }
 
-fn NSPageSize(_env: &mut Environment) -> u32 { crate::mem::PAGE_SIZE }
-
-fn NSRoundDownToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
-    size & !(crate::mem::PAGE_SIZE - 1)
-}
-
-fn NSRoundUpToMultipleOfPageSize(_env: &mut Environment, size: u32) -> u32 {
-    size.checked_next_multiple_of(crate::mem::PAGE_SIZE).unwrap_or(0)
-}
-
-fn NSCopyMemoryPages(env: &mut Environment, source: ConstVoidPtr, destination: MutVoidPtr, size: u32) {
-    let bytes = env.mem.bytes_at(source.cast::<u8>(), size).to_vec();
-    env.mem.bytes_at_mut(destination.cast::<u8>(), size).copy_from_slice(&bytes);
-}
-
 fn malloc_good_size(_env: &mut Environment, size: GuestUSize) -> GuestUSize {
     size.max(1).checked_next_multiple_of(16).unwrap_or(0)
 }
@@ -1912,10 +1897,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(_NSGetArgc()),
     export_c_func!(_NSGetArgv()),
     export_c_func!(_NSGetEnviron()),
-    export_c_func!(NSPageSize()),
-    export_c_func!(NSRoundDownToMultipleOfPageSize(_)),
-    export_c_func!(NSRoundUpToMultipleOfPageSize(_)),
-    export_c_func!(NSCopyMemoryPages(_, _, _)),
     export_c_func!(malloc_good_size(_)),
     export_c_func!(__mulodi4(_, _, _)),
     export_c_func!(__atomic_load(_, _, _, _)),
