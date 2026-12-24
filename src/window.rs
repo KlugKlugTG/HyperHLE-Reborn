@@ -12,6 +12,8 @@
 //! window system interaction in general, because it is assumed only one window
 //! will be needed for the runtime of the app.
 
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub(crate) mod desktop_controls;
 mod geometry;
 mod native_aspect_ratio;
 
@@ -780,6 +782,12 @@ fn accelerometer_compat_remap(x: f32, y: f32, z: f32) -> (f32, f32, f32) {
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug)]
 pub enum FingerId {
     Mouse,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    DesktopButton(usize),
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    DesktopStick,
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    DesktopLook,
     Touch(i64),
     VirtualCursor,
     ButtonToTouch(crate::options::Button),
@@ -1349,6 +1357,9 @@ fn native_gpu_is_power_vr() -> bool {
 }
 
 pub struct Window {
+    // Drop capture before tearing down the SDL video subsystem.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    desktop: Option<desktop_controls::Controls>,
     _sdl_ctx: sdl2::Sdl,
     video_ctx: sdl2::VideoSubsystem,
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -1795,6 +1806,8 @@ impl Window {
             .unwrap_or((None, false));
 
         let mut window = Window {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            desktop: None,
             _sdl_ctx: sdl_ctx,
             video_ctx,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -2182,6 +2195,55 @@ impl Window {
             };
             (finger, coords)
         }
+        fn marker_event(
+            action: crate::button_bind::MarkerAction,
+            touch: (FingerId, Coords),
+        ) -> Event {
+            use crate::button_bind::MarkerAction::*;
+            let map = HashMap::from([touch]);
+            match action {
+                Down => Event::TouchesDown(map),
+                Move => Event::TouchesMove(map),
+                Up => Event::TouchesUp(map),
+            }
+        }
+
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        fn flush_desktop(window: &mut Window) {
+            while let Some((id, action, point)) =
+                window.desktop.as_mut().and_then(|c| c.pending.pop_front())
+            {
+                let coords = if id == FingerId::Mouse {
+                    point // Already delivered in guest coordinates.
+                } else {
+                    let abs = bind_marker_window_coords(window, point);
+                    transform_input_coords(window, abs, false)
+                };
+                // A high-rate mouse can generate many moves per poll.
+                // Coalesce only adjacent camera moves, preserving every
+                // touch boundary and the order of other fingers.
+                if id == FingerId::DesktopLook && action == crate::button_bind::MarkerAction::Move {
+                    if let Some(Event::TouchesMove(map)) = window.event_queue.back_mut() {
+                        if let Some(last) = map.get_mut(&id) {
+                            *last = coords;
+                            continue;
+                        }
+                    }
+                }
+                window.event_queue.push_back(marker_event(action, (id, coords)));
+            }
+        }
+
+        // If the game owns this drag, a menu that missed its own
+        // mouse-up during a focus or mode change cannot steal the release.
+        fn guest_drag(_window: &Window) -> bool {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            if let Some(controls) = &_window.desktop {
+                return controls.pointer.is_some();
+            }
+            false
+        }
+
         fn transform_virt_accel_coords(window: &Window, (in_x, in_y): (i32, i32)) -> (f32, f32) {
             let coords = window.mouse_drawable_coords((in_x, in_y));
             let (x, y) = geometry::normalize_viewport_coords(coords, window.viewport());
@@ -2210,6 +2272,12 @@ impl Window {
         fn finger_absolute_coords(window: &Window, (x, y): (f32, f32)) -> (f32, f32) {
             let (screen_width, screen_height) = window.window.drawable_size();
             (screen_width as f32 * x, screen_height as f32 * y)
+        }
+
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(controls) = &mut self.desktop {
+            controls.tick(now);
+            flush_desktop(self);
         }
 
         // The stick/trigger state is polled, not event-driven, so it is
@@ -2257,6 +2325,29 @@ impl Window {
                 self.presentation_revision = self.presentation_revision.wrapping_add(1);
             }
 
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            if self.desktop.is_some() && matches!(&event,
+                E::KeyDown { .. } | E::KeyUp { .. } | E::TextInput { .. }
+                | E::MouseButtonDown { .. } | E::MouseButtonUp { .. }
+                | E::MouseMotion { .. } | E::MouseWheel { .. } | E::Window { .. }
+                | E::AppWillEnterBackground { .. } | E::AppDidEnterForeground { .. }
+                | E::AppTerminating { .. } | E::Quit { .. })
+            {
+                let pos = match event {
+                    E::MouseButtonDown { x, y, .. } | E::MouseButtonUp { x, y, .. }
+                    | E::MouseMotion { x, y, .. } => self.mouse_drawable_coords((x, y)),
+                    _ => (0.0, 0.0),
+                };
+                let viewport = self.viewport();
+                let consumed = self.desktop.as_mut().unwrap().event(
+                    &event, pos, viewport, &mut self.virtual_accelerometer_last,
+                );
+                flush_desktop(self);
+                if consumed {
+                    continue;
+                }
+            }
+
             // Virtual accelerometer
             match event {
                 E::MouseButtonDown {
@@ -2271,7 +2362,13 @@ impl Window {
                 E::MouseMotion {
                     x, y, mousestate, ..
                 } => {
-                    if mousestate.right() {
+                    // A mapped right button or a drag that lost focus
+                    // must not start mouse tilt from motion alone.
+                    let tilting = mousestate.right();
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    let tilting = tilting && (self.desktop.is_none()
+                        || matches!(self.virtual_accelerometer_last, Some((_, _, true))));
+                    if tilting {
                         let (x, y) = transform_virt_accel_coords(self, (x, y));
                         self.virtual_accelerometer_last = Some((x, y, true));
                     }
@@ -2311,6 +2408,10 @@ impl Window {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    if let Some(controls) = &mut self.desktop {
+                        controls.pointer = Some(coords);
+                    }
                     log_dbg!("MouseButtonDown x {}, y {}, coords {:?}", x, y, coords);
                     if crate::env_flag_cached!("TOUCHHLE_TRACE_TOUCHES") {
                         log!("SDL mouse-down delivered at ({}, {}) -> {:?}", x, y, coords);
@@ -2321,16 +2422,21 @@ impl Window {
                     x, y, mousestate, ..
                 } if mousestate.left() => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_motion(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::button_bind::touch_motion(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::trainer_ui::touch_motion(abs_coords, self.viewport()) {
+                    if !guest_drag(self)
+                        && (crate::quick_menu::touch_motion(abs_coords, self.viewport())
+                            || crate::button_bind::touch_motion(abs_coords, self.viewport())
+                            || crate::trainer_ui::touch_motion(abs_coords, self.viewport()))
+                    {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    if let Some(controls) = &mut self.desktop {
+                        if controls.pointer.is_none() {
+                            continue;
+                        }
+                        controls.pointer = Some(coords);
+                    }
                     log_dbg!("MouseMotion x {}, y {}, coords {:?}", x, y, coords);
                     Event::TouchesMove(HashMap::from([(FingerId::Mouse, coords)]))
                 }
@@ -2341,16 +2447,20 @@ impl Window {
                     ..
                 } => {
                     let abs_coords = self.mouse_drawable_coords((x, y));
-                    if crate::quick_menu::touch_up(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::button_bind::touch_up(abs_coords, self.viewport()) {
-                        continue;
-                    }
-                    if crate::trainer_ui::touch_up(abs_coords, self.viewport()) {
+                    if !guest_drag(self)
+                        && (crate::quick_menu::touch_up(abs_coords, self.viewport())
+                            || crate::button_bind::touch_up(abs_coords, self.viewport())
+                            || crate::trainer_ui::touch_up(abs_coords, self.viewport()))
+                    {
                         continue;
                     }
                     let coords = transform_input_coords(self, abs_coords, false);
+                    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                    if let Some(controls) = &mut self.desktop {
+                        if controls.pointer.take().is_none() {
+                            continue;
+                        }
+                    }
                     log_dbg!("MouseButtonUp x {}, y {}, coords {:?}", x, y, coords);
                     Event::TouchesUp(HashMap::from([(FingerId::Mouse, coords)]))
                 }
@@ -2911,47 +3021,21 @@ impl Window {
             if let Some(changes) = crate::button_bind::gamepad_button(button, pressed) {
                 for change in changes {
                     let touch = bound_button_touch(self, change);
-                    self.event_queue.push_back(match change.action {
-                        crate::button_bind::MarkerAction::Down => {
-                            Event::TouchesDown(HashMap::from([touch]))
-                        }
-                        crate::button_bind::MarkerAction::Move => {
-                            Event::TouchesMove(HashMap::from([touch]))
-                        }
-                        crate::button_bind::MarkerAction::Up => {
-                            Event::TouchesUp(HashMap::from([touch]))
-                        }
-                    });
+                    self.event_queue.push_back(marker_event(change.action, touch));
                 }
             }
         }
         // The movement pads' swipes.
         for change in pad_changes {
             let touch = bound_button_touch(self, change);
-            self.event_queue.push_back(match change.action {
-                crate::button_bind::MarkerAction::Down => {
-                    Event::TouchesDown(HashMap::from([touch]))
-                }
-                crate::button_bind::MarkerAction::Move => {
-                    Event::TouchesMove(HashMap::from([touch]))
-                }
-                crate::button_bind::MarkerAction::Up => Event::TouchesUp(HashMap::from([touch])),
-            });
+            self.event_queue.push_back(marker_event(change.action, touch));
         }
         // Marker touches the overlay still owes the guest: the Up of a
         // marker that went away while its button was held, and the Move of a
         // marker dragged while held.
         while let Some(change) = crate::button_bind::take_pending_change() {
             let touch = bound_button_touch(self, change);
-            self.event_queue.push_back(match change.action {
-                crate::button_bind::MarkerAction::Down => {
-                    Event::TouchesDown(HashMap::from([touch]))
-                }
-                crate::button_bind::MarkerAction::Move => {
-                    Event::TouchesMove(HashMap::from([touch]))
-                }
-                crate::button_bind::MarkerAction::Up => Event::TouchesUp(HashMap::from([touch])),
-            });
+            self.event_queue.push_back(marker_event(change.action, touch));
         }
         if controller_updated {
             let (new_x, new_y, pressed, pressed_changed, moved) =
@@ -3050,8 +3134,18 @@ impl Window {
         let controller = self.controllers.remove(idx);
         log!("Warning: Controller disconnected: {}", controller.name());
     }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    pub fn init_desktop_controls(&mut self, app_id: &str) {
+        self.desktop = Some(desktop_controls::Controls::new(app_id));
+        echo!("F6 edits desktop controls, F7 toggles them, Esc releases the mouse.");
+    }
+
     pub fn print_accelerometer_notice(&self, options: &Options) {
         log!("This app uses the accelerometer.");
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if self.desktop.is_some() {
+            log!("Use the tilt keys (default arrows) or drag with an unbound right mouse button.");
+        }
 
         if !self.controllers.is_empty() && options.analog_stick_tilt_controls {
             log!("Your connected controller's left analog stick will be used for accelerometer simulation.");
@@ -3097,24 +3191,24 @@ impl Window {
     /// Get the real or simulated accelerometer output.
     /// See also [crate::frameworks::uikit::ui_accelerometer].
     pub fn get_acceleration(&self, options: &Options) -> (f32, f32, f32) {
-        if self.controllers.is_empty() || !options.analog_stick_tilt_controls {
+        let mouse = self
+            .virtual_accelerometer_last
+            .and_then(|(x, y, held)| held.then_some((x, y)));
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let desktop = self.desktop.as_ref().and_then(|controls| controls.tilt(mouse));
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let desktop: Option<Coords> = None;
+
+        if desktop.is_none() && (self.controllers.is_empty() || !options.analog_stick_tilt_controls) {
             if let Some((x, y, z)) = self.hardware_acceleration() {
                 return accelerometer_compat_remap(x, y, z);
             }
         }
 
-        let (x, y) = if self
-            .virtual_accelerometer_last
-            .is_some_and(|(_x, _y, right_click_hold)| right_click_hold)
-        {
-            self.virtual_accelerometer_last
-                .map(|(x, y, _right_click_hold)| (x, y))
-                .unwrap()
-        } else {
-            // Get left analog stick input. The range is [-1, 1] on each axis.
+        let (x, y) = desktop.or(mouse).unwrap_or_else(|| {
             let (x, y, _) = self.get_controller_stick(options, true);
             (x, y)
-        };
+        });
 
         // Correct for window rotation
         let [x, y] = self.rotation_matrix().inverse().unwrap().transform([x, y]);
@@ -3827,19 +3921,31 @@ impl Window {
         }
     }
 
-    pub fn start_text_input(&self) {
+    pub fn start_text_input(&mut self) {
         if !self.on_main_stack {
             log!("Warning: start_text_input called off main stack, skipping");
             return;
+        }
+        // SDL enables text input by default on desktop. Only explicit
+        // UIKit requests should suspend gameplay bindings.
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(controls) = &mut self.desktop {
+            controls.release();
+            self.virtual_accelerometer_last = None;
+            controls.typing = true;
         }
         unsafe {
             sdl2_sys::SDL_StartTextInput();
         }
     }
-    pub fn stop_text_input(&self) {
+    pub fn stop_text_input(&mut self) {
         if !self.on_main_stack {
             log!("Warning: stop_text_input called off main stack, skipping");
             return;
+        }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        if let Some(controls) = &mut self.desktop {
+            controls.typing = false;
         }
         unsafe {
             sdl2_sys::SDL_StopTextInput();

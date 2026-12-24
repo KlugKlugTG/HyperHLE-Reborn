@@ -129,6 +129,46 @@ Device options:
         currently the highest compatibility version exposed by HyperHLE.
 
 
+Desktop keyboard and mouse (Windows, Linux and macOS):
+    The following defaults work in a game without any command-line options.
+    Bindings use physical key positions. For example, WASD still works when
+    the keyboard layout is Russian. Text fields suspend gameplay bindings.
+
+    Left button       Tap, hold or drag to swipe.
+    W A S D           Drag a joystick near the lower left. Diagonals work.
+    Arrow keys        Tilt the device. Alternatively, hold the right mouse
+                      button and move away from the centre of the game.
+    F8                Capture the mouse for camera swipes inside the Look
+                      box. Press again or use Esc to free the pointer.
+    F7                Suspend or resume the mappings for this session.
+    F6                Edit the layout over the running game.
+
+    You can hold several inputs at once in games that accept multitouch.
+    In Look mode, bind a mouse button to a point to fire while aiming.
+    Bound mouse buttons replace their ordinary click or tilt actions. Use F7
+    for ordinary mouse input, for example when navigating game menus.
+    Switching away releases held touches, tilt and mouse capture.
+
+    In the F6 editor:
+      * Click an empty spot and press a key or mouse button. To bind the
+        left button, click again outside the toolbar. Use "+ Point" to put a
+        point over another control. "Dock" moves the toolbar out of the way.
+      * Drag a point, stick or Look box to move it. Pull the + at the lower
+        right of the stick or box to resize it.
+      * Click an existing point or one of the Stick, Tilt or Look bindings
+        and press a new input. "Clear" removes a point or frees a direction.
+        Each input has one job. F1-F3, F6, F7, F11, F12 and Esc are reserved.
+      * Use the Look and Tilt minus/plus buttons for sensitivity. Tilt scales
+        the range set by --x-tilt-range and --y-tilt-range below.
+      * "Defaults" followed by "Reset?" restores the built-in layout.
+        F6 saves and enables the result. Esc discards the editing session.
+
+    Each game has its own JSON file in HyperHLE_controls/ in the user data
+    directory, keyed by bundle identifier. Positions follow the visible game
+    area as the window changes size. Missing or invalid profiles use the
+    built-in defaults. The separate --bind-buttons gamepad settings still
+    work and are stored independently.
+
 Game controller options:
     --deadzone=...
         Configures the size of the \"dead zone\" for analog stick inputs.

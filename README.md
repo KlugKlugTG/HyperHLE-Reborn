@@ -13,6 +13,7 @@ The repository does not distribute commercial apps or iOS firmware. Put an app b
 - Builds for Android, iOS, Windows, macOS, and Linux. The iOS app comes from [Applesauce](https://github.com/johnny901901901/Applesauce); see [`platform/ios`](platform/ios/README.md).
 - Virtual iPhone and iPad device profiles.
 - Android touch input and fullscreen/orientation handling.
+- [Keyboard and mouse controls](#desktop-controls) with an in-game editor on Windows, Linux, and macOS.
 - SharpEmu-style performance display: full counters with a 128-frame graph, minimal panel, or title-bar summary. **F1** toggles it; **F2** cycles panel corners. Mobile builds expose Full/Minimal modes in the app picker; `titlebar` falls back to Minimal where the OS has no title bar.
 - The GLES backend reports `Q DIRECT` and tracked `GLALLOC` storage instead of inventing Vulkan queue/allocation counts. Android GPU load uses readable vendor counters; kernels that hide them can still show `GPU N/A`. `GC 0/0/0` is expected because HyperHLE is written in Rust and has no garbage collector.
 - Ongoing GLES, EAGL, Core Animation, audio, and iOS framework compatibility work.
@@ -54,6 +55,22 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Drive Ahead! 1.19 (Playable, not tested)
 - Shadow Fight 2 (Playable, not tested)
 - And more more games
+
+## Desktop controls
+
+Click to tap or drag to swipe. Hold **WASD** to move a virtual joystick and
+use the **arrow keys** or a **right-button drag** to tilt. Press **F8** to
+capture the mouse for camera swipes. Press **F8** again or **Esc** to release
+it. **F7** switches mappings off and back on, useful for clicking through
+menus when the left button has a binding.
+
+Press **F6** during a game to line up the controls with its touchscreen UI.
+Click an empty spot, then press the key or mouse button you want to hold there.
+Drag the stick and camera box into place and pull their **+** handles to resize
+them. Press **F6** to save for this game or **Esc** to discard edits.
+
+See [the controls guide](OPTIONS_HELP.txt) for rebinding, sensitivity and
+profile details.
 
 ## Build and documentation
 
