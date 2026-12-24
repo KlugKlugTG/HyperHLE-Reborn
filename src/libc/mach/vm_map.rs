@@ -152,7 +152,15 @@ fn mach_make_memory_entry_64(
             return KERN_INVALID_ARGUMENT;
         };
         match parent.source(offset, size, permission) {
-            Ok(base) => (base, size, parent.saved.clone()),
+            Ok(base) => {
+                let saved = parent
+                    .saved
+                    .iter()
+                    .filter(|&(&page, _)| page >= base && page - base < size)
+                    .map(|(&page, data)| (page, data.clone()))
+                    .collect();
+                (base, size, saved)
+            }
             Err(KERN_INVALID_RIGHT) => return KERN_PROTECTION_FAILURE,
             Err(error) => return error,
         }
@@ -299,7 +307,7 @@ fn vm_map(
     }
     let Some(rounded_size) = size
         .checked_next_multiple_of(PAGE_SIZE)
-        .filter(|&size| size != 0 && size < 0x8000_0000)
+        .filter(|&size| size != 0)
     else {
         return KERN_INVALID_ARGUMENT;
     };
@@ -522,6 +530,7 @@ fn vm_remap(
     {
         return KERN_INVALID_ARGUMENT;
     }
+    // Mem::memmove rejects lengths with the sign bit set.
     let Some(new_size) = size
         .checked_next_multiple_of(PAGE_SIZE)
         .filter(|&size| size != 0 && size < 0x8000_0000)
