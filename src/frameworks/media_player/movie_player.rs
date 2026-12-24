@@ -1889,9 +1889,9 @@ fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: i
         // could then transform the movie window, including its controls.
         // https://github.com/cokecoffe/ios-demo/blob/master/MoviePlayer_iPhone/Classes/MyOverlayView.m#L57-L75
         let legacy = host.legacy_window.is_some();
-        let orientation = host.requested_orientation.or_else(|| {
-            legacy.then_some(DeviceOrientation::LandscapeLeft)
-        });
+        let orientation = host
+            .requested_orientation
+            .or(legacy.then_some(DeviceOrientation::LandscapeLeft));
         (
             host.fullscreen,
             legacy || host.presentation_view_controller != nil,
@@ -2118,6 +2118,12 @@ pub(super) fn handle_players(env: &mut Environment) {
             }
         }
 
+        // A movie event is a run-loop callback, just like an NSTimer.
+        // Drain temporary objects such as UIApplication.windows snapshots
+        // before the next event so they do not keep old windows alive.
+        // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MemoryMgmt/Articles/mmAutoreleasePools.html
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+
         // For PlaybackDidFinish we must update playbackState BEFORE posting,
         // so observers that read [player playbackState] see Stopped.
         if matches!(notif, PendingNotification::PlaybackDidFinish { .. }) {
@@ -2156,6 +2162,7 @@ pub(super) fn handle_players(env: &mut Environment) {
 
         // Release the retain we took when queuing this notification.
         release(env, player);
+        release(env, pool);
     }
 }
 
