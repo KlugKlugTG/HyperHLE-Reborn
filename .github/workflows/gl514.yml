@@ -1,0 +1,51 @@
+name: EAGL capability reference
+on:
+  push:
+    branches: [diagnostics/es3-reference]
+permissions:
+  contents: read
+jobs:
+  EAGL:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - name: Query Apple's ES3 implementation
+        run: |
+          cat > probe.m <<'SRC'
+          #import <Foundation/Foundation.h>
+          #import <OpenGLES/EAGL.h>
+          #import <OpenGLES/ES3/gl.h>
+          int main(void) {
+            @autoreleasepool {
+              EAGLContext *c = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
+              if (!c || ![EAGLContext setCurrentContext:c]) return 1;
+              printf("ES3 vendor=%s renderer=%s version=%s\n",glGetString(GL_VENDOR),glGetString(GL_RENDERER),glGetString(GL_VERSION));
+              #define integer(e) { GLint v=-1; glGetIntegerv(e,&v); printf("ES3 " #e " %d error=%x\n",v,glGetError()); }
+              integer(GL_NUM_PROGRAM_BINARY_FORMATS)
+              integer(GL_MAX_SAMPLES)
+              integer(GL_MAX_COLOR_ATTACHMENTS)
+              integer(GL_MAX_DRAW_BUFFERS)
+              GLuint p=glCreateProgram();
+              const GLchar *vs="#version 300 es\nvoid main(){gl_Position=vec4(0);}";
+              const GLchar *fs="#version 300 es\nprecision mediump float;out vec4 c;void main(){c=vec4(1.0);}";
+              GLuint v=glCreateShader(GL_VERTEX_SHADER), f=glCreateShader(GL_FRAGMENT_SHADER);
+              glShaderSource(v,1,&vs,0); glCompileShader(v); glAttachShader(p,v);
+              glShaderSource(f,1,&fs,0); glCompileShader(f); glAttachShader(p,f);
+              glProgramParameteri(p,GL_PROGRAM_BINARY_RETRIEVABLE_HINT,GL_TRUE);
+              glLinkProgram(p);
+              GLint l=-1,b=-1; glGetProgramiv(p,GL_LINK_STATUS,&l);glGetProgramiv(p,GL_PROGRAM_BINARY_LENGTH,&b);
+              printf("ES3 Link=%d binary length=%d error=%x\n",l,b,glGetError());
+              GLsizei size=-5; GLenum format=0; char buf[65536];
+              glGetProgramBinary(p,sizeof buf,&size,&format,buf);
+              printf("ES3 GetProgramBinary size=%d format=%x error=%x\n",size,format,glGetError());
+              glProgramBinary(p,0x875f,buf,0);
+              printf("ES3 ProgramBinary unsupported error=%x\n",glGetError());
+              return !l;
+            }
+          }
+          SRC
+          xcrun --sdk iphonesimulator clang -arch "$(uname -m)" -mios-simulator-version-min=16.0 -fobjc-arc -Wno-deprecated-declarations -framework Foundation -framework OpenGLES probe.m -o probe
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for k,v in json.load(sys.stdin)["devices"].items() if ".iOS-" in k for d in v if "iPhone" in d["name"]))')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl spawn "$udid" "$PWD/probe"
