@@ -8718,6 +8718,85 @@ static int test_aligned_heap_allocations(void) {
   return 0;
 }
 
+@interface FirstDrawView : UIView {
+@public
+  unsigned draws;
+  CGRect drawnRect;
+}
+@end
+
+@implementation FirstDrawView
+- (void)drawRect:(CGRect)rect {
+  ++draws;
+  drawnRect = rect;
+  if (draws == 1) {
+    UIView *child = [[UIView alloc] initWithFrame:rect];
+    [self addSubview:child];
+    [child release];
+  }
+}
+@end
+
+@interface InheritedDrawView : FirstDrawView
+@end
+@implementation InheritedDrawView
+@end
+
+@interface DisplayProbeLayer : CALayer {
+@public
+  unsigned displays;
+}
+@end
+@implementation DisplayProbeLayer
+- (void)display {
+  if (++displays == 1)
+    [self setNeedsDisplay];
+}
+@end
+
+// https://developer.apple.com/documentation/uikit/uiview/draw(_:)
+// https://developer.apple.com/documentation/quartzcore/calayer/displayifneeded()
+static int test_first_view_display(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CGRect bounds = {{3, 5}, {64, 40}};
+  UIView *plain = [[UIView alloc] initWithFrame:bounds];
+  InheritedDrawView *view =
+      [[InheritedDrawView alloc] initWithFrame:(CGRect){{0, 0}, {0, 0}}];
+  CALayer *layer = [view layer];
+  int result = 0;
+  if ([[plain layer] needsDisplay] || view->draws != 0)
+    result = -1;
+  [layer displayIfNeeded];
+  if (view->draws != 0)
+    result = -2;
+  [view setBounds:bounds];
+  [layer displayIfNeeded];
+  [layer displayIfNeeded];
+  if (view->draws != 1 || [[view subviews] count] != 1 ||
+      view->drawnRect.origin.x != 3 || view->drawnRect.origin.y != 5 ||
+      view->drawnRect.size.width != 64 || view->drawnRect.size.height != 40)
+    result = -3;
+  [view setNeedsDisplay];
+  [view setNeedsDisplayInRect:bounds];
+  [layer displayIfNeeded];
+  if (view->draws != 2)
+    result = -4;
+  [view release];
+  [plain release];
+
+  DisplayProbeLayer *custom = [[DisplayProbeLayer alloc] init];
+  [custom setBounds:bounds];
+  [custom setNeedsDisplay];
+  [custom displayIfNeeded];
+  [custom displayIfNeeded];
+  [custom displayIfNeeded];
+  if (custom->displays != 2)
+    result = -5;
+  [custom release];
+  [pool release];
+  return result;
+}
+
 @interface LayerTextProbe : UILabel {
 @public
   unsigned drawings;
@@ -9491,6 +9570,7 @@ struct {
     FUNC_DEF(test_cxa_finalize_callbacks),
     FUNC_DEF(test_CFUUIDCreateString_ownership),
     FUNC_DEF(test_aligned_heap_allocations),
+    FUNC_DEF(test_first_view_display),
     FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_layer_snapshot_coordinates),
     FUNC_DEF(test_button_factory_uses_receiver),

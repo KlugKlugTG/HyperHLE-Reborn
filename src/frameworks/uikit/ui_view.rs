@@ -440,6 +440,19 @@ fn preserve_window_canvas(env: &mut Environment, parent: id, child: id) {
     }
 }
 
+// Plain views can composite their background and sublayers directly.
+// Only views with drawing callbacks need to invalidate a backing store.
+const DISPLAY_CALLBACKS: [&str; 3] = ["drawRect:", "drawLayer:inContext:", "displayLayer:"];
+
+fn view_draws(env: &mut Environment, view: id) -> bool {
+    let class = ObjC::read_isa(view, &env.mem);
+    let base = env.objc.get_known_class("UIView", &mut env.mem);
+    DISPLAY_CALLBACKS
+        .into_iter()
+        .filter_map(|name| env.objc.lookup_selector(name))
+        .any(|sel| env.objc.class_overrides_method_of_superclass(class, sel, base))
+}
+
 fn init_common(env: &mut Environment, this: id) -> id {
     let view_class: Class = msg![env; this class];
     let layer_class: Class = msg![env; view_class layerClass];
@@ -474,7 +487,7 @@ fn init_common(env: &mut Environment, this: id) -> id {
     // UIImageView, which can display an image without a bitmap context.
     // https://developer.apple.com/documentation/uikit/uiview/draw(_:)
     let class = ObjC::read_isa(this, &env.mem);
-    if ["drawRect:", "drawLayer:inContext:", "displayLayer:"]
+    if DISPLAY_CALLBACKS
         .into_iter()
         .filter_map(|name| env.objc.lookup_selector(name))
         .any(|sel| {
@@ -1942,48 +1955,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (i32)textAlignment { 0 }
 
 - (())setNeedsDisplay {
-    let this_class = ObjC::read_isa(this, &env.mem);
-    let ui_view_class = env.objc.get_known_class("UIView", &mut env.mem);
-
-    let draw_layer_sel = env.objc.lookup_selector_or_register("drawLayer:inContext:", &mut env.mem);
-    let draw_rect_sel = env.objc.lookup_selector_or_register("drawRect:", &mut env.mem);
-
-    if env.objc.class_overrides_method_of_superclass(this_class, draw_rect_sel, ui_view_class) ||
-       env.objc.class_overrides_method_of_superclass(this_class, draw_layer_sel, ui_view_class) {
+    if view_draws(env, this) {
         let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-        msg![env; layer setNeedsDisplay]
+        () = msg![env; layer setNeedsDisplay];
     }
 }
 
 - (())setNeedsDisplayInRect:(CGRect)invalid_rect {
-    // Apple docs (UIView Reference, "Drawing and Updating the View"):
-    //   "Marks the specified rectangle of the receiver as needing to be
-    //    redrawn. invalidRect: The rectangular region of the receiver to
-    //    mark as invalid; it should be specified in the coordinate system
-    //    of the receiver."
-    //
-    // The view delegates the dirty rectangle to its backing CALayer; the
-    // next display cycle will only repaint the union of pending invalid
-    // rects (CALayer.setNeedsDisplayInRect: is documented to coalesce).
-    // We keep the same fast-out as -setNeedsDisplay: if neither -drawRect:
-    // nor -drawLayer:inContext: is overridden by this view's class, there
-    // is nothing to repaint and we can save the layer round-trip.
-    let this_class = ObjC::read_isa(this, &env.mem);
-    let ui_view_class = env.objc.get_known_class("UIView", &mut env.mem);
-
-    let draw_layer_sel = env.objc.lookup_selector_or_register("drawLayer:inContext:", &mut env.mem);
-    let draw_rect_sel = env.objc.lookup_selector_or_register("drawRect:", &mut env.mem);
-
-    if !(env.objc.class_overrides_method_of_superclass(this_class, draw_rect_sel, ui_view_class)
-        || env
-            .objc
-            .class_overrides_method_of_superclass(this_class, draw_layer_sel, ui_view_class))
-    {
-        return;
+    if view_draws(env, this) {
+        let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+        () = msg![env; layer setNeedsDisplayInRect:invalid_rect];
     }
-
-    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    () = msg![env; layer setNeedsDisplayInRect:invalid_rect]
 }
 
 - (CGRect)bounds {
@@ -2108,8 +2090,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())drawRect:(CGRect)_rect { }
 
 - (())drawLayer:(id)layer inContext:(CGContextRef)context {
-    let mut bounds: CGRect = msg![env; layer bounds];
-    bounds.origin = CGPoint { x: 0.0, y: 0.0 };
+    // CALayer already translated the context by the bounds origin.
+    let bounds: CGRect = msg![env; layer bounds];
 
     if env.objc.borrow::<UIViewHostObject>(this).clears_context_before_drawing {
         CGContextClearRect(env, context, bounds);
