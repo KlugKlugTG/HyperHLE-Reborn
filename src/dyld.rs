@@ -327,7 +327,7 @@ fn link_cxxabi_typeinfo(
 /// register as the receiver of the next call. In particular, the copy
 /// constructor leaves the result of _Unwind_SjLj_Unregister there.
 /// https://github.com/ARM-software/abi-aa/blob/main/cppabi32/cppabi32.rst (GC++ABI §3.1.5)
-/// https://github.com/apple-oss-distributions/libstdcxx/blob/libstdcxx-39/include/c++/4.2.1/bits/basic_string.tcc
+/// https://github.com/apple-oss-distributions/libstdcxx/blob/libstdcxx-39/libstdcxx/libstdc++-v3/include/bits/basic_string.tcc
 pub(crate) fn adapt_string_returns(dylib: &mut MachO, mem: &mut Mem) {
     if !matches!(
         dylib.loaded_path.as_str(),
