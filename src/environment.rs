@@ -822,7 +822,7 @@ impl Environment {
 
         let mut bins = dylibs;
         for dylib in &mut bins {
-            dyld::adapt_string_returns(dylib, &mut mem);
+            dyld::adapt_libstdcxx_this_returns(dylib, &mut mem);
         }
         bins.insert(0, executable);
 
