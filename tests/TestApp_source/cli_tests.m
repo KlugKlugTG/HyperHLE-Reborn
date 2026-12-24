@@ -1586,6 +1586,30 @@ int test_NSLock_deadlines(void);              // LockDeadlines.m
 
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_cpp_virtual_inheritance(void); // CppVirtualInheritance.cpp
+
+// ARM C++ ABI §3.1.5. Explicitly use r0 after constructing a GNU COW
+// string, as a compiler can do when chaining a call on a temporary.
+// https://github.com/ARM-software/abi-aa/blob/main/cppabi32/cppabi32.rst
+static int test_cpp_string_this_return(void) {
+  typedef struct { const char *data; } String;
+  extern String *_ZNSsC1EPKcRKSaIcE(String *, const char *, const void *);
+  extern String *_ZNSsC1ERKSs(String *, const String *);
+  extern String *_ZNSs6appendEmc(String *, unsigned long, char);
+  extern String *_ZNSsD1Ev(String *);
+  String source, copy;
+  char allocator = 0;
+  if (_ZNSsC1EPKcRKSaIcE(&source, "abc", &allocator) != &source)
+    return -1;
+  String *receiver = _ZNSsC1ERKSs(&copy, &source);
+  if (receiver != &copy)
+    return -2;
+  if (_ZNSs6appendEmc(receiver, 1, '\n') != &copy ||
+      strcmp(copy.data, "abc\n") || strcmp(source.data, "abc"))
+    return -3;
+  if (_ZNSsD1Ev(&copy) != &copy || _ZNSsD1Ev(&source) != &source)
+    return -4;
+  return 0;
+}
 #endif
 
 // Exercise the 32-bit Blocks ABI directly, without requiring -fblocks or
@@ -9477,6 +9501,7 @@ struct {
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
     FUNC_DEF(test_cpp_virtual_inheritance),
+    FUNC_DEF(test_cpp_string_this_return),
 #endif
     FUNC_DEF(test_qsort),
     XFUNC_DEF(test_vsnprintf),

@@ -821,6 +821,9 @@ impl Environment {
         log_dbg!("Address of start function: {:?}", entry_point_addr);
 
         let mut bins = dylibs;
+        for dylib in &mut bins {
+            dyld::adapt_string_returns(dylib, &mut mem);
+        }
         bins.insert(0, executable);
 
         let mut objc = objc::ObjC::new();

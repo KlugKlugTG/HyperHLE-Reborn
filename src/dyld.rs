@@ -322,6 +322,60 @@ fn link_cxxabi_typeinfo(
     ti.cast().cast_const()
 }
 
+/// The iOS 4 libstdc++ shipped with the emulator leaves scratch values in
+/// r0 after constructing or destroying a string. ARM callers can use that
+/// register as the receiver of the next call. In particular, the copy
+/// constructor leaves the result of _Unwind_SjLj_Unregister there.
+/// https://github.com/ARM-software/abi-aa/blob/main/cppabi32/cppabi32.rst (GC++ABI §3.1.5)
+/// https://github.com/apple-oss-distributions/libstdcxx/blob/libstdcxx-39/include/c++/4.2.1/bits/basic_string.tcc
+pub(crate) fn adapt_string_returns(dylib: &mut MachO, mem: &mut Mem) {
+    if !matches!(
+        dylib.loaded_path.as_str(),
+        "/usr/lib/libstdc++.6.dylib" | "/usr/lib/libstdc++.6.0.9.dylib"
+    ) {
+        return;
+    }
+
+    // These overloads take all arguments in registers. In particular,
+    // the substring constructor with an allocator takes a stack argument.
+    // D0 (deleting destructor) is void. Match the entire mangled name so
+    // nested types or template arguments cannot be mistaken for a ctor.
+    for variant in ["1", "2"] {
+        for (kind, suffix) in [
+            ('C', "ERKSs"),
+            ('C', "ERKSsmm"),
+            ('C', "ERKSaIcE"),
+            ('C', "EPKcRKSaIcE"),
+            ('C', "EPKcmRKSaIcE"),
+            ('C', "EmcRKSaIcE"),
+            ('C', "IPKcEET_S2_RKSaIcE"),
+            ('C', "IPcEET_S1_RKSaIcE"),
+            ('C', "IN9__gnu_cxx17__normal_iteratorIPcSsEEEET_S4_RKSaIcE"),
+            ('D', "Ev"),
+        ] {
+            let name = format!("__ZNSs{kind}{variant}{suffix}");
+            let Some(entry) = dylib.external_symbols.get_mut(&name) else {
+                continue;
+            };
+            // A guest call keeps SjLj unwinding entirely in the guest.
+            // Preserve stack alignment and the target's ARM/Thumb bit.
+            let code = [
+                0xe92d_4001, // push {r0, lr}
+                0xe59f_c004, // ldr ip, [pc, #4]
+                0xe12f_ff3c, // blx ip
+                0xe8bd_8001, // pop {r0, pc}
+                *entry,
+            ];
+            let stub: MutPtr<u32> = mem.alloc(4 * code.len() as u32).cast();
+            for (i, instruction) in code.into_iter().enumerate() {
+                mem.write(stub + i as u32, instruction);
+            }
+            *entry = stub.to_bits();
+            dylib.exported_symbols.insert(name, *entry);
+        }
+    }
+}
+
 /// Make `std::string((const char*)NULL)` construct an empty string instead of
 /// looping forever / corrupting memory.
 ///
@@ -2640,6 +2694,29 @@ mod lazy_link_recovery_tests {
             linked_before_ios_4: false,
             ios_sdk_major: None,
             mapped_segments: vec![0x1000..0x2000],
+        }
+    }
+
+    #[test]
+    fn string_return_adapters_only_wrap_known_bundled_overloads() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let copy = "__ZNSsC2ERKSs";
+        let mut image = mock_binary(copy, 0x1011, "__text", true);
+        super::adapt_string_returns(&mut image, &mut mem);
+        assert_eq!(image.external_symbols[copy], 0x1011);
+
+        image.loaded_path = "/usr/lib/libstdc++.6.dylib".into();
+        let excluded = ["__ZNSsD0Ev", "__ZNSsC1ERKSsmmRKSaIcE", "__ZNSsC1ERKSs_extra"];
+        for name in excluded {
+            image.external_symbols.insert(name.into(), 0x1021);
+        }
+        super::adapt_string_returns(&mut image, &mut mem);
+        let entry = image.external_symbols[copy];
+        assert_eq!(entry, image.exported_symbols[copy]);
+        assert_ne!(entry, 0x1011);
+        for name in excluded {
+            assert_eq!(image.external_symbols[name], 0x1021);
         }
     }
 
