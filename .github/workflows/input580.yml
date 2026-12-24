@@ -1,0 +1,105 @@
+name: Game input verification 580
+on:
+  push:
+    branches: [diagnostics/580-input]
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  SOURCE: '2a6939b64376797bbafbcefe91c2959b695e97b3'
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+  TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_TRACE_TOUCHES: "1"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+jobs:
+  replay:
+    timeout-minutes: 18
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [charlie, trench-run]
+    env:
+      GAME: ${{ matrix.game }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51599570425
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Install Xvfb, Mesa and input tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2
+          chmod +x emulator/HyperHLE
+          mkdir results
+          xvfb-run -a glxinfo -B | tee results/renderer.txt
+          sha256sum emulator/HyperHLE | tee results/binary.sha256
+      - name: Fetch the game on the runner
+        run: |
+          if [[ "$GAME" == charlie* ]]; then
+            url='https://archive.org/download/charlie-the-steak-hd-ios-all-versions/Cracked/32-bit/Charlie%2C%20the%20Steak%20HD%201.2%20%28642%29%2032-bit%20644917768-838598294%20Cracked.ipa'
+          else
+            url=$(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .url' dev-scripts/compatibility/games.json)
+          fi
+          if ! timeout 180 aria2c --dir="$RUNNER_TEMP" --out=game.ipa --max-connection-per-server=4 --split=4 --min-split-size=8M --timeout=25 --connect-timeout=15 --max-tries=2 --file-allocation=none --summary-interval=15 "$url"; then
+            curl -fLSs --retry 2 --connect-timeout 20 --max-time 300 "$url" -o "$RUNNER_TEMP/game.ipa" --write-out 'HTTP %{http_code}, bytes %{size_download}\n'
+          fi
+          sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          python3 - <<'PY'
+          import os, plistlib, re, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
+              b, = [n for n in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+              info = plistlib.loads(app.read(b))
+              print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k})
+              print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+              print([n for n in app.namelist() if re.search(r"wheel|switch|timer|unlock|scroll|pause|picker",n,re.I)][:80])
+              binary=app.read(b[:-10]+info['CFBundleExecutable'])
+              print(sorted(set(re.findall(rb'[a-zA-Z0-9_:]{0,40}(?:cooldown|switch|picker|unlock|wheel|scroll|countdown|hitTest)[a-zA-Z0-9_:]{0,50}',binary,re.I)))[:180])
+          PY
+      - name: Drive and capture the game
+        run: |
+          if [[ "$GAME" == charlie* ]]; then
+            export TOUCHHLE_IAP_EMULATION=1
+            STEPS='1:- 2:- 3:- 3:- 4:- 6:- 7:-'
+          else
+            STEPS='2:- 5:- 8:- 8:- 5:0.50,0.11 4:0.81,0.53 4:0.72,0.35 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 1:- 1:- 1:- 1:- 3:- 4:- 4:0.50,0.50 4:- 5:-'
+          fi
+          args=()
+          for step in $STEPS; do args+=(--step "$step"); done
+          timeout 240 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-frame-change --require-nonblack-frame -- --overlay=off --no-error-popup | tee results/tap.log
+      - name: Summarize and assemble contact sheet
+        if: always()
+        run: |
+          cd results
+          if [[ -s emulator.log ]]; then
+            tail -15 emulator.log | cut -b 1-240
+            grep -v MSGTRACE emulator.log | grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 || true
+            grep -Ei 'TOUCH-|payment|product|iap |storekit|gesture|timer|timeScale|cooldown' emulator.log | cut -b 1-250 | tail -65 || true
+          fi
+          montage step*.png final.png -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
+          tail -n 120 emulator.log > last.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}-overview
+          path: |
+            results/sheet.jpg
+            results/last.txt
+            results/metrics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}-frames
+          path: results/
