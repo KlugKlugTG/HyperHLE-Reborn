@@ -25,7 +25,7 @@ const KERN_UREFS_OVERFLOW: i32 = 19;
 pub(super) struct Port {
     pub send_refs: u32,
     /// A memory object is a kernel port. Only its send right is local.
-    pub memory_entry: Option<MemoryEntry>,
+    pub memory_entry: Option<Box<MemoryEntry>>,
     pub messages: VecDeque<Vec<u8>>,
 }
 
