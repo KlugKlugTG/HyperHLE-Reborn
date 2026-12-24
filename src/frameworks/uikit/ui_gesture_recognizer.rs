@@ -998,7 +998,7 @@ fn swipe_never_uses_another_fingers_start_position() {
     assert!(!update_discrete(&mut swipe, b, UITouchPhaseBegan, point(20.0)));
     assert!(!update_discrete(&mut swipe, b, UITouchPhaseEnded, point(60.0)));
     assert!(update_discrete(&mut swipe, a, UITouchPhaseEnded, point(160.0)));
-    assert_eq!(swipe.current_location.x, 70.0);
+    assert_eq!({ swipe.current_location.x }, 70.0);
 }
 
 // https://developer.apple.com/documentation/uikit/uitapgesturerecognizer/numberoftouchesrequired
@@ -1024,13 +1024,13 @@ fn tap_requires_overlapping_contacts_and_resets_on_cancel() {
     assert!(!update_discrete(&mut tap, a, UITouchPhaseBegan, left));
     assert!(!update_discrete(&mut tap, a, UITouchPhaseEnded, left));
     assert!(update_discrete(&mut tap, b, UITouchPhaseEnded, right));
-    assert_eq!(tap.current_location.x, 30.0);
+    assert_eq!({ tap.current_location.x }, 30.0);
     tap.number_of_taps_required = 2;
     let now = Instant::now();
     assert!(!finish_tap(&mut tap, now));
     tap.initial_location.x += 1.0;
     assert!(finish_tap(&mut tap, now + Duration::from_millis(100)));
-    assert_eq!(tap.initial_location.x, 30.0);
+    assert_eq!({ tap.initial_location.x }, 30.0);
 }
 
 fn movement_allowed(a: CGPoint, b: CGPoint, limit: CGFloat) -> bool {
