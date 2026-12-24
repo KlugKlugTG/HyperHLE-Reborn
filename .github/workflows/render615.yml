@@ -85,12 +85,29 @@ jobs:
               print(arch)
               off=next(a[2] for a in arch if a[0]==12 and a[1]&255==9)
               data=data[off:]
-          p=28
+          p=28; stubs=[]
           for _ in range(struct.unpack_from('<I',data,16)[0]):
               cmd,n=struct.unpack_from('<II',data,p)
               if cmd==1 and data[p+8:p+14]==b'__TEXT':
                   base=struct.unpack_from('<I',data,p+24)[0]
+              if cmd==1:
+                  for j in range(struct.unpack_from('<I',data,p+48)[0]):
+                      a=p+56+j*68
+                      addr,size,_,_,_,_,flags,r1,r2=struct.unpack_from('<9I',data,a+32)
+                      if flags&255==8: stubs.append((addr,size,r1,r2))
+              if cmd==2:
+                  syms,_,strings,_=struct.unpack_from('<4I',data,p+8)
+              if cmd==11:
+                  ind=struct.unpack_from('<I',data,p+56)[0]
               p+=n
+          for addr,size,start,width in stubs:
+              for j in range(size//width):
+                  n=struct.unpack_from('<I',data,ind+(start+j)*4)[0]
+                  if n>0x100000: continue
+                  k=strings+struct.unpack_from('<I',data,syms+12*n)[0]
+                  name=data[k:data.index(0,k)].decode(errors='replace')
+                  if 0x602600<=addr+j*width<=0x602fb0:
+                      print('stub',hex(addr+j*width), name)
           print(hex(base))
           cs=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
           cs.skipdata=True
@@ -102,7 +119,7 @@ jobs:
         run: |
           if [[ "$GAME" == stella* ]]; then
             export TOUCHHLE_DUMP_SHADER_SOURCE=1 TOUCHHLE_TRACE_RESOURCES=1 RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1
-            STEPS='0.3:- 3:- 4:- 6:- 4:0.49,0.50 3:- 6:- 6:- 6:- 5:- 5:- 6:- 7:- 6:- 6:- 6:- 6:- 5:- 5:- 6:0.25,0.59>0.055,0.685@1.25 0.4:- 1:- 2:- 4:- 5:- 6:- 5:-'
+            STEPS='2:- 4:- 5:- 6:0.485,0.50 3:- 5:- 7:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
           fi
