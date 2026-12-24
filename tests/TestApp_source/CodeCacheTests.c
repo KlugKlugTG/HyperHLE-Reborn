@@ -209,3 +209,38 @@ cleanup:
   vm_deallocate(task, source, 2 * page);
   return result;
 }
+
+extern int task_threads(uint32_t task, uint32_t **list, uint32_t *count);
+extern uint32_t mach_thread_self(void);
+
+// VM_FLAGS_ANYWHERE ignores the old address. task_threads also returns its
+// list through an output-only slot, which can contain arbitrary stack data.
+// https://github.com/apple-oss-distributions/xnu/blob/xnu-2422.115.4/osfmk/vm/vm_user.c
+// https://github.com/apple-oss-distributions/xnu/blob/main/tests/ipc/ipc_thread_ports_race.c
+int test_mach_thread_list(void) {
+  uint32_t task = mach_task_self_, address = UINT32_MAX;
+  if (vm_allocate(task, &address, 0, 1) || address != 0)
+    return -1;
+  address = UINT32_MAX;
+  if (vm_allocate(task, &address, 4, 1) || !address || (address & 4095))
+    return -2;
+  if (vm_deallocate(task, address, 4))
+    return -3;
+  uint32_t *list = (uint32_t *)UINT32_MAX, count = 0;
+  if (task_threads(task, &list, &count) || !count || !list)
+    return -4;
+  uint32_t current = mach_thread_self(), found = 0;
+  int result = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    uint32_t rights = 0;
+    if (list[i] == current)
+      found++;
+    if (mach_port_type(task, list[i], &rights) || rights != (1u << 16) ||
+        mach_port_deallocate(task, list[i]))
+      result = -5;
+  }
+  if (vm_deallocate(task, (uint32_t)list, count * sizeof(*list)) ||
+      mach_port_deallocate(task, current) || found != 1)
+    return -6;
+  return result;
+}

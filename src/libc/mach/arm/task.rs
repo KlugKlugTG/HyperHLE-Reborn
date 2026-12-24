@@ -10,9 +10,9 @@ use crate::libc::mach::core_types::natural_t;
 use crate::libc::mach::init::MACH_TASK_SELF;
 use crate::libc::mach::port::mach_port_t;
 use crate::libc::mach::thread_info::{
-    kern_return_t, thread_state_flavor_t, KERN_INVALID_TASK, KERN_SUCCESS,
+    kern_return_t, thread_state_flavor_t, KERN_INVALID_ARGUMENT, KERN_INVALID_TASK, KERN_SUCCESS,
 };
-use crate::libc::mach::vm_map::vm_allocate;
+use crate::libc::mach::vm_map::{guest_range_is_valid, vm_allocate, VM_FLAGS_ANYWHERE};
 use crate::mem::{guest_size_of, GuestUSize, MutPtr};
 use crate::Environment;
 
@@ -32,27 +32,42 @@ fn task_threads(
     thread_list: MutPtr<thread_act_array_t>,
     thread_count_: MutPtr<mach_msg_type_number_t>,
 ) -> kern_return_t {
-    assert_eq!(task, MACH_TASK_SELF);
-    let thread_count = env.threads.len() as GuestUSize;
-    // It is not explicitly stated that vm_allocate() should be used,
-    // but some doc says that the caller `may wish` to free resulted
-    // array with vm_deallocate()
-    let res = vm_allocate(
+    if task != MACH_TASK_SELF {
+        return KERN_INVALID_TASK;
+    }
+    if !guest_range_is_valid(&env.mem, thread_list.to_bits(), guest_size_of::<thread_act_array_t>())
+        || !guest_range_is_valid(&env.mem, thread_count_.to_bits(), guest_size_of::<natural_t>())
+    {
+        return KERN_INVALID_ARGUMENT;
+    }
+
+    // The scheduler keeps exited threads for joins. Their stacks may
+    // already be freed, so a collector must never see them in this list.
+    // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/man/task_threads.html
+    let count = env.threads.iter().filter(|thread| thread.active).count() as GuestUSize;
+    let result = vm_allocate(
         env,
         task,
         thread_list.cast(),
-        thread_count * guest_size_of::<thread_act_t>(),
-        1, // TRUE
+        count * guest_size_of::<thread_act_t>(),
+        VM_FLAGS_ANYWHERE,
     );
-    assert_eq!(res, KERN_SUCCESS);
-    let arr: MutPtr<thread_act_t> = env.mem.read(thread_list.cast());
-    for i in 0..thread_count {
-        // TODO: implement port rights
-        // For now, use thread id + 1
-        // (Plus 1 is to avoid having MACH_PORT_NULL for the main thread)
-        env.mem.write(arr + i, i + 1);
+    if result != KERN_SUCCESS {
+        return result;
     }
-    env.mem.write(thread_count_, thread_count);
+
+    // Each name carries a send reference independent of the VM allocation.
+    // https://github.com/apple-oss-distributions/xnu/blob/main/tests/ipc/ipc_thread_ports_race.c
+    let array = env.mem.read(thread_list);
+    let mut index: GuestUSize = 0;
+    for (id, thread) in env.threads.iter().enumerate() {
+        if thread.active {
+            let name = env.libc_state.mach_ports.copy_thread_port(id);
+            env.mem.write(array + index, name);
+            index += 1;
+        }
+    }
+    env.mem.write(thread_count_, count);
     KERN_SUCCESS
 }
 
