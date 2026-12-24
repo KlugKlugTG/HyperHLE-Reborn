@@ -87,6 +87,7 @@ jobs:
       - name: Observe Foundation preferences and plist loading on CI
         run: |
           cd src/frameworks/foundation
+          sed -i 's/^    uikit: uikit::State,/    pub(crate) uikit: uikit::State,/' ../../frameworks.rs
           sed -i '/^- (id)objectForKey:(id)key {/a\    if key != nil { log!("PREF-READ {:?} {}", this, to_rust_string(env,key)); }' ns_user_defaults.rs
           sed -i '/^- (())setObject:(id)object forKey:(id)key {/a\    if key != nil { let desc: id = msg![env; object description]; if desc != nil { log!("PREF-WRITE {:?} {} {:?}", this, to_rust_string(env,key), to_rust_string(env,desc)); } }' ns_user_defaults.rs
           sed -i '/^- (())registerDefaults:(id)registration_dictionary {/a\    let desc: id = msg![env; registration_dictionary description]; if desc != nil { log!("PREF-REGISTER {:?} {:?}", this, to_rust_string(env,desc)); }' ns_user_defaults.rs
