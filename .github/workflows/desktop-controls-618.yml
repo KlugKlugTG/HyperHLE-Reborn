@@ -1,0 +1,42 @@
+name: Desktop controls host checks
+on:
+  push:
+    branches: [diagnostics/desktop-input-618]
+permissions:
+  contents: read
+jobs:
+  controls:
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37ffc067d8166c81fa9be4173003c1c06bf993fb
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - shell: bash
+        run: |
+          git rev-parse HEAD
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+      - uses: actions/cache/restore@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: ${{ runner.os == 'macOS' && 'boost_1_81_0_macos' || 'boost_1_81_0' }}
+      - if: steps.boost.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          curl -fsSL --retry 4 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo test --locked --lib window::desktop_controls
+      - run: cargo build --locked
