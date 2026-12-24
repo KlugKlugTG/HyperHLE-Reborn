@@ -117,7 +117,6 @@ fn mach_make_memory_entry_64(
     else {
         return KERN_INVALID_ARGUMENT;
     };
-    let ports = &mut env.libc_state.mach_ports;
     let (base, size, saved) = if parent_handle == MACH_PORT_NULL {
         let base = offset & !PAGE_SIZE_ALIGN_MASK;
         if !guest_range_is_valid(&env.mem, base, size) {
@@ -144,7 +143,9 @@ fn mach_make_memory_entry_64(
         }
         (base, size, HashMap::new())
     } else {
-        let Some(parent) = ports
+        let Some(parent) = env
+            .libc_state
+            .mach_ports
             .ports
             .get(&parent_handle)
             .and_then(|p| p.memory_entry.as_ref())
@@ -165,6 +166,7 @@ fn mach_make_memory_entry_64(
             Err(error) => return error,
         }
     };
+    let ports = &mut env.libc_state.mach_ports;
     let Some(name) = ports.allocate() else {
         return KERN_NO_SPACE;
     };
@@ -393,8 +395,8 @@ fn vm_deallocate(
         return KERN_INVALID_ADDRESS;
     }
     let end = end.min(region_end);
-    preserve_entry_pages(&env.mem, &mut env.libc_state.mach_ports, start, end);
     let complete = region.release(base, start, end);
+    preserve_entry_pages(&env.mem, &mut env.libc_state.mach_ports, start, end);
 
     if complete {
         env.mem.free(Ptr::from_bits(base));
