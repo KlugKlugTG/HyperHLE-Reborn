@@ -23,8 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [maple, maple-filter]
-        backend: [on_gl2, on_gles2]
+        game: [maple, guitar-hero, fargoal, angry-birds-hd]
+        backend: [on_gl2]
     env:
       GAME: ${{ matrix.game }}
       BACKEND: ${{ matrix.backend }}
@@ -43,7 +43,7 @@ jobs:
       - name: Install Xvfb, Mesa and input tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 python3-pil apitrace
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 python3-pil
           chmod +x emulator/HyperHLE
           mkdir results
           xvfb-run -a glxinfo -B | tee results/renderer.txt
@@ -64,49 +64,35 @@ jobs:
               info = plistlib.loads(app.read(b))
               print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k})
               print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+              if os.environ["GAME"] == "maple":
+                  import collections
+                  print(collections.Counter(n.split('.')[-1] for n in app.namelist()).most_common(30))
+                  print([n.split('.app/')[-1] for n in app.namelist() if re.search(r'(main|logo|menu|titl|nib|splash)',n,re.I)][:130])
               binary=app.read(b[:-10]+info['CFBundleExecutable'])
               print(sorted(set(re.findall(rb'_gl[A-Z][a-zA-Z0-9_]+',binary))))
           PY
       - name: Drive and capture the game
         run: |
           if [[ "$GAME" == maple* ]]; then
-            export TOUCHHLE_TRACE_POTATOGOLD_RENDER=1 TOUCHHLE_TRACE_NATIVE_GL_STATE=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_PRESENT=1
-            STEPS='0.5:- 1:- 1:- 1:- 1:- 1:- 1:- 1:- 1:- 1:- 2:-'
-            mkdir -p /tmp/a8run
-            export TOUCHHLE_DUMP_READBACK=1
-            if [[ "$GAME" == maple-filter ]]; then export TOUCHHLE_FIX_TEXTURE_MIN_FILTER=1; fi
-            cat > emulator/capture <<'CAPTURE'
-          #!/bin/bash
-          if [[ "$BACKEND" == on_gl2 ]]; then
-            exec apitrace trace --api gl -o /tmp/guest.trace ./HyperHLE "$@"
-          else
-            exec ./HyperHLE "$@"
-          fi
-          CAPTURE
-            chmod +x emulator/capture
+            export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_ROTATION=1
+            STEPS='0.1:- 0.5:- 1:- 1:- 3:- 2:0.5,0.5 4:- 5:- 5:- 5:- 5:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .steps | join(" ")' dev-scripts/compatibility/games.json)"
           fi
           args=()
           for step in $STEPS; do args+=(--step "$step"); done
           if [[ "$BACKEND" != on_gl2 ]]; then export SDL_VIDEO_X11_FORCE_EGL=1; fi
-          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/capture --cwd emulator --out results "${args[@]}" --final-wait 3 -- --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
+          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 -- --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
       - name: Summarize and assemble contact sheet
         if: always()
         run: |
           cd results
-          if [[ -s /tmp/guest.trace ]]; then
-            apitrace dump --color=never /tmp/guest.trace | grep -E 'gl(Color4|Ortho|Rotate|Scale|Translate|MatrixMode|LoadIdentity|Enable|Disable|Blend|BindTexture|TexImage2D|TexParam|VertexPointer|TexCoordPointer|DrawArrays|ReadPixels|PushMatrix|PopMatrix)' | cut -c 1-240 > /tmp/dump
-            sed -n '/glDrawArrays/,$p' /tmp/dump | head -550 > draw.txt || true
-            grep -E 'glOrtho|glColor4|glBlend|glRotate|glScale|glTranslate|glTexParameter|glVertexPointer|glTexCoordPointer' /tmp/dump | cut -d' ' -f2- | sort | uniq -c | sort -rn | head -100 > stats.txt || true
-            grep -n 'glReadPixels' /tmp/dump | awk 'NR==60 || NR==120 || NR==210 {print $1}' | cut -d: -f1 | while read idx; do sed -n "$((idx-80)),${idx}p" /tmp/dump >> frames.txt; done
-          fi
-          if ls /tmp/a8run/*.ppm >/dev/null; then montage /tmp/a8run/*.ppm -tile 3x -geometry '240x160+1+1' -quality 85 buffers.jpg; fi
           if [[ -s emulator.log ]]; then
             tail -15 emulator.log | cut -b 1-240
             grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' emulator.log | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 | tee errors.txt || true
             grep -Ei 'TOUCH-|rotation|presenter|FBO-TRACE|readback|Driver info|RBSIZE|Viewport|scissor|orthof|frustum|native draw|MapleThief\[|TexImage|Texture|panic' emulator.log | cut -b 1-1300 | head -175 | tee summary.txt || true
             tail -n 55 emulator.log > last.txt
+            grep -Ei "MSGTRACE|VIEWOP|layer|RESOURCE|MainMenu|drawRect|displayIfNeeded" emulator.log | grep -v FULLSCREEN | cut -c1-440 | head -2500 > calls.txt || true
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 3x -geometry '300x210+1+1' -quality 85 sheet.jpg
       - uses: actions/upload-artifact@v4
@@ -114,7 +100,7 @@ jobs:
         with:
           name: ${{ matrix.game }}-${{ matrix.backend }}-overview
           path: |
-            results/*.jpg
+            results/sheet.jpg
             results/*.txt
             results/metrics.json
       - uses: actions/upload-artifact@v4
