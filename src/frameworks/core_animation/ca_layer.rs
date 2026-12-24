@@ -134,6 +134,13 @@ pub(crate) struct CALayerHostObject {
 impl HostObject for CALayerHostObject {}
 
 impl CALayerHostObject {
+    pub(super) fn compare_z_position(objc: &ObjC, a: id, b: id) -> std::cmp::Ordering {
+        let z_a = objc.borrow::<Self>(a).z_position;
+        let z_b = objc.borrow::<Self>(b).z_position;
+        z_a.partial_cmp(&z_b).unwrap_or(std::cmp::Ordering::Equal)
+    }
+
+
     /// Snapshot render state without copying an entire EAGL readback frame.
     /// Pixel uploads invalidate gles_texture_is_up_to_date; forced EAGL
     /// presentations always draw, even when the geometry stays the same.
