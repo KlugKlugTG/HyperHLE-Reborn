@@ -320,6 +320,8 @@ struct MPMoviePlayerControllerHostObject {
     /// unparented movie view. The opt-in GTA III path keeps the view in the
     /// app's hierarchy instead.
     presentation_view_controller: id,
+    /// Before iPhone OS 3.2 the player owned a separate key window.
+    legacy_window: Option<MovieWindow>,
     background_view: id,
     audio_player: id,
     audio_synced_state: MPMoviePlaybackState,
@@ -493,9 +495,46 @@ fn ensure_background_view(env: &mut Environment, this: id) -> id {
     view
 }
 
-/// Reproduce the legacy behavior for movies whose view has not been attached
-/// by the app: add it to the app window and present it fullscreen on the first
-/// decoded frame. The GTA III opt-in path deliberately does not do this.
+fn uses_movie_window(env: &Environment) -> bool {
+    !fix_movie_player_enabled(env)
+        && !env.options.skip_movie_player
+        && env.bundle.build_sdk_version().is_some_and(|sdk| sdk < (3, 2))
+}
+
+struct MovieWindow {
+    window: id,
+    previous_key: id,
+}
+
+// Before the embeddable view API, -play immediately exposed a new key
+// window. Apps add their own controls above the video before the first frame.
+// https://github.com/cokecoffe/ios-demo/blob/master/MoviePlayer_iPhone/Classes/MyMovieViewController.m#L66-L77
+// https://github.com/cocos2d/cocos2d-iphone-extensions/blob/master/Extensions/CCVideoPlayer/iOS/CCVideoPlayerImpliOS.m#L56-L92
+fn present_movie_window(env: &mut Environment, player: id, view: id) {
+    let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
+    if host.legacy_window.is_some() || view == nil {
+        return;
+    }
+    let parent: id = msg![env; view superview];
+    if parent != nil {
+        return;
+    }
+
+    let app: id = msg_class![env; UIApplication sharedApplication];
+    let previous_key: id = msg![env; app keyWindow];
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    let window: id = msg_class![env; UIWindow alloc];
+    let window: id = msg![env; window initWithFrame:bounds];
+    retain(env, previous_key);
+    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player).legacy_window =
+        Some(MovieWindow { window, previous_key });
+    () = msg![env; window addSubview:view];
+    update_fullscreen_movie_view_frame(env, player, view);
+    () = msg![env; window makeKeyAndVisible];
+}
+
+/// Present an unattached movie view fullscreen on the first decoded frame.
 fn present_unparented_movie_view(env: &mut Environment, player: id, view: id) {
     if view == nil {
         return;
@@ -585,15 +624,30 @@ fn present_unparented_movie_view(env: &mut Environment, player: id, view: id) {
 }
 
 fn dismiss_unparented_movie_view(env: &mut Environment, player: id) {
-    let (controller, view) = {
+    let (controller, view, legacy_window) = {
         let host = env
             .objc
             .borrow_mut::<MPMoviePlayerControllerHostObject>(player);
         (
             std::mem::replace(&mut host.presentation_view_controller, nil),
             host.view,
+            host.legacy_window.take(),
         )
     };
+    if let Some(MovieWindow { window, previous_key }) = legacy_window {
+        env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player).last_movie_layout = None;
+        let parent: id = msg![env; view superview];
+        if parent == window {
+            () = msg![env; view removeFromSuperview];
+        }
+        () = msg![env; window setHidden:true];
+        if previous_key != nil && msg![env; window isKeyWindow] {
+            () = msg![env; previous_key makeKeyWindow];
+        }
+        release(env, window);
+        release(env, previous_key);
+        return;
+    }
     if controller == nil {
         return;
     }
@@ -898,8 +952,7 @@ fn schedule_preload_sequence(env: &mut Environment, this: id) {
         metadata_at,
     );
 
-    // If shouldAutoplay is the default (true) and the app didn't disable it,
-    // transition to "playing" automatically.
+    // Embedded players default to autoplay, unlike the fullscreen-only API.
     let should_autoplay = env
         .objc
         .borrow::<MPMoviePlayerControllerHostObject>(this)
@@ -955,6 +1008,13 @@ fn schedule_playback(env: &mut Environment, this: id, start_at: Instant) {
         start_at,
     );
     schedule_playback_finish(env, this, start_at, true);
+    if uses_movie_window(env) {
+        let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this);
+        if host.video_info.is_some() {
+            let view = host.view;
+            present_movie_window(env, this, view);
+        }
+    }
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -968,6 +1028,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         content_url: nil,
         view: nil,
         presentation_view_controller: nil,
+        legacy_window: None,
         background_view: nil,
         audio_player: nil,
         audio_synced_state: MPMoviePlaybackStateStopped,
@@ -981,7 +1042,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         control_style: 0,
         source_type: 0,
         repeat_mode: 0,
-        should_autoplay: true,
+        // The original fullscreen-only API preloads, then waits for -play.
+        should_autoplay: !uses_movie_window(env),
 
         initial_playback_time: -1.0,
         end_playback_time: -1.0,
@@ -1214,7 +1276,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)isFullscreen {
     let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this);
-    host.fullscreen || host.presentation_view_controller != nil
+    host.fullscreen || host.presentation_view_controller != nil || host.legacy_window.is_some()
 }
 
 - (())setFullscreen:(bool)fullscreen {
@@ -1823,8 +1885,19 @@ fn movie_geometry_in_parent(
 fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: id) {
     let (fullscreen, automatic, requested, last_layout) = {
         let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
-        (host.fullscreen, host.presentation_view_controller != nil,
-         host.requested_orientation, host.last_movie_layout)
+        // Legacy movies used a fixed +90° landscape rotation. The app
+        // could then transform the movie window, including its controls.
+        // https://github.com/cokecoffe/ios-demo/blob/master/MoviePlayer_iPhone/Classes/MyOverlayView.m#L57-L75
+        let legacy = host.legacy_window.is_some();
+        let orientation = host.requested_orientation.or_else(|| {
+            legacy.then_some(DeviceOrientation::LandscapeLeft)
+        });
+        (
+            host.fullscreen,
+            legacy || host.presentation_view_controller != nil,
+            orientation,
+            host.last_movie_layout,
+        )
     };
     let parent: id = msg![env; view superview];
     if parent == nil {
@@ -2101,6 +2174,53 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
 mod movie_player_tests {
     use super::*;
     use std::f32::consts::FRAC_PI_2;
+
+    #[test]
+    fn movie_window_is_available_for_overlays_and_restores_the_key_window() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let app = crate::frameworks::uikit::ui_application::create_test_application(env);
+        let screen: id = msg_class![env; UIScreen mainScreen];
+        let bounds: CGRect = msg![env; screen bounds];
+        let window: id = msg_class![env; UIWindow alloc];
+        let window: id = msg![env; window initWithFrame:bounds];
+        () = msg![env; window makeKeyAndVisible];
+        let player: id = msg_class![env; MPMoviePlayerController new];
+        let view = ensure_view(env, player);
+        present_movie_window(env, player, view);
+        let movie: id = msg![env; app keyWindow];
+        assert_ne!(movie, window);
+        assert_ne!(movie, nil);
+        let actual: id = msg![env; view superview];
+        assert_eq!(actual, movie);
+        present_movie_window(env, player, view);
+        let actual: id = msg![env; app keyWindow];
+        assert_eq!(actual, movie);
+        dismiss_unparented_movie_view(env, player);
+        let actual: id = msg![env; app keyWindow];
+        assert_eq!(actual, window);
+        let actual: id = msg![env; view superview];
+        assert_eq!(actual, nil);
+        assert!(!env.framework_state.uikit.ui_view.ui_window.windows.contains(&movie));
+
+        // A player with an embedded view leaves the app's hierarchy intact.
+        () = msg![env; window addSubview:view];
+        present_movie_window(env, player, view);
+        let actual: id = msg![env; app keyWindow];
+        assert_eq!(actual, window);
+        let actual: id = msg![env; view superview];
+        assert_eq!(actual, window);
+        release(env, player);
+        release(env, window);
+        release(env, pool);
+    }
 
     #[test]
     fn embedded_audio_fallback_uses_the_rate_it_can_play() {
