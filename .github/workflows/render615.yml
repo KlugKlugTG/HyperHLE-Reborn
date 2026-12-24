@@ -76,7 +76,7 @@ jobs:
         run: |
           if [[ "$GAME" == maple* ]]; then
             export TOUCHHLE_TRACE_MSGS=0 TOUCHHLE_TRACE_LAYER_DRAW=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_ROTATION=1
-            STEPS='0.15:- 2:- 2:0.215,0.583 1:- 2:- 3:-'
+            STEPS='0.15:- 2:- 2:0.215,0.583 1:- 2:- 3:- 5:- 8:- 8:- 10:- 12:- 12:- 12:- 12:- 12:- 15:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
           fi
