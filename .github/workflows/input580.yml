@@ -1,4 +1,4 @@
-name: Trace the lifetime of menu and game windows during a movie transition
+name: Observe movie window ownership after balancing completed touch retains
 on:
   push:
     branches: [diagnostics/580-prefs]
@@ -106,6 +106,10 @@ jobs:
           sed -i '/^- (())dealloc {/a\    log!("MOVIE-DEALLOC {:?}",this);' ../uikit/ui_view/ui_window.rs
           sed -i '/^- (id)retain {/a\    if env.framework_state.uikit.ui_view.ui_window.windows.contains(\&this) \&\& env.cpu.regs()[crate::cpu::Cpu::LR] > 0x00010000 { log!("MOVIE-RETAIN {:?} {:?} lr={:#x}",this,env.objc.get_refcount(this),env.cpu.regs()[crate::cpu::Cpu::LR]); }' ns_object.rs
           sed -i '/^- (())release {/a\    if env.framework_state.uikit.ui_view.ui_window.windows.contains(\&this) \&\& env.cpu.regs()[crate::cpu::Cpu::LR] > 0x00010000 { log!("MOVIE-RELEASE {:?} {:?} lr={:#x}",this,env.objc.get_refcount(this),env.cpu.regs()[crate::cpu::Cpu::LR]); }' ns_object.rs
+          sed -i '/^- (())dealloc {/a\    let (target, window) = touch_ivars(env, this, |v| (std::mem::take(\&mut v.view), std::mem::take(\&mut v.window))); log!("MOVIE-TOUCH-END {:?} {:?} {:?}",this,target,window); release(env,target); release(env,window);' ../uikit/ui_touch.rs
+          sed -i '/^pub fn retain(env:\|^pub fn release(env:/i\#[track_caller]' ../../objc/messages.rs
+          sed -i '/^pub fn retain(env:/a\    if env.framework_state.uikit.ui_view.ui_window.windows.contains(\&object) { log!("MOVIE-HOST {:?} + {:?} {}",object,env.objc.get_refcount(object),std::panic::Location::caller()); }' ../../objc/messages.rs
+          sed -i '/^pub fn release(env:/a\    if env.framework_state.uikit.ui_view.ui_window.windows.contains(\&object) { log!("MOVIE-HOST {:?} - {:?} {}",object,env.objc.get_refcount(object),std::panic::Location::caller()); }' ../../objc/messages.rs
           git diff --stat
           git diff ns_user_defaults.rs
       - run: cargo build --release --locked
@@ -232,8 +236,10 @@ jobs:
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
           tail -n 160 emulator.log > last.txt
-          grep -Ei "MOVIE-(WINDOWS|LIST|CHILD|LEVEL|DEALLOC|TRANSFORM|HIDDEN|ARRAY|PLAY)|MPMoviePlayer|Movie orientation|shown on screen|objectAtIndex|Show Screen|Show Intro|Play movie|Start Game|Shell created|Mission did end|GO TO GAME|MovieViewController|TOUCH-TARGET" emulator.log | cut -b 1-420 > movie.txt || true
+          grep -Ei "MOVIE-(WINDOWS|LIST|TOUCH-END|CHILD|LEVEL|DEALLOC|TRANSFORM|HIDDEN|ARRAY|PLAY)|MPMoviePlayer|Movie orientation|shown on screen|objectAtIndex|Show Screen|Show Intro|Play movie|Start Game|Shell created|Mission did end|GO TO GAME|MovieViewController|TOUCH-TARGET" emulator.log | cut -b 1-420 > movie.txt || true
           grep -E 'MOVIE-(RETAIN|RELEASE)' emulator.log | cut -b 11-240 | sort | uniq -c | sort -rn | head -60 > refs.txt || true
+          grep -E 'MOVIE-HOST' emulator.log | cut -b 11-300 | sort | uniq -c | sort -rn | head -100 >> refs.txt || true
+          grep -E 'MOVIE-(HOST|RETAIN|RELEASE)' emulator.log | grep -vE 'ui_view[.]rs:38|ui_view[.]rs:39' | head -100 >> refs.txt || true
           tail -35 movie.txt
           grep -v 'PREF-DICT' emulator.log | grep -Ei "PREF-|plist|default|settings|array|dogfight|tiestoshoot|index out" | cut -b 1-2000 | head -1200 > prefs.txt || true
           grep -Ei 'orientation|tilt|rotation|landscape|accelero|TOUCH-|Mission|dogfight|level|tie[Ss]ToShoot' emulator.log | tail -175 > dict.txt || true
