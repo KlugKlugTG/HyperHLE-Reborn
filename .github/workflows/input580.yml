@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: '1e21820a0147bbd0f8819ab1ab623b525bfb8024'
+  SOURCE: '424ae537ed5f263b462dd1fb9c7a9ee1e9e20b92'
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
   ALSOFT_DRIVERS: "null"
@@ -161,11 +161,11 @@ jobs:
           elif [[ "$GAME" != trench-run ]]; then
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | .steps | join(" ")' dev-scripts/compatibility/games.json)"
           else
-            STEPS='2:- 5:- 8:- 8:- 5:0.50,0.11 4:0.81,0.53 4:0.72,0.35 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 0.5:- 1:- 1:- 1:- 1:- 2:- 3:0.79,0.64*3 2:- 3:0.19,0.12 1:- 4:- 4:0.79,0.12 2:- 3:-'
+            STEPS='2:- 5:- 8:- 8:- 6:0.50,0.11 4:0.81,0.53 4:0.72,0.35 3:- 3:- 2:- 2:- 2:- 2:0.79,0.64*4 2:0.19,0.12 2:- 2:0.79,0.64 3:- 8:- 15:- 30:- 45:- 45:- 45:- 45:- 30:- 10:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:- 5:-'
           fi
           args=()
           for step in $STEPS; do args+=(--step "$step"); done
-          timeout 240 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-touch-delivery --require-frame-change --require-nonblack-frame -- --overlay=off --no-error-popup | tee results/tap.log
+          timeout 520 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 4 --require-touch-delivery --require-frame-change --require-nonblack-frame -- --overlay=off --no-error-popup | tee results/tap.log
       - name: Summarize and assemble contact sheet
         if: always()
         run: |
@@ -177,6 +177,7 @@ jobs:
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
           tail -n 160 emulator.log > last.txt
+          grep -Ei 'show screen|movie|dogfight|tiestoshoot|timer|TOUCH-END|TOUCH-DIAG|objectAtIndex|start game|mission|waiting' emulator.log | cut -c 1-310 | head -160 > mission.txt || true
           grep -Ei 'mission|start game|xwing|unity|timebase|checking|level_switch|gesture|panic|warning|error|end game' emulator.log | cut -b1-240 | tail -150 > summary.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -186,6 +187,7 @@ jobs:
             results/sheet.jpg
             results/last.txt
             results/summary.txt
+            results/mission.txt
             results/metrics.json
       - uses: actions/upload-artifact@v4
         if: always()
