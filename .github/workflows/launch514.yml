@@ -17,7 +17,7 @@ env:
   TOUCHHLE_FRAME_TIMES: "1"
   TOUCHHLE_STALL_DIAG: "1"
   TOUCHHLE_PROFILE_RUNTIME: "1"
-  STEPS: "1:- 20:- 14:- 11:- 10:- 12:- 20:- 20:0.642,0.823 4:- 6:- 14:-"
+  STEPS: "1:- 20:- 14:- 11:- 10:- 12:- 20:- 23:- 22:- 22:0.642,0.823 4:- 6:- 14:-"
 jobs:
   build:
     env:
@@ -62,11 +62,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: [binary, highp, blocks, original]
+        path: [control, escape, binary]
     env:
       API: ${{ matrix.path }}
       TOUCHHLE_TRACE_TOUCHES: "1"
-      TOUCHHLE_TRACE_UNIFORMS: "1"
+      TOUCHHLE_TRACE_UNIFORMS: "0"
       MESA_DEBUG: "1"
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -135,7 +135,7 @@ jobs:
           done
           mkdir preview
           cp "results/$API/frames.jpg" preview/
-          grep -aE 'DBG514|shader.*error|link failed' "results/$API/emulator.log" | cut -b 1-600 | head -4000 > preview/trace.txt || true
+          grep -aE 'DBG514|shader.*error|link failed' "results/$API/emulator.log" | cut -b 1-600 | head -14000 > preview/trace.txt || true
           grep -aE 'Mesa: error:' "results/$API/emulator.log" | cut -b11-250 | sort | uniq -c | sort -rn | head -30 >> preview/trace.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
