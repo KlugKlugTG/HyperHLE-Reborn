@@ -64,6 +64,9 @@ fn try_send(state: &mut State, bytes: &[u8]) -> Option<i32> {
     let Some(port) = state.ports.get_mut(&destination) else {
         return Some(MACH_SEND_INVALID_DEST);
     };
+    if port.memory_entry.is_some() {
+        return Some(MACH_SEND_INVALID_DEST);
+    }
     match bits {
         17 | 19 if port.send_refs != 0 => (),
         20 => (),
@@ -179,7 +182,9 @@ fn mach_msg(
     if msg.is_null() || msg.to_bits().checked_add(rcv_size).is_none() {
         return MACH_RCV_INVALID_DATA;
     }
-    if !env.libc_state.mach_ports.ports.contains_key(&rcv_name) {
+    if !matches!(env.libc_state.mach_ports.ports.get(&rcv_name),
+        Some(port) if port.memory_entry.is_none())
+    {
         return MACH_RCV_INVALID_NAME;
     }
     let start = Instant::now();

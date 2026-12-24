@@ -576,12 +576,7 @@ impl Environment {
             return Err("Only one (real) Environment can exist at a time!".to_string());
         }
 
-        let device_family_override = options.device_family;
-        // `--device-family=auto`: when the user hasn't pinned a specific family,
-        // probe the host display and pick the closest-matching emulated device.
-        // This is treated exactly like an explicit override below, so it still
-        // respects what the app bundle actually supports.
-        let device_family_override = if device_family_override.is_none()
+        let screen_match = if options.device_family.is_none()
             && options.auto_device_family
             && !options.headless
         {
@@ -592,7 +587,7 @@ impl Environment {
                         options.host_screen_size = Some((w, h));
                     }
                     log!(
-                        "Auto device family: host screen is {}x{} px, exposing the same resolution to the app and picking closest match {:?}.",
+                        "Auto device family: host screen is {}x{} px, closest match {:?}.",
                         w,
                         h,
                         picked
@@ -605,55 +600,9 @@ impl Environment {
                 }
             }
         } else {
-            device_family_override
+            None
         };
-        let device_family_array = bundle.device_family_array();
-        // The bundle only declares generic device *classes* (iPhone == phone
-        // family, iPad == tablet family). A user override may now name a
-        // specific model (e.g. iPhone 4s, iPad mini 2). We accept the override
-        // when its class matches one the bundle supports, and otherwise fall
-        // back to a sensible default model for a supported class.
-        let bundle_supports_ipad = device_family_array.iter().any(|f| f.is_ipad());
-        let bundle_supports_phone = device_family_array.iter().any(|f| !f.is_ipad());
-        // Default model picked for each class when the user hasn't chosen one.
-        // iPhone 3GS (iPhone2,1) is the historical touchHLE phone default
-        // (320x480, GLES2-capable); iPad 2 (iPad2,1) is the tablet default.
-        let default_phone = DeviceFamily::iPhone3GS;
-        let default_ipad = DeviceFamily::iPad2;
-
-        let device_family = if let Some(dfo) = device_family_override {
-            let override_is_ipad = dfo.is_ipad();
-            if override_is_ipad && bundle_supports_ipad {
-                dfo
-            } else if !override_is_ipad && bundle_supports_phone {
-                dfo
-            } else {
-                log!(
-                    "Warning: User-defined {:?} device family override is not supported by the app (supported: {:?}); ignoring.",
-                    dfo,
-                    device_family_array
-                );
-                if bundle_supports_phone {
-                    default_phone
-                } else if bundle_supports_ipad {
-                    default_ipad
-                } else {
-                    default_phone
-                }
-            }
-        } else if bundle_supports_phone {
-            // Prefer the phone family when the bundle supports it, matching the
-            // previous behaviour for universal (iPhone + iPad) bundles.
-            default_phone
-        } else if bundle_supports_ipad {
-            default_ipad
-        } else {
-            log!(
-                "Warning: bundle declares no recognised supported device families ({:?}); falling back to iPhone.",
-                device_family_array
-            );
-            default_phone
-        };
+        let device_family = bundle.select_device_family(options.device_family, screen_match);
         log!("{:?} device family is chosen.", device_family);
         options.device_family = Some(device_family);
 
