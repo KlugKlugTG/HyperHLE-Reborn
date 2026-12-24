@@ -9015,6 +9015,9 @@ int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+int test_OpenAL_source_bank_and_stream(void);
+#endif
 int test_NSManagedObject_attribute_accessors(void);
 // clang-format on
 
@@ -9472,6 +9475,9 @@ struct {
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+    FUNC_DEF(test_OpenAL_source_bank_and_stream),
+#endif
 };
 
 // The dispatch tests that used to live here are gone with the revert of
@@ -10240,6 +10246,100 @@ extern void *alcGetProcAddress(void *device, const char *funcname);
 extern void alGenBuffers(int32_t n, uint32_t *buffers);
 extern void alDeleteBuffers(int32_t n, const uint32_t *buffers);
 extern void alGetBufferi(uint32_t bid, int32_t param, int32_t *value);
+extern void alcGetIntegerv(void *, int32_t, int32_t, int32_t *);
+extern int32_t alcGetError(void *);
+extern void alGenSources(int32_t, uint32_t *);
+extern void alDeleteSources(int32_t, const uint32_t *);
+extern void alBufferData(uint32_t, int32_t, const void *, int32_t, int32_t);
+extern void alSourceQueueBuffers(uint32_t, int32_t, const uint32_t *);
+extern void alGetSourcei(uint32_t, int32_t, int32_t *);
+extern void alSourcePlay(uint32_t);
+extern void alSourcePause(uint32_t);
+extern void alSourceStop(uint32_t);
+extern int32_t alGetError(void);
+
+// Apple's alGenSources limits each request separately. Priming a stream
+// must preserve the source state until the caller explicitly starts it.
+// https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.cpp#L2045-L2060
+// https://developer.apple.com/library/archive/technotes/tn2199/_index.html
+// https://www.openal.org/documentation/openal-1.1-specification.pdf
+int test_OpenAL_source_bank_and_stream(void) {
+  enum {
+    ALC_ATTRIBUTES_SIZE = 0x1002, ALC_ALL_ATTRIBUTES = 0x1003,
+    ALC_MONO_SOURCES = 0x1010, AL_FORMAT_MONO16 = 0x1101,
+    AL_SOURCE_STATE = 0x1010, AL_INITIAL = 0x1011, AL_PAUSED = 0x1013,
+    AL_STOPPED = 0x1014, AL_BUFFERS_QUEUED = 0x1015
+  };
+  void *device = alcOpenDevice(NULL);
+  if (!device)
+    return -1;
+  (void)alcGetError(device);
+  if (alGetError() || alcGetError(device)) {
+    alcCloseDevice(device);
+    return -9;
+  }
+  void *context = alcCreateContext(device, NULL);
+  if (!context || !alcMakeContextCurrent(context)) {
+    if (context)
+      alcDestroyContext(context);
+    alcCloseDevice(device);
+    return -2;
+  }
+
+  int result = 0;
+  int32_t count = 0, attrs[256], mono = 0;
+  alcGetIntegerv(device, ALC_ATTRIBUTES_SIZE, 1, &count);
+  if (count < 3 || count > 64 || count % 2 != 1) {
+    result = -3;
+    goto cleanup;
+  }
+  memset(attrs, 0xff, sizeof(attrs));
+  alcGetIntegerv(device, ALC_ALL_ATTRIBUTES, count, attrs);
+  for (int i = 0; i < count - 1; i += 2)
+    if (attrs[i] == ALC_MONO_SOURCES)
+      mono = attrs[i + 1];
+  if (mono < 257 || attrs[count - 1] != 0 || attrs[count] != -1) {
+    result = -4;
+    goto cleanup;
+  }
+
+  uint32_t bank[256], stream = 0, buffer = 0;
+  alGenSources(128, bank);
+  alGenSources(128, bank + 128);
+  alGenSources(1, &stream);
+  if (alGetError() || !stream) {
+    result = -5;
+    goto cleanup;
+  }
+  static const int16_t pcm[16000] = {0};
+  alGenBuffers(1, &buffer);
+  alBufferData(buffer, AL_FORMAT_MONO16, pcm, sizeof(pcm), 8000);
+  alSourceQueueBuffers(stream, 1, &buffer);
+  int32_t state = 0, queued = 0;
+  alGetSourcei(stream, AL_SOURCE_STATE, &state);
+  alGetSourcei(stream, AL_BUFFERS_QUEUED, &queued);
+  if (alGetError() || state != AL_INITIAL || queued != 1)
+    result = -6;
+  alSourcePlay(stream);
+  alSourcePause(stream);
+  alSourceQueueBuffers(stream, 1, &buffer);
+  alGetSourcei(stream, AL_SOURCE_STATE, &state);
+  if (alGetError() || state != AL_PAUSED)
+    result = -7;
+  alSourceStop(stream);
+  alSourceQueueBuffers(stream, 1, &buffer);
+  alGetSourcei(stream, AL_SOURCE_STATE, &state);
+  if (alGetError() || state != AL_STOPPED)
+    result = -8;
+  alDeleteSources(1, &stream);
+  alDeleteSources(256, bank);
+  alDeleteBuffers(1, &buffer);
+cleanup:
+  alcMakeContextCurrent(NULL);
+  alcDestroyContext(context);
+  alcCloseDevice(device);
+  return result;
+}
 #endif
 
 struct TestAudioStreamBasicDescription {

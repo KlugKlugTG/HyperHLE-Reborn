@@ -312,37 +312,34 @@ fn alcGetString(
     guest_ptr
 }
 
-// ALC_INVALID_CONTEXT = 0xA004, per the OpenAL 1.1 specification.
-const ALC_INVALID_CONTEXT: ALCint = 0xA004;
+const ALC_INVALID_CONTEXT: ALCint = 0xA002;
 
-const ALLOWED_CONTEXT_ATTRIBUTES: [ALCint; 5] = [
-    ALC_FREQUENCY,
-    ALC_REFRESH,
-    ALC_SYNC,
-    ALC_MONO_SOURCES,
-    ALC_STEREO_SOURCES,
-];
+const PASSTHROUGH_CONTEXT_ATTRIBUTES: [ALCint; 4] =
+    [ALC_FREQUENCY, ALC_REFRESH, ALC_SYNC, ALC_STEREO_SOURCES];
+
+// Apple's alGenSources checks its 256-source limit per call. OpenAL Soft
+// instead defaults to 256 objects across the entire context, even for idle
+// sources. Allow one source per buffer in an Apple-sized sound bank, plus
+// the device's stereo sources. The host allocates objects on demand.
+// https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.h#L125-L128
+// https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.cpp#L2045-L2060
+const GUEST_MONO_SOURCE_MINIMUM: ALCint = 1024;
 
 fn alcCreateContext(
     env: &mut Environment,
     device: MutPtr<GuestALCdevice>,
     attr_list: ConstPtr<i32>,
 ) -> MutPtr<GuestALCcontext> {
-    // Вектор для хранения очищенного списка атрибутов, который безопасно передадим в OpenAL Soft
     let mut clean_attrs: Vec<ALCint> = Vec::new();
-
-    let attr_list_ptr: *const ALCint = if attr_list.is_null() {
-        std::ptr::null()
-    } else {
-        let mut ptr: MutPtr<i32> = attr_list.cast_mut();
-        // список атрибутов завершается нулем (NULL)
+    let mut mono_sources = GUEST_MONO_SOURCE_MINIMUM;
+    if !attr_list.is_null() {
+        let mut ptr = attr_list;
         while env.mem.read(ptr) != 0 {
             let attr = env.mem.read(ptr);
             let val = env.mem.read(ptr + 1);
-
-            // ИСПРАВЛЕНИЕ: Мягко фильтруем атрибуты вместо жесткого краша (assert убран).
-            // Неизвестные/специфичные для iOS атрибуты просто игнорируем.
-            if ALLOWED_CONTEXT_ATTRIBUTES.contains(&attr) {
+            if attr == ALC_MONO_SOURCES {
+                mono_sources = mono_sources.max(val);
+            } else if PASSTHROUGH_CONTEXT_ATTRIBUTES.contains(&attr) {
                 log_dbg!("Атрибут alcCreateContext {:#x} => {} (разрешен)", attr, val);
                 clean_attrs.push(attr);
                 clean_attrs.push(val);
@@ -356,14 +353,8 @@ fn alcCreateContext(
 
             ptr += 2;
         }
-
-        if !clean_attrs.is_empty() {
-            clean_attrs.push(0); // Добавляем обязательный завершающий нуль
-            clean_attrs.as_ptr()
-        } else {
-            std::ptr::null()
-        }
-    };
+    }
+    clean_attrs.extend([ALC_MONO_SOURCES, mono_sources, 0]);
 
     let state = State::get(env);
     // Per OpenAL spec, alcCreateContext with an invalid (e.g. NULL) device
@@ -380,7 +371,7 @@ fn alcCreateContext(
         OpenALContext::new_with_device_and_attrlist(
             env.openal_manager.as_mut(),
             host_device,
-            attr_list_ptr,
+            clean_attrs.as_ptr(),
         )
     };
     let Ok(ctx) = res else {
@@ -601,16 +592,12 @@ fn alcGetProcAddress(
 // === al.h ===
 
 fn alGetError(env: &mut Environment) -> i32 {
-    // Super Monkey Ball и другие приложения пытаются использовать эту функцию
-    // (вместо
-    // alcGetError), чтобы узнать, удалось ли открыть устройство. Это
-    // неправильно и похоже на ошибку.
-    // Вероятно, iPhone OS не обращает на это внимания, но OpenAL Soft в этом
-    // случае возвращает ошибку,
-    // и игра пропускает оставшуюся часть инициализации звука.
-    // Некоторые другие приложения пытаются вызвать это в удаленном контексте
-    // (обычно из другого потока), поэтому нам нужно просто тихо игнорировать
-    // это.
+    // Apps probe alGetError between opening the device and making a
+    // context current. Reading the error must not create a new ALC error.
+    // https://github.com/apple-oss-distributions/OpenAL/blob/main/Source/OpenAL/oalImp.cpp#L1575-L1601
+    if State::get(env).current_ctx.is_null() {
+        return al::AL_NO_ERROR;
+    }
     try_get_context!(env, context, al::AL_NO_ERROR);
     let res = unsafe { context.GetError() };
     if res != al::AL_NO_ERROR {
@@ -820,9 +807,12 @@ fn alGenSources(env: &mut Environment, n: ALsizei, sources: MutPtr<ALuint>) {
             return;
         }
     };
-    let sources = env.mem.ptr_at_mut(sources, n_usize);
+    let output = env.mem.ptr_at_mut(sources, n_usize);
     try_get_context!(env, context);
-    unsafe { context.GenSources(n, sources) };
+    unsafe { context.GenSources(n, output) };
+    if trace_openal_enabled() && n > 0 {
+        log!("alGenSources(n={}) -> first={}", n, env.mem.read(sources));
+    }
 }
 fn alDeleteSources(env: &mut Environment, n: ALsizei, sources: ConstPtr<ALuint>) {
     let n_usize: GuestUSize = match n.try_into() {
@@ -835,6 +825,9 @@ fn alDeleteSources(env: &mut Environment, n: ALsizei, sources: ConstPtr<ALuint>)
             return;
         }
     };
+    if trace_openal_enabled() && n > 0 {
+        log!("alDeleteSources(n={}, first={})", n, env.mem.read(sources));
+    }
     let sources = env.mem.ptr_at(sources, n_usize);
     let Some(context) = State::try_make_current(env) else {
         log_dbg!(
@@ -1025,6 +1018,9 @@ fn alSourcePause(env: &mut Environment, source: ALuint) {
 fn alSourceStop(env: &mut Environment, source: ALuint) {
     try_get_context!(env, context);
     unsafe { context.SourceStop(source) };
+    if trace_openal_enabled() {
+        log!("alSourceStop(source={})", source);
+    }
 }
 fn alSourceRewind(env: &mut Environment, source: ALuint) {
     try_get_context!(env, context);
@@ -1072,14 +1068,18 @@ fn alSourceQueueBuffers(
             return;
         }
     };
+    if trace_openal_enabled() && nb > 0 {
+        log!(
+            "alSourceQueueBuffers(source={}, n={}, first={})",
+            source,
+            nb,
+            env.mem.read(buffers)
+        );
+    }
     let buffers = env.mem.ptr_at(buffers, nb_usize);
     try_get_context!(env, context);
+    // Queueing primes the stream. Only the guest can start or resume it.
     unsafe { context.SourceQueueBuffers(source, nb, buffers) };
-    let mut state = 0;
-    unsafe { context.GetSourcei(source, al::AL_SOURCE_STATE, &mut state) };
-    if state != al::AL_PLAYING {
-        unsafe { context.SourcePlay(source) };
-    }
 }
 fn alSourceUnqueueBuffers(
     env: &mut Environment,
@@ -1130,8 +1130,16 @@ fn alSourceUnqueueBuffers(
             return;
         }
     };
-    let buffers = env.mem.ptr_at_mut(buffers, nb_usize);
-    unsafe { context.SourceUnqueueBuffers(source, nb, buffers) }
+    let output = env.mem.ptr_at_mut(buffers, nb_usize);
+    unsafe { context.SourceUnqueueBuffers(source, nb, output) };
+    if trace_openal_enabled() && nb > 0 {
+        log!(
+            "alSourceUnqueueBuffers(source={}, n={}) -> first={}",
+            source,
+            nb,
+            env.mem.read(buffers)
+        );
+    }
 }
 
 fn alGenBuffers(env: &mut Environment, n: ALsizei, buffers: MutPtr<ALuint>) {
@@ -1160,6 +1168,9 @@ fn alDeleteBuffers(env: &mut Environment, n: ALsizei, buffers: ConstPtr<ALuint>)
             return;
         }
     };
+    if trace_openal_enabled() && n > 0 {
+        log!("alDeleteBuffers(n={}, first={})", n, env.mem.read(buffers));
+    }
     let buffers = env.mem.ptr_at(buffers, n_usize);
     let Some(context) = State::try_make_current(env) else {
         log_dbg!(
@@ -1361,7 +1372,7 @@ fn alcGetIntegerv(
     let mut buf: Vec<ALCint> = vec![0; n];
     unsafe { al::alcGetIntegerv(host_device, param, size, buf.as_mut_ptr()) };
     for (i, v) in buf.iter().enumerate() {
-        env.mem.write(values + (i as u32) * 4, *v);
+        env.mem.write(values + i as GuestUSize, *v);
     }
     log_dbg!(
         "alcGetIntegerv({:?}, {:#x}, {}) => {:?}",
