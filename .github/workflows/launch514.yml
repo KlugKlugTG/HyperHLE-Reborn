@@ -1,0 +1,95 @@
+name: Launch verification 514
+on:
+  push:
+    branches: [diagnostics/launch-514]
+permissions:
+  actions: read
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  SOURCE: "4e2008f0bcd63a22f48c0abbd8fb5516a8059dc8"
+  RUSTFLAGS: "-C link-arg=-latomic"
+  CFLAGS: -std=gnu17
+  ALSOFT_DRIVERS: "null"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_PROFILE_RUNTIME: "1"
+  STEPS: "1:- 3:- 5:- 8:- 12:- 15:- 20:- 25:-"
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51393687012
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - name: Set up Mesa and input
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2
+          chmod +x emulator/HyperHLE
+          mkdir results
+          xvfb-run -a glxinfo -B | tee results/renderer.txt
+          sha256sum emulator/HyperHLE | tee results/binary.sha256
+      - name: Retrieve the issue input only on the runner
+        run: |
+          url=$(jq -er '.[] | select(.id == "csr-racing-2") | .url' dev-scripts/compatibility/games.json)
+          timeout 1100 aria2c -c -s8 -x8 -k8M --dir="$RUNNER_TEMP" --out=game.ipa --timeout=40 --retry-wait=5 --max-tries=5 --file-allocation=none --summary-interval=20 "$url" || curl -fLSs -C - --retry 2 --max-time 380 "$url" -o "$RUNNER_TEMP/game.ipa"
+          sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          python3 - <<'PY'
+          import os, plistlib, re, zipfile
+          with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
+              b, = [n for n in app.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info.plist", n)]
+              info = plistlib.loads(app.read(b))
+              print({k:v for k,v in info.items() if "Orientation" in k or "LaunchImage" in k or "Device" in k})
+              print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+              assert '1.0.0' in (info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
+          PY
+      - name: Collect a strict headless startup trace
+        run: |
+          (cd emulator; timeout 15 ./HyperHLE "$RUNNER_TEMP/game.ipa" --headless) > results/headless.log 2>&1 || echo "Headless exit $?"
+          tail -15 results/headless.log | cut -b 1-300
+      - name: Record launch on default and ES2 paths
+        run: |
+          for api in default es2; do
+            cp -a emulator "runtime-$api"
+            args=()
+            for step in $STEPS; do args+=(--step "$step"); done
+            extra=()
+            if [[ $api == es2 ]]; then extra+=(--no-gles3); fi
+            timeout 170s xvfb-run -a -s '-screen 0 1280x960x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe "runtime-$api/HyperHLE" --cwd "runtime-$api" --out "results/$api" "${args[@]}" --final-wait 6 --require-frame-change --require-frame-content --require-eagl-frames -- --overlay=off --no-error-popup "${extra[@]}" > "results/$api.txt" 2>&1 &
+            pids+=("$!")
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=$?; done
+          exit "$status"
+      - name: Analyze startup and frames
+        if: always()
+        run: |
+          shopt -s nullglob
+          for folder in results/default results/es2; do
+            [[ -d $folder ]] || continue
+            tail -12 "$folder.txt" | cut -b 1-300
+            (
+              cd "$folder"
+              tail -25 emulator.log | cut -b 1-300
+              grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' emulator.log | cut -b 11-230 | sort | uniq -c | sort -rn | head -35 || true
+              frames=(step*.png final*.png)
+              if (( ${#frames[@]} )); then montage "${frames[@]}" -tile 3x -geometry '300x200+2+2' -background '#333333' -quality 88 frames.jpg; fi
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-514
+          path: results/
+          retention-days: 14
