@@ -1,0 +1,345 @@
+name: Android 16 launch verification 615
+on:
+  push:
+    branches: [diagnostics/615-rendering]
+    paths: [.github/workflows/android615.yml]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+  CFLAGS: -std=gnu17
+  RESULT_DIR: android-game-results
+  ANDROID_IMAGE: "system-images;android-36;google_apis;x86_64"
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 74bde597611a9c1b867e01ac7f2bc475e3439fa5
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Enable the KVM device
+        run: |
+          set -euo pipefail
+          # GitHub's Linux runners expose /dev/kvm to non-root users via this
+          # udev rule; without it the emulator falls back to ARM-on-x86
+          # translation (unusably slow) or refuses to start at all.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            android-tools-adb imagemagick unzip
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Install the x86_64 Android Rust target
+        run: |
+          rustup target add x86_64-linux-android
+          cargo install cargo-ndk@3.5.4 --locked
+
+      - name: Put the SDK command-line tools on PATH
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
+          test -n "$sdk"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          tools=$(ls -d "$sdk"/cmdline-tools/*/bin 2>/dev/null | head -n1 || true)
+          test -n "$tools"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Provide the pinned Android NDK
+        run: |
+          set -euo pipefail
+          # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
+          # whatever NDK it ships (r27/r30 at the time of writing), and its
+          # ndk/<version> trees share toolchains, so a clang reached through
+          # the pinned path picks up the newer sysroot. r30 there no longer has
+          # ALooper_pollAll, which the bundled SDL2 still calls. So make the
+          # pinned path hold a real r25c, and decide that by compiling, not by
+          # looking at the directory listing.
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
+          looper_compiles() {
+            ( set -e
+              "$1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
+                -o "$RUNNER_TEMP/looper.o" ) >/dev/null 2>&1
+          }
+
+          if ! looper_compiles "$wanted"; then
+            echo "The pinned NDK path does not provide ALooper_pollAll; installing r25c"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
+              "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk-unpacked"
+            sudo rm -rf "$wanted"
+            sudo mkdir -p "$(dirname "$wanted")"
+            # Move once rather than copy: two NDK trees plus the built SDL
+            # tree filled the runner's disk, and an unrelated copy step then
+            # failed with a bare "Failed to copy SDL2 dynamic library".
+            sudo cp -a "$RUNNER_TEMP/ndk-unpacked/android-ndk-r25c" "$wanted"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked" "$RUNNER_TEMP/ndk.zip"
+          fi
+
+          test -f "$wanted/source.properties"
+          if ! looper_compiles "$wanted"; then
+            echo "::error::$wanted still cannot compile ALooper_pollAll"
+            ls -la "$(dirname "$wanted")" || true
+            exit 1
+          fi
+          grep Pkg.Revision "$wanted/source.properties" || true
+          df -h "$RUNNER_TEMP" /home/runner || true
+
+          mkdir -p "$RESULT_DIR"
+          {
+            echo "NDK used by Gradle: $(readlink -f "$wanted")"
+            grep Pkg.Revision "$wanted/source.properties" || true
+            ls -la "$(dirname "$wanted")" || true
+            df -h /home/runner || true
+          } > "$RESULT_DIR/ndk.txt" 2>&1 || true
+
+          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
+
+      - name: Install Gradle
+        run: |
+          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          echo "GRADLE=$RUNNER_TEMP/gradle-8.11.1/bin/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Regenerate the legacy SDL Gradle wrapper
+        run: |
+          set -euo pipefail
+          wrapper_project=$(mktemp -d)
+          touch "$wrapper_project/settings.gradle"
+          "$GRADLE" -p "$wrapper_project" wrapper --gradle-version 7.3 \
+            --distribution-type bin --no-daemon
+          cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" \
+             vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+      - name: Build the x86_64 APK
+        run: |
+          set -uo pipefail; set +e
+          mkdir -p "$RESULT_DIR"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          (
+            mkdir -p target/x86_64-linux-android/release/deps
+            cd android
+            HYPERHLE_ANDROID_ABIS=x86_64 \
+              "$GRADLE" assembleRelease --no-daemon
+          ) > gradle-build.log 2>&1
+          status=$?
+          set -e
+          # A Gradle failure used to lose its own output: the log stayed on the
+          # runner and only the exit code reached the branch.
+          {
+            echo "### gradle exit status: $status"
+            echo "### errors"
+            grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed' \
+              gradle-build.log | head -60 | cut -c 1-500 || true
+            echo "### tail"
+            tail -80 gradle-build.log | cut -c 1-500 || true
+          } > "$RESULT_DIR/build.txt"
+          cat "$RESULT_DIR/build.txt"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          apk=$(find android/app/build/outputs/apk -name '*.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" HyperHLE-emulator.apk
+          ls -la HyperHLE-emulator.apk
+          unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
+
+      - name: Preserve the exact x86_64 release APK for a boot-only retry
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperhle-615-x86_64-release
+          path: HyperHLE-emulator.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Stage the public issue fixture on the runner only
+        env:
+          FIXTURE: ${{ runner.temp }}/game.ipa
+        run: |
+          url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplestory.thief_1.1_ios-3.1.2_maplethief_c048933d.ipa'
+          curl -fsSL --retry 4 --connect-timeout 20 --max-time 240 "$url" -o "$FIXTURE"
+          sha256sum -c <<< "933751399a97350ea3968caba086d504abf7f8a1e0030c5699a66c35ac8ce800  $FIXTURE"
+      - name: Provision and boot the x86_64 Android 16 emulator
+        run: |
+          set -euo pipefail
+          # Give avdmanager and emulator the same explicit configuration roots.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP"
+          mkdir -p "$RESULT_DIR" "$ANDROID_AVD_HOME"
+          # Check sdkmanager status, not the SIGPIPE from yes closing early.
+          (set +o pipefail; yes | sdkmanager --licenses) > "$RESULT_DIR/sdk-licenses.txt" 2>&1
+          sdkmanager --install platform-tools emulator "$ANDROID_IMAGE" > "$RESULT_DIR/sdk-install.txt" 2>&1 || { cat "$RESULT_DIR/sdk-install.txt"; exit 1; }
+          test -x "$ANDROID_SDK_ROOT/emulator/emulator"
+          test -f "$ANDROID_SDK_ROOT/system-images/android-36/google_apis/x86_64/source.properties"
+          printf "%s\n" no | avdmanager create avd --force -n hyperhle_615 -k "$ANDROID_IMAGE" \
+            --device pixel_2 --path "$ANDROID_AVD_HOME/hyperhle_615.avd"
+          ls -la "$ANDROID_AVD_HOME" | tee "$RESULT_DIR/avd-path.txt"
+          test -f "$ANDROID_AVD_HOME/hyperhle_615.ini"
+          "$ANDROID_SDK_ROOT/emulator/emulator" -list-avds | tee "$RESULT_DIR/avd-list.txt"
+          grep -Fx hyperhle_615 "$RESULT_DIR/avd-list.txt"
+          "$ANDROID_SDK_ROOT/emulator/emulator" -avd hyperhle_615 -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
+          emulator_pid=$!
+          adb start-server
+          ready=0
+          for _ in $(seq 1 90); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              cat "$RESULT_DIR/emulator.log"
+              exit 1
+            fi
+            if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+              ready=1
+              break
+            fi
+            sleep 4
+          done
+          if [[ "$ready" != 1 ]]; then tail -100 "$RESULT_DIR/emulator.log"; exit 1; fi
+          { adb shell getprop ro.build.version.sdk; adb shell getprop ro.product.cpu.abi; adb shell wm size; } > "$RESULT_DIR/device.txt"
+          cat "$RESULT_DIR/device.txt"
+      - name: Import the pinned fixture and capture the transition
+        env:
+          FIXTURE: ${{ runner.temp }}/game.ipa
+        run: |
+          set -euo pipefail
+          # Read the actual APK application ID, including any brand suffix.
+          aapt=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 2 -maxdepth 2 -name aapt | sort -V | tail -1)
+          test -x "$aapt"
+          package=$("$aapt" dump badging HyperHLE-emulator.apk | sed -n "s/^package: name=\x27\([^\x27]*\)\x27.*/\1/p")
+          test -n "$package"
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 36
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global policy_control immersive.preconfirms=*
+          adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
+          # This ABI has no bundled ANGLE. Ask Android to use its system
+          # ANGLE for this package, then verify the actual guest GL renderer.
+          # https://github.com/google/angle/blob/main/doc/DevSetupAndroid.md
+          adb shell settings put global angle_gl_driver_selection_pkgs "$package"
+          adb shell settings put global angle_gl_driver_selection_values angle
+          adb shell am start -W -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/picker.log"
+          adb shell am force-stop "$package"
+          root=/sdcard/Android/data/"$package"/files
+          adb shell mkdir -p "$root/HyperHLE_apps"
+          adb push "$FIXTURE" "$root/HyperHLE_apps/game.ipa"
+          printf "%s\n" game.ipa > "$RUNNER_TEMP/hyperhle-auto-launch.txt"
+          adb push "$RUNNER_TEMP/hyperhle-auto-launch.txt" "$root/HyperHLE_auto_launch.txt"
+          printf '%s\n' 'com.nexonmobile.maplestory.thief: --no-error-popup --overlay=off --print-fps' > "$RUNNER_TEMP/options.txt"
+          adb push "$RUNNER_TEMP/options.txt" "$root/HyperHLE_options.txt"
+          adb logcat -G 16M || true
+          adb logcat -c
+          adb shell am start -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/start.log"
+          started=$SECONDS
+          for target in 2 5 10 15 25 28 33 40 47 53 60 65 70 75 80 85 90 95 100 105 110; do
+            remaining=$((started + target - SECONDS))
+            if ((remaining > 0)); then sleep "$remaining"; fi
+            adb exec-out screencap -p > "$RESULT_DIR/step-$(printf "%03d" "$target").png"
+            if [[ $target == 10 ]]; then
+              adb shell uiautomator dump /sdcard/screen.xml || true
+              adb exec-out cat /sdcard/screen.xml > "$RESULT_DIR/screen.xml" || true
+              python3 - "$RESULT_DIR/screen.xml" <<'PYTHON'
+          import re, subprocess, sys
+          from xml.etree import ElementTree
+          try:
+              root = ElementTree.parse(sys.argv[1])
+          except ElementTree.ParseError:
+              sys.exit()
+          for element in root.iter('node'):
+              if element.get('package') == 'com.android.systemui' and element.get('text', '').lower() == 'got it':
+                  x1,y1,x2,y2 = map(int,re.findall(r'\d+',element.get('bounds')))
+                  subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)],check=True)
+                  break
+          PYTHON
+            fi
+            # Tap within the centered 480x320 landscape viewport.
+            read w h < <(identify -format '%w %h\n' "$RESULT_DIR/step-$(printf "%03d" "$target").png")
+            if [[ $target == 25 && $w -gt $h ]]; then
+              adb shell input tap "$((w/2-h*137/320))" "$((h*186/320))"
+            elif [[ $target -ge 60 && $target -le 90 && $w -gt $h ]]; then
+              adb shell input tap "$((w/2))" "$((h*291/320))"
+            elif [[ $target -ge 95 && $w -gt $h ]]; then
+              adb shell input tap "$((w/2+h*32/320))" "$((h*224/320))"
+            fi
+          done
+          adb logcat -d -v threadtime > "$RESULT_DIR/logcat.txt"
+          adb pull "$root/HyperHLE_log.txt" "$RESULT_DIR/HyperHLE_log.txt" 2>/dev/null || true
+          montage "$RESULT_DIR"/step-*.png -tile 3x -geometry '350x200+2+2' -background '#333333' -quality 88 "$RESULT_DIR/frames.jpg"
+          grep -aE 'Auto-launching:|Identifier:|EAGLContext .* FPS:|FATAL|SIGSEGV' "$RESULT_DIR/logcat.txt" | tail -15 || true
+          grep -aF 'Identifier: com.nexonmobile.maplestory.thief' "$RESULT_DIR/logcat.txt" "$RESULT_DIR/HyperHLE_log.txt"
+          grep -aF 'iPhone3GS device family is chosen' "$RESULT_DIR/HyperHLE_log.txt"
+          grep -aE 'Driver info:|[Bb]undled ANGLE|EAGL presenter|Native ES1 readback' "$RESULT_DIR/HyperHLE_log.txt" | tee "$RESULT_DIR/renderer.txt"
+          if ! grep -aEi 'opengles::eagl: Driver info: .*ANGLE' "$RESULT_DIR/renderer.txt"; then
+            echo "::notice::System ANGLE not active, see renderer.txt for the actual driver"
+          fi
+          grep -aF 'presentRenderbuffer:] first call' "$RESULT_DIR/HyperHLE_log.txt"
+          adb shell pidof "$package"
+      - name: Collect a low-bandwidth preview for review
+        if: always()
+        run: |
+          mkdir -p preview
+          cd "$RESULT_DIR"
+          cp frames.jpg device.txt renderer.txt ../preview/
+          for frame in step-*.png; do
+            convert "$frame" -resize 840 -quality 90 "../preview/${frame%.png}.jpg"
+          done
+          grep -aiE 'EAGLContext .* FPS:|device family is chosen|Identifier:|ERROR|exception|SIGSEGV|panic|first call|Built from branch|Driver info|[Bb]undled ANGLE|UIControl|Touches|EAGL presenter|Native ES1 readback|MapleThief\[' HyperHLE_log.txt | cut -b1-250 | tail -450 > ../preview/summary.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-615-preview
+          path: preview/
+          retention-days: 14
+      - name: Archive logs and frames (not the APK or IPA)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-615-transition
+          path: ${{ env.RESULT_DIR }}/
+          if-no-files-found: warn
+          retention-days: 7
