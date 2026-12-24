@@ -61,7 +61,7 @@ pub const CORE_MEDIA: super::HostDylib = super::HostDylib {
     function_exports: &[frameworks::core_media::FUNCTIONS, frameworks::core_media::TIME_FUNCTIONS],
 };
 
-// MapKit (stub — no real map rendering yet, just satisfies the dependency)
+// MapKit geometry
 pub const MAP_KIT: super::HostDylib = super::HostDylib {
     path: "/System/Library/Frameworks/MapKit.framework/MapKit",
     aliases: &[],

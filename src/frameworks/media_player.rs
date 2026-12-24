@@ -60,6 +60,4 @@ pub fn has_active_video(env: &mut crate::Environment) -> bool {
     movie_player::has_active_video(env) || crate::frameworks::avfoundation::has_active_video(env)
 }
 
-pub(crate) fn mp4_duration(bytes: &[u8]) -> Option<f64> {
-    movie_player::read_mp4_duration(&mut std::io::Cursor::new(bytes))
-}
+pub(crate) use movie_video::mp4_duration;

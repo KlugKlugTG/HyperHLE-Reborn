@@ -55,6 +55,7 @@ icu_normalizer = "=2.2.0"
 caf = "0.1.0" # ИСПРАВЛЕНИЕ: Добавлен недостающий крейт
 hound = "3.5.0"
 openh264 = { version = "0.9.8", default-features = false, features = ["source"] }
+oxideav-mpeg4video = "0.1.12"
 mach_object = "0.1.17"
 getrandom = "0.2.17"
 plist = "1.8.0"
