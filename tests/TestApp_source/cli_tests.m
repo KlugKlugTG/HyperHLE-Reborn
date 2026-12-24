@@ -9161,6 +9161,64 @@ int test_munmap_split_mapping(void) {
   return result;
 }
 
+@interface NSUserDefaults (SharedDomainsTest)
++ (void)resetStandardUserDefaults;
+- (instancetype)initWithSuiteName:(NSString *)name;
+- (void)addSuiteNamed:(NSString *)name;
+- (void)removeSuiteNamed:(NSString *)name;
+- (void)removePersistentDomainForName:(NSString *)name;
+- (void)setPersistentDomain:(NSDictionary *)values forName:(NSString *)name;
+- (void)setInteger:(NSInteger)value forKey:(NSString *)key;
+- (NSInteger)integerForKey:(NSString *)key;
+- (id)dataForKey:(NSString *)key;
+@end
+
+// A native front end and a game engine can create independent defaults
+// objects. In-process visibility must not depend on a disk flush.
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html
+// https://github.com/apple-oss-distributions/CF/blob/main/CFApplicationPreferences.c
+// https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/UserDefaults.swift
+int test_NSUserDefaults_shared_domains(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *key = @"TestAppSharedSetting";
+  NSString *suite = @"org.touchhle.TestApp.SharedSuite";
+  NSUserDefaults *reader = [NSUserDefaults new];
+  NSUserDefaults *writer = [NSUserDefaults new];
+  [writer registerDefaults:@{key : @"12"}];
+  [writer setInteger:53 forKey:key];
+  [writer release];
+  int result = 0;
+  if ([reader integerForKey:key] != 53 || [reader dataForKey:key] != nil)
+    result = -1;
+  NSUserDefaults *later = [NSUserDefaults new];
+  if ([later integerForKey:key] != 53 ||
+      [[NSUserDefaults standardUserDefaults] integerForKey:key] != 53)
+    result = -2;
+  [NSUserDefaults resetStandardUserDefaults];
+  if ([[NSUserDefaults standardUserDefaults] integerForKey:key] != 53)
+    result = -3;
+  NSUserDefaults *other = [[NSUserDefaults alloc] initWithSuiteName:suite];
+  [other setInteger:77 forKey:key];
+  [later addSuiteNamed:suite];
+  if ([later integerForKey:key] != 53)
+    result = -4;
+  [reader removeObjectForKey:key];
+  if ([later integerForKey:key] != 77 || [reader integerForKey:key] != 12)
+    result = -5;
+  [reader setPersistentDomain:@{key : @"88"} forName:suite];
+  if ([other integerForKey:key] != 88 || [later integerForKey:key] != 88)
+    result = -6;
+  [later removeSuiteNamed:suite];
+  [reader removePersistentDomainForName:suite];
+  if ([other integerForKey:key] != 12 || [later integerForKey:key] != 12)
+    result = -7;
+  [reader release];
+  [later release];
+  [other release];
+  [pool drain];
+  return result;
+}
+
 int test_NSUserDefaults_persistentDomain(void) {
   NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
   NSString *domain = [[NSBundle mainBundle] bundleIdentifier];
@@ -9504,6 +9562,7 @@ struct {
     FUNC_DEF(test_vm_map_memory_entry),
     FUNC_DEF(test_mach_thread_list),
     FUNC_DEF(test_NSUserDefaults_persistentDomain),
+    FUNC_DEF(test_NSUserDefaults_shared_domains),
     FUNC_DEF(test_libxml_xpath_public_structs),
     FUNC_DEF(test_libxml_xpath_scalar_layouts),
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),
