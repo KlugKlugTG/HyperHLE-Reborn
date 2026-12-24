@@ -17,7 +17,7 @@
 use crate::abi::GuestArg;
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant, HostDylib};
 use crate::frameworks::foundation::ns_string;
-use crate::mem::{MutPtr, SafeRead};
+use crate::mem::SafeRead;
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
 };
@@ -53,6 +53,15 @@ pub struct CLLocationCoordinate2D {
     pub longitude: CLLocationDegrees,
 }
 unsafe impl SafeRead for CLLocationCoordinate2D {}
+crate::abi::impl_GuestRet_for_large_struct!(CLLocationCoordinate2D);
+
+impl CLLocationCoordinate2D {
+    pub(super) fn is_valid(self) -> bool {
+        let Self { latitude, longitude } = self;
+        (-90.0..=90.0).contains(&latitude) && (-180.0..=180.0).contains(&longitude)
+    }
+}
+
 impl GuestArg for CLLocationCoordinate2D {
     const REG_COUNT: usize = 4; // 2 x f64, each f64 = 2 u32 registers
     fn from_regs(regs: &[u32]) -> Self {
@@ -72,31 +81,22 @@ fn CLLocationCoordinate2DIsValid(
     _env: &mut crate::Environment,
     coordinate: CLLocationCoordinate2D,
 ) -> bool {
-    let latitude = coordinate.latitude;
-    let longitude = coordinate.longitude;
-    latitude.is_finite() && longitude.is_finite()
-        && (-90.0..=90.0).contains(&latitude)
-        && (-180.0..=180.0).contains(&longitude)
+    coordinate.is_valid()
 }
 
 fn CLLocationCoordinate2DMake(
-    env: &mut crate::Environment,
-    out: MutPtr<CLLocationCoordinate2D>,
+    _env: &mut crate::Environment,
     latitude: f64,
     longitude: f64,
-) -> MutPtr<CLLocationCoordinate2D> {
-    env.mem.write(
-        out,
-        CLLocationCoordinate2D {
-            latitude,
-            longitude,
-        },
-    );
-    out
+) -> CLLocationCoordinate2D {
+    CLLocationCoordinate2D {
+        latitude,
+        longitude,
+    }
 }
 
 pub const FUNCTIONS: FunctionExports = &[
-    export_c_func!(CLLocationCoordinate2DMake(_, _, _)),
+    export_c_func!(CLLocationCoordinate2DMake(_, _)),
     export_c_func!(CLLocationCoordinate2DIsValid(_)),
 ];
 
