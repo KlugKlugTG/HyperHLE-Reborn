@@ -121,6 +121,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, this)
 }
 
+// Both immutable and mutable receivers need a separate mutable container.
+- (id)mutableCopyWithZone:(NSZonePtr)zone {
+    let copy: id = msg_class![env; NSMutableSet allocWithZone:zone];
+    msg![env; copy initWithSet:this]
+}
+
 - (bool)containsObject:(id)object {
     let enumerator: id = msg![env; this objectEnumerator];
     loop {
@@ -355,14 +361,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, new)
 }
 
-// NSCopying implementation
-// NSMutableSet's -copyWithZone: must produce an immutable NSSet that
-// snapshots the receiver. We materialise the elements via -allObjects
-// (which is implemented for our private subclass) and reuse the
-// +[NSSet setWithArray:] code path to build a fresh immutable set.
-- (id)copyWithZone:(NSZonePtr)_zone {
-    let objects: id = msg![env; this allObjects];
-    msg_class![env; NSSet setWithArray:objects]
+// A mutable receiver must return an owned, immutable snapshot.
+- (id)copyWithZone:(NSZonePtr)zone {
+    let copy: id = msg_class![env; NSSet allocWithZone:zone];
+    msg![env; copy initWithSet:this]
 }
 
 @end
@@ -502,16 +504,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         dict: Default::default(),
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
-}
-
-// NSCopying implementation
-- (id)copyWithZone:(NSZonePtr)_zone {
-    retain(env, this)
-}
-
-// NSCopying implementation
-- (id)mutableCopyWithZone:(NSZonePtr)_zone {
-    retain(env, this)
 }
 
 - (id)initWithCapacity:(NSUInteger)_numItems {
@@ -757,8 +749,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setSet:(id)other { // NSSet *
+    if this == other {
+        return;
+    }
+    // The receiver may own the last reference to the replacement set.
+    retain(env, other);
     () = msg![env; this removeAllObjects];
     () = msg![env; this unionSet:other];
+    release(env, other);
 }
 
 - (())intersectSet:(id)other { // NSSet *
@@ -942,4 +940,50 @@ fn set_member(env: &mut Environment, this: id, object: id) -> id {
         }
     }
     nil
+}
+
+// https://developer.apple.com/documentation/foundation/nsmutablecopying/mutablecopy(with:)
+// https://developer.apple.com/documentation/foundation/nsset/init(set:copyitems:)
+// https://developer.apple.com/documentation/foundation/nsmutableset/setset(_:)
+#[test]
+fn set_copies_own_independent_membership_and_share_objects() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let env = &mut Environment::new_without_app(options, icon).unwrap();
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let object: id = msg_class![env; NSObject new];
+    let source: id = msg_class![env; NSSet setWithObject:object];
+    let mutable: id = msg![env; source mutableCopy];
+    let second: id = msg![env; mutable mutableCopy];
+    let snapshot: id = msg![env; mutable copy];
+    () = msg![env; mutable removeObject:object];
+    let count: NSUInteger = msg![env; mutable count];
+    assert_eq!(count, 0);
+    let original: id = msg![env; source member:object];
+    assert_eq!(original, object);
+    release(env, mutable);
+    release(env, object);
+    release(env, pool);
+
+    // The copies must outlive the source and its autoreleased enumerators.
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    () = msg![env; second setSet:second];
+    let member: id = msg![env; second member:object];
+    assert_eq!(member, object);
+    () = msg![env; second removeObject:object];
+    let count: NSUInteger = msg![env; second count];
+    assert_eq!(count, 0);
+    let member: id = msg![env; snapshot member:object];
+    assert_eq!(member, object);
+    let class = env.objc.get_known_class("NSMutableSet", &mut env.mem);
+    let is_mutable: bool = msg![env; snapshot isKindOfClass:class];
+    assert!(!is_mutable);
+    release(env, second);
+    release(env, snapshot);
+    release(env, pool);
 }

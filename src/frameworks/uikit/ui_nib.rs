@@ -78,6 +78,14 @@ struct UIRuntimeEventConnectionHostObject {
 }
 impl_HostObject_with_superclass!(UIRuntimeEventConnectionHostObject);
 
+#[derive(Default)]
+struct OutletCollection {
+    superclass: UIRuntimeConnectionHostObject,
+    append: bool,
+    collection_class: Class,
+}
+impl_HostObject_with_superclass!(OutletCollection);
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -387,14 +395,12 @@ pub const CLASSES: ClassExports = objc_classes! {
             .objc
             .lookup_selector(&selector)
             .unwrap_or_else(|| env.objc.register_host_selector(selector.clone(), &mut env.mem));
-        log!(
-            "UIRuntimeEventConnection: [{:?} addTarget:{:?} action:{} forControlEvents:{:#x}]",
-            source,
-            destination,
-            selector,
-            event_mask,
-        );
-        () = msg![env; source addTarget:destination action:action forControlEvents:event_mask];
+        let class = env.objc.get_known_class("UIGestureRecognizer", &mut env.mem);
+        if msg![env; source isKindOfClass:class] {
+            () = msg![env; source addTarget:destination action:action];
+        } else {
+            () = msg![env; source addTarget:destination action:action forControlEvents:event_mask];
+        }
     } else {
         log!(
             "Warning: UIRuntimeEventConnection skipping connect — source={:?} destination={:?} label={:?}",
@@ -413,10 +419,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host_obj = env.objc.borrow_mut::<UIRuntimeEventConnectionHostObject>(this);
     host_obj.event_mask = event_mask as UIControlEvents;
     this
-}
-
-- (())dealloc {
-    env.objc.dealloc_object(this, &mut env.mem)
 }
 
 @end
@@ -445,58 +447,67 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
-// UIRuntimeOutletCollectionConnection is used by NIBs compiled with Xcode 4+
-// for IBOutletCollection properties. Unlike a regular outlet (single object),
-// an outlet collection appends its destination to an NSMutableArray stored
-// under the given key on the source object.
-//
-// Apple's runtime implementation:
-// 1. Gets the existing array via [source valueForKey:label]
-// 2. If nil, creates a new NSMutableArray and sets it via setValue:forKey:
-// 3. Adds the destination to the array via addObject:
-//
-// Reference: https://developer.apple.com/library/archive/documentation/General/Conceptual/CocoaEncyclopedia/OutletCollections/OutletCollections.html
+// https://github.com/darlinghq/darling/blob/master/src/private-frameworks/UIKitCore/src/UINibArchiveClasses.m
 @implementation UIRuntimeOutletCollectionConnection: UIRuntimeConnection
 
 + (id)alloc {
-    let host_object = Box::<UIRuntimeConnectionHostObject>::default();
-    env.objc.alloc_object(this, host_object, &mut env.mem)
+    env.objc.alloc_object(this, Box::<OutletCollection>::default(), &mut env.mem)
+}
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    let key = get_static_str(env, "addsContentToExistingCollection");
+    let has_flag: bool = msg![env; coder containsValueForKey:key];
+    let append = !has_flag || msg![env; coder decodeBoolForKey:key];
+    let key = get_static_str(env, "runtimeCollectionClassName");
+    let name: id = msg![env; coder decodeObjectForKey:key];
+    let collection_class = if name == nil {
+        nil
+    } else {
+        let name = to_rust_string(env, name);
+        env.objc.try_get_known_class(&name, &mut env.mem).unwrap_or(nil)
+    };
+    let host = env.objc.borrow_mut::<OutletCollection>(this);
+    host.append = append;
+    host.collection_class = collection_class;
+    this
 }
 
 - (())connect {
-    let &UIRuntimeConnectionHostObject { destination, label, source } = env.objc.borrow(this);
+    let &OutletCollection { superclass: UIRuntimeConnectionHostObject {
+        destination, label, source
+    }, append, collection_class } = env.objc.borrow(this);
+    if source == nil || destination == nil || label == nil { return; }
 
-    if source == nil || destination == nil || label == nil {
-        return;
+    // A connection may supply one outlet or the entire array at once.
+    // Always call the setter. Getters such as UIView.gestureRecognizers
+    // return immutable snapshots, and the setter also attaches each item.
+    let array_class: Class = msg_class![env; NSArray class];
+    let set_class: Class = msg_class![env; NSSet class];
+    let values: id = msg_class![env; NSMutableArray new];
+    if append {
+        let existing: id = msg![env; source valueForKey:label];
+        if msg![env; existing isKindOfClass:array_class] {
+            () = msg![env; values addObjectsFromArray:existing];
+        } else if msg![env; existing isKindOfClass:set_class] {
+            let objects: id = msg![env; existing allObjects];
+            () = msg![env; values addObjectsFromArray:objects];
+        }
     }
-
-    let label_str = to_rust_string(env, label);
-    log_dbg!(
-        "UIRuntimeOutletCollectionConnection: connecting outlet collection '{}' on {:?} -> {:?}",
-        label_str, source, destination
-    );
-
-    // Try to get the existing array for this key
-    let existing_array: id = msg![env; source valueForKey:label];
-
-    if existing_array != nil {
-        // Array already exists, just add the destination to it
-        () = msg![env; existing_array addObject:destination];
+    if msg![env; destination isKindOfClass:array_class] {
+        () = msg![env; values addObjectsFromArray:destination];
     } else {
-        // Create a new NSMutableArray, add the destination, and set it
-        let new_array: id = msg_class![env; NSMutableArray new];
-        () = msg![env; new_array addObject:destination];
-        () = msg![env; source setValue:new_array forKey:label];
-        release(env, new_array);
+        () = msg![env; values addObject:destination];
     }
-}
-
-- (())dealloc {
-    let &UIRuntimeConnectionHostObject { destination, label, source } = env.objc.borrow(this);
-    release(env, destination);
-    release(env, label);
-    release(env, source);
-    env.objc.dealloc_object(this, &mut env.mem)
+    let collection: id = if collection_class != nil
+        && env.objc.class_is_subclass_of(collection_class, set_class)
+    {
+        msg![env; collection_class setWithArray:values]
+    } else {
+        values
+    };
+    () = msg![env; source setValue:collection forKey:label];
+    release(env, values);
 }
 
 @end
@@ -623,4 +634,108 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
     }
 
     Ok(unarchiver)
+}
+
+// https://developer.apple.com/documentation/uikit/uiview/gesturerecognizers
+// https://developer.apple.com/documentation/uikit/uigesturerecognizer/addtarget(_:action:)
+#[test]
+fn archived_gestures_receive_touches_after_nib_loading() {
+    use super::ui_gesture_recognizer::{touches_began, touches_ended};
+    use plist::{Uid, Value};
+
+    fn dict<const N: usize>(fields: [(&str, Value); N]) -> Value {
+        Value::Dictionary(fields.into_iter().collect())
+    }
+    let uid = |index| Value::Uid(Uid::new(index));
+    let class = |name: &str| dict([("$classname", name.into())]);
+
+    // The view archives a tap directly and adds a pan via an outlet
+    // collection. The event connects the tap to the view's own method.
+    let objects = vec![
+        "$null".into(),
+        dict([("$class", uid(10)), ("UIFrame", uid(2)), ("UIGestureRecognizers", uid(3))]),
+        "{{0, 0}, {100, 100}}".into(),
+        dict([("$class", uid(11)), ("NS.objects", Value::Array(vec![uid(4)]))]),
+        dict([("$class", uid(12))]),
+        dict([("$class", uid(13)), ("UIMinimumNumberOfTouches", 2.into())]),
+        dict([
+            ("$class", uid(14)),
+            ("UISource", uid(1)),
+            ("UIDestination", uid(16)),
+            ("addsContentToExistingCollection", true.into()),
+            ("UILabel", uid(7)),
+        ]),
+        "gestureRecognizers".into(),
+        dict([
+            ("$class", uid(15)),
+            ("UISource", uid(4)),
+            ("UIDestination", uid(1)),
+            ("UILabel", uid(9)),
+        ]),
+        "removeFromSuperview".into(),
+        class("UIView"),
+        class("NSArray"),
+        class("UITapGestureRecognizer"),
+        class("UIPanGestureRecognizer"),
+        class("UIRuntimeOutletCollectionConnection"),
+        class("UIRuntimeEventConnection"),
+        dict([("$class", uid(11)), ("NS.objects", Value::Array(vec![uid(5)]))]),
+    ];
+    let archive = dict([
+        ("$archiver", "NSKeyedArchiver".into()),
+        ("$version", 100000.into()),
+        ("$objects", Value::Array(objects)),
+        ("$top", dict([("view", uid(1)), ("outlet", uid(6)), ("event", uid(8))])),
+    ]);
+    let mut bytes = Vec::new();
+    archive.to_writer_binary(&mut bytes).unwrap();
+
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let env = &mut Environment::new_without_app(options, icon).unwrap();
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let len = bytes.len() as NSUInteger;
+    let buffer = env.mem.alloc(len);
+    env.mem.bytes_at_mut(buffer.cast(), len).copy_from_slice(&bytes);
+    let data: id = msg_class![env; NSData dataWithBytesNoCopy:buffer length:len];
+    let coder: id = msg_class![env; NSKeyedUnarchiver alloc];
+    let coder: id = msg![env; coder initForReadingWithData:data];
+    let key = get_static_str(env, "view");
+    let view: id = msg![env; coder decodeObjectForKey:key];
+    for name in ["outlet", "event"] {
+        let key = get_static_str(env, name);
+        let connection: id = msg![env; coder decodeObjectForKey:key];
+        () = msg![env; connection connect];
+    }
+    let parent: id = msg_class![env; UIView new];
+    () = msg![env; parent addSubview:view];
+    release(env, coder);
+    release(env, pool);
+
+    // After the archive is gone only the view owns its recognizers.
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let gestures: id = msg![env; view gestureRecognizers];
+    let count: NSUInteger = msg![env; gestures count];
+    assert_eq!(count, 2);
+    let pan: id = msg![env; gestures objectAtIndex:1u32];
+    let minimum: NSUInteger = msg![env; pan minimumNumberOfTouches];
+    assert_eq!(minimum, 2);
+    let touch: id = msg_class![env; UITouch new];
+    let touches: id = msg_class![env; NSSet setWithObject:touch];
+    retain(env, view);
+    let before: id = msg![env; view superview];
+    assert_eq!(before, parent);
+    touches_began(env, view, touches);
+    touches_ended(env, view, touches);
+    let after: id = msg![env; view superview];
+    assert_eq!(after, nil);
+    release(env, view);
+    release(env, touch);
+    release(env, parent);
+    release(env, pool);
 }

@@ -18,10 +18,7 @@ pub fn mach_task_self(_env: &mut Environment) -> mach_port_t {
 }
 
 fn mach_thread_self(env: &mut Environment) -> mach_port_t {
-    // TODO: implement port rights
-    // for now, just return the thread id + 1.
-    // (Plus 1 is to avoid having MACH_PORT_NULL for the main thread)
-    (env.current_thread + 1).try_into().unwrap()
+    env.libc_state.mach_ports.copy_thread_port(env.current_thread)
 }
 
 pub const CONSTANTS: ConstantExports = &[(

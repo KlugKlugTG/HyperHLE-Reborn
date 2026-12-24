@@ -31,19 +31,34 @@ pub(super) struct Port {
 
 pub(crate) struct State {
     next_name: u32,
+    // pthread_mach_thread_np borrows a live thread's port. The references
+    // returned by mach_thread_self and task_threads can be released even
+    // after the thread has exited.
+    thread_refs: HashMap<u32, u32>,
     pub(super) ports: HashMap<u32, Port>,
 }
 
 impl Default for State {
     fn default() -> Self {
         Self {
-            next_name: 0x100,
+            // Reserve low names for one-based thread IDs. Thread records
+            // outlive their workers, so even short-lived threads add up.
+            next_name: 0x4000_0000,
+            thread_refs: HashMap::new(),
             ports: HashMap::new(),
         }
     }
 }
 
 impl State {
+    pub(super) fn copy_thread_port(&mut self, id: usize) -> u32 {
+        // Match pthread_mach_thread_np, including the main thread at 1.
+        let name = (id + 1) as u32;
+        let refs = self.thread_refs.entry(name).or_default();
+        *refs = refs.saturating_add(1);
+        name
+    }
+
     pub(crate) fn allocate(&mut self) -> Option<u32> {
         let name = self.next_name;
         self.next_name = name.checked_add(4)?;
@@ -55,6 +70,7 @@ impl State {
 // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/port.h
 const MACH_PORT_TYPE_SEND: u32 = 1 << 16;
 const MACH_PORT_TYPE_RECEIVE: u32 = 1 << 17;
+const MACH_PORT_TYPE_DEAD_NAME: u32 = 1 << 20;
 
 impl Port {
     fn rights(&self) -> u32 {
@@ -81,9 +97,11 @@ fn mach_port_type(
         port.rights()
     } else if name == MACH_TASK_SELF
         || super::host::is_host_port(name)
-        || super::thread_info::thread_port_is_valid(env, name)
+        || super::thread_info::live_thread_id(env, name).is_some()
     {
         MACH_PORT_TYPE_SEND
+    } else if env.libc_state.mach_ports.thread_refs.contains_key(&name) {
+        MACH_PORT_TYPE_DEAD_NAME
     } else {
         return KERN_INVALID_NAME;
     };
@@ -109,7 +127,15 @@ fn mach_port_allocate(
 
 fn mach_port_deallocate(env: &mut Environment, task: u32, name: u32) -> kern_return_t {
     // Deallocation releases a send user reference, not the receive right.
-    mach_port_mod_refs(env, task, name, 0, -1)
+    // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/man/mach_port_deallocate.html
+    let right = if env.libc_state.mach_ports.thread_refs.contains_key(&name)
+        && super::thread_info::live_thread_id(env, name).is_none()
+    {
+        4 // MACH_PORT_RIGHT_DEAD_NAME
+    } else {
+        0 // MACH_PORT_RIGHT_SEND
+    };
+    mach_port_mod_refs(env, task, name, right, -1)
 }
 
 fn mach_port_insert_right(
@@ -138,6 +164,15 @@ fn mach_port_insert_right(
     KERN_SUCCESS
 }
 
+fn adjust_refs(refs: &mut u32, delta: i32) -> Result<(), kern_return_t> {
+    *refs = refs.checked_add_signed(delta).ok_or(if delta < 0 {
+        KERN_INVALID_ARGUMENT
+    } else {
+        KERN_UREFS_OVERFLOW
+    })?;
+    Ok(())
+}
+
 fn mach_port_mod_refs(
     env: &mut Environment,
     task: u32,
@@ -148,20 +183,28 @@ fn mach_port_mod_refs(
     if task != MACH_TASK_SELF {
         return KERN_INVALID_ARGUMENT;
     }
+    let live = super::thread_info::live_thread_id(env, name).is_some();
+    if let Some(refs) = env.libc_state.mach_ports.thread_refs.get_mut(&name) {
+        if right != (if live { 0 } else { 4 }) {
+            return KERN_INVALID_RIGHT;
+        }
+        if let Err(error) = adjust_refs(refs, delta) {
+            return error;
+        }
+        if *refs == 0 {
+            env.libc_state.mach_ports.thread_refs.remove(&name);
+        }
+        return KERN_SUCCESS;
+    }
     let Some(port) = env.libc_state.mach_ports.ports.get_mut(&name) else {
         return KERN_INVALID_NAME;
     };
     match right {
         0 if port.send_refs != 0 => {
-            let refs = i64::from(port.send_refs) + i64::from(delta);
-            if refs < 0 {
-                return KERN_INVALID_ARGUMENT;
+            if let Err(error) = adjust_refs(&mut port.send_refs, delta) {
+                return error;
             }
-            if refs > i64::from(u32::MAX) {
-                return KERN_UREFS_OVERFLOW;
-            }
-            port.send_refs = refs as u32;
-            if refs == 0 && port.memory_entry.is_some() {
+            if port.send_refs == 0 && port.memory_entry.is_some() {
                 env.libc_state.mach_ports.ports.remove(&name);
             }
         }
@@ -255,6 +298,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn repeated_thread_port_copies_have_independent_references() {
+        let mut state = State::default();
+        let port = state.copy_thread_port(255);
+        assert_eq!(port, 0x100);
+        assert_ne!(state.allocate(), Some(port));
+        assert_eq!(state.copy_thread_port(255), port);
+        assert_eq!(state.thread_refs[&port], 2);
+    }
+
+    #[test]
     fn port_type_includes_send_right_only_while_referenced() {
         let mut port = Port::default();
         assert_eq!(port.rights(), 0x20000);
@@ -268,10 +321,10 @@ mod tests {
     fn namespace_is_environment_local_and_names_are_not_reused() {
         let mut first = State::default();
         let mut second = State::default();
-        assert_eq!(first.allocate(), Some(0x100));
-        assert_eq!(second.allocate(), Some(0x100));
-        first.ports.remove(&0x100);
-        assert_eq!(first.allocate(), Some(0x104));
-        assert!(second.ports.contains_key(&0x100));
+        assert_eq!(first.allocate(), Some(0x4000_0000));
+        assert_eq!(second.allocate(), Some(0x4000_0000));
+        first.ports.remove(&0x4000_0000);
+        assert_eq!(first.allocate(), Some(0x4000_0004));
+        assert!(second.ports.contains_key(&0x4000_0000));
     }
 }

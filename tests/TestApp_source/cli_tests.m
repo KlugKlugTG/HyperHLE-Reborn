@@ -523,6 +523,41 @@ int test_UINib_visible_windows_become_key(void) {
 - (instancetype)initWithBarButtonSystemItem:(NSInteger)item target:(id)target action:(SEL)action;
 @end
 
+@interface UIView (AutoresizingTest)
+- (void)setAutoresizingMask:(NSUInteger)mask;
+- (void)setNeedsLayout;
+- (void)layoutIfNeeded;
+@end
+
+// https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.property
+int test_UIView_flexible_margins(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIView *parent = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+  UIView *child = [[UIView alloc] initWithFrame:CGRectMake(40, 160, 100, 100)];
+  [child setAutoresizingMask:1 | 4 | 8 | 32];
+  [parent addSubview:child];
+  [parent setNeedsLayout];
+  [parent layoutIfNeeded];
+  int result = 0;
+  CGRect frame = [child frame];
+  if (frame.origin.x != 40 || frame.origin.y != 160)
+    result = -1;
+  [parent setBounds:CGRectMake(0, 0, 400, 400)];
+  [parent layoutIfNeeded];
+  [parent setNeedsLayout];
+  [parent layoutIfNeeded];
+  frame = [child frame];
+  if (frame.origin.x != 60 || frame.origin.y != 240 ||
+      frame.size.width != 100 || frame.size.height != 100)
+    result = -2;
+  if ([parent hitTest:CGPointMake(70, 250) withEvent:nil] != child)
+    result = -3;
+  [child release];
+  [parent release];
+  [pool release];
+  return result;
+}
+
 @interface UIView (NavigationLayoutTest)
 - (UIView *)superview;
 @end
@@ -9004,6 +9039,7 @@ int test_munmap_split_mapping(void);
 int test_sys_icache_invalidate(void);
 int test_vm_remap_fixed_code_page(void);
 int test_vm_map_memory_entry(void);
+int test_mach_thread_list(void);
 int test_NSUserDefaults_persistentDomain(void);
 int test_NSData_base64EncodedStringWithOptions(void);
 int test_NSPropertyListSerialization_write(void);
@@ -9122,6 +9158,104 @@ int test_munmap_split_mapping(void) {
       result = 6;
     munmap(remapped, 2 * page);
   }
+  return result;
+}
+
+@interface NSArray (SharedDomainsTest)
+- (BOOL)containsObject:(id)object;
+@end
+
+@interface NSUserDefaults (SharedDomainsTest)
++ (void)resetStandardUserDefaults;
+- (instancetype)initWithSuiteName:(NSString *)name;
+- (void)addSuiteNamed:(NSString *)name;
+- (void)removeSuiteNamed:(NSString *)name;
+- (void)removePersistentDomainForName:(NSString *)name;
+- (void)setPersistentDomain:(NSDictionary *)values forName:(NSString *)name;
+- (void)setVolatileDomain:(NSDictionary *)values forName:(NSString *)name;
+- (NSDictionary *)volatileDomainForName:(NSString *)name;
+- (void)removeVolatileDomainForName:(NSString *)name;
+- (NSArray *)volatileDomainNames;
+- (NSDictionary *)dictionaryRepresentation;
+- (void)setInteger:(NSInteger)value forKey:(NSString *)key;
+- (NSInteger)integerForKey:(NSString *)key;
+- (id)dataForKey:(NSString *)key;
+@end
+
+// A native front end and a game engine can create independent defaults
+// objects. In-process visibility must not depend on a disk flush.
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html
+// https://github.com/apple-oss-distributions/CF/blob/main/CFApplicationPreferences.c
+// https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/Foundation/UserDefaults.swift
+// https://github.com/touchHLE/touchHLE/blob/trunk/src/frameworks/foundation/ns_user_defaults.rs
+// https://developer.apple.com/documentation/foundation/userdefaults/addsuite(named:)
+// https://developer.apple.com/documentation/foundation/userdefaults/volatiledomainnames
+int test_NSUserDefaults_shared_domains(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *key = @"TestAppSharedSetting";
+  NSString *suite = @"org.touchhle.TestApp.SharedSuite";
+  NSUserDefaults *reader = [NSUserDefaults new];
+  NSUserDefaults *writer = [NSUserDefaults new];
+  [writer registerDefaults:@{key : @"12"}];
+  [writer setInteger:53 forKey:key];
+  [writer release];
+  int result = 0;
+  if ([reader integerForKey:key] != 53 || [reader dataForKey:key] != nil)
+    result = -1;
+  NSUserDefaults *later = [NSUserDefaults new];
+  if ([later integerForKey:key] != 53 ||
+      [[NSUserDefaults standardUserDefaults] integerForKey:key] != 53)
+    result = -2;
+  [NSUserDefaults resetStandardUserDefaults];
+  if ([[NSUserDefaults standardUserDefaults] integerForKey:key] != 53)
+    result = -3;
+  NSUserDefaults *other = [[NSUserDefaults alloc] initWithSuiteName:suite];
+  [other setInteger:77 forKey:key];
+  [other setInteger:42 forKey:@"OldSetting"];
+  [later addSuiteNamed:suite];
+  if ([later integerForKey:key] != 53)
+    result = -4;
+  [reader removeObjectForKey:key];
+  if ([later integerForKey:key] != 77 || [reader integerForKey:key] != 12)
+    result = -5;
+  [reader setPersistentDomain:@{key : @"88"} forName:suite];
+  if ([other integerForKey:key] != 88 || [later integerForKey:key] != 88 ||
+      [other objectForKey:@"OldSetting"])
+    result = -6;
+  NSString *second = @"org.touchhle.TestApp.SecondSuite";
+  [reader setPersistentDomain:@{key : @"99"} forName:second];
+  [later addSuiteNamed:second];
+  if ([later integerForKey:key] != 88 ||
+      ![[[later dictionaryRepresentation] objectForKey:key] isEqual:@"88"])
+    result = -7;
+  [later removeSuiteNamed:suite];
+  if ([later integerForKey:key] != 99 || [other integerForKey:key] != 88)
+    result = -8;
+  [later removeSuiteNamed:second];
+  [reader removePersistentDomainForName:second];
+  [reader removePersistentDomainForName:suite];
+  if ([other integerForKey:key] != 12 || [later integerForKey:key] != 12)
+    result = -9;
+
+  NSString *args = @"NSArgumentDomain";
+  [reader setInteger:53 forKey:key];
+  [reader setVolatileDomain:@{key : @"7"} forName:args];
+  if ([reader integerForKey:key] != 7 || [later integerForKey:key] != 53 ||
+      ![[reader volatileDomainNames] containsObject:args] ||
+      ![[[reader dictionaryRepresentation] objectForKey:key] isEqual:@"7"])
+    result = -10;
+  [reader setVolatileDomain:@{@"Other" : @"5"} forName:args];
+  if ([reader integerForKey:key] != 53 || [later volatileDomainForName:args] ||
+      ![[[reader volatileDomainForName:args] objectForKey:@"Other"] isEqual:@"5"])
+    result = -11;
+  [reader removeVolatileDomainForName:args];
+  if ([reader volatileDomainForName:args] || [[reader volatileDomainNames] containsObject:args])
+    result = -12;
+  [reader removeObjectForKey:key];
+  [reader release];
+  [later release];
+  [other release];
+  [pool drain];
   return result;
 }
 
@@ -9438,6 +9572,7 @@ struct {
     FUNC_DEF(test_NSManagedObject_attribute_accessors),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
+    FUNC_DEF(test_UIView_flexible_margins),
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
@@ -9465,7 +9600,9 @@ struct {
     FUNC_DEF(test_sys_icache_invalidate),
     FUNC_DEF(test_vm_remap_fixed_code_page),
     FUNC_DEF(test_vm_map_memory_entry),
+    FUNC_DEF(test_mach_thread_list),
     FUNC_DEF(test_NSUserDefaults_persistentDomain),
+    FUNC_DEF(test_NSUserDefaults_shared_domains),
     FUNC_DEF(test_libxml_xpath_public_structs),
     FUNC_DEF(test_libxml_xpath_scalar_layouts),
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),

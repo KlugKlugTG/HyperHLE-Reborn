@@ -8,18 +8,24 @@
 //! References:
 //! - Apple's [Preferences and Settings Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/UserDefaults/AboutPreferenceDomains/AboutPreferenceDomains.html).
 
-use super::{ns_string, NSInteger, NSUInteger};
+use super::{ns_array, ns_string, NSInteger, NSUInteger};
 use crate::frameworks::foundation::ns_string::to_rust_string;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, Class, ClassExports, HostObject,
     NSZonePtr,
 };
 use crate::Environment;
+use std::collections::HashMap;
 
 #[derive(Default)]
 pub struct State {
     /// `NSUserDefaults*`
     standard_defaults: Option<id>,
+    // Owned for the lifetime of this guest process, independent of any
+    // NSUserDefaults instance and of when the plist is synchronized.
+    persistent: HashMap<String, id>,
+    global: id,
+    registration: id,
 }
 impl State {
     fn get(env: &mut Environment) -> &mut State {
@@ -29,21 +35,79 @@ impl State {
 
 #[derive(Default)]
 struct NSUserDefaultsHostObject {
-    /// Defaults meant to be seen by all applications.
-    /// *Does NOT* persist on disk.
-    /// `NSMutableDictionary *`
-    global_domain_dict: id,
-    /// Application own preferences.
-    /// *Does* persist on disk.
-    /// `NSMutableDictionary *`
+    domain_name: String,
+    // Borrowed from State. Keep the same dictionary when replacing a domain.
     app_domain_dict: id,
-    /// Application temporary defaults.
-    /// *Does NOT* persist on disk.
-    /// Used if not found in other dictionaries.
-    /// `NSMutableDictionary *`
-    registration_domain_dict: id,
+    suites: Vec<id>,
+    // Owned immutable snapshots. Only the registration domain is shared.
+    volatile: HashMap<String, id>,
 }
 impl HostObject for NSUserDefaultsHostObject {}
+
+fn volatile_domain(env: &mut Environment, defaults: id, name: &str) -> id {
+    if name == "NSRegistrationDomain" {
+        return State::get(env).registration;
+    }
+    env.objc
+        .borrow::<NSUserDefaultsHostObject>(defaults)
+        .volatile
+        .get(name)
+        .copied()
+        .unwrap_or(nil)
+}
+
+// A domain snapshot excludes values from other search domains.
+fn domain_snapshot(env: &mut Environment, dict: id) -> id {
+    let count: NSUInteger = msg![env; dict count];
+    if count == 0 {
+        return nil;
+    }
+    let snapshot: id = msg![env; dict copy];
+    autorelease(env, snapshot)
+}
+
+// Only read and write preference files inside the app sandbox.
+fn valid_domain(name: &str) -> bool {
+    !name.contains(['/', '\0'])
+        && !matches!(name, "" | "." | ".." | "NSRegistrationDomain" | "NSArgumentDomain")
+}
+
+// CFPreferences caches a domain by application ID, so a write is visible
+// through every defaults object for that ID before it reaches disk.
+// https://github.com/apple-oss-distributions/CF/blob/main/CFApplicationPreferences.c
+fn persistent_domain(env: &mut Environment, name: &str) -> id {
+    if !valid_domain(name) {
+        return nil;
+    }
+    if let Some(&dict) = State::get(env).persistent.get(name) {
+        return dict;
+    }
+    let path = env.fs.home_directory().join("Library").join("Preferences")
+        .join(format!("{name}.plist"));
+    let path = ns_string::from_rust_string(env, path.as_str().to_owned());
+    let saved: id = msg_class![env; NSDictionary dictionaryWithContentsOfFile:path];
+    release(env, path);
+    let dict: id = if saved == nil {
+        msg_class![env; NSMutableDictionary new]
+    } else {
+        msg![env; saved mutableCopy]
+    };
+    State::get(env).persistent.insert(name.to_owned(), dict);
+    dict
+}
+
+fn write_domain(env: &mut Environment, name: &str, dict: id) -> bool {
+    if dict == nil || !valid_domain(name) {
+        return false;
+    }
+    let directory = env.fs.home_directory().join("Library").join("Preferences");
+    _ = env.fs.create_dir_all(directory.clone());
+    let path = directory.join(format!("{name}.plist"));
+    let path = ns_string::from_rust_string(env, path.as_str().to_owned());
+    let saved = msg![env; dict writeToFile:path atomically:true];
+    release(env, path);
+    saved
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -52,18 +116,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation NSUserDefaults: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(NSUserDefaultsHostObject {
-        global_domain_dict: nil,
-        app_domain_dict: nil,
-        registration_domain_dict: nil,
-    });
-    env.objc.alloc_object(this, host_object, &mut env.mem)
+    let host = Box::<NSUserDefaultsHostObject>::default();
+    env.objc.alloc_object(this, host, &mut env.mem)
 }
 
 + (())resetStandardUserDefaults {
-    // Remove the cached singleton so it gets re-created fresh.
-    State::get(env).standard_defaults = None;
-    log_dbg!("NSUserDefaults resetStandardUserDefaults: cache cleared");
+    if let Some(previous) = State::get(env).standard_defaults.take() {
+        release(env, previous);
+    }
 }
 
 // MARK: - NSUserDefaults init variants
@@ -79,99 +139,69 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-- (id)initWithSuiteName:(id)_suite_name { // NSString*
-    // Apple docs: `- (instancetype)initWithSuiteName:(NSString *)suitename` is
-    // an INSTANCE method (called via `[[NSUserDefaults alloc]
-    // initWithSuiteName:]`), see
-    // <https://developer.apple.com/documentation/foundation/userdefaults/init(suitename:)>.
-    // It returns a defaults object whose search list also includes the named
-    // suite (a shared container, typically used by app extensions). touchHLE
-    // does not implement separate suite domains, so we initialize the receiver
-    // exactly like `-init` and ignore the suite name; reads/writes go to the
-    // app's standard domain. This is sufficient for apps that merely expect a
-    // usable NSUserDefaults instance back.
-    log_dbg!("NSUserDefaults initWithSuiteName: — ignoring suite name, using standard app domain");
-    msg![env; this init]
+- (id)init {
+    msg![env; this initWithSuiteName:nil]
 }
 
-- (id)init {
-    // First, init globals
-    // TODO: init globals once per app run
-    // TODO: Are there other default keys we need to set?
-    let langs_value: id = msg_class![env; NSLocale preferredLanguages];
-    let langs_key: id = ns_string::get_static_str(env, "AppleLanguages");
-
-    let dict = msg_class![env; NSMutableDictionary new];
-    () = msg![env; dict setObject:langs_value forKey:langs_key];
-
-    env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).global_domain_dict = dict;
-
-    // Now, load from disk and init app's own preferences.
-    let plist_file_name = format!("{}.plist", env.bundle.bundle_identifier());
-    let plist_file_path_buf = env.fs.home_directory()
-        .join("Library")
-        .join("Preferences")
-        .join(plist_file_name);
-    let plist_file_path = ns_string::from_rust_string(env, plist_file_path_buf.as_str().to_string());
-    let dict: id = msg_class![env; NSDictionary dictionaryWithContentsOfFile:plist_file_path];
-
-    let dict: id = if dict == nil {
-        msg_class![env; NSMutableDictionary new]
+// https://developer.apple.com/documentation/foundation/userdefaults/init(suitename:)
+- (id)initWithSuiteName:(id)suite_name {
+    let name = if suite_name == nil {
+        env.bundle.bundle_identifier().to_owned()
     } else {
-        msg![env; dict mutableCopy]
+        to_rust_string(env, suite_name).into_owned()
     };
-    env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).app_domain_dict = dict;
-
+    let domain = persistent_domain(env, &name);
+    if domain == nil {
+        release(env, this);
+        return nil;
+    }
+    if State::get(env).global == nil {
+        let languages: id = msg_class![env; NSLocale preferredLanguages];
+        let key = ns_string::get_static_str(env, "AppleLanguages");
+        let global: id = msg_class![env; NSMutableDictionary new];
+        () = msg![env; global setObject:languages forKey:key];
+        let registration: id = msg_class![env; NSMutableDictionary new];
+        State::get(env).global = global;
+        State::get(env).registration = registration;
+    }
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    host.domain_name = name;
+    host.app_domain_dict = domain;
     this
 }
 
 - (())dealloc {
-    let app_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
-    release(env, app_domain_dict);
-    let global_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).global_domain_dict;
-    release(env, global_domain_dict);
-    let registration_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).registration_domain_dict;
-    release(env, registration_domain_dict);
-
-    env.objc.dealloc_object(this, &mut env.mem);
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    for dict in std::mem::take(&mut host.volatile).into_values() {
+        release(env, dict);
+    }
+    env.objc.dealloc_object(this, &mut env.mem)
 }
 
-// A domain snapshot excludes registration defaults and other search domains.
 - (id)persistentDomainForName:(id)domain_name {
     let name = to_rust_string(env, domain_name);
-    let dict: id = if name == env.bundle.bundle_identifier() {
-        env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict
-    } else {
-        // Only preferences in the guest's Preferences directory are visible.
-        if name.is_empty() || name.contains('/') || name == "." || name == ".."
-            || name == "NSRegistrationDomain" || name == "NSArgumentDomain" {
-            return nil;
-        }
-        let path = env.fs.home_directory().join("Library").join("Preferences")
-            .join(format!("{name}.plist"));
-        let path = ns_string::from_rust_string(env, path.as_str().to_string());
-        let dict = msg_class![env; NSDictionary dictionaryWithContentsOfFile:path];
-        release(env, path);
-        dict
-    };
-    let count: NSUInteger = msg![env; dict count];
-    if count == 0 {
-        return nil;
-    }
-    let snapshot: id = msg![env; dict copy];
-    autorelease(env, snapshot)
+    let dict = persistent_domain(env, &name);
+    domain_snapshot(env, dict)
 }
 
 - (id)dictionaryRepresentation { // NSDictionary *
     let dict = msg_class![env; NSMutableDictionary new];
-    let registration_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).registration_domain_dict;
+    let registration_domain_dict = State::get(env).registration;
     if registration_domain_dict != nil {
         () = msg![env; dict addEntriesFromDictionary:registration_domain_dict];
     }
-    let global_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).global_domain_dict;
+    let global_domain_dict = State::get(env).global;
     () = msg![env; dict addEntriesFromDictionary:global_domain_dict];
-    let app_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
+    let host = env.objc.borrow::<NSUserDefaultsHostObject>(this);
+    let app_domain_dict = host.app_domain_dict;
+    for suite in host.suites.clone().into_iter().rev() {
+        () = msg![env; dict addEntriesFromDictionary:suite];
+    }
     () = msg![env; dict addEntriesFromDictionary:app_domain_dict];
+    let arguments = volatile_domain(env, this, "NSArgumentDomain");
+    if arguments != nil {
+        () = msg![env; dict addEntriesFromDictionary:arguments];
+    }
     autorelease(env, dict)
 }
 
@@ -260,34 +290,58 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Domain management
 
 - (())setPersistentDomain:(id)domain forName:(id)domain_name { // NSDictionary*, NSString*
-    log_dbg!("NSUserDefaults setPersistentDomain:forName: — writing to app domain");
-    let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
-    () = msg![env; dict addEntriesFromDictionary:domain];
+    let name = to_rust_string(env, domain_name);
+    let dict = persistent_domain(env, &name);
+    if dict != nil {
+        () = msg![env; dict setDictionary:domain];
+        write_domain(env, &name, dict);
+    }
 }
 
-
-- (())removePersistentDomainForName:(id)_domain_name { // NSString*
-    log_dbg!("NSUserDefaults removePersistentDomainForName: stubbed");
+- (())removePersistentDomainForName:(id)domain_name {
+    let name = to_rust_string(env, domain_name);
+    let dict = persistent_domain(env, &name);
+    if dict != nil {
+        () = msg![env; dict removeAllObjects];
+        let path = env.fs.home_directory().join("Library").join("Preferences")
+            .join(format!("{name}.plist"));
+        _ = env.fs.remove(path);
+    }
 }
 
-- (())setVolatileDomain:(id)domain forName:(id)_domain_name { // NSDictionary*, NSString*
-    let reg = env.objc.borrow::<NSUserDefaultsHostObject>(this).registration_domain_dict;
-    let reg = if reg != nil {
-        reg
-    } else {
-        let new_dict: id = msg_class![env; NSMutableDictionary new];
-        env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).registration_domain_dict = new_dict;
-        new_dict
-    };
-    () = msg![env; reg addEntriesFromDictionary:domain];
+// https://developer.apple.com/documentation/foundation/userdefaults/setvolatiledomain(_:forname:)
+- (())setVolatileDomain:(id)domain forName:(id)domain_name {
+    let name = to_rust_string(env, domain_name).into_owned();
+    if name == "NSRegistrationDomain" {
+        let registration = State::get(env).registration;
+        () = msg![env; registration setDictionary:domain];
+        return;
+    }
+    let copy: id = msg![env; domain copy];
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    if let Some(previous) = host.volatile.insert(name, copy) {
+        release(env, previous);
+    }
 }
 
-- (id)volatileDomainForName:(id)_domain_name { // NSString*
-    nil
+// https://developer.apple.com/documentation/foundation/userdefaults/volatiledomain(forname:)
+- (id)volatileDomainForName:(id)domain_name {
+    let name = to_rust_string(env, domain_name);
+    let dict = volatile_domain(env, this, &name);
+    domain_snapshot(env, dict)
 }
 
-- (())removeVolatileDomainForName:(id)_domain_name { // NSString*
-    // Stub.
+- (())removeVolatileDomainForName:(id)domain_name {
+    let name = to_rust_string(env, domain_name);
+    if name == "NSRegistrationDomain" {
+        let registration = State::get(env).registration;
+        () = msg![env; registration removeAllObjects];
+        return;
+    }
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    if let Some(previous) = host.volatile.remove(name.as_ref()) {
+        release(env, previous);
+    }
 }
 
 - (id)persistentDomainNames {
@@ -301,17 +355,36 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)volatileDomainNames {
-    msg_class![env; NSArray new]
+    let host = env.objc.borrow::<NSUserDefaultsHostObject>(this);
+    let mut names: Vec<_> = host.volatile.keys().cloned().collect();
+    let registration = State::get(env).registration;
+    let count: NSUInteger = msg![env; registration count];
+    if count != 0 { names.push("NSRegistrationDomain".to_owned()); }
+    let names = names.into_iter().map(|name| ns_string::from_rust_string(env, name)).collect();
+    let array = ns_array::from_vec(env, names);
+    autorelease(env, array)
 }
 
 // MARK: - Notifications
 
-- (())addSuiteNamed:(id)_suite_name { // NSString*
-    log_dbg!("NSUserDefaults addSuiteNamed: stubbed");
+// Suites follow the receiver's domain in the order they were added.
+// Writes still target the domain selected at initialization.
+// https://developer.apple.com/documentation/foundation/userdefaults/addsuite(named:)
+- (())addSuiteNamed:(id)suite_name {
+    let name = to_rust_string(env, suite_name);
+    let suite = persistent_domain(env, &name);
+    let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+    if suite != nil && suite != host.app_domain_dict && !host.suites.contains(&suite) {
+        host.suites.push(suite);
+    }
 }
 
-- (())removeSuiteNamed:(id)_suite_name { // NSString*
-    log_dbg!("NSUserDefaults removeSuiteNamed: stubbed");
+- (())removeSuiteNamed:(id)suite_name {
+    let name = to_rust_string(env, suite_name);
+    if let Some(&suite) = State::get(env).persistent.get(name.as_ref()) {
+        let host = env.objc.borrow_mut::<NSUserDefaultsHostObject>(this);
+        host.suites.retain(|&value| value != suite);
+    }
 }
 
 // MARK: - stringForKey improved
@@ -341,35 +414,42 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)objectForKey:(id)key { // NSString*
+    let arguments = volatile_domain(env, this, "NSArgumentDomain");
+    if arguments != nil {
+        let value: id = msg![env; arguments objectForKey:key];
+        if value != nil { return value; }
+    }
     let app_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     let res: id = msg![env; app_domain_dict objectForKey:key];
     if res != nil {
         return res;
     }
-    let global_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).global_domain_dict;
+    let suites = env.objc.borrow::<NSUserDefaultsHostObject>(this).suites.clone();
+    for suite in suites {
+        let value: id = msg![env; suite objectForKey:key];
+        if value != nil { return value; }
+    }
+    let global_domain_dict = State::get(env).global;
     let res = msg![env; global_domain_dict objectForKey:key];
     if res != nil {
         return res;
     }
-    let registration_domain_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).registration_domain_dict;
+    let registration_domain_dict = State::get(env).registration;
     msg![env; registration_domain_dict objectForKey:key]
 }
 
 - (())registerDefaults:(id)registration_dictionary {
-    let reg_dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).registration_domain_dict;
-    let dict = if reg_dict != nil {
-        reg_dict
-    } else {
-        let new_dict = msg_class![env; NSMutableDictionary new];
-        env.objc.borrow_mut::<NSUserDefaultsHostObject>(this).registration_domain_dict = new_dict;
-        new_dict
-    };
+    let dict = State::get(env).registration;
     () = msg![env; dict addEntriesFromDictionary:registration_dictionary];
 }
 
 - (())setObject:(id)object forKey:(id)key { // NSString*
     let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
-    () = msg![env; dict setObject:object forKey:key];
+    if object == nil {
+        () = msg![env; dict removeObjectForKey:key];
+    } else {
+        () = msg![env; dict setObject:object forKey:key];
+    }
 }
 
 - (())removeObjectForKey:(id)key {
@@ -382,11 +462,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     if val == nil {
         return nil;
     }
-    let class: Class = msg![env; val class];
-    assert!(class != nil);
-    let ns_data_class = env.objc.get_known_class("NSData", &mut env.mem);
-    assert!(env.objc.class_is_subclass_of(class, ns_data_class));
-    val
+    let data_class: Class = msg_class![env; NSData class];
+    if msg![env; val isKindOfClass:data_class] { val } else { nil }
 }
 
 - (bool)boolForKey:(id)key { // NSString *
@@ -492,15 +569,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)synchronize {
-    let plist_file_path_dir = env.fs.home_directory()
-        .join("Library")
-        .join("Preferences");
-    _ = env.fs.create_dir_all(plist_file_path_dir.clone());
-    let plist_file_name = format!("{}.plist", env.bundle.bundle_identifier());
-    let plist_file_path_buf = plist_file_path_dir.join(plist_file_name);
-    let plist_file_path = ns_string::from_rust_string(env, plist_file_path_buf.as_str().to_string());
-    let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
-    msg![env; dict writeToFile:plist_file_path atomically:true]
+    let host = env.objc.borrow::<NSUserDefaultsHostObject>(this);
+    let name = host.domain_name.clone();
+    let dict = host.app_domain_dict;
+    write_domain(env, &name, dict)
 }
 
 @end

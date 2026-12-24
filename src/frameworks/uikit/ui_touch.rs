@@ -447,17 +447,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    // UITouch objects are owned by the system on real iOS: apps only ever
-    // hold weak, unowned references to them and UIKit keeps them alive for
-    // the app's lifetime. Some 3D games (Gameloft's Scarface, Asphalt etc.)
-    // keep messaging a UITouch pointer many frames after the touch ended.
-    // If we actually deallocate here, those late messages hit a dead object
-    // ("SUPER HACK! Faking borrow for missing object" spam) and return
-    // garbage, which makes the games ignore input. So -dealloc is a no-op:
-    // the refcount machinery still works (releases below zero are no-ops
-    // once the entry's refcount is gone), and each touch leaks a few dozen
-    // bytes for the app's lifetime — negligible.
-    log_dbg!("[(UITouch) dealloc suppressed: touches live for the app's lifetime, like on real iOS]");
+    // Some engines still query the final location on a borrowed touch.
+    // Preserve the guest record, but balance handle_touches_down's retains
+    // so a completed touch cannot keep an entire window hierarchy alive.
+    // https://developer.apple.com/documentation/uikit/uitouch
+    // https://github.com/touchHLE/touchHLE/blob/trunk/src/frameworks/uikit/ui_touch.rs
+    let (view, window) = touch_ivars(env, this, |v| {
+        let targets = (v.view, v.window);
+        v.view = nil;
+        v.window = nil;
+        targets
+    });
+    release(env, view);
+    release(env, window);
 }
 
 - (CGPoint)locationInView:(id)that_view {
@@ -671,10 +673,15 @@ pub(super) fn send_event_to_views(env: &mut Environment, window: id, event: id) 
                         touchhle_send_cocos_touch_aliases_to_chain(
                             env, view, "ended", deliver, event,
                         );
-                        log_touch_delivery("TOUCH-END", &TOUCH_ENDED_DIAGNOSTICS, count as usize);
                     }
                 }
                 release(env, deliver);
+                // A recognizer can cancel delivery to the view, but UIKit
+                // still receives the finger lift and ends the gesture.
+                if phase == UITouchPhaseEnded {
+                    let ended: NSUInteger = msg![env; touches count];
+                    log_touch_delivery("TOUCH-END", &TOUCH_ENDED_DIAGNOSTICS, ended as usize);
+                }
             }
             UITouchPhaseCancelled => {
                 super::ui_gesture_recognizer::touches_cancelled(env, view, touches);
@@ -1678,6 +1685,8 @@ mod event_dispatch_tests {
         () = msg![&mut env; window addSubview:view];
         () = msg![&mut env; view setMultipleTouchEnabled:true];
         () = msg![&mut env; window makeKeyAndVisible];
+        let view_refs = env.objc.get_refcount(view);
+        let window_refs = env.objc.get_refcount(window);
         handle_event(
             &mut env,
             Event::TouchesDown(HashMap::from([(FingerId::Mouse, (20.0, 30.0))])),
@@ -1733,6 +1742,9 @@ mod event_dispatch_tests {
             .ui_touch
             .current_touches
             .is_empty());
+        // Both forwarded and intercepted touches must drop their targets.
+        assert_eq!(env.objc.get_refcount(view), view_refs);
+        assert_eq!(env.objc.get_refcount(window), window_refs);
         release(&mut env, pool);
     }
 }

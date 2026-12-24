@@ -25,7 +25,8 @@ pub const KERN_INVALID_ADDRESS: kern_return_t = 1;
 /// backing store left for it.
 pub const KERN_NO_SPACE: kern_return_t = 3;
 pub const KERN_INVALID_ARGUMENT: kern_return_t = 4;
-pub const KERN_INVALID_TASK: kern_return_t = 5;
+// https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/kern_return.h
+pub const KERN_INVALID_TASK: kern_return_t = 16;
 
 pub type thread_inspect_t = mach_port_t;
 type thread_flavor_t = natural_t;
@@ -85,23 +86,10 @@ fn thread_info(
     thread_info_out: thread_info_t,
     thread_info_out_count: MutPtr<mach_msg_type_number_t>,
 ) -> kern_return_t {
-    if target_act == MACH_PORT_NULL || target_act == MACH_PORT_DEAD {
-        // Real Mach returns KERN_INVALID_ARGUMENT (4); we don't have that
-        // const wired up here yet, but any non-zero kern_return_t works.
-        log!(
-            "Warning: thread_info() called with invalid target_act {:?}; returning KERN_INVALID_ARGUMENT.",
-            target_act
-        );
-        return 4;
-    }
-    let Some(thread) = env.threads.get((target_act - 1) as usize) else {
-        log!(
-            "Warning: thread_info(): target_act {:?} does not correspond to a known thread; returning KERN_INVALID_ARGUMENT.",
-            target_act
-        );
-        return 4;
+    let Some(thread_id) = live_thread_id(env, target_act) else {
+        return KERN_INVALID_ARGUMENT;
     };
-
+    let thread = &env.threads[thread_id];
     let out_size_available = env.mem.read(thread_info_out_count);
 
     match flavor {
@@ -286,17 +274,9 @@ fn thread_policy_set(
 /// `target_act` is the value returned by `pthread_mach_thread_np()`,
 /// i.e. `thread_id + 1` in touchHLE's port-numbering convention.
 fn thread_resume(env: &mut Environment, target_act: thread_inspect_t) -> kern_return_t {
-    if target_act == MACH_PORT_NULL || target_act == MACH_PORT_DEAD {
+    let Some(thread_id) = live_thread_id(env, target_act) else {
         return KERN_INVALID_ARGUMENT;
-    }
-    let thread_id = (target_act - 1) as usize;
-    if thread_id >= env.threads.len() {
-        log!(
-            "Warning: thread_resume({:?}): unknown thread; returning KERN_INVALID_ARGUMENT.",
-            target_act
-        );
-        return KERN_INVALID_ARGUMENT;
-    }
+    };
     log_dbg!("thread_resume({:?}) => thread {}", target_act, thread_id);
     env.resume_thread(thread_id);
     KERN_SUCCESS
@@ -306,17 +286,9 @@ fn thread_resume(env: &mut Environment, target_act: thread_inspect_t) -> kern_re
 /// thread, incrementing its suspend count, per Apple's Mach kernel API.
 /// Counterpart of `thread_resume`.
 fn thread_suspend(env: &mut Environment, target_act: thread_inspect_t) -> kern_return_t {
-    if target_act == MACH_PORT_NULL || target_act == MACH_PORT_DEAD {
+    let Some(thread_id) = live_thread_id(env, target_act) else {
         return KERN_INVALID_ARGUMENT;
-    }
-    let thread_id = (target_act - 1) as usize;
-    if thread_id >= env.threads.len() {
-        log!(
-            "Warning: thread_suspend({:?}): unknown thread; returning KERN_INVALID_ARGUMENT.",
-            target_act
-        );
-        return KERN_INVALID_ARGUMENT;
-    }
+    };
     log_dbg!("thread_suspend({:?}) => thread {}", target_act, thread_id);
     env.suspend_thread(thread_id);
     KERN_SUCCESS
@@ -337,12 +309,10 @@ const EXCEPTION_STATE: exception_behavior_t = 2;
 const EXCEPTION_STATE_IDENTITY: exception_behavior_t = 3;
 const MACH_EXCEPTION_CODES: exception_behavior_t = 0x8000_0000;
 
-/// Whether `target_act` names a thread we know about (same port-numbering
-/// convention as `thread_resume`/`thread_suspend`: `thread_id + 1`).
-pub(super) fn thread_port_is_valid(env: &Environment, target_act: thread_inspect_t) -> bool {
-    target_act != MACH_PORT_NULL
-        && target_act != MACH_PORT_DEAD
-        && ((target_act - 1) as usize) < env.threads.len()
+pub(super) fn live_thread_id(env: &Environment, port: thread_inspect_t) -> Option<usize> {
+    let id =
+        crate::libc::pthread::thread::thread_id_from_mach_thread_port(port, env.threads.len())?;
+    env.threads[id].active.then_some(id)
 }
 
 /// `kern_return_t thread_set_exception_ports(thread_act_t, exception_mask_t,
@@ -360,7 +330,7 @@ fn thread_set_exception_ports(
     behavior: exception_behavior_t,
     new_flavor: thread_state_flavor_t,
 ) -> kern_return_t {
-    if !thread_port_is_valid(env, thread) {
+    if live_thread_id(env, thread).is_none() {
         log!(
             "Warning: thread_set_exception_ports({:?}): unknown thread; returning KERN_INVALID_ARGUMENT.",
             thread
@@ -432,7 +402,7 @@ fn thread_get_exception_ports(
     _old_behaviors: MutPtr<exception_behavior_t>,
     _old_flavors: MutPtr<thread_state_flavor_t>,
 ) -> kern_return_t {
-    if !thread_port_is_valid(env, thread) {
+    if live_thread_id(env, thread).is_none() {
         log!(
             "Warning: thread_get_exception_ports({:?}): unknown thread; returning KERN_INVALID_ARGUMENT.",
             thread

@@ -443,15 +443,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Payment requests
 
 - (())addPayment:(id)payment { // SKPayment*
-    let identifier_object: id = if payment != nil {
-        msg![env; payment productIdentifier]
-    } else {
-        nil
-    };
+    let identifier_object: id = msg![env; payment productIdentifier];
     let identifier = identifier_string(env, identifier_object);
-    if identifier_object != nil {
-        release(env, identifier_object);
-    }
 
     if !emulation_enabled() {
         // Cheat Engine inactive: exact pre-emulation stub behavior — notify
@@ -615,21 +608,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         return nil;
     }
     let identifier: id = msg![env; product productIdentifier];
-    let payment: id = msg![env; this paymentWithProductIdentifier:identifier];
-    release(env, identifier);
-    payment
+    msg![env; this paymentWithProductIdentifier:identifier]
 }
 
 - (id)initWithProductIdentifier:(id)identifier {
-    let previous = {
-        let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
-        let previous = host.product_identifier;
-        host.product_identifier = identifier;
-        previous
-    };
-    if identifier != nil {
-        retain(env, identifier);
-    }
+    let identifier: id = msg![env; identifier copy];
+    let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
+    let previous = std::mem::replace(&mut host.product_identifier, identifier);
     release(env, previous);
     this
 }
@@ -650,7 +635,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if identifier == nil {
         ns_string::get_static_str(env, "")
     } else {
-        retain(env, identifier);
         identifier
     }
 }
@@ -660,22 +644,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)applicationUsername {
-    let username = env
-        .objc
+    env.objc
         .borrow::<SKPaymentHostObject>(this)
-        .application_username;
-    if username != nil {
-        retain(env, username);
-    }
-    username
+        .application_username
 }
 
 - (id)requestData {
-    let data = env.objc.borrow::<SKPaymentHostObject>(this).request_data;
-    if data != nil {
-        retain(env, data);
-    }
-    data
+    env.objc.borrow::<SKPaymentHostObject>(this).request_data
 }
 
 - (bool)simulatesAskToBuyInSandbox {
@@ -718,28 +693,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setApplicationUsername:(id)username {
-    let previous = {
-        let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
-        let previous = host.application_username;
-        host.application_username = username;
-        previous
-    };
-    if username != nil {
-        retain(env, username);
-    }
+    let username: id = msg![env; username copy];
+    let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
+    let previous = std::mem::replace(&mut host.application_username, username);
     release(env, previous);
 }
 
 - (())setRequestData:(id)request_data {
-    let previous = {
-        let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
-        let previous = host.request_data;
-        host.request_data = request_data;
-        previous
-    };
-    if request_data != nil {
-        retain(env, request_data);
-    }
+    let request_data: id = msg![env; request_data copy];
+    let host = env.objc.borrow_mut::<SKPaymentHostObject>(this);
+    let previous = std::mem::replace(&mut host.request_data, request_data);
     release(env, previous);
 }
 
@@ -755,6 +718,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation SKPaymentTransaction: NSObject
 
++ (id)allocWithZone:(NSZonePtr)_zone {
+    env.objc.alloc_object(
+        this,
+        Box::<SKPaymentTransactionHostObject>::default(),
+        &mut env.mem,
+    )
+}
+
 - (NSInteger)transactionState {
     env.objc
         .borrow::<SKPaymentTransactionHostObject>(this)
@@ -762,42 +733,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)transactionIdentifier {
-    let identifier = env
-        .objc
+    env.objc
         .borrow::<SKPaymentTransactionHostObject>(this)
-        .transaction_identifier;
-    if identifier == nil {
-        nil
-    } else {
-        retain(env, identifier);
-        identifier
-    }
+        .transaction_identifier
 }
 
 - (id)payment {
-    let payment = env
-        .objc
+    env.objc
         .borrow::<SKPaymentTransactionHostObject>(this)
-        .payment;
-    if payment == nil {
-        nil
-    } else {
-        retain(env, payment);
-        payment
-    }
+        .payment
 }
 
 - (id)originalTransaction {
-    let original = env
-        .objc
+    env.objc
         .borrow::<SKPaymentTransactionHostObject>(this)
-        .original_transaction;
-    if original == nil {
-        nil
-    } else {
-        retain(env, original);
-        original
-    }
+        .original_transaction
 }
 
 - (id)error {
@@ -805,6 +755,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)receipt {
+    msg![env; this transactionReceipt]
+}
+
+// https://developer.apple.com/documentation/storekit/skpaymenttransaction/transactionreceipt
+- (id)transactionReceipt {
     let state = env
         .objc
         .borrow::<SKPaymentTransactionHostObject>(this)
@@ -818,7 +773,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     let identifier_object: id = msg![env; this transactionIdentifier];
     let identifier = identifier_string(env, identifier_object);
-    release(env, identifier_object);
     // Games of this era commonly gate crediting on a non-empty receipt
     // (nil-check or length-check, sometimes a local parse, often a POST to
     // their server). We cannot produce a genuinely signed App Store receipt,
@@ -831,19 +785,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.mem
         .bytes_at_mut(bytes.cast(), len)
         .copy_from_slice(&blob);
-    let receipt: id = msg_class![env; NSData dataWithBytes:bytes length:len];
+    let receipt: id = msg_class![env; NSData dataWithBytes:(bytes.cast_const()) length:len];
     // dataWithBytes:length: copies the buffer, so free our temporary memory.
     env.mem.free(bytes.cast_void());
-    autorelease(env, receipt)
+    receipt
 }
 
 - (id)transactionDate {
-    let date = env.objc.borrow::<SKPaymentTransactionHostObject>(this).transaction_date;
-    if date != nil {
-        retain(env, date);
-        autorelease(env, date);
-    }
-    date
+    env.objc.borrow::<SKPaymentTransactionHostObject>(this).transaction_date
 }
 
 - (())dealloc {
@@ -869,7 +818,79 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 #[cfg(test)]
 mod tests {
-    use super::{purchase_history_from_identifiers, remember_purchase_record, PurchaseRecord};
+    use super::*;
+
+    // https://developer.apple.com/documentation/storekit/skpaymenttransaction
+    // https://developer.apple.com/documentation/storekit/skpaymentqueue/finishtransaction(_:)
+    // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MemoryMgmt/Articles/mmRules.html
+    #[test]
+    fn finished_transaction_lives_through_delivery_and_releases_its_fields() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let queue: id = msg_class![env; SKPaymentQueue new];
+        let payment = payment_for_identifier(env, "test.product");
+        let identifier = ns_string::from_rust_string(env, "test.purchase".to_owned());
+        let original = make_transaction(
+            env,
+            SK_PAYMENT_TRANSACTION_STATE_PURCHASED,
+            payment,
+            identifier,
+            nil,
+        );
+        release(env, identifier);
+        let restore_id = ns_string::from_rust_string(env, "test.restore".to_owned());
+        let restored = make_transaction(
+            env,
+            SK_PAYMENT_TRANSACTION_STATE_RESTORED,
+            payment,
+            restore_id,
+            original,
+        );
+        release(env, restore_id);
+        release(env, original);
+        env.objc
+            .borrow_mut::<SKPaymentQueueHostObject>(queue)
+            .pending
+            .push(restored);
+        release(env, pool);
+
+        // An observer may finish the transaction before the next reads it.
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let delivery: id = msg![env; queue transactions];
+        () = msg![env; queue finishTransaction:restored];
+        let transaction: id = msg![env; delivery objectAtIndex:0u32];
+        assert_eq!(transaction, restored);
+        let host = env.objc.get_host_object(transaction).unwrap();
+        assert!(host.as_any().is::<SKPaymentTransactionHostObject>());
+        let state: NSInteger = msg![env; transaction transactionState];
+        assert_eq!(state, SK_PAYMENT_TRANSACTION_STATE_RESTORED);
+        let purchase: id = msg![env; transaction originalTransaction];
+        assert_eq!(purchase, original);
+        let purchase_id: id = msg![env; purchase transactionIdentifier];
+        assert_eq!(purchase_id, identifier);
+        let item: id = msg![env; purchase payment];
+        assert_eq!(item, payment);
+        let product: id = msg![env; item productIdentifier];
+        assert_eq!(identifier_string(env, product), "test.product");
+        let receipt: id = msg![env; purchase transactionReceipt];
+        retain(env, receipt);
+        release(env, pool);
+
+        for object in [restored, original, identifier, restore_id, payment, product] {
+            assert!(env.objc.get_host_object(object).is_none());
+        }
+        let length: NSUInteger = msg![env; receipt length];
+        assert!(length > 0);
+        release(env, receipt);
+        release(env, queue);
+    }
 
     #[test]
     fn purchase_history_keeps_one_stable_original_transaction_per_product() {

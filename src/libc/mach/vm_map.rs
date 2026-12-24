@@ -32,7 +32,7 @@ const VM_PROT_WRITE: vm_prot_t = 2;
 const VM_PROT_EXECUTE: vm_prot_t = 4;
 const VM_PROT_ALL: vm_prot_t = VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE;
 const KERN_PROTECTION_FAILURE: kern_return_t = 2;
-const VM_FLAGS_ANYWHERE: i32 = 1;
+pub(super) const VM_FLAGS_ANYWHERE: i32 = 1;
 const VM_FLAGS_OVERWRITE: i32 = 0x4000;
 const VM_FLAGS_ALIAS_MASK: i32 = 0xff00_0000u32 as i32;
 const VM_FLAGS_PURGABLE: i32 = 2;
@@ -249,27 +249,66 @@ impl VmRegion {
     }
 }
 
+const SUPPORTED_FLAGS: i32 = VM_FLAGS_ANYWHERE
+    | VM_FLAGS_OVERWRITE
+    | VM_FLAGS_ALIAS_MASK
+    | VM_FLAGS_NO_CACHE
+    | VM_FLAGS_PURGABLE;
+
+/// Unlike vm_map, vm_allocate with VM_FLAGS_ANYWHERE starts at the map
+/// minimum. The caller's address slot is output-only, even for a stack
+/// variable containing an old pointer.
+/// https://github.com/apple-oss-distributions/xnu/blob/xnu-2422.115.4/osfmk/vm/vm_user.c
 pub fn vm_allocate(
     env: &mut Environment,
     target_task: vm_map_t,
     address_ptr: MutPtr<mach_vm_address_t>,
     size: mach_vm_size_t,
-    flags: i32, // in other docs it is defined as `anywhere: boolean_t`
+    flags: i32,
 ) -> kern_return_t {
-    vm_map(
-        env,
-        target_task,
-        address_ptr,
-        size,
-        0,
-        flags,
-        MACH_PORT_NULL,
-        0,
-        0,
-        VM_PROT_READ | VM_PROT_WRITE,
-        VM_PROT_ALL,
-        1,
-    )
+    if target_task != MACH_TASK_SELF {
+        return KERN_INVALID_TASK;
+    }
+    if !guest_range_is_valid(&env.mem, address_ptr.to_bits(), 4) || flags & !SUPPORTED_FLAGS != 0 {
+        return KERN_INVALID_ARGUMENT;
+    }
+    if size == 0 {
+        env.mem.write(address_ptr, 0);
+        return KERN_SUCCESS;
+    }
+    let Some(size) = size.checked_next_multiple_of(PAGE_SIZE) else {
+        return KERN_INVALID_ARGUMENT;
+    };
+    let requested = if flags & VM_FLAGS_ANYWHERE != 0 {
+        0
+    } else {
+        env.mem.read(address_ptr) & !PAGE_SIZE_ALIGN_MASK
+    };
+    map_anonymous(env, address_ptr, requested, size, 0, flags)
+}
+
+fn map_anonymous(
+    env: &mut Environment,
+    address_ptr: MutPtr<mach_vm_address_t>,
+    requested: mach_vm_address_t,
+    size: mach_vm_size_t,
+    mask: mach_vm_address_t,
+    flags: i32,
+) -> kern_return_t {
+    let address = match remap_destination(env, requested, size, mask, flags) {
+        Ok(address) => address,
+        Err(error) => return error,
+    };
+    if flags & VM_FLAGS_ANYWHERE == 0 {
+        // Existing pages reused for a fixed mapping can still contain data.
+        env.mem.bytes_at_mut(Ptr::from_bits(address), size).fill(0);
+    }
+    if flags & VM_FLAGS_OVERWRITE != 0 {
+        env.cpu.invalidate_cache_range(address, size);
+    }
+    crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], size);
+    env.mem.write(address_ptr, address);
+    KERN_SUCCESS
 }
 
 /// Map anonymous zero-filled pages or pages from a named memory entry.
@@ -294,14 +333,9 @@ fn vm_map(
     if target_task != MACH_TASK_SELF {
         return KERN_INVALID_TASK;
     }
-    let supported = VM_FLAGS_ANYWHERE
-        | VM_FLAGS_OVERWRITE
-        | VM_FLAGS_ALIAS_MASK
-        | VM_FLAGS_NO_CACHE
-        | VM_FLAGS_PURGABLE;
     let protection = cur_protection | max_protection;
     if !guest_range_is_valid(&env.mem, address_ptr.to_bits(), 4)
-        || flags & !supported != 0
+        || flags & !SUPPORTED_FLAGS != 0
         || protection & !VM_PROT_ALL != 0
         || inheritance > 2
     {
@@ -313,52 +347,42 @@ fn vm_map(
     else {
         return KERN_INVALID_ARGUMENT;
     };
-    // Validate the entire source before changing the target reservation.
-    let source = if object == MACH_PORT_NULL {
-        None
-    } else {
-        let Some(entry) = env
-            .libc_state
-            .mach_ports
-            .ports
-            .get(&object)
-            .and_then(|port| port.memory_entry.as_ref())
-        else {
-            return KERN_INVALID_ARGUMENT;
-        };
-        match entry.source(offset, rounded_size, protection) {
-            Ok(base) => Some(base),
-            Err(error) => return error,
-        }
-    };
     let requested = env.mem.read(address_ptr) & !PAGE_SIZE_ALIGN_MASK;
+    if object == MACH_PORT_NULL {
+        return map_anonymous(env, address_ptr, requested, rounded_size, mask, flags);
+    }
+    // Validate the entire source before changing the target reservation.
+    let Some(entry) = env
+        .libc_state
+        .mach_ports
+        .ports
+        .get(&object)
+        .and_then(|port| port.memory_entry.as_ref())
+    else {
+        return KERN_INVALID_ARGUMENT;
+    };
+    let source = match entry.source(offset, rounded_size, protection) {
+        Ok(base) => base,
+        Err(error) => return error,
+    };
     let address = match remap_destination(env, requested, rounded_size, mask, flags) {
         Ok(address) => address,
         Err(error) => return error,
     };
-    if let Some(source) = source {
-        let entry = env.libc_state.mach_ports.ports[&object]
-            .memory_entry
-            .as_ref()
-            .unwrap();
-        for i in (0..rounded_size).step_by(PAGE_SIZE as usize) {
-            let dst = Ptr::from_bits(address + i);
-            if let Some(bytes) = entry.saved.get(&(source + i)) {
-                env.mem.bytes_at_mut(dst, PAGE_SIZE).copy_from_slice(bytes);
-            } else {
-                env.mem
-                    .memmove(dst.cast_void(), Ptr::from_bits(source + i), PAGE_SIZE);
-            }
+    let entry = env.libc_state.mach_ports.ports[&object]
+        .memory_entry
+        .as_ref()
+        .unwrap();
+    for i in (0..rounded_size).step_by(PAGE_SIZE as usize) {
+        let dst = Ptr::from_bits(address + i);
+        if let Some(bytes) = entry.saved.get(&(source + i)) {
+            env.mem.bytes_at_mut(dst, PAGE_SIZE).copy_from_slice(bytes);
+        } else {
+            env.mem
+                .memmove(dst.cast_void(), Ptr::from_bits(source + i), PAGE_SIZE);
         }
-    } else if flags & VM_FLAGS_ANYWHERE == 0 {
-        // Existing pages reused for a fixed mapping can still contain data.
-        env.mem
-            .bytes_at_mut(Ptr::from_bits(address), rounded_size)
-            .fill(0);
     }
-    if source.is_some() || flags & VM_FLAGS_OVERWRITE != 0 {
-        env.cpu.invalidate_cache_range(address, rounded_size);
-    }
+    env.cpu.invalidate_cache_range(address, rounded_size);
     crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], rounded_size);
     env.mem.write(address_ptr, address);
     KERN_SUCCESS
@@ -408,7 +432,11 @@ fn vm_deallocate(
 
 /// Whether a non-empty guest range lies outside the reserved null segment and
 /// entirely within the 32-bit guest address space.
-fn guest_range_is_valid(mem: &Mem, address: mach_vm_address_t, size: mach_vm_size_t) -> bool {
+pub(super) fn guest_range_is_valid(
+    mem: &Mem,
+    address: mach_vm_address_t,
+    size: mach_vm_size_t,
+) -> bool {
     if size == 0 {
         return true;
     }

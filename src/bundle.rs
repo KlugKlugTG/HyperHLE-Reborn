@@ -120,8 +120,15 @@ impl Bundle {
     /// Older linkers omit the SDK field in LC_VERSION_MIN_IPHONEOS. Xcode
     /// records the build SDK separately from the minimum deployment target.
     pub(crate) fn build_sdk_major(&self) -> Option<u32> {
+        self.build_sdk_version().map(|(major, _)| major)
+    }
+
+    pub(crate) fn build_sdk_version(&self) -> Option<(u32, u32)> {
         let sdk = self.plist.get("DTSDKName")?.as_string()?;
-        sdk.strip_prefix("iphoneos")?.split('.').next()?.parse().ok()
+        let mut parts = sdk.strip_prefix("iphoneos")?.split('.');
+        let major = parts.next()?.parse().ok()?;
+        let minor = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        Some((major, minor))
     }
 
     pub fn minimum_os_version(&self) -> Option<String> {
