@@ -152,23 +152,58 @@ impl Bundle {
         })
     }
 
+    /// Return positive requirements. In the dictionary form, false excludes
+    /// a feature rather than requiring it.
     pub fn required_device_capabilities(&self) -> Vec<&str> {
-        self.plist
-            .get("UIRequiredDeviceCapabilities")
-            .map(|v| {
-                if let Some(dict) = v.as_dictionary() {
-                    // TODO: support undesired capabilities
-                    assert!(dict.values().all(|x| x.as_boolean().unwrap()));
-                    dict.keys().map(|o| o.as_str()).collect()
-                } else {
-                    v.as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|o| o.as_string().unwrap())
-                        .collect()
-                }
-            })
-            .unwrap_or_default()
+        match self.plist.get("UIRequiredDeviceCapabilities") {
+            Some(Value::Dictionary(dict)) => dict
+                .iter()
+                .filter(|(_, value)| value.as_boolean() == Some(true))
+                .map(|(key, _)| key.as_str())
+                .collect(),
+            Some(Value::Array(items)) => items.iter().filter_map(Value::as_string).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// A pinned model takes precedence within a supported device class. In
+    /// Auto mode the screen match is only a preference. Apps can also use
+    /// the hardware identifier to choose resources for the required GPU.
+    pub(crate) fn select_device_family(
+        &self,
+        pinned: Option<DeviceFamily>,
+        screen_match: Option<DeviceFamily>,
+    ) -> DeviceFamily {
+        let families = self.device_family_array();
+        let supports = |model: &DeviceFamily| {
+            families
+                .iter()
+                .any(|family| family.is_ipad() == model.is_ipad())
+        };
+        if let Some(model) = pinned {
+            if supports(&model) {
+                return model;
+            }
+            log!("Warning: {model:?} is outside the app's device families {families:?}, ignoring.");
+        }
+
+        // Preserve the historical phone preference for universal apps.
+        let model = screen_match.filter(supports).unwrap_or_else(|| {
+            if supports(&DeviceFamily::iPhone) {
+                DeviceFamily::iPhone3GS
+            } else {
+                DeviceFamily::iPad2
+            }
+        });
+        if self.required_device_capabilities().contains(&"opengles-3") {
+            if model.is_ipad() {
+                DeviceFamily::iPadMini2
+            } else {
+                DeviceFamily::iPhone6
+            }
+        } else {
+            model
+        }
     }
 
     pub fn executable_path(&self) -> GuestPathBuf {
@@ -637,6 +672,68 @@ fn select_initial_orientation(
         device
     } else {
         supported.first().or_else(|| legacy.first()).copied().unwrap_or(DeviceOrientation::Portrait)
+    }
+}
+
+#[cfg(test)]
+mod device_selection_tests {
+    use super::*;
+
+    // https://developer.apple.com/support/required-device-capabilities/
+    #[test]
+    fn required_es3_selects_a_capable_model_in_a_supported_class() {
+        use DeviceFamily::*;
+        let mut bundle = Bundle::new_fake_bundle();
+        let key = "UIDeviceFamily";
+        bundle.plist.insert(
+            "UIRequiredDeviceCapabilities".into(),
+            Value::Array(vec![Value::String("opengles-3".into())]),
+        );
+        assert_eq!(bundle.select_device_family(None, Some(iPad3)), iPhone6);
+        bundle.plist.insert(
+            key.into(),
+            Value::Array(vec![Value::from(1), Value::from(2)]),
+        );
+        assert_eq!(bundle.select_device_family(None, None), iPhone6);
+        assert_eq!(bundle.select_device_family(None, Some(iPhone5)), iPhone6);
+        assert_eq!(bundle.select_device_family(None, Some(iPad3)), iPadMini2);
+        assert_eq!(bundle.select_device_family(Some(iPhone4s), None), iPhone4s);
+        bundle
+            .plist
+            .insert(key.into(), Value::Array(vec![Value::from(2)]));
+        assert_eq!(bundle.select_device_family(None, None), iPadMini2);
+        assert_eq!(bundle.select_device_family(Some(iPhone5), None), iPadMini2);
+        bundle.plist.remove("UIRequiredDeviceCapabilities");
+        assert_eq!(bundle.select_device_family(None, None), iPad2);
+    }
+
+    // https://developer.apple.com/documentation/bundleresources/information-property-list/uirequireddevicecapabilities
+    #[test]
+    fn only_positive_dictionary_capabilities_affect_device_selection() {
+        let mut bundle = Bundle::new_fake_bundle();
+        let mut capabilities = Dictionary::new();
+        capabilities.insert("opengles-3".into(), Value::Boolean(false));
+        capabilities.insert("armv7".into(), Value::Boolean(true));
+        let key = "UIRequiredDeviceCapabilities";
+        bundle
+            .plist
+            .insert(key.into(), Value::Dictionary(capabilities.clone()));
+        assert_eq!(bundle.required_device_capabilities(), ["armv7"]);
+        assert_eq!(
+            bundle.select_device_family(None, None),
+            DeviceFamily::iPhone3GS
+        );
+        let screen = DeviceFamily::iPhone5;
+        assert_eq!(bundle.select_device_family(None, Some(screen)), screen);
+
+        capabilities.insert("opengles-3".into(), Value::Boolean(true));
+        bundle
+            .plist
+            .insert(key.into(), Value::Dictionary(capabilities));
+        assert_eq!(
+            bundle.select_device_family(None, None),
+            DeviceFamily::iPhone6
+        );
     }
 }
 
