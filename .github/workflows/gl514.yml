@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   EAGL:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 12
     steps:
       - name: Query Apple's ES3 implementation
