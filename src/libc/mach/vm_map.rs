@@ -272,14 +272,7 @@ pub fn vm_allocate(
     if !guest_range_is_valid(&env.mem, address_ptr.to_bits(), 4) || flags & !SUPPORTED_FLAGS != 0 {
         return KERN_INVALID_ARGUMENT;
     }
-    if size == 0 {
-        env.mem.write(address_ptr, 0);
-        return KERN_SUCCESS;
-    }
-    let Some(size) = size.checked_next_multiple_of(PAGE_SIZE) else {
-        return KERN_INVALID_ARGUMENT;
-    };
-    let requested = if flags & VM_FLAGS_ANYWHERE != 0 {
+    let requested = if size == 0 || flags & VM_FLAGS_ANYWHERE != 0 {
         0
     } else {
         env.mem.read(address_ptr) & !PAGE_SIZE_ALIGN_MASK
@@ -295,10 +288,33 @@ fn map_anonymous(
     mask: mach_vm_address_t,
     flags: i32,
 ) -> kern_return_t {
-    let address = match remap_destination(env, requested, size, mask, flags) {
+    let address = match anonymous_mapping(env, requested, size, mask, flags) {
         Ok(address) => address,
         Err(error) => return error,
     };
+    env.mem.write(address_ptr, address);
+    KERN_SUCCESS
+}
+
+/// Foundation requests the same mappings without a guest output parameter.
+pub(crate) fn allocate_pages(env: &mut Environment, size: u32) -> Result<u32, kern_return_t> {
+    anonymous_mapping(env, 0, size, 0, VM_FLAGS_ANYWHERE)
+}
+
+fn anonymous_mapping(
+    env: &mut Environment,
+    requested: mach_vm_address_t,
+    size: mach_vm_size_t,
+    mask: mach_vm_address_t,
+    flags: i32,
+) -> Result<mach_vm_address_t, kern_return_t> {
+    if size == 0 {
+        return Ok(0);
+    }
+    let size = size
+        .checked_next_multiple_of(PAGE_SIZE)
+        .ok_or(KERN_INVALID_ARGUMENT)?;
+    let address = remap_destination(env, requested, size, mask, flags)?;
     if flags & VM_FLAGS_ANYWHERE == 0 {
         // Existing pages reused for a fixed mapping can still contain data.
         env.mem.bytes_at_mut(Ptr::from_bits(address), size).fill(0);
@@ -307,8 +323,7 @@ fn map_anonymous(
         env.cpu.invalidate_cache_range(address, size);
     }
     crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], size);
-    env.mem.write(address_ptr, address);
-    KERN_SUCCESS
+    Ok(address)
 }
 
 /// Map anonymous zero-filled pages or pages from a named memory entry.
@@ -388,7 +403,7 @@ fn vm_map(
     KERN_SUCCESS
 }
 
-fn vm_deallocate(
+pub(crate) fn vm_deallocate(
     env: &mut Environment,
     target_task: vm_map_t,
     address: mach_vm_address_t,
