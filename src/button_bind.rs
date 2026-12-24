@@ -1688,6 +1688,11 @@ unsafe fn build_scene(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
 ) -> Option<crate::trainer_ui::OverlayScene> {
+    // The modal desktop editor uses the same overlay on both GLES paths.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(scene) = crate::window::desktop_controls::editor_scene(gles, viewport) {
+        return Some(scene);
+    }
     let ui = UI.lock().ok()?;
     if !ui.enabled {
         return None;

@@ -1085,6 +1085,8 @@ impl Environment {
         env.options.interface_oriented_screen = frameworks::uikit::use_interface_oriented_screen(&env);
         if let Some(window) = env.window.as_mut() {
             window.set_interface_oriented_screen(env.options.interface_oriented_screen);
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            window.init_desktop_controls(&launched_bundle_id);
         }
 
         env.set_up_initial_env_vars();

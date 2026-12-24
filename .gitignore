@@ -1,6 +1,7 @@
 /target
 /vendor/boost
 /HyperHLE_sandbox
+/HyperHLE_controls/
 /DCIM
 /HyperHLE_apps/*.ipa
 /HyperHLE_apps/*.app
