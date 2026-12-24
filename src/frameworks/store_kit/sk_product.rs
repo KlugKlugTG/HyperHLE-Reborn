@@ -173,7 +173,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if identifier == nil {
         ns_string::get_static_str(env, "")
     } else {
-        retain(env, identifier);
         identifier
     }
 }
@@ -183,7 +182,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if title == nil {
         ns_string::get_static_str(env, "")
     } else {
-        retain(env, title);
         title
     }
 }
@@ -200,7 +198,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if description == nil {
         ns_string::get_static_str(env, "")
     } else {
-        retain(env, description);
         description
     }
 }
@@ -279,7 +276,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if products == nil {
         msg_class![env; NSArray array]
     } else {
-        retain(env, products);
         products
     }
 }
@@ -292,7 +288,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     if invalid == nil {
         msg_class![env; NSArray array]
     } else {
-        retain(env, invalid);
         invalid
     }
 }
@@ -324,6 +319,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         // Cheat Engine inactive: pre-emulation stub — requests can never
         // start, so games keep their stock no-store behavior.
         log!("SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)");
+        release(env, this);
         return nil;
     }
     {

@@ -737,12 +737,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
-// copyWithZone: for NSMutableData must return a *mutable* copy.
-- (id)mutableCopyWithZone:(NSZonePtr)_zone {
-    let bytes: ConstVoidPtr = msg![env; this bytes];
-    let length: NSUInteger = msg![env; this length];
-    let new: id = msg_class![env; NSMutableData alloc];
-    msg![env; new initWithBytes:bytes length:length]
+// Inherit mutableCopyWithZone: from NSData, but snapshot mutable storage
+// when the caller requests an immutable copy.
+- (id)copyWithZone:(NSZonePtr)zone {
+    let copy: id = msg_class![env; NSData allocWithZone:zone];
+    msg![env; copy initWithData:this]
 }
 
 - (MutVoidPtr)mutableBytes {
@@ -913,6 +912,36 @@ pub fn to_rust_slice(env: &mut Environment, data: id) -> &[u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // https://developer.apple.com/documentation/foundation/nscopying/copy(with:)
+    #[test]
+    fn mutable_data_copy_preserves_bytes_after_mutation() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let source: id = msg_class![env; NSMutableData dataWithLength:2u32];
+        let bytes: MutVoidPtr = msg![env; source mutableBytes];
+        env.mem.write(bytes.cast(), 42u8);
+        let copy: id = msg![env; source copy];
+        let mutable: id = msg![env; source mutableCopy];
+        env.mem.write(bytes.cast(), 7u8);
+        () = msg![env; mutable setLength:1u32];
+        release(env, pool);
+
+        let class = env.objc.get_known_class("NSMutableData", &mut env.mem);
+        let is_mutable: bool = msg![env; copy isKindOfClass:class];
+        assert!(!is_mutable);
+        assert_eq!(to_rust_slice(env, copy), &[42, 0]);
+        assert_eq!(to_rust_slice(env, mutable), &[42]);
+        release(env, mutable);
+        release(env, copy);
+    }
 
     #[test]
     fn base64_line_length_options() {
