@@ -733,12 +733,13 @@ fn CFStringGetMaximumSizeForEncoding(_env: &mut Environment, length: CFIndex, en
     }
     // Mirror CoreFoundation's own constants for the encodings that matter;
     // anything else gets a conservative 4-bytes-per-unit bound.
-    match encoding {
-        kCFStringEncodingUTF8 => length * 3,
+    let multiplier = match encoding {
+        kCFStringEncodingUTF8 => 3,
         kCFStringEncodingUTF16 | kCFStringEncodingUTF16BE | kCFStringEncodingUTF16LE
-        | kCFStringEncodingEUC_KR => length.checked_mul(2).unwrap_or(kCFNotFound),
-        _ => length * 4,
-    }
+        | kCFStringEncodingEUC_KR => 2,
+        _ => 4,
+    };
+    length.checked_mul(multiplier).unwrap_or(kCFNotFound)
 }
 
 fn CFStringGetCharacterAtIndex(

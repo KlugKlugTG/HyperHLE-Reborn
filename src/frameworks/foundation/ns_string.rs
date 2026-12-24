@@ -3552,9 +3552,10 @@ pub(crate) fn get_euc_kr_bytes(
     max_len: NSUInteger,
     loss_byte: u8,
 ) -> (NSUInteger, NSUInteger) {
-    let string = to_rust_string(env, string);
-    let units = string
-        .encode_utf16()
+    let units = env
+        .objc
+        .borrow::<StringHostObject>(string)
+        .iter_code_units()
         .skip(range.location as usize)
         .take(range.length as usize);
     let limit = if buffer.is_null() {
