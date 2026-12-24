@@ -9,16 +9,97 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: "4e2008f0bcd63a22f48c0abbd8fb5516a8059dc8"
+  SOURCE: "76393a4c538154d155a90333c850b13d42c15669"
   RUSTFLAGS: "-C link-arg=-latomic"
   CFLAGS: -std=gnu17
   ALSOFT_DRIVERS: "null"
   LIBGL_ALWAYS_SOFTWARE: "1"
   TOUCHHLE_FRAME_TIMES: "1"
+  TOUCHHLE_STALL_DIAG: "1"
   TOUCHHLE_PROFILE_RUNTIME: "1"
   STEPS: "1:- 3:- 5:- 8:- 12:- 15:- 20:- 25:-"
 jobs:
+  build:
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: emulator/
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked -- --nocapture
   replay:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -28,8 +109,6 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 51393687012
           name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Set up Mesa and input
@@ -45,6 +124,7 @@ jobs:
           url=$(jq -er '.[] | select(.id == "csr-racing-2") | .url' dev-scripts/compatibility/games.json)
           timeout 1100 aria2c -c -s8 -x8 -k8M --dir="$RUNNER_TEMP" --out=game.ipa --timeout=40 --retry-wait=5 --max-tries=5 --file-allocation=none --summary-interval=20 "$url" || curl -fLSs -C - --retry 2 --max-time 380 "$url" -o "$RUNNER_TEMP/game.ipa"
           sha256sum "$RUNNER_TEMP/game.ipa" | tee results/fixture.sha256
+          grep -q ^002efc16cd315ff4d61178ada2ef5959f94b772b10d4313afe6841897e63b1ce results/fixture.sha256
           python3 - <<'PY'
           import os, plistlib, re, zipfile
           with zipfile.ZipFile(os.environ["RUNNER_TEMP"] + "/game.ipa") as app:
