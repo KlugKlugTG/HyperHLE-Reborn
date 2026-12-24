@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 51dd63c494d1de507f6fd1301f0b227f8e2d6a6f
+          ref: 9f652f005af0e2a728d32e5486729ddbbe8fac8c
           submodules: recursive
           fetch-depth: 1
           persist-credentials: false
@@ -271,13 +271,17 @@ jobs:
           adb shell am start -n "$package/org.touchhle.android.MainActivity" | tee "$RESULT_DIR/start.log"
           # Keep guest networking at the emulator default; this is a display reproduction only.
           elapsed=0
-          for target in 5 15 35 60 80 100 120 145 170 190 215 240 270 300 330 360 390 420; do
+          for target in 5 15 35 60 80 100 120 145 170 190 215 240 270 275 285 300 320 340 360; do
             sleep "$((target-elapsed))"
             adb exec-out screencap -p > "$RESULT_DIR/step-$(printf "%03d" "$target").png"
             if [[ $target == 15 ]]; then
               adb shell uiautomator dump /sdcard/screen.xml || true
               adb exec-out cat /sdcard/screen.xml > "$RESULT_DIR/screen.xml" || true
               if grep -q 'Got it' "$RESULT_DIR/screen.xml"; then adb shell input tap 1460 502; fi
+            fi
+            if [[ $target == 270 ]]; then
+              # Tutorial OK in the previous run at 1920 x 1080.
+              adb shell input tap 1224 890
             fi
             elapsed=$target
           done
@@ -289,6 +293,22 @@ jobs:
           grep -aF 'iPhone6 device family is chosen' "$RESULT_DIR/HyperHLE_log.txt"
           grep -aF 'AppDataRoot/AssetBundles/High/' "$RESULT_DIR/HyperHLE_log.txt" | tail -2
           adb shell pidof "$package"
+      - name: Collect a low-bandwidth preview for review
+        if: always()
+        run: |
+          mkdir -p preview
+          cd "$RESULT_DIR"
+          cp frames.jpg device.txt ../preview/
+          for frame in step-*.png; do
+            convert "$frame" -resize 840 -quality 90 "../preview/${frame%.png}.jpg"
+          done
+          grep -aiE 'EAGLContext .* FPS:|device family is chosen|Identifier:|ERROR|exception|SIGSEGV|panic|first call|Built from branch|Driver info' HyperHLE_log.txt | cut -b1-250 | tail -450 > ../preview/summary.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-514-preview
+          path: preview/
+          retention-days: 14
       - name: Archive logs and frames (not the APK or IPA)
         uses: actions/upload-artifact@v4
         if: always()
