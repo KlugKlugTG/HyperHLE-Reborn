@@ -86,7 +86,7 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
       - name: Exercise the ARM64 JIT
-        run: cargo test --locked --lib cpu::tests:: -- --nocapture
+        run: cargo test --locked --lib cpu::tests -- --nocapture
   test-app:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
@@ -190,7 +190,7 @@ jobs:
         run: |
           if [[ "$GAME" == maple* ]]; then
             export TOUCHHLE_TRACE_LAYER_DRAW=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_TRACE_ROTATION=1
-            STEPS='0.15:- 2:- 2:0.215,0.583 1:- 2:- 3:- 5:- 8:- 12:0.53,0.91 1:0.51,0.91 1:0.53,0.91 1:0.51,0.91 1:0.53,0.91 2:0.51,0.91 3:- 6:0.565,0.70 2:0.575,0.70 2:0.565,0.70 2:0.575,0.70 2:0.565,0.70 2:0.575,0.70 2:- 3:0.28,0.78>0.29,0.78@1.5 1:- 2:0.175,0.64 2:- 2:-'
+            STEPS='0.15:- 2:- 2:0.215,0.583 1:- 2:- 3:- 5:- 8:- 12:0.53,0.91 1:0.51,0.91 1:0.53,0.91 1:0.51,0.91 1:0.53,0.91 2:0.51,0.91 3:- 6:0.565,0.70 2:0.575,0.70 2:0.565,0.70 2:0.575,0.70 2:0.565,0.70 2:0.575,0.70 2:- 3:0.246,0.78>0.310,0.78@0.85 1:- 2:0.175,0.64 2:- 2:-'
           elif [[ "$GAME" == stella ]]; then
             export RUST_BACKTRACE=1 TOUCHHLE_TRACE_PRESENT=1 
             STEPS='0.1:- 1:- 2:- 3:- 5:- 5:- 5:0.50,0.50 4:- 5:- 6:- 5:-'
