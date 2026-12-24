@@ -70,6 +70,8 @@ pub(super) struct UIGestureRecognizerHostObject {
     previous_tap: Option<(Instant, CGPoint)>,
     press_started: Option<Instant>,
     active_touches: HashMap<id, (CGPoint, CGPoint)>,
+    // Keep positions, not UITouch pointers, through staggered finger lifts.
+    lifted_touches: Vec<(CGPoint, CGPoint)>,
     min_touches: NSUInteger,
     max_touches: NSUInteger,
     previous_sample_time: f64,
@@ -109,6 +111,7 @@ impl UIGestureRecognizerHostObject {
             previous_tap: None,
             press_started: None,
             active_touches: HashMap::new(),
+            lifted_touches: Vec::new(),
             min_touches: if kind == GestureKind::Pinch { 2 } else { 1 },
             max_touches: if kind == GestureKind::Pinch { 2 } else { NSUInteger::MAX },
             previous_sample_time: 0.0,
@@ -278,9 +281,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (bool)isEnabled { env.objc.borrow::<UIGestureRecognizerHostObject>(this).enabled }
 - (())setEnabled:(bool)enabled {
+    if env.objc.borrow::<UIGestureRecognizerHostObject>(this).enabled == enabled {
+        return;
+    }
     if !enabled {
         cancel_long_press(env, this);
         cancel_continuous(env, this);
+        cancel_discrete(env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this));
     }
     let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
     host.enabled = enabled;
@@ -478,6 +485,7 @@ pub(super) fn set_view(env: &mut Environment, recognizer: id, view: id) {
     if env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).view != view {
         cancel_long_press(env, recognizer);
         cancel_continuous(env, recognizer);
+        cancel_discrete(env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer));
     }
     env.objc
         .borrow_mut::<UIGestureRecognizerHostObject>(recognizer)
@@ -525,197 +533,200 @@ fn delegate_allows_begin(env: &mut Environment, recognizer: id) -> bool {
 }
 
 pub(super) fn touches_began(env: &mut Environment, view: id, touches: id) {
-    if view == nil {
-        return;
-    }
-    let touch: id = msg![env; touches anyObject];
-    if touch == nil {
-        return;
-    }
-    let recognizers = recognizers_in_chain(env, view);
-    for &recognizer in &recognizers { retain(env, recognizer); }
-    for &recognizer in &recognizers {
-        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
-        if kind.is_continuous() {
-            continuous_touches(env, recognizer, touches, UITouchPhaseBegan);
-            continue;
-        }
-        if kind == GestureKind::LongPress {
-            long_press_touches(env, recognizer, touches, 0);
-            continue;
-        }
-        let (enabled, recognizer_view) = {
-            let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
-            (host.enabled, host.view)
-        };
-        if !enabled || !delegate_allows_touch(env, recognizer, touch) {
-            continue;
-        }
-        let location: CGPoint = msg![env; touch locationInView:recognizer_view];
-        let host = env
-            .objc
-            .borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
-        host.initial_location = location;
-        host.current_location = location;
-        host.state = UIGestureRecognizerStatePossible;
-        host.tracking = true;
-    }
-    for recognizer in recognizers { release(env, recognizer); }
+    recognizer_touches(env, view, touches, UITouchPhaseBegan);
 }
 
 pub(super) fn touches_moved(env: &mut Environment, view: id, touches: id) {
-    if view == nil {
-        return;
-    }
-    let touch: id = msg![env; touches anyObject];
-    if touch == nil {
-        return;
-    }
-    let recognizers = recognizers_in_chain(env, view);
-    for &recognizer in &recognizers { retain(env, recognizer); }
-    for &recognizer in &recognizers {
-        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
-        if kind.is_continuous() {
-            continuous_touches(env, recognizer, touches, UITouchPhaseMoved);
-            continue;
-        }
-        if kind == GestureKind::LongPress {
-            long_press_touches(env, recognizer, touches, 1);
-            continue;
-        }
-        let (tracking, recognizer_view) = {
-            let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
-            (host.tracking, host.view)
-        };
-        if tracking {
-            let location: CGPoint = msg![env; touch locationInView:recognizer_view];
-            let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
-            host.current_location = location;
-            if kind == GestureKind::Tap
-                && !movement_allowed(host.initial_location, location, host.allowable_movement)
-            {
-                host.tracking = false;
-                host.previous_tap = None;
-                host.completed_taps = 0;
-                host.state = UIGestureRecognizerStateFailed;
-            }
-        }
-    }
-    for recognizer in recognizers { release(env, recognizer); }
+    recognizer_touches(env, view, touches, UITouchPhaseMoved);
 }
 
 pub(super) fn touches_ended(env: &mut Environment, view: id, touches: id) {
-    if view == nil {
-        return;
-    }
-    let touch: id = msg![env; touches anyObject];
-    if touch == nil {
-        return;
-    }
-    let recognizers = recognizers_in_chain(env, view);
-    for &recognizer in &recognizers { retain(env, recognizer); }
-    for &recognizer in &recognizers {
-        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
-        if kind.is_continuous() {
-            continuous_touches(env, recognizer, touches, UITouchPhaseEnded);
-            continue;
-        }
-        if kind == GestureKind::LongPress {
-            long_press_touches(env, recognizer, touches, 2);
-            continue;
-        }
-        let (tracking, recognizer_view) = {
-            let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
-            (host.tracking, host.view)
-        };
-        if !tracking {
-            continue;
-        }
-        let location: CGPoint = msg![env; touch locationInView:recognizer_view];
-        {
-            let host = env
-                .objc
-                .borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
-            host.current_location = location;
-            host.tracking = false;
-        }
-
-        let recognized = {
-            let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
-            let dx = host.current_location.x - host.initial_location.x;
-            let dy = host.current_location.y - host.initial_location.y;
-            match host.kind {
-                GestureKind::Tap => finish_tap(host, Instant::now()),
-                GestureKind::Swipe => {
-                    let (direction, distance, cross_distance) = if dx.abs() >= dy.abs() {
-                        (
-                            if dx >= 0.0 {
-                                UISwipeGestureRecognizerDirectionRight
-                            } else {
-                                UISwipeGestureRecognizerDirectionLeft
-                            },
-                            dx.abs(),
-                            dy.abs(),
-                        )
-                    } else {
-                        (
-                            if dy >= 0.0 {
-                                UISwipeGestureRecognizerDirectionDown
-                            } else {
-                                UISwipeGestureRecognizerDirectionUp
-                            },
-                            dy.abs(),
-                            dx.abs(),
-                        )
-                    };
-                    distance >= 24.0
-                        && cross_distance <= distance
-                        && host.direction & direction != 0
-                }
-                GestureKind::Generic | GestureKind::LongPress | GestureKind::Pan | GestureKind::Pinch => false,
-            }
-        };
-
-        // A recognizer gated by `-requireGestureRecognizerToFail:` may only
-        // recognize while none of its dependencies has begun or recognized.
-        let superseded = {
-            let required = env
-                .objc
-                .borrow::<UIGestureRecognizerHostObject>(recognizer)
-                .required_to_fail
-                .clone();
-            required.iter().any(|&other| {
-                env.objc
-                    .get_host_object(other)
-                    .and_then(|host| host.as_any().downcast_ref::<UIGestureRecognizerHostObject>())
-                    .map(|host| matches!(host.state, 1 | 2 | 3))
-                    .unwrap_or(false)
-            })
-        };
-
-        if recognized && !superseded && delegate_allows_begin(env, recognizer) {
-            env.objc
-                .borrow_mut::<UIGestureRecognizerHostObject>(recognizer)
-                .state = UIGestureRecognizerStateRecognized;
-            send_action(env, recognizer);
-        } else {
-            env.objc
-                .borrow_mut::<UIGestureRecognizerHostObject>(recognizer)
-                .state = UIGestureRecognizerStateFailed;
-        }
-    }
-    for recognizer in recognizers { release(env, recognizer); }
+    recognizer_touches(env, view, touches, UITouchPhaseEnded);
 }
 
 pub(super) fn touches_cancelled(env: &mut Environment, view: id, touches: id) {
+    recognizer_touches(env, view, touches, UITouchPhaseCancelled);
+}
+
+fn recognizer_touches(env: &mut Environment, view: id, touches: id, phase: UITouchPhase) {
     let recognizers = recognizers_in_chain(env, view);
     for &recognizer in &recognizers {
         retain(env, recognizer);
     }
     for recognizer in recognizers {
-        continuous_touches(env, recognizer, touches, UITouchPhaseCancelled);
-        cancel_long_press(env, recognizer);
+        let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).kind;
+        match kind {
+            GestureKind::Pan | GestureKind::Pinch => {
+                continuous_touches(env, recognizer, touches, phase);
+            }
+            GestureKind::LongPress => match phase {
+                UITouchPhaseBegan => long_press_touches(env, recognizer, touches, 0),
+                UITouchPhaseMoved => long_press_touches(env, recognizer, touches, 1),
+                UITouchPhaseEnded => long_press_touches(env, recognizer, touches, 2),
+                _ => cancel_long_press(env, recognizer),
+            },
+            _ => discrete_touches(env, recognizer, touches, phase),
+        }
         release(env, recognizer);
+    }
+}
+
+fn cancel_discrete(host: &mut UIGestureRecognizerHostObject) {
+    if host.kind.is_continuous() || host.kind == GestureKind::LongPress {
+        return;
+    }
+    host.active_touches.clear();
+    host.lifted_touches.clear();
+    host.previous_tap = None;
+    host.completed_taps = 0;
+    host.tracking = false;
+    host.state = UIGestureRecognizerStatePossible;
+}
+
+fn swipe_direction(start: CGPoint, end: CGPoint) -> UISwipeGestureRecognizerDirection {
+    let delta = difference(end, start);
+    if delta.x.abs().max(delta.y.abs()) < 24.0 {
+        0
+    } else if delta.x.abs() >= delta.y.abs() {
+        if delta.x > 0.0 {
+            UISwipeGestureRecognizerDirectionRight
+        } else {
+            UISwipeGestureRecognizerDirectionLeft
+        }
+    } else if delta.y > 0.0 {
+        UISwipeGestureRecognizerDirectionDown
+    } else {
+        UISwipeGestureRecognizerDirectionUp
+    }
+}
+
+// Match each sample to its own contact. A view can accept only one finger
+// while a recognizer attached to it receives all fingers, in any set order.
+// https://developer.apple.com/documentation/uikit/uitapgesturerecognizer
+// https://developer.apple.com/documentation/uikit/uiswipegesturerecognizer
+fn update_discrete(
+    host: &mut UIGestureRecognizerHostObject,
+    touch: id,
+    phase: UITouchPhase,
+    point: CGPoint,
+) -> bool {
+    if phase == UITouchPhaseBegan {
+        if host.active_touches.is_empty() {
+            host.lifted_touches.clear();
+            host.state = UIGestureRecognizerStatePossible;
+            host.tracking = true;
+        }
+        host.active_touches.insert(touch, (point, point));
+    } else if let Some((start, current)) = host.active_touches.get_mut(&touch) {
+        if phase == UITouchPhaseCancelled {
+            cancel_discrete(host);
+            host.state = UIGestureRecognizerStateFailed;
+            return false;
+        }
+        *current = point;
+        if host.kind == GestureKind::Tap
+            && !movement_allowed(*start, point, host.allowable_movement)
+        {
+            host.tracking = false;
+        }
+        if phase == UITouchPhaseEnded {
+            host.lifted_touches.push(host.active_touches.remove(&touch).unwrap());
+        }
+    } else {
+        // A delegate may have rejected this contact at the start.
+        return false;
+    }
+
+    let count = host.active_touches.len() + host.lifted_touches.len();
+    let required = host.number_of_touches_required as usize;
+    if !host.tracking || count > required || (!host.lifted_touches.is_empty() && count < required) {
+        // Drain the remaining contacts before accepting a fresh gesture.
+        host.state = UIGestureRecognizerStateFailed;
+        host.lifted_touches.clear();
+        host.previous_tap = None;
+        host.completed_taps = 0;
+        host.tracking = false;
+        return false;
+    }
+
+    let mut start = CGPoint::default();
+    let mut current = CGPoint::default();
+    for &(a, b) in host.active_touches.values().chain(&host.lifted_touches) {
+        start.x += a.x;
+        start.y += a.y;
+        current.x += b.x;
+        current.y += b.y;
+    }
+    let centroid = |sum: CGPoint| CGPoint {
+        x: sum.x / count as f32,
+        y: sum.y / count as f32,
+    };
+    host.initial_location = centroid(start);
+    host.current_location = centroid(current);
+    if !host.active_touches.is_empty() {
+        return false;
+    }
+
+    host.tracking = false;
+    let recognized = match host.kind {
+        GestureKind::Tap => finish_tap(host, Instant::now()),
+        GestureKind::Swipe => {
+            // Every contact must swipe far enough in the same direction.
+            host.lifted_touches.iter().fold(host.direction, |mask, &(a, b)| {
+                mask & swipe_direction(a, b)
+            }) != 0
+        }
+        _ => false,
+    };
+    host.lifted_touches.clear();
+    if recognized {
+        host.current_location = host.initial_location;
+    } else {
+        host.state = UIGestureRecognizerStateFailed;
+    }
+    recognized
+}
+
+fn discrete_touches(env: &mut Environment, recognizer: id, touches: id, phase: UITouchPhase) {
+    let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
+    if !host.enabled || host.view == nil {
+        return;
+    }
+    let view = host.view;
+    let array: id = msg![env; touches allObjects];
+    let count: NSUInteger = msg![env; array count];
+    for index in 0..count {
+        let touch: id = msg![env; array objectAtIndex:index];
+        if phase == UITouchPhaseBegan && !delegate_allows_touch(env, recognizer, touch) {
+            continue;
+        }
+        let point: CGPoint = msg![env; touch locationInView:view];
+        let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+        if !host.enabled || host.view != view {
+            return;
+        }
+        if !update_discrete(host, touch, phase, point) {
+            continue;
+        }
+
+        // A recognizer gated by `-requireGestureRecognizerToFail:` may only
+        // recognize while none of its dependencies has begun or recognized.
+        let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
+        let superseded = host.required_to_fail.iter().any(|&other| {
+            env.objc
+                .get_host_object(other)
+                .and_then(|host| host.as_any().downcast_ref::<UIGestureRecognizerHostObject>())
+                .is_some_and(|host| matches!(host.state, 1 | 2 | 3))
+        });
+        let allowed = !superseded && delegate_allows_begin(env, recognizer);
+        let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(recognizer);
+        if allowed && host.enabled && host.view == view {
+            host.state = UIGestureRecognizerStateRecognized;
+            send_action(env, recognizer);
+        } else {
+            host.state = UIGestureRecognizerStateFailed;
+        }
+        return;
     }
 }
 
@@ -933,13 +944,19 @@ fn finish_tap(host: &mut UIGestureRecognizerHostObject, now: Instant) -> bool {
         host.completed_taps = 0;
         return false;
     }
-    let follows = host.previous_tap.is_some_and(|(when, at)| {
+    let first = host.previous_tap.filter(|&(when, at)| {
         now.duration_since(when) <= Duration::from_millis(300)
             && movement_allowed(at, host.initial_location, limit)
     });
-    host.completed_taps = if follows { host.completed_taps + 1 } else { 1 };
+    if let Some((_, at)) = first {
+        host.completed_taps += 1;
+        // A multi-tap gesture reports the centroid of the first tap.
+        host.initial_location = at;
+    } else {
+        host.completed_taps = 1;
+    }
     if host.completed_taps < host.number_of_taps_required {
-        host.previous_tap = Some((now, location));
+        host.previous_tap = Some((now, host.initial_location));
         return false;
     }
     host.completed_taps = 0;
@@ -960,6 +977,60 @@ fn tap_movement_and_repetition() {
     assert!(finish_tap(&mut tap, now + Duration::from_millis(100)));
     assert!(!finish_tap(&mut tap, now + Duration::from_secs(1)));
     assert!(!finish_tap(&mut tap, now + Duration::from_secs(2)));
+}
+
+// https://developer.apple.com/documentation/uikit/uiswipegesturerecognizer/numberoftouchesrequired
+#[test]
+fn swipe_never_uses_another_fingers_start_position() {
+    let mut swipe = UIGestureRecognizerHostObject::new(GestureKind::Swipe);
+    let a = id::from_bits(1);
+    let b = id::from_bits(2);
+    let point = |x| CGPoint { x, y: 10.0 };
+    for count in [1, 2] {
+        swipe.number_of_touches_required = count;
+        assert!(!update_discrete(&mut swipe, a, UITouchPhaseBegan, point(120.0)));
+        assert!(!update_discrete(&mut swipe, b, UITouchPhaseBegan, point(20.0)));
+        assert!(!update_discrete(&mut swipe, a, UITouchPhaseEnded, point(120.0)));
+        assert!(!update_discrete(&mut swipe, b, UITouchPhaseEnded, point(20.0)));
+        assert_eq!(swipe.state, UIGestureRecognizerStateFailed);
+    }
+    assert!(!update_discrete(&mut swipe, a, UITouchPhaseBegan, point(120.0)));
+    assert!(!update_discrete(&mut swipe, b, UITouchPhaseBegan, point(20.0)));
+    assert!(!update_discrete(&mut swipe, b, UITouchPhaseEnded, point(60.0)));
+    assert!(update_discrete(&mut swipe, a, UITouchPhaseEnded, point(160.0)));
+    assert_eq!(swipe.current_location.x, 70.0);
+}
+
+// https://developer.apple.com/documentation/uikit/uitapgesturerecognizer/numberoftouchesrequired
+#[test]
+fn tap_requires_overlapping_contacts_and_resets_on_cancel() {
+    let mut tap = UIGestureRecognizerHostObject::new(GestureKind::Tap);
+    tap.number_of_touches_required = 2;
+    let a = id::from_bits(1);
+    let b = id::from_bits(2);
+    let left = CGPoint { x: 10.0, y: 0.0 };
+    let right = CGPoint { x: 50.0, y: 0.0 };
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseBegan, left));
+    assert!(!update_discrete(&mut tap, b, UITouchPhaseEnded, right));
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseEnded, left));
+    assert_eq!(tap.state, UIGestureRecognizerStateFailed);
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseBegan, left));
+    assert!(!update_discrete(&mut tap, b, UITouchPhaseBegan, right));
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseCancelled, left));
+    assert!(!update_discrete(&mut tap, b, UITouchPhaseEnded, right));
+    assert!(tap.active_touches.is_empty());
+    assert!(!tap.tracking);
+    assert!(!update_discrete(&mut tap, b, UITouchPhaseBegan, right));
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseBegan, left));
+    assert!(!update_discrete(&mut tap, a, UITouchPhaseEnded, left));
+    assert!(update_discrete(&mut tap, b, UITouchPhaseEnded, right));
+    assert_eq!(tap.current_location.x, 30.0);
+    tap.number_of_taps_required = 2;
+    let now = Instant::now();
+    assert!(!finish_tap(&mut tap, now));
+    tap.initial_location.x += 1.0;
+    assert!(finish_tap(&mut tap, now + Duration::from_millis(100)));
+    assert_eq!(tap.initial_location.x, 30.0);
 }
 
 fn movement_allowed(a: CGPoint, b: CGPoint, limit: CGFloat) -> bool {
