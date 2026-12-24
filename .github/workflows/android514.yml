@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2571b50c4014b7916b50245f760b6c4b465ae515
+          ref: 8d6a10af528a3db1ff865bb4ea5a1fe89f07a1fe
           submodules: recursive
           fetch-depth: 1
           persist-credentials: false
@@ -283,6 +283,13 @@ jobs:
             if [[ $target == 270 ]]; then
               # Tutorial OK in the previous run at 1920 x 1080.
               adb shell input tap 1224 890
+            fi
+            if [[ $target == 285 ]]; then
+              # Accelerator pedal on the right of the last 1920 x 1080 frame.
+              adb shell input swipe 1810 645 1805 635 3600
+            fi
+            if [[ $target == 300 || $target == 320 ]]; then
+              adb shell input tap 1580 948
             fi
             elapsed=$target
           done
