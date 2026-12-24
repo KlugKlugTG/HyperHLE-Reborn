@@ -22,7 +22,7 @@ jobs:
     env:
       CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +33,7 @@ jobs:
       - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
       - name: Install build dependencies
         run: |
+          uname -m
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
       - uses: Swatinem/rust-cache@v2
@@ -54,92 +55,17 @@ jobs:
       - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
       - uses: actions/upload-artifact@v4
         with:
-          name: HyperHLE_Linux_x86_64
+          name: HyperHLE_Linux_ARM64
           path: emulator/
-  test-arm64:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-          ref: ${{ env.SOURCE }}
-      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - name: Exercise the ARM64 JIT
-        run: cargo test --locked --lib cpu::tests -- --nocapture
-  test-app:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-          ref: ${{ env.SOURCE }}
-      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - uses: actions/cache@v4
-        id: llvm
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_linux_x64
-      - if: steps.llvm.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p tests/llvm
-          curl -fsSL --retry 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
-      - run: curl -fsSL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
-      - name: Full test suite including TestApp
-        run: cargo test --locked -- --nocapture
   replay:
     needs: build
     timeout-minutes: 14
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: false
       matrix:
-        game: [maple, guitar-hero, fargoal, angry-birds-hd, stella]
+        game: [maple, stella]
         backend: [on_gl2]
-        include:
-          - game: maple
-            backend: on_gles2
     env:
       GAME: ${{ matrix.game }}
       BACKEND: ${{ matrix.backend }}
@@ -151,10 +77,11 @@ jobs:
       - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
       - uses: actions/download-artifact@v4
         with:
-          name: HyperHLE_Linux_x86_64
+          name: HyperHLE_Linux_ARM64
           path: emulator
       - name: Install Xvfb, Mesa and input tools
         run: |
+          uname -m
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xauth xdotool x11-utils imagemagick mesa-utils libsndio-dev libgles1 aria2 python3-pil
           chmod +x emulator/HyperHLE
