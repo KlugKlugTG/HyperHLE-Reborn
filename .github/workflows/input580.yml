@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get install -qq -y aria2
+      - run: sudo apt-get install -qq -y aria2 && mkdir -p results
       - name: Fetch the game on the runner
         run: |
           if [[ "$GAME" == charlie* ]]; then
@@ -94,6 +94,7 @@ jobs:
           sed -i '/^pub(super) fn deserialize_plist_from_file(/,/^}/s/log_dbg!(/log!(/' ns_property_list_serialization.rs
           sed -i '/^    let path = path_for_resource_helper(env, bundle, name, nil, directory, extension);/a\    log!("PREF-RESOURCE {:?} {:?} {:?}", ns_string::to_rust_string(env,name), (extension != nil).then(|| ns_string::to_rust_string(env,extension)), (path != nil).then(|| ns_string::to_rust_string(env,path)));' ns_bundle.rs
           sed -i '/pub fn open<P: AsRef<GuestPath>>/a\        log!("PREF-OPEN {:?}", path.as_ref().as_str());' ../../fs.rs
+          sed -i '/let res = host_obj.lookup(env, key);/a\    if key != nil { let cls = env.objc.get_known_class("NSString", &mut env.mem); let key_cls: Class = msg![env; key class]; if env.objc.class_is_subclass_of(key_cls,cls) { log!("PREF-DICT {:?} {:?} {:?}",this,to_rust_string(env,key),res); } }' ns_dictionary.rs
           git diff --stat
       - run: cargo build --release --locked
       - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
@@ -219,7 +220,8 @@ jobs:
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 4x -geometry '330x275+1+1' -quality 87 sheet.jpg
           tail -n 160 emulator.log > last.txt
-          grep -Ei "PREF-|plist|default|settings|array|dogfight|tiestoshoot|index out" emulator.log | cut -b 1-2000 | head -1200 > prefs.txt || true
+          grep -v 'PREF-DICT' emulator.log | grep -Ei "PREF-|plist|default|settings|array|dogfight|tiestoshoot|index out" | cut -b 1-2000 | head -1200 > prefs.txt || true
+          grep 'PREF-DICT' emulator.log | grep -v '"UI[A-Za-z]*"\\|"NS[A-Za-z]*"' | head -1200 > dict.txt || true
           find ../emulator -type f -name '*.plist' -print | head -20 || true
           grep -Ei 'PREF-(READ|WRITE|REGISTER|SYNC)|Reading plist|parse plist' prefs.txt | head -85 || true
           grep -Ei 'mission|start game|xwing|unity|timebase|checking|level_switch|gesture|panic|warning|error|end game' emulator.log | cut -b1-240 | tail -150 > summary.txt || true
@@ -231,6 +233,7 @@ jobs:
             results/sheet.jpg
             results/last.txt
             results/prefs.txt
+            results/dict.txt
             results/summary.txt
             results/metrics.json
       - uses: actions/upload-artifact@v4
