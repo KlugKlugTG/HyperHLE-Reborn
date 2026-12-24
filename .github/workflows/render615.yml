@@ -10,7 +10,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: 'fd2859db66ff52d9d948792c2abbc85993b3b226'
+  SOURCE: 'b03d6886f9ad09c8852514e81723374320bdaa95'
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
   ALSOFT_DRIVERS: "null"
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [maple, angry-birds-hd]
+        game: [maple]
         backend: [on_gl2]
     env:
       GAME: ${{ matrix.game }}
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 51643621139
+          run-id: 51651703450
           name: HyperHLE_Linux_x86_64
           path: emulator
       - name: Install Xvfb, Mesa and input tools
@@ -75,18 +75,15 @@ jobs:
       - name: Drive and capture the game
         run: |
           if [[ "$GAME" == maple* ]]; then
-            unzip -p "$RUNNER_TEMP/game.ipa" 'Payload/MapleThief.app/MapleThief' > "$RUNNER_TEMP/guest"
-            llvm-objdump --macho --objc-meta-data "$RUNNER_TEMP/guest" | grep -A125 -m1 -E 'name .* MainMenuView' | grep -E 'name |baseMethods|instanceMethods|count' | head -42 | tee results/guest.txt || true
-            strings "$RUNNER_TEMP/guest" | grep -Ei 'drawRect|MoveToSuperview|MoveToWindow|mainmenu|startanim|showtitle|setneedsdisplay|loadmenu|complet|NSNotification' | head -90 | tee -a results/guest.txt || true
-            export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_ROTATION=1
-            STEPS='0.05:- 0.2:- 0.5:- 1:- 1:- 3:-'
+            export TOUCHHLE_TRACE_MSGS=0 TOUCHHLE_TRACE_LAYER_DRAW=1 TOUCHHLE_TRACE_RESOURCES=1 TOUCHHLE_TRACE_PRESENT=1 TOUCHHLE_DUMP_COMPOSITE=1 TOUCHHLE_TRACE_ROTATION=1
+            STEPS='0.15:- 2:- 2:0.215,0.583 1:- 2:- 3:-'
           else
             STEPS="1:- $(jq -re --arg id "$GAME" '.[] | select(.id == $id) | (.steps // ["3:-","5:-","4:0.50,0.55","3:-","5:-","5:-","5:-"]) | join(" ")' dev-scripts/compatibility/games.json)"
           fi
           args=()
           for step in $STEPS; do args+=(--step "$step"); done
           if [[ "$BACKEND" != on_gl2 ]]; then export SDL_VIDEO_X11_FORCE_EGL=1; fi
-          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 -- --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
+          timeout 400 xvfb-run -a -s '-screen 0 1600x1200x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${args[@]}" --final-wait 3 --require-touch-delivery --require-nonblack-frame --require-frame-change --require-frame-content --  --gles1=gles1_$BACKEND --trace-gl-errors --overlay=off --no-error-popup | tee results/tap.log
       - name: Summarize and assemble contact sheet
         if: always()
         run: |
@@ -96,7 +93,7 @@ jobs:
             grep -Ei 'warn|error|unsupported|unimplemented|panic|failed|unknown|signal|stub|stopped' emulator.log | cut -b 11-220 | sort | uniq -c | sort -rn | head -40 | tee errors.txt || true
             grep -Ei 'TOUCH-|rotation|presenter|FBO-TRACE|readback|Driver info|RBSIZE|Viewport|scissor|orthof|frustum|native draw|MapleThief\[|TexImage|Texture|panic' emulator.log | cut -b 1-1300 | head -175 | tee summary.txt || true
             tail -n 55 emulator.log > last.txt
-            grep -Ei "MSGTRACE|VIEWOP|layer|RESOURCE|MainMenu|drawRect|displayIfNeeded" emulator.log | grep -v FULLSCREEN | cut -c1-440 | head -2500 > calls.txt || true
+            grep -Ei "TOUCH-|SetState|UIControl|MapleThief\[|WARN|PANIC|ERROR|LAYER-DRAW|MSGTRACE.*(drawRect|touches|click|Play|press|release|start|menu|choose|setTitle|alert|keyBoard|field|keyboard)" emulator.log | grep -v FULLSCREEN | cut -c1-440 | head -2500 > calls.txt || true
           fi
           montage $(ls step*.png final.png 2>/dev/null | sort -k1.1,1.1r -k1.5n) -tile 3x -geometry '300x210+1+1' -quality 85 sheet.jpg
       - uses: actions/upload-artifact@v4
