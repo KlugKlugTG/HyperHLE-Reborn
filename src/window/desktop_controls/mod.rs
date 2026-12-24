@@ -320,6 +320,16 @@ impl Controls {
                 ..
             } => (Input::Key(key), false),
             MouseButtonDown { mouse_btn, .. } => (Input::Mouse(mouse_btn), true),
+            // A press may dismiss a text field and turn mappings back
+            // on. Its release still belongs to the original handler.
+            MouseButtonUp {
+                mouse_btn: MouseButton::Left,
+                ..
+            } if self.pointer.is_some() => return false,
+            MouseButtonUp {
+                mouse_btn: MouseButton::Right,
+                ..
+            } if matches!(mouse_tilt, Some((_, _, true))) => return false,
             MouseButtonUp { mouse_btn, .. } => (Input::Mouse(mouse_btn), false),
             _ => return false,
         };
@@ -497,6 +507,32 @@ mod tests {
         assert!(!send(&mut c, &key(false)));
         assert!(!send(&mut c, &text));
         assert!(c.held.is_empty());
+    }
+
+    #[test]
+    fn dismissing_text_input_does_not_steal_a_pointer_release() {
+        let mut c = controls();
+        for button in [MouseButton::Left, MouseButton::Right] {
+            c.profile.buttons.push(Button {
+                input: Input::Mouse(button),
+                position: (0.5, 0.5),
+            });
+            // The down went to the ordinary mouse handlers while typing.
+            // Dismissing the field re-enables mappings before the up.
+            c.pointer = (button == MouseButton::Left).then_some((20., 30.));
+            let mut tilt = (button == MouseButton::Right).then_some((0.2, 0.4, true));
+            let up = Event::MouseButtonUp {
+                timestamp: 0,
+                window_id: 1,
+                which: 0,
+                mouse_btn: button,
+                clicks: 1,
+                x: 20,
+                y: 30,
+            };
+            assert!(!c.event(&up, (20., 30.), VP, &mut tilt));
+            assert!(c.pending.is_empty());
+        }
     }
 
     #[test]
