@@ -523,6 +523,41 @@ int test_UINib_visible_windows_become_key(void) {
 - (instancetype)initWithBarButtonSystemItem:(NSInteger)item target:(id)target action:(SEL)action;
 @end
 
+@interface UIView (AutoresizingTest)
+- (void)setAutoresizingMask:(NSUInteger)mask;
+- (void)setNeedsLayout;
+- (void)layoutIfNeeded;
+@end
+
+// https://developer.apple.com/documentation/uikit/uiview/autoresizingmask-swift.property
+int test_UIView_flexible_margins(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIView *parent = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+  UIView *child = [[UIView alloc] initWithFrame:CGRectMake(40, 160, 100, 100)];
+  [child setAutoresizingMask:1 | 4 | 8 | 32];
+  [parent addSubview:child];
+  [parent setNeedsLayout];
+  [parent layoutIfNeeded];
+  int result = 0;
+  CGRect frame = [child frame];
+  if (frame.origin.x != 40 || frame.origin.y != 160)
+    result = -1;
+  [parent setBounds:CGRectMake(0, 0, 400, 400)];
+  [parent layoutIfNeeded];
+  [parent setNeedsLayout];
+  [parent layoutIfNeeded];
+  frame = [child frame];
+  if (frame.origin.x != 60 || frame.origin.y != 240 ||
+      frame.size.width != 100 || frame.size.height != 100)
+    result = -2;
+  if ([parent hitTest:CGPointMake(70, 250) withEvent:nil] != child)
+    result = -3;
+  [child release];
+  [parent release];
+  [pool release];
+  return result;
+}
+
 @interface UIView (NavigationLayoutTest)
 - (UIView *)superview;
 @end
@@ -9439,6 +9474,7 @@ struct {
     FUNC_DEF(test_NSManagedObject_attribute_accessors),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
+    FUNC_DEF(test_UIView_flexible_margins),
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),

@@ -161,11 +161,7 @@ pub(crate) struct UIViewHostObject {
     is_animating: bool,
     clips_to_bounds: bool,
     is_uncontrolled: bool,
-    /// Strong refs to attached `UIGestureRecognizer*` instances. Used by
-    /// `addGestureRecognizer:` / `removeGestureRecognizer:` /
-    /// `gestureRecognizers`. We don't dispatch real gesture recognition;
-    /// keeping a list is enough to avoid `Unknown selector` panics in
-    /// games that wire pinch/pan/tap recognizers up at startup.
+    /// The view owns each attached recognizer. The back-pointer is weak.
     gesture_recognizers: Vec<id>,
     // ----- UIAccessibility informal protocol (NSObject category in real
     // iOS, but in practice only meaningful for views). All properties
@@ -1125,7 +1121,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         0
     };
 
-    let key_autoresizes_subviews = get_static_str(env, "UIAutoresizesSubviews");
+    let key_autoresizes_subviews = get_static_str(env, "UIAutoresizeSubviews");
+    let key_autoresizes_subviews = if msg![env; coder containsValueForKey:key_autoresizes_subviews] {
+        key_autoresizes_subviews
+    } else {
+        get_static_str(env, "UIAutoresizesSubviews")
+    };
     let autoresizes_subviews: bool = if msg![env; coder containsValueForKey:key_autoresizes_subviews] { msg![env; coder decodeBoolForKey:key_autoresizes_subviews] } else { true };
 
     // Interface Builder archives this for views whose "User Interaction
@@ -1174,6 +1175,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     for i in 0..subview_count {
         let subview: id = msg![env; subviews objectAtIndex:i];
         () = msg![env; this addSubview:subview];
+    }
+
+    // Some archives store the array directly. Others attach recognizers
+    // later through UIRuntimeOutletCollectionConnection.
+    let key = get_static_str(env, "UIGestureRecognizers");
+    if msg![env; coder containsValueForKey:key] {
+        let recognizers: id = msg![env; coder decodeObjectForKey:key];
+        () = msg![env; this setGestureRecognizers:recognizers];
     }
 
     {
@@ -1469,20 +1478,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // MARK: - Gesture recognizers
-//
-// These methods just track recognizers in a `Vec<id>`. Gesture recognition is
-// not dispatched; this is enough to keep games from crashing on startup when
-// they wire up `UIPinchGestureRecognizer` / `UITapGestureRecognizer` etc.
 
+// https://developer.apple.com/documentation/uikit/uiview/addgesturerecognizer(_:)
 - (())addGestureRecognizer:(id)recognizer {
     if recognizer == nil { return; }
+    let previous: id = msg![env; recognizer view];
+    if previous == this { return; }
     retain(env, recognizer);
+    if previous != nil {
+        () = msg![env; previous removeGestureRecognizer:recognizer];
+    }
     env.objc.borrow_mut::<UIViewHostObject>(this).gesture_recognizers.push(recognizer);
-    // Apple docs: -addGestureRecognizer: sets the recognizer's `view` to
-    // the receiver. The recognizer holds this back-pointer weakly.
-    // Use msg_send to set the view property so it goes through the ObjC
-    // dispatch and handles subclass host objects correctly.
-    let _: () = crate::objc::msg![env; recognizer setView:this];
+    super::ui_gesture_recognizer::set_view(env, recognizer, this);
 }
 
 - (())removeGestureRecognizer:(id)recognizer {
@@ -1510,26 +1517,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setGestureRecognizers:(id)recognizers { // NSArray*
-    // Per Apple docs: replaces the current set of recognizers. Iterate the
-    // existing list, release each, replace, retain new ones.
-    let old: Vec<id> =
-        env.objc.borrow::<UIViewHostObject>(this).gesture_recognizers.clone();
-    for r in &old {
-        // Clear the recognizer's view back-pointer before releasing.
-        super::ui_gesture_recognizer::set_view(env, *r, nil);
+    let old = gesture_recognizers(env, this);
+    for recognizer in old {
+        () = msg![env; this removeGestureRecognizer:recognizer];
     }
-    for r in old { release(env, r); }
-    let mut new_list: Vec<id> = Vec::new();
-    if recognizers != nil {
-        let count: NSUInteger = msg![env; recognizers count];
-        for i in 0..count {
-            let r: id = msg![env; recognizers objectAtIndex:i];
-            if r != nil { retain(env, r); new_list.push(r); }
-        }
-    }
-    env.objc.borrow_mut::<UIViewHostObject>(this).gesture_recognizers = new_list.clone();
-    for r in &new_list {
-        super::ui_gesture_recognizer::set_view(env, *r, this);
+    let count: NSUInteger = msg![env; recognizers count];
+    for i in 0..count {
+        let recognizer: id = msg![env; recognizers objectAtIndex:i];
+        () = msg![env; this addGestureRecognizer:recognizer];
     }
 }
 

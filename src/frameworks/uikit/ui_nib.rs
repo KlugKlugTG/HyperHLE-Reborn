@@ -387,14 +387,12 @@ pub const CLASSES: ClassExports = objc_classes! {
             .objc
             .lookup_selector(&selector)
             .unwrap_or_else(|| env.objc.register_host_selector(selector.clone(), &mut env.mem));
-        log!(
-            "UIRuntimeEventConnection: [{:?} addTarget:{:?} action:{} forControlEvents:{:#x}]",
-            source,
-            destination,
-            selector,
-            event_mask,
-        );
-        () = msg![env; source addTarget:destination action:action forControlEvents:event_mask];
+        let class = env.objc.get_known_class("UIGestureRecognizer", &mut env.mem);
+        if msg![env; source isKindOfClass:class] {
+            () = msg![env; source addTarget:destination action:action];
+        } else {
+            () = msg![env; source addTarget:destination action:action forControlEvents:event_mask];
+        }
     } else {
         log!(
             "Warning: UIRuntimeEventConnection skipping connect — source={:?} destination={:?} label={:?}",
@@ -413,10 +411,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host_obj = env.objc.borrow_mut::<UIRuntimeEventConnectionHostObject>(this);
     host_obj.event_mask = event_mask as UIControlEvents;
     this
-}
-
-- (())dealloc {
-    env.objc.dealloc_object(this, &mut env.mem)
 }
 
 @end
@@ -470,11 +464,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    let label_str = to_rust_string(env, label);
-    log_dbg!(
-        "UIRuntimeOutletCollectionConnection: connecting outlet collection '{}' on {:?} -> {:?}",
-        label_str, source, destination
-    );
+    // UIView returns an immutable snapshot. Appending to it neither
+    // attaches the recognizer nor establishes its weak view pointer.
+    // https://developer.apple.com/documentation/uikit/uiview/addgesturerecognizer(_:)
+    if to_rust_string(env, label) == "gestureRecognizers" {
+        let view_class = env.objc.get_known_class("UIView", &mut env.mem);
+        if msg![env; source isKindOfClass:view_class] {
+            () = msg![env; source addGestureRecognizer:destination];
+            return;
+        }
+    }
 
     // Try to get the existing array for this key
     let existing_array: id = msg![env; source valueForKey:label];
@@ -623,4 +622,106 @@ fn load_nib_file(env: &mut Environment, ui_nib: id, path: GuestPathBuf) -> Resul
     }
 
     Ok(unarchiver)
+}
+
+// https://developer.apple.com/documentation/uikit/uiview/gesturerecognizers
+// https://developer.apple.com/documentation/uikit/uigesturerecognizer/addtarget(_:action:)
+#[test]
+fn archived_gestures_receive_touches_after_nib_loading() {
+    use super::ui_gesture_recognizer::{touches_began, touches_ended};
+    use plist::{Uid, Value};
+
+    fn dict<const N: usize>(fields: [(&str, Value); N]) -> Value {
+        Value::Dictionary(fields.into_iter().collect())
+    }
+    let uid = |index| Value::Uid(Uid::new(index));
+    let class = |name: &str| dict([("$classname", name.into())]);
+
+    // The view archives a tap directly and adds a pan via an outlet
+    // collection. The event connects the tap to the view's own method.
+    let objects = vec![
+        "$null".into(),
+        dict([("$class", uid(10)), ("UIFrame", uid(2)), ("UIGestureRecognizers", uid(3))]),
+        "{{0, 0}, {100, 100}}".into(),
+        dict([("$class", uid(11)), ("NS.objects", Value::Array(vec![uid(4)]))]),
+        dict([("$class", uid(12))]),
+        dict([("$class", uid(13)), ("UIMinimumNumberOfTouches", 2.into())]),
+        dict([
+            ("$class", uid(14)),
+            ("UISource", uid(1)),
+            ("UIDestination", uid(5)),
+            ("UILabel", uid(7)),
+        ]),
+        "gestureRecognizers".into(),
+        dict([
+            ("$class", uid(15)),
+            ("UISource", uid(4)),
+            ("UIDestination", uid(1)),
+            ("UILabel", uid(9)),
+        ]),
+        "removeFromSuperview".into(),
+        class("UIView"),
+        class("NSArray"),
+        class("UITapGestureRecognizer"),
+        class("UIPanGestureRecognizer"),
+        class("UIRuntimeOutletCollectionConnection"),
+        class("UIRuntimeEventConnection"),
+    ];
+    let archive = dict([
+        ("$archiver", "NSKeyedArchiver".into()),
+        ("$version", 100000.into()),
+        ("$objects", Value::Array(objects)),
+        ("$top", dict([("view", uid(1)), ("outlet", uid(6)), ("event", uid(8))])),
+    ]);
+    let mut bytes = Vec::new();
+    archive.to_writer_binary(&mut bytes).unwrap();
+
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let env = &mut Environment::new_without_app(options, icon).unwrap();
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let len = bytes.len() as NSUInteger;
+    let buffer = env.mem.alloc(len);
+    env.mem.bytes_at_mut(buffer.cast(), len).copy_from_slice(&bytes);
+    let data: id = msg_class![env; NSData dataWithBytesNoCopy:buffer length:len];
+    let coder: id = msg_class![env; NSKeyedUnarchiver alloc];
+    let coder: id = msg![env; coder initForReadingWithData:data];
+    let key = get_static_str(env, "view");
+    let view: id = msg![env; coder decodeObjectForKey:key];
+    for name in ["outlet", "event"] {
+        let key = get_static_str(env, name);
+        let connection: id = msg![env; coder decodeObjectForKey:key];
+        () = msg![env; connection connect];
+    }
+    let parent: id = msg_class![env; UIView new];
+    () = msg![env; parent addSubview:view];
+    release(env, coder);
+    release(env, pool);
+
+    // After the archive is gone only the view owns its recognizers.
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let gestures: id = msg![env; view gestureRecognizers];
+    let count: NSUInteger = msg![env; gestures count];
+    assert_eq!(count, 2);
+    let pan: id = msg![env; gestures objectAtIndex:1u32];
+    let minimum: NSUInteger = msg![env; pan minimumNumberOfTouches];
+    assert_eq!(minimum, 2);
+    let touch: id = msg_class![env; UITouch new];
+    let touches: id = msg_class![env; NSSet setWithObject:touch];
+    retain(env, view);
+    let before: id = msg![env; view superview];
+    assert_eq!(before, parent);
+    touches_began(env, view, touches);
+    touches_ended(env, view, touches);
+    let after: id = msg![env; view superview];
+    assert_eq!(after, nil);
+    release(env, view);
+    release(env, touch);
+    release(env, parent);
+    release(env, pool);
 }

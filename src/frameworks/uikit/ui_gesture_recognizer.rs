@@ -12,7 +12,7 @@ use super::ui_touch::{
     UITouchPhase, UITouchPhaseBegan, UITouchPhaseCancelled, UITouchPhaseEnded,
     UITouchPhaseMoved,
 };
-use crate::frameworks::foundation::{NSInteger, NSUInteger};
+use crate::frameworks::foundation::{ns_string::get_static_str, NSInteger, NSUInteger};
 use crate::objc::{id, msg, msg_class, msg_send, nil, release, retain, objc_classes, ClassExports, HostObject, NSZonePtr, SEL};
 use crate::Environment;
 
@@ -48,8 +48,7 @@ impl GestureKind {
 
 pub(super) struct UIGestureRecognizerHostObject {
     // UIKit does not retain targets, delegates or the associated view.
-    target: id,
-    action: Option<SEL>,
+    targets: Vec<(id, SEL)>,
     delegate: id,
     pub(super) view: id,
     kind: GestureKind,
@@ -88,8 +87,7 @@ impl HostObject for UIGestureRecognizerHostObject {}
 impl UIGestureRecognizerHostObject {
     fn new(kind: GestureKind) -> Self {
         Self {
-            target: nil,
-            action: None,
+            targets: Vec::new(),
             delegate: nil,
             view: nil,
             kind,
@@ -129,24 +127,74 @@ impl Default for UIGestureRecognizerHostObject {
     }
 }
 
-fn init_with_target(env: &mut Environment, this: id, target: id, action: SEL) -> id {
-    let recognizer = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
-    recognizer.target = target;
-    recognizer.action = if action.is_null() { None } else { Some(action) };
-    this
+// Interface Builder writes only non-default properties. Preserve the
+// subclass defaults set at allocation when a key is absent.
+// https://github.com/ThatSkyOldServer/IOS2Android/blob/main/runtime/frameworks/uikit/nib.inc
+fn decode_gesture(env: &mut Environment, this: id, coder: id) {
+    macro_rules! decode {
+        ($key:literal, $decoder:ident, $setter:ident, $ty:ty) => {{
+            let key = get_static_str(env, $key);
+            if msg![env; coder containsValueForKey:key] {
+                let value: $ty = msg![env; coder $decoder:key];
+                () = msg![env; this $setter:value];
+            }
+        }};
+    }
+    macro_rules! count {
+        ($key:literal, $setter:ident) => {{
+            let key = get_static_str(env, $key);
+            if msg![env; coder containsValueForKey:key] {
+                let value: NSInteger = msg![env; coder decodeIntegerForKey:key];
+                if let Ok(count) = NSUInteger::try_from(value) {
+                    () = msg![env; this $setter:count];
+                }
+            }
+        }};
+    }
+    decode!("UIEnabled", decodeBoolForKey, setEnabled, bool);
+    decode!("UICancelsTouchesInView", decodeBoolForKey, setCancelsTouchesInView, bool);
+    decode!("UIDelaysTouchesBegan", decodeBoolForKey, setDelaysTouchesBegan, bool);
+    decode!("UIDelaysTouchesEnded", decodeBoolForKey, setDelaysTouchesEnded, bool);
+
+    let kind = env.objc.borrow::<UIGestureRecognizerHostObject>(this).kind;
+    if matches!(kind, GestureKind::Tap | GestureKind::LongPress | GestureKind::Swipe) {
+        count!("UINumberOfTouchesRequired", setNumberOfTouchesRequired);
+    }
+    if matches!(kind, GestureKind::Tap | GestureKind::LongPress) {
+        count!("UINumberOfTapsRequired", setNumberOfTapsRequired);
+        decode!("UIAllowableMovement", decodeFloatForKey, setAllowableMovement, CGFloat);
+    }
+    match kind {
+        GestureKind::Pan => {
+            count!("UIMinimumNumberOfTouches", setMinimumNumberOfTouches);
+            count!("UIMaximumNumberOfTouches", setMaximumNumberOfTouches);
+            count!("UIPanGestureRecognizer.minimumNumberOfTouches", setMinimumNumberOfTouches);
+            count!("UIPanGestureRecognizer.maximumNumberOfTouches", setMaximumNumberOfTouches);
+        }
+        GestureKind::Swipe => {
+            count!("UIDirection", setDirection);
+            count!("UISwipeGestureRecognizer.direction", setDirection);
+        }
+        GestureKind::LongPress => {
+            let key = get_static_str(env, "UIMinimumPressDuration");
+            if msg![env; coder containsValueForKey:key] {
+                let seconds: f32 = msg![env; coder decodeFloatForKey:key];
+                () = msg![env; this setMinimumPressDuration:(f64::from(seconds))];
+            }
+        }
+        _ => {}
+    }
 }
 
 fn send_action(env: &mut Environment, recognizer: id) {
-    let (target, action) = {
-        let host = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer);
-        (host.target, host.action)
-    };
-    let Some(action) = action else { return };
-    if target == nil {
-        log!("TODO: UIGestureRecognizer target:nil responder-chain dispatch is unsupported");
-        return;
+    // Guest actions may modify their own registrations.
+    let targets = env.objc.borrow::<UIGestureRecognizerHostObject>(recognizer).targets.clone();
+    for (target, action) in targets {
+        send_to_target(env, recognizer, target, action);
     }
+}
 
+fn send_to_target(env: &mut Environment, recognizer: id, target: id, action: SEL) {
     let colon_count = action
         .as_str(&env.mem)
         .bytes()
@@ -178,7 +226,31 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithTarget:(id)target action:(SEL)action {
-    init_with_target(env, this, target, action)
+    () = msg![env; this addTarget:target action:action];
+    this
+}
+
+- (id)initWithCoder:(id)coder {
+    decode_gesture(env, this, coder);
+    this
+}
+
+// https://developer.apple.com/documentation/uikit/uigesturerecognizer/addtarget(_:action:)
+- (())addTarget:(id)target action:(SEL)action {
+    if target == nil || action.is_null() { return; }
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    if !host.targets.contains(&(target, action)) {
+        host.targets.push((target, action));
+    }
+}
+
+// nil and NULL are wildcards for their respective fields.
+// https://developer.apple.com/documentation/uikit/uigesturerecognizer/removetarget(_:action:)
+- (())removeTarget:(id)target action:(SEL)action {
+    let host = env.objc.borrow_mut::<UIGestureRecognizerHostObject>(this);
+    host.targets.retain(|&(t, a)| {
+        (target != nil && target != t) || (!action.is_null() && action != a)
+    });
 }
 
 - (id)delegate { env.objc.borrow::<UIGestureRecognizerHostObject>(this).delegate }
