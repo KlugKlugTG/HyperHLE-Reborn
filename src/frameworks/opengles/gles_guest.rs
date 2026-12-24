@@ -562,6 +562,29 @@ fn glDisableClientState(env: &mut Environment, array: GLenum) {
     });
 }
 
+// EAGL exposes no program binary formats. Host binaries are specific to a
+// driver and its shader compiler. Advertising them here enables guest caches
+// for a different GPU, even though we translate the guest shader sources.
+// ES 3.0 allows zero formats. In that case the list query writes no values.
+// https://github.com/google/filament/issues/7520
+// https://github.com/KhronosGroup/VK-GL-CTS/blob/main/modules/gles3/functional/es3fIntegerStateQueryTests.cpp#L3327-L3332
+fn query_program_binary_formats<T: crate::mem::SafeWrite + Default>(
+    gles: &dyn GLES,
+    mem: &mut Mem,
+    pname: GLenum,
+    params: MutPtr<T>,
+) -> bool {
+    use crate::gles::gles30_raw as gl;
+    match pname {
+        gl::NUM_PROGRAM_BINARY_FORMATS if gles.is_es3() => {
+            mem.write(params, T::default());
+            true
+        }
+        gl::PROGRAM_BINARY_FORMATS if gles.is_es3() => true,
+        _ => false,
+    }
+}
+
 fn glGetBooleanv(env: &mut Environment, pname: GLenum, params: MutPtr<GLboolean>) {
     if params.is_null() {
         return;
@@ -576,6 +599,9 @@ fn glGetBooleanv(env: &mut Environment, pname: GLenum, params: MutPtr<GLboolean>
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
+        if query_program_binary_formats(gles, mem, pname, params) {
+            return;
+        }
         let params = mem.ptr_at_mut(params, 16);
         unsafe { gles.GetBooleanv(pname, params) };
     });
@@ -594,6 +620,9 @@ fn glGetFloatv(env: &mut Environment, pname: GLenum, params: MutPtr<GLfloat>) {
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
+        if query_program_binary_formats(gles, mem, pname, params) {
+            return;
+        }
         let params = mem.ptr_at_mut(params, 16);
         unsafe { gles.GetFloatv(pname, params) };
     });
@@ -615,7 +644,6 @@ fn glGetIntegerv(env: &mut Environment, pname: GLenum, params: MutPtr<GLint>) {
     if params.is_null() {
         return;
     }
-    if pname==0x87fe && std::env::var("API").as_deref()==Ok("binary") {env.mem.write(params,0);return;}
     if pname == 0x821D {
         // GL_NUM_EXTENSIONS
         let Some(context) = *env
@@ -668,6 +696,9 @@ fn glGetIntegerv(env: &mut Environment, pname: GLenum, params: MutPtr<GLint>) {
                 return;
             }
             with_ctx_and_mem(env, |gles, mem| {
+                if query_program_binary_formats(gles, mem, pname, params) {
+                    return;
+                }
                 let params = mem.ptr_at_mut(params, 16);
                 unsafe { gles.GetIntegerv(pname, params) };
             });
@@ -5713,6 +5744,16 @@ fn glGetAttachedShaders(
 }
 
 fn glGetProgramiv(env: &mut Environment, program: GLuint, pname: GLenum, params: MutPtr<GLint>) {
+    if pname == crate::gles::gles30_raw::PROGRAM_BINARY_LENGTH {
+        with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
+            if let Some(error) = program_name_error(gles, program) {
+                shadow.record_error(error);
+            } else if !params.is_null() {
+                mem.write(params, 0);
+            }
+        });
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let mut val: GLint = 0;
         gles.GetProgramiv(program, pname, &mut val);
@@ -8015,67 +8056,44 @@ fn query_uniform_block_name(
     length
 }
 
-/// `void glProgramBinary(GLuint program, GLenum binaryFormat,
-///                       const void *binary, GLsizei length)`.
+// Program queries distinguish a shader name from an unallocated name.
+// Validate it before checking the format, including on old cache reads.
+// https://github.com/google/angle/blob/167a0812283816819b7b15f7d0a804e5d2420712/src/libANGLE/validationES.cpp#L5003-L5063
+fn program_name_error(gles: &mut dyn GLES, program: GLuint) -> Option<GLenum> {
+    if unsafe { gles.IsProgram(program) } != 0 {
+        None
+    } else if unsafe { gles.IsShader(program) } != 0 {
+        Some(gles11::INVALID_OPERATION)
+    } else {
+        Some(gles11::INVALID_VALUE)
+    }
+}
+
 fn glProgramBinary(
     env: &mut Environment,
     program: GLuint,
-    binary_format: GLenum,
-    binary: ConstVoidPtr,
-    length: GLsizei,
+    _binary_format: GLenum,
+    _binary: ConstVoidPtr,
+    _length: GLsizei,
 ) {
-    let len = length.max(0) as GuestUSize;
-    with_ctx_and_mem(env, |gles, mem| unsafe {
-        let host_ptr: *const GLvoid = if binary.is_null() || len == 0 {
-            std::ptr::null()
-        } else {
-            mem.bytes_at(binary.cast(), len).as_ptr().cast()
-        };
-        log!("DBG514 binary program={program} length={length}");
-        gles.ProgramBinary(program, binary_format, host_ptr, length);
+    // No format in the guest's list can match. Leave the program intact.
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| {
+        shadow.record_error(program_name_error(gles, program).unwrap_or(gles11::INVALID_ENUM));
     });
 }
 
-/// `void glGetProgramBinary(GLuint program, GLsizei bufSize,
-///                          GLsizei *length, GLenum *binaryFormat,
-///                          void *binary)`.
 fn glGetProgramBinary(
     env: &mut Environment,
     program: GLuint,
-    buf_size: GLsizei,
-    length: MutPtr<GLsizei>,
-    binary_format: MutPtr<GLenum>,
-    binary: MutVoidPtr,
+    _buf_size: GLsizei,
+    _length: MutPtr<GLsizei>,
+    _binary_format: MutPtr<GLenum>,
+    _binary: MutVoidPtr,
 ) {
-    if buf_size <= 0 || binary.is_null() {
-        if !length.is_null() {
-            env.mem.write(length, 0);
-        }
-        return;
-    }
-    let cap = buf_size as usize;
-    let mut host_buf: Vec<u8> = vec![0u8; cap];
-    let mut host_length: GLsizei = 0;
-    let mut host_format: GLenum = 0;
-    with_ctx_and_mem(env, |gles, _mem| unsafe {
-        gles.GetProgramBinary(
-            program,
-            buf_size,
-            &mut host_length,
-            &mut host_format,
-            host_buf.as_mut_ptr() as *mut GLvoid,
-        );
+    // No retrievable binary. On failure all output parameters are untouched.
+    with_ctx_mem_and_shadow(env, |gles, _mem, shadow| {
+        shadow.record_error(program_name_error(gles, program).unwrap_or(gles11::INVALID_OPERATION));
     });
-    let n = (host_length.max(0) as usize).min(cap);
-    log!("DBG514 save program={program} length={n}");
-    let dst = env.mem.bytes_at_mut(binary.cast(), n as GuestUSize);
-    dst.copy_from_slice(&host_buf[..n]);
-    if !length.is_null() {
-        env.mem.write(length, host_length);
-    }
-    if !binary_format.is_null() {
-        env.mem.write(binary_format, host_format);
-    }
 }
 
 fn glReleaseShaderCompiler(env: &mut Environment) {
@@ -9057,8 +9075,16 @@ fn glGetSamplerParameterfv(
 
 // -- Indexed / 64-bit state queries (OpenGL ES 3.0 §6.1.1) --
 fn glGetInteger64v(env: &mut Environment, pname: GLenum, data: MutPtr<i64>) {
-    let data = env.mem.ptr_at_mut(data, 16);
-    with_ctx_and_mem(env, |gles, _mem| unsafe { gles.GetInteger64v(pname, data) });
+    if data.is_null() {
+        return;
+    }
+    with_ctx_and_mem(env, |gles, mem| {
+        if query_program_binary_formats(gles, mem, pname, data) {
+            return;
+        }
+        let data = mem.ptr_at_mut(data, 16);
+        unsafe { gles.GetInteger64v(pname, data) };
+    });
 }
 
 fn glGetIntegeri_v(env: &mut Environment, target: GLenum, index: GLuint, data: MutPtr<GLint>) {
@@ -10465,6 +10491,14 @@ mod es3_query_tests {
             self.es3
         }
 
+        unsafe fn IsProgram(&mut self, name: GLuint) -> GLboolean {
+            (name == 42) as GLboolean
+        }
+
+        unsafe fn IsShader(&mut self, name: GLuint) -> GLboolean {
+            (name == 19) as GLboolean
+        }
+
         unsafe fn GetIntegerv(&mut self, pname: GLenum, value: *mut GLint) {
             assert!(self.es3);
             *value = match pname {
@@ -10508,6 +10542,38 @@ mod es3_query_tests {
                 *output.add(n) = 0;
             }
         }
+    }
+
+    #[test]
+    fn es3_program_formats_are_independent_of_the_host_driver() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let out: MutPtr<GLint> = mem.alloc(8).cast();
+        let driver = Driver { es3: true };
+        mem.write(out, -1);
+        mem.write(out + 1, -2);
+        let count = gl::NUM_PROGRAM_BINARY_FORMATS;
+        let formats = gl::PROGRAM_BINARY_FORMATS;
+        assert!(query_program_binary_formats(
+            &driver, &mut mem, formats, out
+        ));
+        assert_eq!(mem.read(out), -1);
+        assert!(query_program_binary_formats(&driver, &mut mem, count, out));
+        assert_eq!(mem.read(out), 0);
+        assert_eq!(mem.read(out + 1), -2);
+        let driver = Driver { es3: false };
+        assert!(!query_program_binary_formats(&driver, &mut mem, count, out));
+    }
+
+    #[test]
+    fn program_binary_calls_validate_the_object_name_first() {
+        let mut driver = Driver { es3: true };
+        assert_eq!(program_name_error(&mut driver, 42), None);
+        assert_eq!(
+            program_name_error(&mut driver, 19),
+            Some(gl::INVALID_OPERATION)
+        );
+        assert_eq!(program_name_error(&mut driver, 0), Some(gl::INVALID_VALUE));
     }
 
     #[test]

@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 env:
-  SOURCE: "${{ github.sha }}"
+  SOURCE: "8d6a10af528a3db1ff865bb4ea5a1fe89f07a1fe"
   RUSTFLAGS: "-C link-arg=-latomic"
   CFLAGS: -std=gnu17
   ALSOFT_DRIVERS: "null"
@@ -17,7 +17,7 @@ env:
   TOUCHHLE_FRAME_TIMES: "1"
   TOUCHHLE_STALL_DIAG: "1"
   TOUCHHLE_PROFILE_RUNTIME: "1"
-  STEPS: "1:- 12:- 13:- 34:- 42:- 55:0.642,0.823 5:- 10:-"
+  STEPS: "1:- 12:- 16:- 12:- 12:- 10:- 10:- 15:- 17:- 15:- 15:- 25:0.642,0.823 4:- 6:0.942,0.60 3:- 4:- 3:0.825,0.87 6:- 8:0.82,0.87 12:- 15:-"
 jobs:
   build:
     env:
@@ -57,16 +57,56 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: emulator/
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+      - run: git rev-parse HEAD && test "$(git rev-parse HEAD)" = "$SOURCE"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL --retry 3 https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL --retry 3 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked -- --nocapture
   replay:
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        path: [trace]
+        path: [default, es2]
     env:
       API: ${{ matrix.path }}
       TOUCHHLE_TRACE_TOUCHES: "1"
-      TOUCHHLE_TRACE_UNIFORMS: "0"
       MESA_DEBUG: "1"
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -102,6 +142,10 @@ jobs:
               print(b,info.get('CFBundleIdentifier'),info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
               assert '1.0.0' in (info.get('CFBundleVersion'),info.get('CFBundleShortVersionString'))
           PY
+      - name: Collect a strict headless startup trace
+        run: |
+          (cd emulator; timeout 15 ./HyperHLE "$RUNNER_TEMP/game.ipa" --headless) > results/headless.log 2>&1 || echo "Headless exit $?"
+          tail -15 results/headless.log | cut -b 1-300
       - name: Capture the intro and accept the tutorial
         run: |
           for api in "$API"; do
@@ -109,10 +153,8 @@ jobs:
             args=()
             for step in $STEPS; do args+=(--step "$step"); done
             extra=()
-            if [[ $api == keep ]]; then export HLE_TEST_KEEP=1; fi
-            if [[ $api == legacy ]]; then extra+=(--legacy-gles-buffers); fi
             if [[ $api == es2 ]]; then extra+=(--no-gles3); fi
-            timeout 260s xvfb-run -a -s '-screen 0 1280x960x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe "runtime-$api/HyperHLE" --cwd "runtime-$api" --out "results/$api" "${args[@]}" --final-wait 6 --require-frame-change --require-frame-content --require-eagl-frames --require-touch-delivery -- --overlay=off --no-error-popup "${extra[@]}" > "results/$api.txt" 2>&1 &
+            timeout 320s xvfb-run -a -s '-screen 0 1280x960x24' python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe "runtime-$api/HyperHLE" --cwd "runtime-$api" --out "results/$api" "${args[@]}" --final-wait 6 --require-frame-change --require-frame-content --require-eagl-frames --require-touch-delivery -- --overlay=off --no-error-popup "${extra[@]}" > "results/$api.txt" 2>&1 &
             pids+=("$!")
           done
           status=0
@@ -134,27 +176,24 @@ jobs:
             )
           done
           mkdir preview
-          python3 -m pip install --quiet capstone
-          python3 - <<'PY'
-          from pathlib import Path
-          import capstone
-          md=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_THUMB)
-          md.skipdata=True
-          for p in Path('.').rglob("site-*.bin"):
-              at=int(p.stem.split('-')[1],16)
-              with open("preview/calls-%x.log"%at,"w") as out:
-                  for ins in md.disasm(p.read_bytes(),at-1024):
-                      print("%08x  %-10s %s"%(ins.address,ins.mnemonic,ins.op_str),file=out)
-              p.unlink()
-          PY
-          cp "results/$API/frames.jpg" preview/
-          grep -aE 'DBG514|shader.*error|link failed' "results/$API/emulator.log" | cut -b 1-600 | head -14000 > preview/trace.txt || true
+          cp "results/$API/frames.jpg" "results/$API/metrics.json" "results/$API.txt" preview/
+          grep -aiE 'Driver info:|device family is chosen|Shader warmup|ProgramBinary|EAGLContext.*first call|TRACE_TOUCH|touch.*delivered' "results/$API/emulator.log" | cut -b 1-300 | head -90 > preview/trace.txt || true
           grep -aE 'Mesa: error:' "results/$API/emulator.log" | cut -b11-250 | sort | uniq -c | sort -rn | head -30 >> preview/trace.txt || true
+          for file in results/"$API"/*.png; do
+            convert "$file" -resize '840>' -quality 93 "preview/$(basename "${file%.png}").jpg"
+          done
+      - name: Confirm ES3 and source compilation
+        if: matrix.path == 'default'
+        run: |
+          grep -F 'Creating OpenGL ES 3.0 graphics device' "results/$API/emulator.log"
+          grep -E 'category=_glLinkProgram calls=' "results/$API/emulator.log" | tail -4
+          if grep -qE 'category=_gl(Get)?ProgramBinary calls=' "results/$API/emulator.log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: preview-${{ matrix.path }}
           path: preview/
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

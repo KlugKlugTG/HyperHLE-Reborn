@@ -676,23 +676,7 @@ pub(super) fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i
     // line. The emulated filesystem is keyed by strings, so the name is
     // carried with replacement characters; the same bytes always map to the
     // same name, which keeps repeated opens of one cache entry consistent.
-    let raw=env.mem.cstr_at(path);
-    if raw.windows(8).any(|w|w==b"11111111") {
-        static ONCE:std::sync::Once=std::sync::Once::new();
-        ONCE.call_once(|| {
-            let regs=env.cpu.regs();
-            log!("DBG514 key {path:?} regs={regs:x?}");
-            let at=regs[14]&!1;
-            // Only diagnostic input to the runner-side Thumb call site trace.
-            let _=std::fs::write(format!("site-{at:x}.bin"),env.mem.bytes_at(ConstPtr::from_bits(at-1024),1040));
-        });
-    }
-    let mut encoded=String::new();
-    for chunk in raw.utf8_chunks() {
-        encoded.push_str(chunk.valid());
-        for c in chunk.invalid() {encoded.push_str(&format!("%{c:02X}"));}
-    }
-    let path_string = if std::env::var("API").as_deref()==Ok("escape"){encoded.clone()}else{env.mem.cstr_at_utf8_lossy(path).into_owned()};
+    let path_string = env.mem.cstr_at_utf8_lossy(path).into_owned();
 
     // Guest paths contain regular files and directories without symlinks,
     // so walking the VFS already satisfies O_NOFOLLOW.
@@ -780,7 +764,6 @@ pub(super) fn open_with_mode(env: &mut Environment, path: ConstPtr<u8>, flags: i
             -1
         }
     };
-    log!("DBG514 path lr={:#x} {:x} {res} req={encoded:?} => {actual_path_string:?}",env.cpu.regs()[14],flags);
     if res == -1 && (flags & O_CREAT) == 0 {
         env.note_missing_unity_player_archive(&path_string);
     }
