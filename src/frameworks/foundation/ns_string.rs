@@ -33,7 +33,7 @@ use crate::objc::{
     HostObject, NSZonePtr, ObjC,
 };
 use crate::{fs, Environment};
-use encoding_rs::{SHIFT_JIS, WINDOWS_1252};
+use encoding_rs::{EUC_KR, SHIFT_JIS, WINDOWS_1252};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
@@ -44,6 +44,8 @@ pub type NSStringEncoding = NSUInteger;
 pub const NSASCIIStringEncoding: NSUInteger = 1;
 pub const NSNEXTSTEPStringEncoding: NSUInteger = 2;
 pub const NSJapaneseEUCStringEncoding: NSUInteger = 3;
+// Core Foundation encodings without an NSString constant use bit 31.
+pub const NSKoreanEUCStringEncoding: NSUInteger = 0x8000_0940;
 pub const NSUTF8StringEncoding: NSUInteger = 4;
 pub const NSISOLatin1StringEncoding: NSUInteger = 5;
 pub const NSNonLossyASCIIStringEncoding: NSUInteger = 7;
@@ -90,6 +92,7 @@ const C_STRING_FRIENDLY_ENCODINGS: &[NSStringEncoding] = &[
     NSISOLatin2StringEncoding,
     NSShiftJISStringEncoding,
     NSJapaneseEUCStringEncoding,
+    NSKoreanEUCStringEncoding,
     NSNEXTSTEPStringEncoding,
     NSNextStepLatinStringEncoding,
 ];
@@ -171,6 +174,82 @@ fn encode_nextstep(string: &str) -> Vec<u8> {
         .collect()
 }
 
+// encoding_rs implements the larger Windows-949 repertoire. EUC-KR uses
+// ASCII and KS X 1001 pairs, both bytes in the range A1..FE.
+fn decode_euc_kr(bytes: &[u8]) -> Option<String> {
+    let mut input = bytes.iter().copied();
+    while let Some(lead) = input.next() {
+        if lead.is_ascii() {
+            continue;
+        }
+        if !matches!((lead, input.next()?), (0xa1..=0xfe, 0xa1..=0xfe)) {
+            return None;
+        }
+    }
+    EUC_KR
+        .decode_without_bom_handling_and_without_replacement(bytes)
+        .map(Cow::into_owned)
+}
+
+/// Return the longest complete prefix and its UTF-16 length. A zero loss
+/// byte stops conversion at the first character outside the repertoire.
+pub(crate) fn encode_euc_kr_prefix(
+    units: impl Iterator<Item = u16>,
+    max_bytes: usize,
+    loss_byte: u8,
+) -> (Vec<u8>, NSUInteger) {
+    let mut encoder = EUC_KR.new_encoder();
+    let mut bytes = Vec::new();
+    let mut consumed = 0;
+    for scalar in char::decode_utf16(units) {
+        let ch = scalar.unwrap_or(char::REPLACEMENT_CHARACTER);
+        let mut pair = [0; 2];
+        let (_, _, len) = encoder.encode_from_utf8_without_replacement(
+            ch.encode_utf8(&mut [0; 4]),
+            &mut pair,
+            false,
+        );
+        let encoded = match &pair[..len] {
+            [a] if a.is_ascii() => &pair[..1],
+            [0xa1..=0xfe, 0xa1..=0xfe] => &pair[..],
+            _ if loss_byte != 0 => std::slice::from_ref(&loss_byte),
+            _ => break,
+        };
+        if encoded.len() > max_bytes - bytes.len() {
+            break;
+        }
+        bytes.extend_from_slice(encoded);
+        consumed += ch.len_utf16() as NSUInteger;
+    }
+    (bytes, consumed)
+}
+
+// https://github.com/apple-oss-distributions/CF/blob/main/CFStringEncodingExt.h
+// https://github.com/hsivonen/encoding_rs/blob/master/src/euc_kr.rs
+#[test]
+fn korean_euc_strings_round_trip_without_windows_extensions() {
+    let encoding = NSKoreanEUCStringEncoding;
+    let bytes = b"A\xc7\xd1\xb1\xdb!";
+    let string = StringHostObject::decode(Cow::Borrowed(bytes), encoding).unwrap();
+    assert_eq!(string.to_utf8().unwrap(), "A한글!");
+    assert_eq!(encode_string("A한글!", encoding, false).unwrap().as_slice(), bytes);
+    assert!(C_STRING_FRIENDLY_ENCODINGS.contains(&encoding));
+    assert!(StringHostObject::decode(Cow::Borrowed(b"\xc7"), encoding).is_none());
+    // CP949 has a separate encoding ID. Its 81 41 encodes U+AC02.
+    assert!(StringHostObject::decode(Cow::Borrowed(b"\x81A"), encoding).is_none());
+    assert!(encode_string("\u{ac02}", encoding, false).is_none());
+    assert_eq!(encode_string("a🙂b", encoding, true).unwrap().as_slice(), b"a?b");
+}
+
+// https://developer.apple.com/documentation/corefoundation/cfstringgetbytes(_:_:_:_:_:_:_:_:)
+#[test]
+fn korean_euc_prefix_respects_byte_limits_and_utf16_counts() {
+    let encode = |limit, loss| encode_euc_kr_prefix("A가🙂!".encode_utf16(), limit, loss);
+    assert_eq!(encode(2, 0), (vec![b'A'], 1));
+    assert_eq!(encode(8, 0), (vec![b'A', 0xb0, 0xa1], 2));
+    assert_eq!(encode(4, b'*'), (vec![b'A', 0xb0, 0xa1, b'*'], 4));
+}
+
 /// Encode a Rust string into the byte representation for `encoding`.
 ///
 /// Returns `None` when the string contains characters that cannot be
@@ -179,8 +258,17 @@ fn encode_nextstep(string: &str) -> Vec<u8> {
 /// `cStringUsingEncoding:` yield nil/NULL on an inconvertible string.
 /// When `lossy` is true, unrepresentable characters are replaced with
 /// `?` (or the codec's own substitution) instead.
-fn encode_string(string: &str, encoding: NSStringEncoding, lossy: bool) -> Option<Vec<u8>> {
+pub(crate) fn encode_string(
+    string: &str,
+    encoding: NSStringEncoding,
+    lossy: bool,
+) -> Option<Vec<u8>> {
     match encoding {
+        NSKoreanEUCStringEncoding => {
+            let loss_byte = if lossy { b'?' } else { 0 };
+            let (bytes, count) = encode_euc_kr_prefix(string.encode_utf16(), usize::MAX, loss_byte);
+            (count as usize == string.encode_utf16().count()).then_some(bytes)
+        }
         NSASCIIStringEncoding => {
             let mut out = Vec::with_capacity(string.len());
             for c in string.chars() {
@@ -304,12 +392,13 @@ impl Default for StringHostObject {
 }
 impl HostObject for StringHostObject {}
 impl StringHostObject {
-    fn decode(bytes: Cow<[u8]>, encoding: NSStringEncoding) -> StringHostObject {
+    fn decode(bytes: Cow<[u8]>, encoding: NSStringEncoding) -> Option<Self> {
         if bytes.is_empty() {
-            return StringHostObject::Utf8(Cow::Borrowed(""));
+            return Some(Self::default());
         }
 
-        match encoding {
+        Some(match encoding {
+            NSKoreanEUCStringEncoding => Self::Utf8(Cow::Owned(decode_euc_kr(&bytes)?)),
             NSASCIIStringEncoding => {
                 // 7-bit ASCII: bytes >= 0x80 are not representable. Apple
                 // substitutes them, so use the Unicode replacement marker.
@@ -422,7 +511,16 @@ impl StringHostObject {
                     StringHostObject::Utf8(Cow::Owned(String::from_utf8_lossy(&bytes).into_owned()))
                 }
             }
-        }
+        })
+    }
+
+    fn init_decoded(env: &mut Environment, this: id, decoded: Option<Self>) -> id {
+        let Some(string) = decoded else {
+            release(env, this);
+            return nil;
+        };
+        *env.objc.borrow_mut(this) = string;
+        this
     }
     fn to_utf8(&self) -> Result<Cow<'static, str>, FromUtf16Error> {
         match self {
@@ -947,6 +1045,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (NSUInteger)lengthOfBytesUsingEncoding:(NSStringEncoding)encoding {
+    if encoding == NSKoreanEUCStringEncoding {
+        return encode_string(&to_rust_string(env, this), encoding, false)
+            .map_or(0, |bytes| bytes.len() as NSUInteger);
+    }
     // The number of bytes required to store the receiver in `encoding` is, by
     // definition, the length of its encoded byte representation. Reusing
     // `bytes_for_encoding` keeps this in exact agreement with what
@@ -1224,9 +1326,25 @@ pub const CLASSES: ClassExports = objc_classes! {
        maxLength:(NSUInteger)max_buffer_count
       usedLength:(MutPtr<NSUInteger>)used_length
         encoding:(NSStringEncoding)encoding
-         options:(NSUInteger)_options
+         options:(NSUInteger)options
            range:(NSRange)range
   remainingRange:(MutPtr<NSRange>)leftover {
+    if encoding == NSKoreanEUCStringEncoding {
+        let loss_byte = if options & 1 != 0 { b'?' } else { 0 };
+        let (count, used) = get_euc_kr_bytes(
+            env, this, range, buffer.cast(), max_buffer_count, loss_byte,
+        );
+        if !used_length.is_null() {
+            env.mem.write(used_length, used);
+        }
+        if !leftover.is_null() {
+            env.mem.write(leftover, NSRange {
+                location: range.location.saturating_add(count),
+                length: range.length - count,
+            });
+        }
+        return range.length == 0 || count != 0;
+    }
     // Re-encode the whole receiver, then slice by the requested UTF-16 range.
     let full_bytes = bytes_for_encoding(env, this, encoding);
 
@@ -1772,7 +1890,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         bytes.push(source_bytes[i]);
         i += 1;
     }
-    let host_object = StringHostObject::decode(Cow::Owned(bytes), encoding);
+    let Some(host_object) = StringHostObject::decode(Cow::Owned(bytes), encoding) else {
+        return nil;
+    };
     let class = env.objc.get_known_class("_touchHLE_NSString", &mut env.mem);
     let new = env.objc.alloc_object(class, Box::new(host_object), &mut env.mem);
     autorelease(env, new)
@@ -1982,6 +2102,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (bool)writeToFile:(id)path atomically:(bool)use_aux_file encoding:(NSStringEncoding)encoding error:(MutPtr<id>)_error {
     let string = to_rust_string(env, this);
     let bytes: Vec<u8> = match encoding {
+        NSKoreanEUCStringEncoding => {
+            let Some(bytes) = encode_string(&string, encoding, false) else {
+                return false;
+            };
+            bytes
+        }
         NSUTF16StringEncoding | NSUTF16LittleEndianStringEncoding => string.encode_utf16().flat_map(u16::to_le_bytes).collect(),
         NSUTF16BigEndianStringEncoding => string.encode_utf16().flat_map(u16::to_be_bytes).collect(),
         NSUTF32LittleEndianStringEncoding => string.chars().flat_map(|c| (c as u32).to_le_bytes()).collect(),
@@ -2423,9 +2549,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         return nil;
     }
     let slice = env.mem.bytes_at(bytes, len);
-    let host_object = StringHostObject::decode(Cow::Borrowed(slice), encoding);
-    *env.objc.borrow_mut(this) = host_object;
-    this
+    let decoded = StringHostObject::decode(Cow::Borrowed(slice), encoding);
+    StringHostObject::init_decoded(env, this, decoded)
 }
 
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
@@ -2500,9 +2625,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         msg_class![env; NSString defaultCStringEncoding]
     };
-    let host_object = StringHostObject::decode(Cow::Owned(bytes), encoding);
-    *env.objc.borrow_mut(this) = host_object;
-    this
+    let decoded = StringHostObject::decode(Cow::Owned(bytes), encoding);
+    StringHostObject::init_decoded(env, this, decoded)
 }
 
 - (id)initWithContentsOfFile:(id)path encoding:(NSStringEncoding)encoding error:(MutPtr<id>)error {
@@ -2551,9 +2675,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     // read on failure. Gangstar: Miami Vindication passes stack garbage that
     // happens to point at one of its C++ vtables, and writing nil there made
     // a later virtual call jump to address 0.
-    let host_object = StringHostObject::decode(Cow::Owned(bytes), encoding);
-    *env.objc.borrow_mut(this) = host_object;
-    this
+    let decoded = StringHostObject::decode(Cow::Owned(bytes), encoding);
+    StringHostObject::init_decoded(env, this, decoded)
 }
 
 - (id)initWithContentsOfFile:(id)path usedEncoding:(MutPtr<NSUInteger>)enc error:(MutPtr<id>)error {
@@ -2588,9 +2711,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.mem.write(enc, encoding);
     }
     // `*error` is left alone on success, see above.
-    let host_object = StringHostObject::decode(Cow::Owned(bytes), encoding);
-    *env.objc.borrow_mut(this) = host_object;
-    this
+    let decoded = StringHostObject::decode(Cow::Owned(bytes), encoding);
+    StringHostObject::init_decoded(env, this, decoded)
 }
 
 // NSString URL-based initializers. Per Apple's Foundation docs
@@ -2694,6 +2816,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             let (cow, _, _) = SHIFT_JIS.encode(&s);
             cow.len() as NSUInteger
         }
+        NSKoreanEUCStringEncoding =>
+            encode_string(&s, encoding, false).map_or(0, |bytes| bytes.len() as NSUInteger),
         _ => {
             println!("NSString lengthOfBytesUsingEncoding: unknown encoding {}, falling back to UTF-8", encoding);
             s.len() as NSUInteger
@@ -2708,6 +2832,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         NSUTF16StringEncoding | NSUTF16BigEndianStringEncoding | NSUTF16LittleEndianStringEncoding => (s.chars().count() * 4) as NSUInteger,
         NSUTF32StringEncoding | NSUTF32BigEndianStringEncoding | NSUTF32LittleEndianStringEncoding => (s.chars().count() * 4) as NSUInteger,
         NSShiftJISStringEncoding => (s.chars().count() * 2) as NSUInteger,
+        NSKoreanEUCStringEncoding => (s.encode_utf16().count() * 2) as NSUInteger,
         _ => msg![env; this lengthOfBytesUsingEncoding:encoding]
     }
 }
@@ -2945,9 +3070,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)initWithBytes:(ConstPtr<u8>)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding {
     let slice = env.mem.bytes_at(bytes, len);
-    let host_object = StringHostObject::decode(Cow::Borrowed(slice), encoding);
-    *env.objc.borrow_mut(this) = host_object;
-    this
+    let decoded = StringHostObject::decode(Cow::Borrowed(slice), encoding);
+    StringHostObject::init_decoded(env, this, decoded)
 }
 
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
@@ -3045,7 +3169,10 @@ fn data_using_encoding_lossy_inner(
     let Some(bytes) = encode_string(&string, encoding, lossy) else {
         return nil;
     };
+    data_from_encoded_bytes(env, &bytes)
+}
 
+pub(crate) fn data_from_encoded_bytes(env: &mut Environment, bytes: &[u8]) -> id {
     let length: NSUInteger = bytes.len().try_into().unwrap();
     let alloc_size = if length > 0 { length } else { 1 };
     let buf_ptr: MutPtr<u8> = env.mem.alloc(alloc_size as u32).cast();
@@ -3053,7 +3180,7 @@ fn data_using_encoding_lossy_inner(
     if length > 0 {
         env.mem
             .bytes_at_mut(buf_ptr, length as u32)
-            .copy_from_slice(&bytes);
+            .copy_from_slice(bytes);
     }
 
     msg_class![env; NSData dataWithBytesNoCopy:(buf_ptr.cast_void()) length:length]
@@ -3417,6 +3544,32 @@ fn bytes_for_percent_escaping(
     bytes_for_encoding(env, str, encoding)
 }
 
+pub(crate) fn get_euc_kr_bytes(
+    env: &mut Environment,
+    string: id,
+    range: NSRange,
+    buffer: MutPtr<u8>,
+    max_len: NSUInteger,
+    loss_byte: u8,
+) -> (NSUInteger, NSUInteger) {
+    let string = to_rust_string(env, string);
+    let units = string
+        .encode_utf16()
+        .skip(range.location as usize)
+        .take(range.length as usize);
+    let limit = if buffer.is_null() {
+        usize::MAX
+    } else {
+        max_len as usize
+    };
+    let (bytes, count) = encode_euc_kr_prefix(units, limit, loss_byte);
+    let used = bytes.len() as NSUInteger;
+    if !buffer.is_null() && used != 0 {
+        env.mem.bytes_at_mut(buffer, used).copy_from_slice(&bytes);
+    }
+    (count, used)
+}
+
 pub fn get_bytes_buffer_inner(
     env: &mut Environment,
     str: id,
@@ -3425,7 +3578,10 @@ pub fn get_bytes_buffer_inner(
     encoding: NSStringEncoding,
     include_null_terminator: bool,
 ) -> bool {
-    let mut bytes = bytes_for_encoding(env, str, encoding);
+    let lossy = encoding != NSKoreanEUCStringEncoding;
+    let Some(mut bytes) = encode_string(&to_rust_string(env, str), encoding, lossy) else {
+        return false;
+    };
 
     if include_null_terminator {
         match encoding {

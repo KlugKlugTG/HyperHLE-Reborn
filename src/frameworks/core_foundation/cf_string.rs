@@ -33,6 +33,8 @@ pub type CFMutableStringRef = CFStringRef;
 // String encodings
 pub type CFStringEncoding = u32;
 pub const kCFStringEncodingMacRoman: CFStringEncoding = 0;
+pub const kCFStringEncodingMacKorean: CFStringEncoding = 3;
+pub const kCFStringEncodingEUC_KR: CFStringEncoding = 0x0940;
 pub const kCFStringEncodingNextStepLatin: CFStringEncoding = 0x422;
 pub const kCFStringEncodingASCII: CFStringEncoding = 0x600;
 pub const kCFStringEncodingUTF8: CFStringEncoding = 0x8000100;
@@ -122,7 +124,12 @@ pub fn CFStringConvertEncodingToNSStringEncoding(
     _env: &mut Environment,
     encoding: CFStringEncoding,
 ) -> ns_string::NSStringEncoding {
+    ns_encoding_for_cf(encoding)
+}
+
+fn ns_encoding_for_cf(encoding: CFStringEncoding) -> ns_string::NSStringEncoding {
     match encoding {
+        kCFStringEncodingEUC_KR => ns_string::NSKoreanEUCStringEncoding,
         kCFStringEncodingMacRoman => ns_string::NSMacOSRomanStringEncoding,
         kCFStringEncodingASCII => ns_string::NSASCIIStringEncoding,
         kCFStringEncodingUTF8 => ns_string::NSUTF8StringEncoding,
@@ -150,7 +157,12 @@ fn CFStringConvertNSStringEncodingToEncoding(
     _env: &mut Environment,
     encoding: ns_string::NSStringEncoding,
 ) -> CFStringEncoding {
+    cf_encoding_for_ns(encoding)
+}
+
+fn cf_encoding_for_ns(encoding: ns_string::NSStringEncoding) -> CFStringEncoding {
     match encoding {
+        ns_string::NSKoreanEUCStringEncoding => kCFStringEncodingEUC_KR,
         ns_string::NSMacOSRomanStringEncoding => kCFStringEncodingMacRoman,
         ns_string::NSASCIIStringEncoding => kCFStringEncodingASCII,
         ns_string::NSUTF8StringEncoding => kCFStringEncodingUTF8,
@@ -173,11 +185,20 @@ fn CFStringConvertNSStringEncodingToEncoding(
     }
 }
 
+// https://github.com/apple-oss-distributions/CF/blob/main/CFStringUtilities.c#L195-L257
+// https://github.com/apple-oss-distributions/CF/blob/main/CFStringEncodingExt.h
+#[test]
+fn korean_euc_bridges_with_the_ns_encoding_mask() {
+    assert_eq!(ns_encoding_for_cf(0x0940), 0x8000_0940);
+    assert_eq!(cf_encoding_for_ns(0x8000_0940), 0x0940);
+}
+
 fn CFStringIsEncodingAvailable(_env: &mut Environment, encoding: CFStringEncoding) -> bool {
     // Most common encodings are available
     matches!(
         encoding,
         kCFStringEncodingMacRoman
+            | kCFStringEncodingEUC_KR
             | kCFStringEncodingASCII
             | kCFStringEncodingUTF8
             | kCFStringEncodingUTF16
@@ -242,7 +263,8 @@ fn CFStringConvertEncodingToIANACharSetName(
         kCFStringEncodingMacRoman => "macintosh",
         kCFStringEncodingASCII => "us-ascii",
         kCFStringEncodingUTF8 => "utf-8",
-        kCFStringEncodingUTF16 | kCFStringEncodingUnicode => "utf-16",
+        kCFStringEncodingUTF16 => "utf-16",
+        kCFStringEncodingEUC_KR => "euc-kr",
         kCFStringEncodingUTF16BE => "utf-16be",
         kCFStringEncodingUTF16LE => "utf-16le",
         kCFStringEncodingUTF32 => "utf-32",
@@ -265,6 +287,7 @@ fn CFStringConvertIANACharSetNameToEncoding(env: &mut Environment, name: CFStrin
         "macintosh" | "mac" | "macroman" | "x-mac-roman" => kCFStringEncodingMacRoman,
         "us-ascii" | "ascii" | "ansi_x3.4-1968" | "iso-ir-6" => kCFStringEncodingASCII,
         "utf-8" | "utf8" => kCFStringEncodingUTF8,
+        "euc-kr" | "cseuckr" => kCFStringEncodingEUC_KR,
         "utf-16" | "utf16" => kCFStringEncodingUTF16,
         "utf-16be" => kCFStringEncodingUTF16BE,
         "utf-16le" => kCFStringEncodingUTF16LE,
@@ -289,6 +312,7 @@ fn CFStringGetMostCompatibleMacStringEncoding(
         | kCFStringEncodingUTF16BE
         | kCFStringEncodingUTF16LE => kCFStringEncodingUTF8,
         kCFStringEncodingASCII => kCFStringEncodingASCII,
+        kCFStringEncodingEUC_KR => kCFStringEncodingMacKorean,
         _ => kCFStringEncodingMacRoman,
     }
 }
@@ -711,7 +735,8 @@ fn CFStringGetMaximumSizeForEncoding(_env: &mut Environment, length: CFIndex, en
     // anything else gets a conservative 4-bytes-per-unit bound.
     match encoding {
         kCFStringEncodingUTF8 => length * 3,
-        kCFStringEncodingUTF16 | kCFStringEncodingUTF16BE | kCFStringEncodingUTF16LE => length * 2,
+        kCFStringEncodingUTF16 | kCFStringEncodingUTF16BE | kCFStringEncodingUTF16LE
+        | kCFStringEncodingEUC_KR => length.checked_mul(2).unwrap_or(kCFNotFound),
         _ => length * 4,
     }
 }
@@ -846,19 +871,20 @@ fn CFStringGetPascalString(
         "CFStringGetPascalString('{}')",
         ns_string::to_rust_string(env, the_string)
     );
-    let len = CFStringGetLength(env, the_string);
-
-    // Pascal string needs length byte + content. Use checked arithmetic
-    // so len + 1 cannot overflow CFIndex for a hostile string.
-    if len.checked_add(1).is_none_or(|needed| needed > buffer_size) || len > 255 {
+    // The Pascal length counts encoded bytes, even for multibyte text.
+    let encoding = CFStringConvertEncodingToNSStringEncoding(env, encoding);
+    let text = ns_string::to_rust_string(env, the_string);
+    let Some(bytes) = ns_string::encode_string(&text, encoding, false) else {
+        return false;
+    };
+    if bytes.len() >= buffer_size as usize || bytes.len() > u8::MAX as usize {
         return false;
     }
-
-    let len_u8: u8 = len.try_into().unwrap_or(0);
-    env.mem.write(buffer, len_u8);
-
-    let encoding = CFStringConvertEncodingToNSStringEncoding(env, encoding);
-    ns_string::get_bytes_buffer_inner(env, the_string, buffer + 1, len_u8.into(), encoding, false)
+    env.mem.write(buffer, bytes.len() as u8);
+    env.mem
+        .bytes_at_mut(buffer + 1, bytes.len() as GuestUSize)
+        .copy_from_slice(&bytes);
+    true
 }
 
 fn CFStringGetBytes(
@@ -890,6 +916,21 @@ fn CFStringGetBytes(
         return 0;
     }
 
+    // EUC-KR has no byte order mark, including for external data.
+    if encoding == kCFStringEncodingEUC_KR {
+        let (count, used) = ns_string::get_euc_kr_bytes(
+            env,
+            the_string,
+            ns_range,
+            buffer,
+            max_buf_len as NSUInteger,
+            loss_byte,
+        );
+        if !used_buf_len.is_null() {
+            env.mem.write(used_buf_len, used as CFIndex);
+        }
+        return count as CFIndex;
+    }
     let encoding_ns = CFStringConvertEncodingToNSStringEncoding(env, encoding);
     let range_length = ns_range.length;
     let substring: id = msg![env; the_string substringWithRange:ns_range];
@@ -1711,33 +1752,18 @@ fn CFStringCreateExternalRepresentation(
         return nil;
     }
 
-    // Маппинг CFStringEncoding в NSStringEncoding
-    let ns_encoding: NSUInteger = match encoding {
-        0 => 30,                  // kCFStringEncodingMacRoman -> NSMacOSRomanStringEncoding
-        0x0600 => 1,              // kCFStringEncodingASCII -> NSASCIIStringEncoding
-        0x0201 => 5,              // kCFStringEncodingISOLatin1 -> NSISOLatin1StringEncoding
-        0x08000100 => 4,          // kCFStringEncodingUTF8 -> NSUTF8StringEncoding
-        0x0100 => 10,             // kCFStringEncodingUTF16 -> NSUTF16StringEncoding
-        0x10000100 => 0x90000100, // kCFStringEncodingUTF16BE -> NSUTF16BigEndianStringEncoding
-        0x14000100 => 0x94000100, // kCFStringEncodingUTF16LE -> NSUTF16LittleEndianStringEncoding
-        0x0c000100 => 0x8c000100, // kCFStringEncodingUTF32 -> NSUTF32StringEncoding
-        0x18000100 => 0x98000100, // kCFStringEncodingUTF32BE -> NSUTF32BigEndianStringEncoding
-        0x1c000100 => 0x9c000100, // kCFStringEncodingUTF32LE -> NSUTF32LittleEndianStringEncoding
-        _ => {
-            log!("Warning: _CFStringCreateExternalRepresentation unknown encoding 0x{:X}, defaulting to UTF8", encoding);
-            4 // По умолчанию UTF-8
-        }
+    let ns_encoding = CFStringConvertEncodingToNSStringEncoding(env, encoding);
+    let data: id = if encoding == kCFStringEncodingEUC_KR && loss_byte != 0 {
+        let text = ns_string::to_rust_string(env, the_string);
+        let (bytes, _) =
+            ns_string::encode_euc_kr_prefix(text.encode_utf16(), usize::MAX, loss_byte);
+        ns_string::data_from_encoded_bytes(env, &bytes)
+    } else {
+        let lossy = loss_byte != 0;
+        msg![env; the_string dataUsingEncoding:ns_encoding allowLossyConversion:lossy]
     };
 
-    let lossy = loss_byte != 0;
-
-    // Вызываем метод -[NSString dataUsingEncoding:allowLossyConversion:]
-    let data: id = msg![env; the_string dataUsingEncoding:ns_encoding allowLossyConversion:lossy];
-
-    // Core Foundation функции со словом "Create" обязаны возвращать объект с +1
-    // retain count.
-    // Так как метод dataUsingEncoding возвращает autoreleased объект, его нужно
-    // вручную удержать.
+    // Create returns a retained reference.
     if data != nil {
         let _: () = msg![env; data retain];
     }
