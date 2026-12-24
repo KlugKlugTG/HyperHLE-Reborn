@@ -1488,6 +1488,12 @@ impl Mem {
             .unwrap_or(0)
     }
 
+    /// Number of bytes left in the mapping containing this address.
+    pub(crate) fn mapping_remaining(&self, address: VAddr) -> Option<GuestUSize> {
+        let chunk = self.allocator.mapping_at(address)?;
+        Some(chunk.size.get() - (address - chunk.base))
+    }
+
     /// Returns whether `addr` is the exact base of a live allocation. Used to
     /// defensively reject garbage pointers at the libc free() wrapper.
     pub fn is_known_allocation(&self, addr: VAddr) -> bool {

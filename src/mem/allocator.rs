@@ -132,6 +132,12 @@ mod collections {
             self.chunks.get(&base).copied()
         }
 
+        pub fn containing(&self, address: VAddr) -> Option<Chunk> {
+            let (&base, &size) = self.chunks.range(..=address).next_back()?;
+            let chunk = Chunk { base, size };
+            chunk.contains(address).then_some(chunk)
+        }
+
         /// Iterate over all chunks currently stored in this map.
         pub fn iter(&self) -> impl Iterator<Item = Chunk> + '_ {
             self.chunks
@@ -506,6 +512,11 @@ impl Allocator {
     /// every such call (as we used to) is both incorrect and noisy.
     pub fn try_find_allocated_size(&self, base: VAddr) -> Option<GuestUSize> {
         self.used_chunks.get_size_with_base(base).map(|s| s.get())
+    }
+
+    /// Include Mach-O reservations and addresses inside an allocation.
+    pub fn mapping_at(&self, address: VAddr) -> Option<Chunk> {
+        self.used_chunks.containing(address)
     }
 
     /// Returns whether `base` is currently a live allocation (the exact base

@@ -7,7 +7,8 @@
 
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::mach::init::MACH_TASK_SELF;
-use crate::libc::mach::port::mach_port_t;
+use crate::libc::mach::mach_port::{self, KERN_INVALID_RIGHT};
+use crate::libc::mach::port::{mach_port_t, MACH_PORT_NULL};
 use crate::libc::mach::thread_info::{
     kern_return_t, KERN_INVALID_ADDRESS, KERN_INVALID_ARGUMENT, KERN_INVALID_TASK, KERN_NO_SPACE,
     KERN_SUCCESS,
@@ -16,7 +17,8 @@ use crate::mem::{
     ConstPtr, Mem, MutPtr, Ptr, SafeRead, SafeWrite, PAGE_SIZE, PAGE_SIZE_ALIGN_MASK,
 };
 use crate::Environment;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 type vm_map_t = mach_port_t;
 type vm_purgable_t = i32;
@@ -28,32 +30,164 @@ type vm_inherit_t = u32;
 const VM_PROT_READ: vm_prot_t = 1;
 const VM_PROT_WRITE: vm_prot_t = 2;
 const VM_PROT_EXECUTE: vm_prot_t = 4;
+const VM_PROT_ALL: vm_prot_t = VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE;
+const KERN_PROTECTION_FAILURE: kern_return_t = 2;
 const VM_FLAGS_ANYWHERE: i32 = 1;
+const VM_FLAGS_OVERWRITE: i32 = 0x4000;
+const VM_FLAGS_ALIAS_MASK: i32 = 0xff00_0000u32 as i32;
+const VM_FLAGS_PURGABLE: i32 = 2;
+const VM_FLAGS_NO_CACHE: i32 = 0x10;
 
 #[derive(Default)]
 pub struct State {
     /// Keeping track of `vm_allocate` allocations: base address of the region
     /// -> its bookkeeping.
-    allocations: HashMap<mach_vm_address_t, VmRegion>,
+    allocations: BTreeMap<mach_vm_address_t, VmRegion>,
 }
 
-/// Round a byte count up to a whole number of pages, as Mach does for every
-/// region size it hands out or accepts.
-fn round_up_to_page(size: mach_vm_size_t) -> mach_vm_size_t {
-    if !size.is_multiple_of(PAGE_SIZE) {
-        size + PAGE_SIZE - (size % PAGE_SIZE)
-    } else {
-        size
+/// The ordinary, address-backed kind of Mach named memory entry.
+pub(super) struct MemoryEntry {
+    base: u32,
+    size: u32,
+    protection: vm_prot_t,
+    /// Pages whose original mapping went away while the right was live.
+    saved: HashMap<u32, Arc<[u8]>>,
+}
+
+impl MemoryEntry {
+    fn source(&self, offset: u32, size: u32, protection: vm_prot_t) -> Result<u32, kern_return_t> {
+        if protection & !self.protection != 0 {
+            return Err(KERN_INVALID_RIGHT);
+        }
+        if offset > self.size || size > self.size - offset {
+            return Err(KERN_INVALID_ARGUMENT);
+        }
+        Ok(self.base + (offset & !PAGE_SIZE_ALIGN_MASK))
     }
+}
+
+/// A named entry holds the underlying object independently of the original
+/// virtual address. Preserve just the pages about to be unmapped or replaced.
+/// Unaffected pages continue to reflect changes until the guest maps a copy.
+fn preserve_entry_pages(mem: &Mem, ports: &mut mach_port::State, start: u32, end: u32) {
+    for entry in ports
+        .ports
+        .values_mut()
+        .filter_map(|p| p.memory_entry.as_mut())
+    {
+        let first = start.max(entry.base);
+        let limit = end.min(entry.base.saturating_add(entry.size));
+        for page in (first..limit).step_by(PAGE_SIZE as usize) {
+            entry
+                .saved
+                .entry(page)
+                .or_insert_with(|| Arc::from(mem.bytes_at(ConstPtr::from_bits(page), PAGE_SIZE)));
+        }
+    }
+}
+
+/// The default Mach entry starts on the containing page. Size is rounded
+/// separately and may be shortened at a backing object's boundary.
+/// https://github.com/apple-oss-distributions/xnu/blob/xnu-2422.115.4/osfmk/vm/vm_user.c#L2199-L2220
+fn mach_make_memory_entry_64(
+    env: &mut Environment,
+    target_map: vm_map_t,
+    size_ptr: MutPtr<u64>,
+    offset: u64,
+    permission: vm_prot_t,
+    object_handle: MutPtr<mach_port_t>,
+    parent_handle: mach_port_t,
+) -> kern_return_t {
+    if target_map != MACH_TASK_SELF {
+        return KERN_INVALID_TASK;
+    }
+    if !guest_range_is_valid(&env.mem, size_ptr.to_bits(), 8)
+        || !guest_range_is_valid(&env.mem, object_handle.to_bits(), 4)
+        || permission & !VM_PROT_ALL != 0
+    {
+        return KERN_INVALID_ARGUMENT;
+    }
+    let Ok(offset) = u32::try_from(offset) else {
+        return KERN_INVALID_ADDRESS;
+    };
+    let Some(size) = u32::try_from(env.mem.read(size_ptr))
+        .ok()
+        .and_then(|size| size.checked_next_multiple_of(PAGE_SIZE))
+        .filter(|&size| size != 0)
+    else {
+        return KERN_INVALID_ARGUMENT;
+    };
+    let (base, size, saved) = if parent_handle == MACH_PORT_NULL {
+        let base = offset & !PAGE_SIZE_ALIGN_MASK;
+        if !guest_range_is_valid(&env.mem, base, size) {
+            return KERN_INVALID_ADDRESS;
+        }
+        let Some(remaining) = env.mem.mapping_remaining(base) else {
+            return KERN_INVALID_ADDRESS;
+        };
+        let mut size = size.min(remaining.next_multiple_of(PAGE_SIZE));
+        // A reservation may still back other pages after a partial release.
+        if let Some((_, region)) = env
+            .libc_state
+            .mach_vm
+            .allocations
+            .range(..=base)
+            .next_back()
+        {
+            if let Some(&(hole, _)) = region.released.iter().find(|&&(_, end)| end > base) {
+                if hole <= base {
+                    return KERN_INVALID_ADDRESS;
+                }
+                size = size.min(hole - base);
+            }
+        }
+        (base, size, HashMap::new())
+    } else {
+        let Some(parent) = env
+            .libc_state
+            .mach_ports
+            .ports
+            .get(&parent_handle)
+            .and_then(|p| p.memory_entry.as_ref())
+        else {
+            return KERN_INVALID_ARGUMENT;
+        };
+        match parent.source(offset, size, permission) {
+            Ok(base) => {
+                let saved = parent
+                    .saved
+                    .iter()
+                    .filter(|&(&page, _)| page >= base && page - base < size)
+                    .map(|(&page, data)| (page, data.clone()))
+                    .collect();
+                (base, size, saved)
+            }
+            Err(KERN_INVALID_RIGHT) => return KERN_PROTECTION_FAILURE,
+            Err(error) => return error,
+        }
+    };
+    let ports = &mut env.libc_state.mach_ports;
+    let Some(name) = ports.allocate() else {
+        return KERN_NO_SPACE;
+    };
+    let port = ports.ports.get_mut(&name).unwrap();
+    port.send_refs = 1;
+    port.memory_entry = Some(Box::new(MemoryEntry {
+        base,
+        size,
+        protection: permission,
+        saved,
+    }));
+    env.mem.write(size_ptr, u64::from(size));
+    env.mem.write(object_handle, name);
+    KERN_SUCCESS
 }
 
 /// Bookkeeping for a single region handed out by `vm_allocate`/`vm_remap`.
 #[derive(Default)]
 struct VmRegion {
-    /// Size the guest originally requested.
-    size: mach_vm_size_t,
     /// Page-rounded size actually backed by a heap allocation.
-    rounded_size: mach_vm_size_t,
+    size: mach_vm_size_t,
     /// Sorted, disjoint `[start, end)` ranges within this region that the guest
     /// has already deallocated.
     ///
@@ -67,23 +201,18 @@ struct VmRegion {
 }
 
 impl VmRegion {
-    /// Reuse a virtual hole without releasing the backing heap allocation.
-    fn reclaim(&mut self, start: mach_vm_address_t, end: mach_vm_address_t) -> bool {
-        let Some(index) = self
+    /// Remove the newly mapped pages from any holes. An overwrite may
+    /// cover both live and previously released pages of one reservation.
+    fn reclaim(&mut self, start: u32, end: u32, overwrite: bool) -> bool {
+        if !overwrite && !self.released.iter().any(|&(s, e)| s <= start && end <= e) {
+            return false;
+        }
+        self.released = self
             .released
             .iter()
-            .position(|&(s, e)| s <= start && end <= e)
-        else {
-            return false;
-        };
-        let (s, e) = self.released.remove(index);
-        if s < start {
-            self.released.insert(index, (s, start));
-        }
-        if end < e {
-            self.released.push((end, e));
-            self.released.sort_unstable();
-        }
+            .flat_map(|&(s, e)| [(s, e.min(start)), (s.max(end), e)])
+            .filter(|&(s, e)| s < e)
+            .collect();
         true
     }
 
@@ -115,10 +244,8 @@ impl VmRegion {
         }
         self.released = coalesced;
 
-        let region_end = base.saturating_add(self.rounded_size);
-        self.released.len() == 1
-            && self.released[0].0 <= base
-            && self.released[0].1 >= region_end
+        let region_end = base.saturating_add(self.size);
+        self.released.len() == 1 && self.released[0].0 <= base && self.released[0].1 >= region_end
     }
 }
 
@@ -129,88 +256,111 @@ pub fn vm_allocate(
     size: mach_vm_size_t,
     flags: i32, // in other docs it is defined as `anywhere: boolean_t`
 ) -> kern_return_t {
-    assert_eq!(target_task, MACH_TASK_SELF);
-    assert_eq!(flags, 1); // TRUE
-
-    // `size is always rounded up to an integral number of pages`
-    let new_size = round_up_to_page(size);
-    // touchHLE delegates page-granularity Mach VM allocations to the
-    // standard guest heap allocator. This is fine in practice — apps
-    // call vm_allocate to obtain page-aligned scratch buffers, which
-    // env.mem.alloc does honour — but it does mean we can't enforce
-    // protection bits or sparse mappings. Demoted to debug because Mono
-    // / Boehm GC use vm_allocate as their primary heap source and the
-    // log_once line was the very first noisy entry in long sessions.
-    log_dbg!("vm_allocate() implemented atop standard allocator");
-    let allocated = env.mem.alloc(new_size);
-    let address = allocated.to_bits();
-    if address == 0 {
-        // Out of guest memory (including the RAM limiter's cap). Reporting
-        // success with address 0 would hand the guest a null "mapping" it
-        // believes it owns, so fail like the kernel does instead.
-        crate::mem::log_out_of_memory("vm_allocate", new_size);
-        return KERN_NO_SPACE;
-    }
-    assert!(address & PAGE_SIZE_ALIGN_MASK == 0);
-    crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], new_size);
-    env.mem.write(address_ptr, address);
-
-    assert!(!env.libc_state.mach_vm.allocations.contains_key(&address));
-    // Note: we keep track of the original size as well as the page-rounded one,
-    // because guests pass either back to vm_deallocate.
-    env.libc_state.mach_vm.allocations.insert(
-        address,
-        VmRegion { size, rounded_size: new_size, released: Vec::new() },
-    );
-
-    KERN_SUCCESS
+    vm_map(
+        env,
+        target_task,
+        address_ptr,
+        size,
+        0,
+        flags,
+        MACH_PORT_NULL,
+        0,
+        0,
+        VM_PROT_READ | VM_PROT_WRITE,
+        VM_PROT_ALL,
+        1,
+    )
 }
 
-/// `kern_return_t vm_map(vm_map_t target_task, vm_address_t *address,
-///     vm_size_t size, vm_address_t mask, int flags, vm_map_t src_task,
-///     vm_address_t src_address, boolean_t copy, vm_prot_t cur_protection,
-///     vm_prot_t max_protection, vm_inherit_t inheritance)` — legacy
-///     `vm_map` maps anonymous (or copied) memory. HyperHLE backs it with the
-///     guest heap and records the region for `vm_deallocate`.
-/// <https://web.mit.edu/darwin/src/modules/xnu/osfmk/man/vm_map.html>
+/// Map anonymous zero-filled pages or pages from a named memory entry.
+/// The offset is relative to the object, including when it is zero.
+/// As in vm_remap, copies are eager and shared writes are not emulated.
+/// https://github.com/apple-oss-distributions/xnu/blob/xnu-2422.115.4/osfmk/vm/vm_map.c#L2370-L2454
+#[allow(clippy::too_many_arguments)]
 fn vm_map(
     env: &mut Environment,
     target_task: vm_map_t,
     address_ptr: MutPtr<mach_vm_address_t>,
     size: mach_vm_size_t,
-    _mask: mach_vm_address_t,
-    _flags: i32,
-    _src_task: vm_map_t,
-    src_address: mach_vm_address_t,
-    copy: bool,
-    _cur_protection: vm_prot_t,
-    _max_protection: vm_prot_t,
-    _inheritance: vm_inherit_t,
+    mask: mach_vm_address_t,
+    flags: i32,
+    object: mach_port_t,
+    offset: mach_vm_address_t,
+    _copy: i32,
+    cur_protection: vm_prot_t,
+    max_protection: vm_prot_t,
+    inheritance: vm_inherit_t,
 ) -> kern_return_t {
-    if target_task != MACH_TASK_SELF || address_ptr.is_null() {
+    if target_task != MACH_TASK_SELF {
+        return KERN_INVALID_TASK;
+    }
+    let supported = VM_FLAGS_ANYWHERE
+        | VM_FLAGS_OVERWRITE
+        | VM_FLAGS_ALIAS_MASK
+        | VM_FLAGS_NO_CACHE
+        | VM_FLAGS_PURGABLE;
+    let protection = cur_protection | max_protection;
+    if !guest_range_is_valid(&env.mem, address_ptr.to_bits(), 4)
+        || flags & !supported != 0
+        || protection & !VM_PROT_ALL != 0
+        || inheritance > 2
+    {
         return KERN_INVALID_ARGUMENT;
     }
-    let rounded_size = round_up_to_page(size);
-    let allocated = env.mem.alloc(rounded_size);
-    if allocated.is_null() {
-        crate::mem::log_out_of_memory("vm_map", rounded_size);
-        return KERN_NO_SPACE;
-    }
-    let address = allocated.to_bits();
-    if copy && src_address != 0 {
-        let source = env
-            .mem
-            .bytes_at(ConstPtr::from_bits(src_address), size)
-            .to_vec();
+    let Some(rounded_size) = size
+        .checked_next_multiple_of(PAGE_SIZE)
+        .filter(|&size| size != 0)
+    else {
+        return KERN_INVALID_ARGUMENT;
+    };
+    // Validate the entire source before changing the target reservation.
+    let source = if object == MACH_PORT_NULL {
+        None
+    } else {
+        let Some(entry) = env
+            .libc_state
+            .mach_ports
+            .ports
+            .get(&object)
+            .and_then(|port| port.memory_entry.as_ref())
+        else {
+            return KERN_INVALID_ARGUMENT;
+        };
+        match entry.source(offset, rounded_size, protection) {
+            Ok(base) => Some(base),
+            Err(error) => return error,
+        }
+    };
+    let requested = env.mem.read(address_ptr) & !PAGE_SIZE_ALIGN_MASK;
+    let address = match remap_destination(env, requested, rounded_size, mask, flags) {
+        Ok(address) => address,
+        Err(error) => return error,
+    };
+    if let Some(source) = source {
+        let entry = env.libc_state.mach_ports.ports[&object]
+            .memory_entry
+            .as_ref()
+            .unwrap();
+        for i in (0..rounded_size).step_by(PAGE_SIZE as usize) {
+            let dst = Ptr::from_bits(address + i);
+            if let Some(bytes) = entry.saved.get(&(source + i)) {
+                env.mem.bytes_at_mut(dst, PAGE_SIZE).copy_from_slice(bytes);
+            } else {
+                env.mem
+                    .memmove(dst.cast_void(), Ptr::from_bits(source + i), PAGE_SIZE);
+            }
+        }
+    } else if flags & VM_FLAGS_ANYWHERE == 0 {
+        // Existing pages reused for a fixed mapping can still contain data.
         env.mem
-            .bytes_at_mut(allocated.cast(), size)
-            .copy_from_slice(&source);
+            .bytes_at_mut(Ptr::from_bits(address), rounded_size)
+            .fill(0);
     }
+    if source.is_some() || flags & VM_FLAGS_OVERWRITE != 0 {
+        env.cpu.invalidate_cache_range(address, rounded_size);
+    }
+    crate::mem::note_allocation_site(env.cpu.regs()[crate::cpu::Cpu::LR], rounded_size);
     env.mem.write(address_ptr, address);
-    env.libc_state
-        .mach_vm
-        .allocations
-        .insert(address, VmRegion { size, rounded_size, released: Vec::new() });
     KERN_SUCCESS
 }
 
@@ -220,78 +370,33 @@ fn vm_deallocate(
     address: mach_vm_address_t,
     size: mach_vm_size_t,
 ) -> kern_return_t {
-    assert_eq!(target_task, MACH_TASK_SELF);
-    log_dbg!("vm_deallocate() implemented atop standard allocator");
-
+    if target_task != MACH_TASK_SELF {
+        return KERN_INVALID_TASK;
+    }
     if size == 0 {
         return KERN_SUCCESS;
     }
-    let Some(end) = address.checked_add(size) else {
-        log!(
-            "Warning: vm_deallocate({:#x}, {:#x}) overflows the address space; returning KERN_INVALID_ADDRESS.",
-            address,
-            size
-        );
+
+    // Release all pages touched by the range, including a partial final page.
+    // https://github.com/apple-oss-distributions/xnu/blob/xnu-2422.115.4/osfmk/vm/vm_user.c#L295-L311
+    let start = address & !PAGE_SIZE_ALIGN_MASK;
+    let Some(end) = address
+        .checked_add(size)
+        .and_then(|n| n.checked_next_multiple_of(PAGE_SIZE))
+    else {
         return KERN_INVALID_ADDRESS;
     };
-
-    // Find the region this range belongs to. Mach accepts the deallocation of
-    // any sub-range of a mapping, so an exact base-address match is only the
-    // most common case: apps that carve one vm_allocate region into several
-    // buffers release each buffer separately, and all of those calls succeed on
-    // a real kernel.
-    let base = if env.libc_state.mach_vm.allocations.contains_key(&address) {
-        Some(address)
-    } else {
-        env.libc_state
-            .mach_vm
-            .allocations
-            .iter()
-            .find(|(base, region)| {
-                let region_end = base.saturating_add(region.rounded_size);
-                **base <= address && end <= region_end
-            })
-            .map(|(&base, _)| base)
-    };
-
-    // The guest may ask us to free a range that was never handed out via
-    // vm_allocate (a double free, a region obtained by other means, or a bogus
-    // pointer). A real Mach kernel returns KERN_INVALID_ADDRESS in that case
-    // rather than aborting the task, so mirror that instead of panicking.
-    let Some(base) = base else {
-        log!(
-            "Warning: vm_deallocate({:#x}, {:#x}) for an address that was not allocated via vm_allocate; returning KERN_INVALID_ADDRESS.",
-            address,
-            size
-        );
+    let allocations = &mut env.libc_state.mach_vm.allocations;
+    let Some((&base, region)) = allocations.range_mut(..=start).next_back() else {
         return KERN_INVALID_ADDRESS;
     };
-
-    let region = env.libc_state.mach_vm.allocations.get_mut(&base).unwrap();
-    let requested_size = region.size;
-    let region_end = base.saturating_add(region.rounded_size);
-    // We record the original requested size in `vm_allocate`, but the guest is
-    // free to pass either that or the page-rounded size it was effectively
-    // given. Anything wider than the region itself is worth a note, since those
-    // extra bytes belong to whatever is mapped next; the region is released
-    // either way.
-    if base == address && end > region_end {
-        log!(
-            "Warning: vm_deallocate({:#x}, {:#x}) size mismatch (region was allocated with size {:#x}); freeing the whole region anyway.",
-            address,
-            size,
-            requested_size
-        );
+    let region_end = base.saturating_add(region.size);
+    if start >= region_end {
+        return KERN_INVALID_ADDRESS;
     }
-    let complete = region.release(base, address.max(base), end.min(region_end));
-    log_dbg!(
-        "vm_deallocate({:#x}, {:#x}) released part of region {:#x} (size {:#x}); complete: {}",
-        address,
-        size,
-        base,
-        region.rounded_size,
-        complete
-    );
+    let end = end.min(region_end);
+    let complete = region.release(base, start, end);
+    preserve_entry_pages(&env.mem, &mut env.libc_state.mach_ports, start, end);
 
     if complete {
         env.mem.free(Ptr::from_bits(base));
@@ -421,12 +526,16 @@ fn vm_remap(
     if target_task != MACH_TASK_SELF || src_task != MACH_TASK_SELF {
         return KERN_INVALID_TASK;
     }
-    if target_address.is_null() || flags & !VM_FLAGS_ANYWHERE != 0 || inheritance > 2 {
+    if target_address.is_null()
+        || flags & !(VM_FLAGS_ANYWHERE | VM_FLAGS_OVERWRITE) != 0
+        || inheritance > 2
+    {
         return KERN_INVALID_ARGUMENT;
     }
+    // Mem::memmove rejects lengths with the sign bit set.
     let Some(new_size) = size
         .checked_next_multiple_of(PAGE_SIZE)
-        .filter(|&size| size != 0)
+        .filter(|&size| size != 0 && size < 0x8000_0000)
     else {
         return KERN_INVALID_ARGUMENT;
     };
@@ -435,14 +544,7 @@ fn vm_remap(
         return KERN_INVALID_ADDRESS;
     }
     let requested = env.mem.read(target_address) & !PAGE_SIZE_ALIGN_MASK;
-    let address = match remap_destination(
-        &mut env.mem,
-        &mut env.libc_state.mach_vm,
-        requested,
-        new_size,
-        mask,
-        flags,
-    ) {
+    let address = match remap_destination(env, requested, new_size, mask, flags) {
         Ok(address) => address,
         Err(error) => return error,
     };
@@ -453,25 +555,16 @@ fn vm_remap(
     // Copy the source region's bytes so the new mapping reads back the same
     // data. We copy the page-rounded length so the trailing partial page is
     // also valid.
-    let copy_len = new_size;
-    let src: ConstPtr<u8> = Ptr::from_bits(source);
-    let dst: MutPtr<u8> = Ptr::from_bits(address);
-    let bytes: Vec<u8> = env.mem.bytes_at(src, copy_len).to_vec();
-    env.mem.bytes_at_mut(dst, copy_len).copy_from_slice(&bytes);
-    env.cpu.invalidate_cache_range(address, copy_len);
+    env.mem
+        .memmove(Ptr::from_bits(address), Ptr::from_bits(source), new_size);
+    env.cpu.invalidate_cache_range(address, new_size);
 
     env.mem.write(target_address, address);
     if !cur_protection.is_null() {
-        env.mem.write(
-            cur_protection,
-            VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE,
-        );
+        env.mem.write(cur_protection, VM_PROT_ALL);
     }
     if !max_protection.is_null() {
-        env.mem.write(
-            max_protection,
-            VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE,
-        );
+        env.mem.write(max_protection, VM_PROT_ALL);
     }
 
     KERN_SUCCESS
@@ -479,13 +572,14 @@ fn vm_remap(
 
 /// Claim the target pages, refusing a collision instead of moving a fixed map.
 fn remap_destination(
-    mem: &mut Mem,
-    state: &mut State,
+    env: &mut Environment,
     requested: mach_vm_address_t,
     size: mach_vm_size_t,
     mask: mach_vm_address_t,
     flags: i32,
 ) -> Result<mach_vm_address_t, kern_return_t> {
+    let mem = &mut env.mem;
+    let state = &mut env.libc_state.mach_vm;
     if flags & VM_FLAGS_ANYWHERE == 0 {
         let end = requested.checked_add(size).ok_or(KERN_INVALID_ADDRESS)?;
         if !guest_range_is_valid(mem, requested, size) {
@@ -494,11 +588,13 @@ fn remap_destination(
         if requested & mask != 0 {
             return Err(KERN_NO_SPACE);
         }
-        for (&base, region) in &mut state.allocations {
-            if base <= requested
-                && u64::from(end) <= u64::from(base) + u64::from(region.rounded_size)
-                && region.reclaim(requested, end)
+        if let Some((&base, region)) = state.allocations.range_mut(..=requested).next_back() {
+            let overwrite = flags & VM_FLAGS_OVERWRITE != 0;
+            if end <= base.saturating_add(region.size) && region.reclaim(requested, end, overwrite)
             {
+                if overwrite {
+                    preserve_entry_pages(mem, &mut env.libc_state.mach_ports, requested, end);
+                }
                 return Ok(requested);
             }
         }
@@ -509,13 +605,16 @@ fn remap_destination(
             requested,
             VmRegion {
                 size,
-                rounded_size: size,
                 released: Vec::new(),
             },
         );
         return Ok(requested);
     }
-    let allocated = mem.alloc_aligned(size, mask, requested);
+    let allocated = if requested == 0 && mask == 0 {
+        mem.alloc(size)
+    } else {
+        mem.alloc_aligned(size, mask, requested)
+    };
     let address = allocated.to_bits();
     if address == 0 {
         return Err(KERN_NO_SPACE);
@@ -524,7 +623,6 @@ fn remap_destination(
         address,
         VmRegion {
             size,
-            rounded_size: size,
             released: Vec::new(),
         },
     );
@@ -634,6 +732,7 @@ fn vm_region_recurse(
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(mach_make_memory_entry_64(_, _, _, _, _, _)),
     export_c_func!(vm_allocate(_, _, _, _)),
     export_c_func!(vm_map(_, _, _, _, _, _, _, _, _, _, _)),
     export_c_func!(vm_deallocate(_, _, _)),
