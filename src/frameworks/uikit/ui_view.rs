@@ -1121,13 +1121,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         0
     };
 
-    let key_autoresizes_subviews = get_static_str(env, "UIAutoresizeSubviews");
-    let key_autoresizes_subviews = if msg![env; coder containsValueForKey:key_autoresizes_subviews] {
-        key_autoresizes_subviews
+    let autoresize_key = get_static_str(env, "UIAutoresizeSubviews");
+    let autoresize_key = if msg![env; coder containsValueForKey:autoresize_key] {
+        autoresize_key
     } else {
         get_static_str(env, "UIAutoresizesSubviews")
     };
-    let autoresizes_subviews: bool = if msg![env; coder containsValueForKey:key_autoresizes_subviews] { msg![env; coder decodeBoolForKey:key_autoresizes_subviews] } else { true };
+    let autoresizes_subviews: bool = if msg![env; coder containsValueForKey:autoresize_key] {
+        msg![env; coder decodeBoolForKey:autoresize_key]
+    } else {
+        true
+    };
 
     // Interface Builder archives this for views whose "User Interaction
     // Enabled" box is unchecked, which is the default for labels and image
