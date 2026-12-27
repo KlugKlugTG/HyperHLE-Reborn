@@ -240,20 +240,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RESULT_DIR"
-          if [ -f "$ANDROID_HOME/emulator/emulator" ]; then
-            emulator="$ANDROID_HOME/emulator/emulator"
-          elif [ -f "$ANDROID_SDK_ROOT/emulator/emulator" ]; then
-            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
-          else
-            echo "No emulator binary in the SDK; installing it"
-            yes | sdkmanager --install "emulator" "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null
-            emulator="$ANDROID_SDK_ROOT/emulator/emulator"
-          fi
-          yes | sdkmanager --install "platform-tools" \
-            "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" >/dev/null || true
-          echo "no" | avdmanager create avd -n hyperhle \
-            -k "system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64" \
-            --device pixel_2 --force || true
+          # Keep pipefail for the job. sdkmanager closes stdin once it has
+          # enough answers, so the status of yes must not decide success.
+          image="system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64"
+          sdkmanager --install emulator platform-tools "$image" < <(yes)
+          emulator="$ANDROID_HOME/emulator/emulator"
+          avdmanager create avd -n hyperhle -k "$image" --device pixel_2 --force <<<no
           "$emulator" -avd hyperhle -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
             -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
           adb wait-for-device
