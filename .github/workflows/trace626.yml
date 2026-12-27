@@ -49,12 +49,14 @@ jobs:
         run: cargo test --lib --locked 2>&1 | tee rust-unit-tests.log
       - name: Build emulator
         run: cargo build --release --locked 2>&1 | tee build.log
-      - name: Remove debug sections from the downloadable diagnostic
-        run: strip --strip-debug target/release/HyperHLE
       - name: Bundle emulator
         run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: HyperHLE_linux_bundle/
       - run: |
-          sudo apt-get install -y xvfb xdotool imagemagick
+          sudo apt-get install -y x11-utils xvfb xdotool imagemagick
           curl -fL --retry 2 'https://archive.org/download/nickelodeon-ios-games-archive/SpongeBob%20Squarepants/Sponegbob%20Marbles%20and%20Slides/SpongeBob%20Marbles%20and%20Slides%20v1.1%20(IOS%203.0+).ipa' -o /tmp/game.ipa
           ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/HyperHLE_linux_bundle/HyperHLE" --cwd "$PWD/HyperHLE_linux_bundle" --out shots --step '5:-' --step '20:0.67,0.66' --step '3:-' --step '12:-' --final-wait 5
       - uses: actions/upload-artifact@v4
