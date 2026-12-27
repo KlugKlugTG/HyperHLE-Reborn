@@ -1,0 +1,13 @@
+name: Audio replay 627
+on:
+  push:
+    branches: [diagnostics/audio627]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL 'https://iklassika.ru/app.php?id=43888' | grep -Ei 'ipa|download|43888' | cut -c1-250 | head -30
