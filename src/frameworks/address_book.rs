@@ -275,6 +275,15 @@ fn ABPersonCopyImageData(_env: &mut Environment, _person: ABRecordRef) -> MutVoi
     Ptr::null()
 }
 
+fn ABPersonCopyImageDataWithFormat(
+    env: &mut Environment,
+    person: ABRecordRef,
+    _format: i32,
+) -> MutVoidPtr {
+    // The simulated address book has no photos in either representation.
+    ABPersonCopyImageData(env, person)
+}
+
 fn ABPersonHasImageData(_env: &mut Environment, _person: ABRecordRef) -> bool {
     false
 }
@@ -474,6 +483,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(ABPersonGetSortOrdering()),
     export_c_func!(ABPersonGetCompositeNameFormat()),
     export_c_func!(ABPersonCopyImageData(_)),
+    export_c_func!(ABPersonCopyImageDataWithFormat(_, _)),
     export_c_func!(ABPersonHasImageData(_)),
     export_c_func!(ABPersonSetImageData(_, _, _)),
     export_c_func!(ABPersonRemoveImageData(_, _)),

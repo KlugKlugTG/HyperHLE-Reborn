@@ -80,7 +80,15 @@ fn clear_error_out_parameter(env: &mut crate::Environment, error: MutPtr<id>) {
 // MARK: - NSManagedObject
 
 #[derive(Default)]
+struct ObjectId {
+    permanent: bool,
+    entity: id,
+}
+impl HostObject for ObjectId {}
+
+#[derive(Default)]
 struct NSManagedObjectHostObject {
+    object_id: id,
     /// `NSEntityDescription*`
     entity: id,
     /// `NSManagedObjectContext*` — weak
@@ -253,20 +261,14 @@ struct NSPropertyDescriptionHostObject {
     transient: bool,
     /// `NSDictionary*`
     user_info: id,
-}
-impl HostObject for NSPropertyDescriptionHostObject {}
-
-// MARK: - NSAttributeDescription
-
-#[derive(Default)]
-struct NSAttributeDescriptionHostObject {
+    // Inherited selectors and subclass selectors share one host object.
     /// NSAttributeType (integer enum)
     attribute_type: NSInteger,
     /// `id` default value
     default_value: id,
     allows_external_binary_data_storage: bool,
 }
-impl HostObject for NSAttributeDescriptionHostObject {}
+impl HostObject for NSPropertyDescriptionHostObject {}
 
 // Apple Core Data — exported `NSString * const` identifiers used as
 // store-type tags, error-domain names, store-option keys, notification
@@ -886,12 +888,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)save:(MutPtr<id>)_error {
-    // Nothing to write: the objects already live in this context. Reporting
-    // success matters because guests abandon their data layer when a save
-    // fails, and then skip all the code paths that would load or store save
-    // data for the rest of the run.
-    clear_error_out_parameter(env, _error); // NSError**
-    true
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    msg![env; this obtainPermanentIDsForObjects:objects error:_error]
 }
 
 - (())reset {
@@ -958,17 +956,48 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; results count]
 }
 
-- (id)existingObjectWithID:(id)_object_id // NSManagedObjectID*
-                     error:(MutPtr<id>)_error {
-    clear_error_out_parameter(env, _error);   // NSError**
-    nil
+// In-memory stores only resolve IDs within the owning context.
+// https://developer.apple.com/documentation/coredata/nsmanagedobjectcontext/obtainpermanentids(for:)
+- (bool)obtainPermanentIDsForObjects:(id)objects error:(MutPtr<id>)error {
+    clear_error_out_parameter(env, error);
+    let count: NSUInteger = msg![env; objects count];
+    let mut ids = Vec::new();
+    for i in 0..count {
+        let object: id = msg![env; objects objectAtIndex:i];
+        if !is_managed_object(env, object) {
+            return false;
+        }
+        let host = env.objc.borrow::<NSManagedObjectHostObject>(object);
+        if host.managed_object_context != this {
+            return false;
+        }
+        ids.push(host.object_id);
+    }
+    for object_id in ids {
+        env.objc.borrow_mut::<ObjectId>(object_id).permanent = true;
+    }
+    true
 }
 
-- (id)objectWithID:(id)_object_id { // NSManagedObjectID*
-    nil
+- (id)existingObjectWithID:(id)object_id error:(MutPtr<id>)error {
+    clear_error_out_parameter(env, error);
+    msg![env; this objectRegisteredForID:object_id]
 }
 
-- (id)objectRegisteredForID:(id)_object_id { // NSManagedObjectID*
+- (id)objectWithID:(id)object_id {
+    msg![env; this objectRegisteredForID:object_id]
+}
+
+- (id)objectRegisteredForID:(id)object_id {
+    let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    let count: NSUInteger = msg![env; objects count];
+    for i in 0..count {
+        let object: id = msg![env; objects objectAtIndex:i];
+        let candidate: id = msg![env; object objectID];
+        if candidate == object_id && candidate != nil {
+            return object;
+        }
+    }
     nil
 }
 
@@ -976,6 +1005,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Keep the object so `-executeFetchRequest:error:` can return it. This is
     // the whole of the "store" for now: objects live as long as the context.
     let objects = env.objc.borrow::<NSManagedObjectContextHostObject>(this).inserted_objects;
+    if is_managed_object(env, object) {
+        env.objc.borrow_mut::<NSManagedObjectHostObject>(object).managed_object_context = this;
+    }
     () = msg![env; objects addObject:object];
 }
 
@@ -1030,10 +1062,31 @@ pub const CLASSES: ClassExports = objc_classes! {
 // NSManagedObject
 // =========================================================================
 
+@implementation NSManagedObjectID: NSObject
+- (bool)isTemporaryID {
+    !env.objc.borrow::<ObjectId>(this).permanent
+}
+- (id)entity {
+    env.objc.borrow::<ObjectId>(this).entity
+}
+- (id)copyWithZone:(NSZonePtr)_zone {
+    retain(env, this);
+    this
+}
+- (())dealloc {
+    let entity = env.objc.borrow::<ObjectId>(this).entity;
+    release(env, entity);
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+@end
+
 @implementation NSManagedObject: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
+    let class = env.objc.get_known_class("NSManagedObjectID", &mut env.mem);
+    let object_id = env.objc.alloc_object(class, Box::<ObjectId>::default(), &mut env.mem);
     let host_object = Box::new(NSManagedObjectHostObject {
+        object_id,
         entity: nil,
         managed_object_context: nil,
         attributes: msg_class![env; NSMutableDictionary new],
@@ -1045,6 +1098,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext*
     retain(env, entity);
     env.objc.borrow_mut::<NSManagedObjectHostObject>(this).entity = entity;
+    let object_id = env.objc.borrow::<NSManagedObjectHostObject>(this).object_id;
+    retain(env, entity);
+    env.objc.borrow_mut::<ObjectId>(object_id).entity = entity;
     // context is weak.
     env.objc.borrow_mut::<NSManagedObjectHostObject>(this).managed_object_context = context;
     if context != nil {
@@ -1054,6 +1110,8 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 }
 
 - (())dealloc {
+    let object_id = env.objc.borrow::<NSManagedObjectHostObject>(this).object_id;
+    release(env, object_id);
     let (entity, attributes) = {
         let host = env.objc.borrow::<NSManagedObjectHostObject>(this);
         (host.entity, host.attributes)
@@ -1072,7 +1130,7 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 }
 
 - (id)objectID {
-    nil
+    env.objc.borrow::<NSManagedObjectHostObject>(this).object_id
 }
 
 - (bool)isInserted   { true  }
@@ -1216,8 +1274,19 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
     msg![env; props allValues]
 }
 
-- (())setProperties:(id)_properties {
-    log!("NSEntityDescription setProperties: stubbed");
+- (())setProperties:(id)properties {
+    let dict: id = msg_class![env; NSMutableDictionary new];
+    let count: NSUInteger = msg![env; properties count];
+    for i in 0..count {
+        let property: id = msg![env; properties objectAtIndex:i];
+        let name: id = msg![env; property name];
+        if name != nil {
+            () = msg![env; dict setObject:property forKey:name];
+        }
+    }
+    let host = env.objc.borrow_mut::<NSEntityDescriptionHostObject>(this);
+    let old = std::mem::replace(&mut host.properties_by_name, dict);
+    release(env, old);
 }
 
 - (id)subentities   { msg_class![env; NSArray new] }
@@ -1381,15 +1450,15 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
     let host_object = Box::new(NSPropertyDescriptionHostObject {
         name: nil,
         optional: true,
-        transient: false,
-        user_info: nil,
+        ..Default::default()
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
 - (())dealloc {
     let host = env.objc.borrow::<NSPropertyDescriptionHostObject>(this);
-    let (name, user_info) = (host.name, host.user_info);
+    let (name, user_info, value) = (host.name, host.user_info, host.default_value);
+    release(env, value);
     release(env, name);
     release(env, user_info);
     env.objc.dealloc_object(this, &mut env.mem)
@@ -1453,38 +1522,23 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 
 @implementation NSAttributeDescription: NSPropertyDescription
 
-+ (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(NSAttributeDescriptionHostObject {
-        attribute_type: 0, // NSUndefinedAttributeType
-        default_value: nil,
-        allows_external_binary_data_storage: false,
-    });
-    env.objc.alloc_object(this, host_object, &mut env.mem)
-}
-
-- (())dealloc {
-    let default_value = env.objc.borrow::<NSAttributeDescriptionHostObject>(this).default_value;
-    release(env, default_value);
-    env.objc.dealloc_object(this, &mut env.mem)
-}
-
 - (NSInteger)attributeType {
-    env.objc.borrow::<NSAttributeDescriptionHostObject>(this).attribute_type
+    env.objc.borrow::<NSPropertyDescriptionHostObject>(this).attribute_type
 }
 
 - (())setAttributeType:(NSInteger)attr_type {
-    env.objc.borrow_mut::<NSAttributeDescriptionHostObject>(this).attribute_type = attr_type;
+    env.objc.borrow_mut::<NSPropertyDescriptionHostObject>(this).attribute_type = attr_type;
 }
 
 - (id)defaultValue {
-    env.objc.borrow::<NSAttributeDescriptionHostObject>(this).default_value
+    env.objc.borrow::<NSPropertyDescriptionHostObject>(this).default_value
 }
 
 - (())setDefaultValue:(id)value {
-    let old = env.objc.borrow::<NSAttributeDescriptionHostObject>(this).default_value;
+    let old = env.objc.borrow::<NSPropertyDescriptionHostObject>(this).default_value;
     release(env, old);
     retain(env, value);
-    env.objc.borrow_mut::<NSAttributeDescriptionHostObject>(this).default_value = value;
+    env.objc.borrow_mut::<NSPropertyDescriptionHostObject>(this).default_value = value;
 }
 
 - (id)attributeValueClassName { nil }
@@ -1494,11 +1548,11 @@ insertIntoManagedObjectContext:(id)context {           // NSManagedObjectContext
 - (())setValueTransformerName:(id)_name {}
 
 - (bool)allowsExternalBinaryDataStorage {
-    env.objc.borrow::<NSAttributeDescriptionHostObject>(this).allows_external_binary_data_storage
+    env.objc.borrow::<NSPropertyDescriptionHostObject>(this).allows_external_binary_data_storage
 }
 
 - (())setAllowsExternalBinaryDataStorage:(bool)value {
-    env.objc.borrow_mut::<NSAttributeDescriptionHostObject>(this).allows_external_binary_data_storage = value;
+    env.objc.borrow_mut::<NSPropertyDescriptionHostObject>(this).allows_external_binary_data_storage = value;
 }
 
 @end

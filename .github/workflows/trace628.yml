@@ -1,0 +1,134 @@
+name: Text and focus capture
+on:
+  push:
+    branches: ["diagnostic/628-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: compatibility-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator
+          path: emulator
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+
+      - name: Install LLVM 12
+        if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+
+      - name: Install common-3.0 SDK
+        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+
+      - name: Full test suite including TestApp
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tee test-app-output.log
+          grep -E "^(test result|error|failures:)" test-app-output.log | tail -20 || true
+  games:
+    needs: build
+    if: always() && needs.build.result != 'cancelled'
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [leps, angry-birds-hd, jellycar]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator
+          path: emulator
+      - run: |
+          chmod +x emulator/HyperHLE
+          sudo apt-get update -qq
+          sudo apt-get install -y libgles1 libsndio-dev python3-pil xvfb xauth xdotool imagemagick x11-utils
+          url='https://archive.org/download/apple-ios-logo-png-open-2000/at.nerByte.LepsWorldRun-iOS6.0-(Clutch-2.0.4).ipa'
+          if [ "${{ matrix.id }}" != leps ]; then
+            url=$(jq -r '.[]|select(.id=="${{ matrix.id }}").url' dev-scripts/compatibility/games.json)
+          fi
+          curl -fLsS --retry 3 --max-time 180 "$url" -o /tmp/game.ipa
+          unzip -Z1 /tmp/game.ipa | grep -Ei '\.(ttf|otf)$' || true
+          steps=(--step 6:- --step 5:- --final-wait 6 --require-nonblack-frame)
+          if [ "${{ matrix.id }}" = leps ]; then
+            steps=(--step 8:- --step 2:0.5,0.45 --step 5:- --step 2:0.042,0.063 --step 4:- --step 1:0.5,0.656 --step 7:- --final-wait 6 --require-touch-delivery --require-frame-change --require-nonblack-frame)
+          fi
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe emulator/HyperHLE --cwd emulator --out shots "${steps[@]}" -- --overlay=off --device-family=iphone-4 --force-composition --fix-texture-min-filter
+      - if: always()
+        run: |
+          tail -20 shots/emulator.log
+          grep -E 'FOCUS|Warning:|error:' shots/emulator.log | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.id }}
+          path: shots

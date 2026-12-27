@@ -354,7 +354,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (bool)becomeFirstResponder {
     if env.framework_state.uikit.ui_responder.first_responder == this {
         env.objc.borrow_mut::<UISearchBarHostObject>(this).is_first_responder = true;
-        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        if env.framework_state.uikit.ui_responder.system_keyboard {
+            crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        }
         return true;
     }
 
@@ -372,10 +374,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         return false;
     }
 
-    crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, true);
+    let system = crate::frameworks::uikit::ui_responder::uses_system_keyboard(env, this);
+    env.framework_state.uikit.ui_responder.system_keyboard = system;
+    if system {
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, true);
+    }
     env.framework_state.uikit.ui_responder.first_responder = this;
     env.objc.borrow_mut::<UISearchBarHostObject>(this).is_first_responder = true;
-    crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+    }
 
     if delegate_alive {
         let selector = env.objc.register_host_selector("searchBarTextDidBeginEditing:".to_string(), &mut env.mem);
@@ -401,10 +409,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
 
-    crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
+    let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
+    }
     env.framework_state.uikit.ui_responder.first_responder = nil;
     env.objc.borrow_mut::<UISearchBarHostObject>(this).is_first_responder = false;
-    crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+    }
 
     if delegate_alive {
         let selector = env.objc.register_host_selector("searchBarTextDidEndEditing:".to_string(), &mut env.mem);
