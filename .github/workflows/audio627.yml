@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0b827229ee98e5e8e4eb9d491cb154756706957f
+          ref: 539c1d7c4942e05e884f9638d637eeee551c64f2
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
