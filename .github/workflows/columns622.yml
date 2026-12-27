@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [angry-birds-hd, fargoal, guitar-hero, topple, columns]
+        game: [columns]
     timeout-minutes: 12
     env:
       ALSOFT_DRIVERS: 'null'
@@ -35,7 +35,7 @@ jobs:
           if [ "$name" = columns ]; then url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa'; fi
           curl -fsSL --retry 3 --max-time 150 "$url" -o game.ipa
           export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_STALL_DIAG=1
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 5:- --step 10:- --final-wait 21 --require-nonblack-frame
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 7:- --step 3:0.5,0.5 --step 3:- --final-wait 4 --require-touch-delivery --require-frame-change --require-nonblack-frame
       - if: always()
         run: |
           tail -15 results/emulator.log
