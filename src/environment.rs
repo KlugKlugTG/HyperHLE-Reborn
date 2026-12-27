@@ -8,6 +8,7 @@
 //! Unlike its siblings, this module should be considered private and only used
 //! via the re-exports one level up.
 
+mod a8_money;
 pub mod app_picker;
 mod mutex;
 mod nullable_box;
@@ -262,6 +263,7 @@ pub struct Environment {
     /// They are host-call boundaries, not safe recovery targets.
     host_to_guest_stack_frames: Vec<(usize, u32)>,
     trainer: crate::trainer::Trainer,
+    a8_money: Option<a8_money::Hooks>,
 }
 
 /// What to do next when executing this thread.
@@ -710,6 +712,20 @@ impl Environment {
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
+        let a8_money = if options.a8_money {
+            match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
+                Ok(hooks) => {
+                    log!("Asphalt 8: free cars and upgrades enabled.");
+                    Some(hooks)
+                }
+                Err(reason) => {
+                    log!("Ignoring --a8-money: {reason}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         use crate::dyld::dylib_paths::{expand_run_paths, resolve_install_name};
         let main_run_paths = expand_run_paths(
@@ -1062,6 +1078,7 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            a8_money,
         };
 
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
@@ -1293,6 +1310,7 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            a8_money: None,
         };
 
         env.set_up_initial_env_vars();
@@ -1375,6 +1393,7 @@ impl Environment {
             guest_control_flow_redirected: false,
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
+            a8_money: None,
         }
     }
 
@@ -3776,6 +3795,11 @@ impl Environment {
                 ThreadNextAction::Continue
             }
             cpu::CpuState::Svc(svc) => {
+                if let Some(hooks) = self.a8_money {
+                    if hooks.handle_svc(svc, &mut self.cpu, &mut self.mem) {
+                        return ThreadNextAction::Continue;
+                    }
+                }
                 // The program counter is pointing at the
                 // instruction after the SVC, but we want the
                 // address of the SVC itself.

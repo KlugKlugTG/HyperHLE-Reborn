@@ -280,6 +280,7 @@ pub struct Options {
     /// Disable the Cheat Engine-style memory trainer overlay. The trainer
     /// is off by default; opt in with `--trainer`.
     pub trainer_disabled: bool,
+    pub a8_money: bool,
     /// `--quick-menu`: show a pause button in the top-left corner of the
     /// emulated screen while an app runs. It opens a menu with the settings
     /// that are worth changing mid-game (scale hack, trainer, network access,
@@ -578,6 +579,7 @@ impl Default for Options {
             fullscreen: false,
             preserve_aspect_ratio: true,
             trainer_disabled: true,
+            a8_money: false,
             quick_menu: false,
             bind_buttons: false,
             device_family: None,
@@ -1077,6 +1079,8 @@ impl Options {
             self.zero_stack_after_guest_to_host_call = Some(value.parse().map_err(|_| {
                 "Invalid value for --zero-stack-after-guest-to-host-call=".to_string()
             })?);
+        } else if arg == "--a8-money" {
+            self.a8_money = true;
         } else if arg == "--no-trainer" {
             self.trainer_disabled = true;
         } else if arg == "--trainer" {

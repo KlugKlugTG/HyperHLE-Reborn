@@ -88,6 +88,13 @@ impl Bundle {
             .unwrap_or("0")
     }
 
+    pub(crate) fn short_version(&self) -> &str {
+        self.plist
+            .get("CFBundleShortVersionString")
+            .and_then(|v| v.as_string())
+            .unwrap_or_else(|| self.bundle_version())
+    }
+
     pub fn bundle_localizations(&self) -> &[Value] {
         static EMPTY_VAL: Vec<Value> = Vec::new();
         self.plist
