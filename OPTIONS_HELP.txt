@@ -575,6 +575,11 @@ Other options:
         Make cars and upgrades free in Asphalt 8 1.0.0 (ARMv7). Race
         rewards still earn credits. This option is off by default.
 
+    --csr-money
+        Make the cash portion of car and upgrade purchases free in
+        CSR Racing 1.0.2 (ARMv7). The HUD shows the actual balance.
+        This option is off by default.
+
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
         runs ("Quick menu" in the graphical settings screen's Emulation

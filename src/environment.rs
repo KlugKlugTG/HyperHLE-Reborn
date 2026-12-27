@@ -10,6 +10,7 @@
 
 mod a8_money;
 pub mod app_picker;
+mod csr_money;
 mod mutex;
 mod nullable_box;
 mod undecodable;
@@ -712,6 +713,12 @@ impl Environment {
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
+        if options.csr_money {
+            match csr_money::install(&bundle, &executable, &mut mem) {
+                Ok(()) => log!("CSR Racing: free cash purchases for cars and upgrades enabled."),
+                Err(reason) => log!("Ignoring --csr-money: {reason}"),
+            }
+        }
         let a8_money = if options.a8_money {
             match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
                 Ok(hooks) => {
