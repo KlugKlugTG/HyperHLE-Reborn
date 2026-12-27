@@ -439,8 +439,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)privateFrameworksPath {
     let base: id = msg![env; this bundlePath];
     let comp: id = ns_string::get_static_str(env, "Frameworks");
-    let path: id = msg![env; base stringByAppendingPathComponent:comp];
-    autorelease(env, path)
+    msg![env; base stringByAppendingPathComponent:comp]
 }
 
 - (id)privateFrameworksURL {
@@ -453,8 +452,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)sharedFrameworksPath {
     let base: id = msg![env; this bundlePath];
     let comp: id = ns_string::get_static_str(env, "SharedFrameworks");
-    let path: id = msg![env; base stringByAppendingPathComponent:comp];
-    autorelease(env, path)
+    msg![env; base stringByAppendingPathComponent:comp]
 }
 
 - (id)sharedFrameworksURL {
@@ -467,8 +465,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)builtInPlugInsPath {
     let base: id = msg![env; this bundlePath];
     let comp: id = ns_string::get_static_str(env, "PlugIns");
-    let path: id = msg![env; base stringByAppendingPathComponent:comp];
-    autorelease(env, path)
+    msg![env; base stringByAppendingPathComponent:comp]
 }
 
 - (id)builtInPlugInsURL {
@@ -481,8 +478,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)sharedSupportPath {
     let base: id = msg![env; this bundlePath];
     let comp: id = ns_string::get_static_str(env, "SharedSupport");
-    let path: id = msg![env; base stringByAppendingPathComponent:comp];
-    autorelease(env, path)
+    msg![env; base stringByAppendingPathComponent:comp]
 }
 
 - (id)sharedSupportURL {
@@ -885,9 +881,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let bundle_path = env.bundle.bundle_path().as_str().to_string();
-    let bundle_path = ns_string::from_rust_string(env, bundle_path);
+    let bundle_path = ns_string::permanent_string(env, bundle_path);
     let bundle_identifier = env.bundle.bundle_identifier().to_string();
-    let bundle_identifier = ns_string::from_rust_string(env, bundle_identifier);
+    let bundle_identifier = ns_string::permanent_string(env, bundle_identifier);
     let host_object = NSBundleHostObject {
         bundle: None,
         bundle_path,

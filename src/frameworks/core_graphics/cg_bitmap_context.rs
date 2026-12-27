@@ -31,6 +31,7 @@ use crate::Environment;
 pub(super) struct CGBitmapContextData {
     pub(super) data: MutVoidPtr,
     pub(super) data_is_owned: bool,
+    data_exposed: bool,
     width: GuestUSize,
     height: GuestUSize,
     bits_per_component: GuestUSize,
@@ -96,6 +97,7 @@ pub fn CGBitmapContextCreate(
         subclass: CGContextSubclass::CGBitmapContext(CGBitmapContextData {
             data,
             data_is_owned,
+            data_exposed: false,
             width,
             height,
             bits_per_component,
@@ -142,9 +144,22 @@ pub fn CGBitmapContextCreate(
 }
 
 pub fn CGBitmapContextGetData(env: &mut Environment, context: CGContextRef) -> MutVoidPtr {
-    let host_obj = env.objc.borrow::<CGContextHostObject>(context);
-    let CGContextSubclass::CGBitmapContext(bitmap_data) = host_obj.subclass;
-    bitmap_data.data
+    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
+    let CGContextSubclass::CGBitmapContext(data) = &mut host.subclass;
+    data.data_exposed = true;
+    data.data
+}
+
+pub(crate) fn data_exposed(objc: &ObjC, context: CGContextRef) -> bool {
+    let CGContextSubclass::CGBitmapContext(data) =
+        objc.borrow::<CGContextHostObject>(context).subclass;
+    data.data_exposed
+}
+
+pub(crate) fn is_bgrx(objc: &ObjC, context: CGContextRef) -> bool {
+    let CGContextSubclass::CGBitmapContext(data) =
+        objc.borrow::<CGContextHostObject>(context).subclass;
+    data.alpha_info == kCGImageAlphaNoneSkipFirst && data.byte_order == kCGImageByteOrder32Little
 }
 
 pub fn CGBitmapContextGetWidth(env: &mut Environment, context: CGContextRef) -> GuestUSize {
