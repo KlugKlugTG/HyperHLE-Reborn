@@ -161,6 +161,12 @@ pub struct State {
 }
 
 pub fn start_text_input(env: &mut crate::Environment) {
+    let responder = env.framework_state.uikit.ui_responder.first_responder;
+    if responder != crate::objc::nil {
+        let cls: crate::objc::Class = crate::msg![env; responder class];
+        let window: crate::objc::id = crate::msg![env; responder window];
+        log!("FOCUS class={} window={:?} key={:?}", env.objc.get_class_name(cls), window, env.framework_state.uikit.ui_view.ui_window.key_window);
+    }
     if env.window.is_some() {
         env.on_parent_stack_in_coroutine(|window, _| window.start_text_input());
     }

@@ -962,6 +962,14 @@ int test_view_backing_layer(void) {
 // the guest set through KVC, and answers the attribute accessors Core Data
 // generates from the entity description.
 // https://developer.apple.com/documentation/coredata/nsmanagedobject
+@interface NSManagedObject (TestIdentity)
+- (id)objectID;
+- (BOOL)isTemporaryID;
+@end
+@interface NSManagedObjectContext (TestIdentity)
+- (BOOL)obtainPermanentIDsForObjects:(NSArray *)objects error:(id *)error;
+- (id)objectRegisteredForID:(id)objectID;
+@end
 int test_NSManagedObject_attribute_accessors(void) {
   id model = [NSManagedObjectModel mergedModelFromBundles:nil];
   if (model == nil)
@@ -976,6 +984,13 @@ int test_NSManagedObject_attribute_accessors(void) {
                inManagedObjectContext:context];
   if (object == nil)
     return -2;
+  if (![[object objectID] isTemporaryID])
+    return -7;
+  NSArray *objects = [NSArray arrayWithObjects:object, nil];
+  if (![context obtainPermanentIDsForObjects:objects error:NULL] ||
+      [[object objectID] isTemporaryID] ||
+      [context objectRegisteredForID:[object objectID]] != object)
+    return -8;
   // +insertNewObjectForEntityForName: inserts the object into the context.
   id request = [NSFetchRequest fetchRequestWithEntityName:@"SaveData"];
   NSUInteger count = [context countForFetchRequest:request error:NULL];
@@ -9543,6 +9558,7 @@ int test_objc_struct_return_super(void);
 int test_NSProcessInfo_allocated_instance(void);
 int test_objc_struct_return_imp_initialization(void);
 int test_CTFont_registration_names_descriptors(void);
+int test_attributed_string_drawing(void);
 int test_CTFont_draw_glyphs_bitmap(void);
 int test_CTFont_cff_symbol_bitmap(void);
 int test_CTFont_descriptor_attribute_merging(void);
@@ -9618,6 +9634,7 @@ struct {
     FUNC_DEF(test_session_and_player_properties),
 #endif
     FUNC_DEF(test_CTFont_registration_names_descriptors),
+    FUNC_DEF(test_attributed_string_drawing),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
     FUNC_DEF(test_CTFont_descriptor_attribute_merging),

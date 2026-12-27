@@ -54,6 +54,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, set)
 }
 
+- (id)filteredSetUsingPredicate:(id)predicate {
+    let members: id = msg![env; this allObjects];
+    let matches: id = msg![env; members filteredArrayUsingPredicate:predicate];
+    msg_class![env; NSSet setWithArray:matches]
+}
+
 + (id)setWithArray:(id)array {
     let count: NSUInteger = msg![env; array count];
     let new: id = msg![env; this alloc];
