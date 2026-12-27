@@ -32,6 +32,7 @@ pub(super) struct CGBitmapContextData {
     pub(super) data: MutVoidPtr,
     pub(super) data_is_owned: bool,
     data_exposed: bool,
+    layer_rows_top_down: bool,
     width: GuestUSize,
     height: GuestUSize,
     bits_per_component: GuestUSize,
@@ -98,6 +99,7 @@ pub fn CGBitmapContextCreate(
             data,
             data_is_owned,
             data_exposed: false,
+            layer_rows_top_down: false,
             width,
             height,
             bits_per_component,
@@ -154,6 +156,18 @@ pub(crate) fn data_exposed(objc: &ObjC, context: CGContextRef) -> bool {
     let CGContextSubclass::CGBitmapContext(data) =
         objc.borrow::<CGContextHostObject>(context).subclass;
     data.data_exposed
+}
+
+pub(crate) fn set_layer_rows_top_down(env: &mut Environment, context: CGContextRef, value: bool) {
+    let CGContextSubclass::CGBitmapContext(data) =
+        &mut env.objc.borrow_mut::<CGContextHostObject>(context).subclass;
+    data.layer_rows_top_down = value;
+}
+
+pub(crate) fn layer_rows_top_down(objc: &ObjC, context: CGContextRef) -> bool {
+    let CGContextSubclass::CGBitmapContext(data) =
+        objc.borrow::<CGContextHostObject>(context).subclass;
+    data.layer_rows_top_down
 }
 
 pub(crate) fn is_bgrx(objc: &ObjC, context: CGContextRef) -> bool {

@@ -1646,7 +1646,11 @@ unsafe fn composite_layer_recursive(
             gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
             gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
         } else {
-            let tex_coord_buffer = if host_obj.contents != nil {
+            let top_down_backing = host_obj.presented_pixels.is_none()
+                && host_obj.cg_context.is_some_and(|ctx| {
+                    cg_bitmap_context::layer_rows_top_down(&env.objc, ctx)
+                });
+            let tex_coord_buffer = if host_obj.contents != nil || top_down_backing {
                 misc.basic_square_buffer
             } else {
                 misc.flipped_square_buffer

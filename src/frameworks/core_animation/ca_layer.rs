@@ -1081,8 +1081,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             CGBitmapContextGetHeight(env, existing) != scaled_height ||
             cg_bitmap_context::is_bgrx(&env.objc, existing) != bgrx
     );
+    let cg_context_before_resize = cg_context;
     let cg_context = if need_new_context {
-        if let Some(old_context) = cg_context { CGContextRelease(env, old_context); }
         let color_space = CGColorSpaceCreateDeviceRGB(env);
         let cg_context = CGBitmapContextCreate(
             env, Ptr::null(), scaled_width, scaled_height, 8,
@@ -1093,7 +1093,14 @@ pub const CLASSES: ClassExports = objc_classes! {
                 kCGImageByteOrder32Big | kCGImageAlphaPremultipliedLast
             }
         );
+        crate::frameworks::core_graphics::cg_color_space::CGColorSpaceRelease(env, color_space);
+        if cg_context == nil {
+            return;
+        }
         env.objc.borrow_mut::<CALayerHostObject>(this).cg_context = Some(cg_context);
+        if let Some(old_context) = cg_context_before_resize {
+            CGContextRelease(env, old_context);
+        }
         cg_context
     } else {
         cg_context.unwrap()
@@ -1101,7 +1108,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Save/restore so the scale/translate below never accumulate across
     // redraws of the same context.
     CGContextSaveGState(env, cg_context);
-    CGContextScaleCTM(env, cg_context, scale, scale);
+    cg_bitmap_context::set_layer_rows_top_down(env, cg_context, guest_draws);
+    if guest_draws {
+        // Match the row order exposed to guest drawing code while keeping
+        // the layer's drawing coordinates unchanged.
+        CGContextTranslateCTM(env, cg_context, 0.0, scaled_height as CGFloat);
+        CGContextScaleCTM(env, cg_context, scale, -scale);
+    } else {
+        CGContextScaleCTM(env, cg_context, scale, scale);
+    }
     CGContextTranslateCTM(env, cg_context, -origin.x, -origin.y);
     CGContextClearRect(env, cg_context, CGRect { origin, size });
     if delegate_draws {
@@ -1459,7 +1474,11 @@ fn render_layer_in_context(env: &mut Environment, layer: id, ctx: CGContextRef, 
             // The layer backing was drawn with positive device Y pointing
             // down in layer space, so its bitmap rows are reversed.
             let image = CGBitmapContextCreateImage(env, backing);
-            CGContextDrawImage(env, ctx, bounds, image);
+            if cg_bitmap_context::layer_rows_top_down(&env.objc, backing) {
+                draw_image_from_top_left(env, ctx, bounds, image);
+            } else {
+                CGContextDrawImage(env, ctx, bounds, image);
+            }
             crate::frameworks::core_graphics::cg_image::CGImageRelease(env, image);
         }
     }

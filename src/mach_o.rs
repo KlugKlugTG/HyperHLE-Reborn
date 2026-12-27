@@ -177,7 +177,11 @@ fn relocate_defined_pointer(
         0
     };
     let target = entry | thumb;
-    let addend = if desc & mach_object::N_WEAK_DEF != 0 {
+    let addend = if initial == 0 {
+        // Some classic linkers leave the relocation slot empty. Bind it
+        // to the definition without trying to recover an existing addend.
+        0
+    } else if desc & mach_object::N_WEAK_DEF != 0 {
         // A prebound weak reference may point into another image. In
         // that case the original addend cannot be recovered.
         if prebound && initial != entry && initial != target && !in_same_section() {
@@ -1695,6 +1699,7 @@ mod segment_validation_tests {
         assert_eq!(bind(weak, 0x2413, true, true), 0x6413);
         assert_eq!(bind(weak, 0x9000, true, false), 0x6400);
         assert_eq!(bind(weak | thumb, 0x6405, false, true), 0x6405);
+        assert_eq!(bind(weak | thumb, 0, false, false), 0x6401);
         assert_eq!(bind(thumb, 0x2405, true, true), 0x6405);
         assert_eq!(bind(thumb, 4, false, false), 0x6405);
         assert_eq!(bind(0, 0xffff_fffc, false, false), 0x63fc);
