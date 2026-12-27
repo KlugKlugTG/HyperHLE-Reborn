@@ -159,6 +159,46 @@ impl SectionPredicate for SectionType {
     }
 }
 
+/// Classic external relocations can reference definitions in this image.
+/// Apple's ImageLoaderMachOClassic::doBindExternalRelocations recovers
+/// the addend from the original pointer before binding the definition.
+/// https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/ImageLoaderMachOClassic.cpp
+fn relocate_defined_pointer(
+    entry: u32,
+    desc: u16,
+    initial: u32,
+    slide: u32,
+    prebound: bool,
+    in_same_section: impl FnOnce() -> bool,
+) -> u32 {
+    let thumb = if desc & N_ARM_THUMB_DEF != 0 {
+        GuestFunction::THUMB_BIT
+    } else {
+        0
+    };
+    let target = entry | thumb;
+    let addend = if desc & mach_object::N_WEAK_DEF != 0 {
+        // A prebound weak reference may point into another image. In
+        // that case the original addend cannot be recovered.
+        if prebound && initial != entry && initial != target && !in_same_section() {
+            0
+        } else {
+            // Non-prebound weak pointers have already been rebased.
+            let base = if prebound {
+                entry
+            } else {
+                entry.wrapping_add(slide)
+            };
+            initial.wrapping_sub(base) & !thumb
+        }
+    } else if prebound {
+        initial.wrapping_sub(target)
+    } else {
+        initial
+    };
+    target.wrapping_add(slide).wrapping_add(addend)
+}
+
 fn get_sym_by_idx<'a>(
     idx: u32,
     (symoff, nsyms, stroff, strsize): (u32, u32, u32, u32),
@@ -1000,22 +1040,25 @@ impl MachO {
                                 external_relocations.push((addr, String::from(n)));
                             }
                             Some(Symbol::Defined { entry, desc, .. }) => {
-                                // Apparently these are used for internal
-                                // (intra-binary) relocations, despite being
-                                // in the external section?
-                                //
-                                // Resolve them immediately, there is no value
-                                // in passing these on to Dyld.
                                 let addr = Ptr::from_bits(addr);
-                                let addend: u32 = into_mem.read(addr);
+                                let initial: u32 = into_mem.read(addr);
                                 let entry = entry as u32;
-                                let entry = if desc & N_ARM_THUMB_DEF != 0 {
-                                    entry | GuestFunction::THUMB_BIT
-                                } else {
-                                    entry
-                                };
-                                into_mem
-                                    .write(addr, entry.wrapping_add(slide).wrapping_add(addend));
+                                let value = relocate_defined_pointer(
+                                    entry,
+                                    desc,
+                                    initial,
+                                    slide,
+                                    header.flags & mach_object::MH_PREBOUND != 0,
+                                    || {
+                                        all_sections.iter().any(|section| {
+                                            let start = section.addr;
+                                            let range = start..start.saturating_add(section.size);
+                                            range.contains(&u64::from(entry))
+                                                && range.contains(&u64::from(initial))
+                                        })
+                                    },
+                                );
+                                into_mem.write(addr, value);
                             }
                             Some(Symbol::Prebound { name: Some(n), .. }) => {
                                 let ptr_ptr = Ptr::<u32, true>::from_bits(addr);
@@ -1639,6 +1682,23 @@ fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i6
 #[cfg(test)]
 mod segment_validation_tests {
     use super::*;
+
+    #[test]
+    fn classic_defined_pointers_preserve_offsets_and_thumb_state() {
+        let weak = mach_object::N_WEAK_DEF;
+        let thumb = N_ARM_THUMB_DEF;
+        let bind = |desc, initial, prebound, local| {
+            relocate_defined_pointer(0x2400, desc, initial, 0x4000, prebound, || local)
+        };
+        assert_eq!(bind(weak | thumb, 0x2401, true, true), 0x6401);
+        assert_eq!(bind(weak | thumb, 0x2404, true, true), 0x6405);
+        assert_eq!(bind(weak, 0x2413, true, true), 0x6413);
+        assert_eq!(bind(weak, 0x9000, true, false), 0x6400);
+        assert_eq!(bind(weak | thumb, 0x6405, false, true), 0x6405);
+        assert_eq!(bind(thumb, 0x2405, true, true), 0x6405);
+        assert_eq!(bind(thumb, 4, false, false), 0x6405);
+        assert_eq!(bind(0, 0xffff_fffc, false, false), 0x63fc);
+    }
 
     #[test]
     fn function_starts_are_relative_to_the_slid_header() {
