@@ -882,6 +882,22 @@ pub fn AudioFileReadPackets(
     )
 }
 
+// AudioFileReadPacketData clients read until the returned packet count
+// reaches zero. Keep the older AudioFileReadPackets EOF convention separate.
+// https://developer.apple.com/documentation/audiotoolbox/encoding-and-decoding-audio
+fn packet_read_status(byte_capacity: Option<u32>, short_read: bool) -> OSStatus {
+    if short_read && byte_capacity.is_none() {
+        eofErr
+    } else {
+        kAudioFileSuccess
+    }
+}
+
+fn fixed_packet_bytes(count: u32, size: u32, capacity: Option<u32>) -> Option<u32> {
+    let count = capacity.map_or(count, |bytes| count.min(bytes / size));
+    count.checked_mul(size)
+}
+
 /// Shared implementation of AudioFileReadPackets and AudioFileReadPacketData.
 /// `byte_capacity` is the size of `out_buffer` when the caller told us it.
 #[allow(clippy::too_many_arguments)]
@@ -1012,16 +1028,8 @@ fn read_packets(
             env.mem
                 .write(out_num_bytes, written.try_into().unwrap_or(0));
         }
-        // Running out of packets part-way is not an error: like Apple's
-        // implementation, report what was read and only return eofErr once
-        // there is nothing left. FMOD loads short MP3s in one read that asks
-        // for more packets than the file has, and gave up on them (Where's My
-        // Water's comic voice-overs) when that read failed.
-        return if packets_read == 0 {
-            eofErr
-        } else {
-            kAudioFileSuccess
-        };
+        // A partial VBR read still delivered usable packets.
+        return packet_read_status(byte_capacity, packets_read == 0);
     }
 
     // Per Apple's Audio File Services Reference, when the caller supplies an
@@ -1038,7 +1046,7 @@ fn read_packets(
         None => return kAudioFileBadPropertySizeError,
     };
 
-    let bytes_to_read = match packets_to_read.checked_mul(packet_size) {
+    let bytes_to_read = match fixed_packet_bytes(packets_to_read, packet_size, byte_capacity) {
         Some(v) => v,
         None => return kAudioFileBadPropertySizeError,
     };
@@ -1097,7 +1105,7 @@ fn read_packets(
         }
     }
 
-    if short_read && audiofile_soft_eof_enabled() {
+    if short_read && byte_capacity.is_none() && audiofile_soft_eof_enabled() {
         // Do NOT pretend EOF produced a full buffer. That can make games loop
         // forever because they think audio data still exists.
         //
@@ -1127,11 +1135,7 @@ fn read_packets(
 
     env.mem.write(io_num_packets, packets_read);
 
-    if short_read {
-        eofErr
-    } else {
-        kAudioFileSuccess
-    }
+    packet_read_status(byte_capacity, short_read)
 }
 
 pub fn AudioFileWritePackets(
@@ -2363,6 +2367,31 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioFormatGetPropertyInfo(_, _, _, _)),
     export_c_func!(AudioFormatGetProperty(_, _, _, _, _)),
 ];
+
+#[cfg(test)]
+mod packet_read_tests {
+    use super::*;
+
+    #[test]
+    fn packet_data_finishes_with_a_short_buffer_then_zero_packets() {
+        let capacity = Some(4096);
+        let request = fixed_packet_bytes(2048, 2, capacity).unwrap();
+        for available in [4096, 1438, 0] {
+            assert_eq!(packet_read_status(capacity, available < request), 0);
+        }
+        assert_eq!(packet_read_status(None, true), eofErr);
+        assert_eq!(packet_read_status(None, false), 0);
+    }
+
+    #[test]
+    fn fixed_packets_fit_whole_in_the_byte_capacity() {
+        assert_eq!(fixed_packet_bytes(8, 2, Some(5)), Some(4));
+        assert_eq!(fixed_packet_bytes(8, 2, Some(1)), Some(0));
+        assert_eq!(fixed_packet_bytes(8, 2, None), Some(16));
+        assert_eq!(fixed_packet_bytes(u32::MAX, 2, Some(8)), Some(8));
+        assert_eq!(fixed_packet_bytes(u32::MAX, 2, None), None);
+    }
+}
 
 #[cfg(test)]
 mod output_file_tests {
