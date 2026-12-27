@@ -34,6 +34,7 @@ jobs:
               except OSError: time.sleep(.1)
           s.sendall(b'+')
           f=s.makefile('rb')
+          assert f.read(1)==b'+'
           def pkt(cmd):
               b=cmd.encode()
               s.sendall(b'$'+b+b'#'+('%02x'%(sum(b)%256)).encode())
@@ -57,7 +58,7 @@ jobs:
           for addr in [0x5fb04,0x5fb1e,0x5fb38,0x517a0,0x5165e,0x13a1e]:
               stops[addr]=pkt('m%x,2'%addr)
               print(hex(addr),stops[addr],pkt('M%x,2:00be'%addr))
-          for _ in range(10):
+          for _ in range(len(stops)):
               print('STOP',pkt('c'))
               r=struct.unpack('<16I',bytes.fromhex(pkt('g')))
               print('REGS',*[hex(x) for x in r])
@@ -79,4 +80,3 @@ jobs:
         run: |
           cat probe.log
           tail -20 results/emulator.log
-
