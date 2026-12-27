@@ -35,18 +35,23 @@ jobs:
           from capstone import *
           m=MachO("guest").headers[0]
           data=open("guest","rb").read()[m.offset:]
-          import struct,collections
-          print('header',m.header)
+          import struct
+          def word(a): return struct.unpack_from('<I',data,a-4096)[0]
           for cmd,seg,sections in m.commands:
               if hasattr(seg,'extreloff'): d=seg
               if hasattr(seg,'symoff'): sym=seg
-          hist=collections.Counter()
+          rel={}
           for i in range(d.nextrel):
               a,v=struct.unpack_from('<II',data,d.extreloff+i*8)
-              off,kind,sect,desc,entry=struct.unpack_from('<IBBHI',data,sym.symoff+12*(v&0xffffff))
-              name=data[sym.stroff+off:].split(b'\0')[0]
-              old=struct.unpack_from('<I',data,a-4096)[0]
-              if 0x73c30<=a<0x73c80 or (sect and i<15): print('REL',hex(a),hex(kind),hex(desc),hex(entry),hex(old),name)
-              hist[(hex(kind),sect!=0,old==0,old==(entry|(1 if desc&8 else 0)),hex((old-entry)&0xffffffff) if sect and old else '-')]+=1
-          print('HIST',hist.most_common(18))
+              off=struct.unpack_from('<I',data,sym.symoff+12*(v&0xffffff))[0]
+              rel[a]=data[sym.stroff+off:].split(b'\0')[0]
+          for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[0x5eb76:0x5ec64],0x5fb76):
+              extra=''
+              if '[pc, #' in i.op_str:
+                  p=((i.address+4)&~3)+int(i.op_str.split('#')[1][:-1],0)
+                  target=word(p)+i.address+6
+                  if target<0x75000:
+                      a=word(target)
+                      extra=(hex(target),hex(a),rel.get(target,data[a-4096:a-4096+45].split(b'\0')[0]))
+              print(hex(i.address),i.mnemonic,i.op_str,extra)
           PY
