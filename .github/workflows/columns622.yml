@@ -50,7 +50,8 @@ jobs:
                               if v>=sym.nsyms: continue
                               off=struct.unpack_from('<I',data,sym.symoff+12*v)[0]
                               symbols[sec.addr+i*sec.reserved2]=data[sym.stroff+off:].split(b'\0')[0]
-          for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[0x53268:0x535b0],0x54268):
-              if i.mnemonic.startswith('bl') and '#' in i.op_str: print('CALL',hex(i.address),symbols.get(int(i.op_str[1:],0),i.op_str))
-              elif i.address<=0x54340 or i.address>=0x544e6: print(hex(i.address),i.mnemonic,i.op_str)
+          for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[0x5340c:0x53502],0x5440c):
+              print(hex(i.address),i.mnemonic,i.op_str)
+          for addr,name in symbols.items():
+              if name.startswith(b'_CG') or b'Context' in name: print('API',hex(addr),name)
           PY
