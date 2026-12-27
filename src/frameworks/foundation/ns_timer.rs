@@ -22,6 +22,8 @@ pub struct NSTimerHostObject {
     /// Strong reference
     pub target: id,
     pub selector: SEL,
+    /// Only for delayed NSObject requests. user_info owns the argument.
+    pub(super) delayed_perform: Option<(SEL, id)>,
     /// Strong reference
     pub user_info: id,
     /// Strong reference to an `NSInvocation*`, used by the
@@ -79,6 +81,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         invocation: nil,
         repeats,
         due_by: Some(due_by),
+        delayed_perform: None,
         run_loop: nil,
         is_running_callback: false
     });
@@ -142,6 +145,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         invocation,
         repeats,
         due_by: Some(due_by),
+        delayed_perform: None,
         run_loop: nil,
         is_running_callback: false,
     });
