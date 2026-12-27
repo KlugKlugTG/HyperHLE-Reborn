@@ -39,6 +39,10 @@ pub use al_sys::{
 
 use al_types::*;
 
+// OpenAL Soft AL_SOFT_hold_on_disconnect (alc/inprogext.h).
+#[cfg(any(target_os = "android", test))]
+const AL_STOP_SOURCES_ON_DISCONNECT_SOFT: ALenum = 0x19ab;
+
 /// Suspend the mixer while SDL blocks the guest. Unlike pausing each
 /// source, this preserves which sounds the game itself had paused.
 ///
@@ -58,9 +62,8 @@ pub(crate) unsafe fn set_device_paused(device: *mut ALCdevice, paused: bool) {
     let mut connected = 1;
     unsafe { al_sys::alcGetIntegerv(device, ALC_CONNECTED, 1, &mut connected) };
     if connected == 0 {
-        let ok = unsafe {
-            al_sys::alcReopenDeviceSOFT(device, std::ptr::null(), std::ptr::null())
-        };
+        let ok =
+            unsafe { al_sys::alcReopenDeviceSOFT(device, std::ptr::null(), std::ptr::null()) };
         if ok == ALC_FALSE {
             log!("Could not reopen disconnected OpenAL output after resume");
         } else {
@@ -173,6 +176,8 @@ pub struct OpenALContext {
     /// Contexts made from a guest device borrow it; internally opened devices
     /// must be closed after their context has been destroyed.
     owns_device: bool,
+    #[cfg(any(target_os = "android", test))]
+    hold_on_disconnect: bool,
 }
 
 impl OpenALContext {
@@ -274,6 +279,8 @@ impl OpenALContext {
             context,
             device,
             owns_device: false,
+            #[cfg(any(target_os = "android", test))]
+            hold_on_disconnect: false,
         })
     }
 
@@ -285,6 +292,13 @@ impl OpenALContext {
         // check ourselves.
         let ret = unsafe { al_sys::alcMakeContextCurrent(self.context) };
         assert!(ret == ALC_TRUE);
+        // Configure each context before its first source can play. Otherwise
+        // a disconnect stops even looping sources before we can reopen.
+        #[cfg(any(target_os = "android", test))]
+        if !self.hold_on_disconnect {
+            unsafe { al_sys::alDisable(AL_STOP_SOURCES_ON_DISCONNECT_SOFT) };
+            self.hold_on_disconnect = true;
+        }
         OpenAL {
             _al_lifetime: PhantomData,
         }
@@ -574,6 +588,7 @@ impl OpenAL<'_> {
 fn playback_survives_device_sleep() {
     use std::time::{Duration, Instant};
 
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
     let mut manager = OpenALManager::new().unwrap();
     let mut context = OpenALContext::new(&mut manager).unwrap();
     let device = context.GetContextsDevice();
@@ -582,6 +597,7 @@ fn playback_survives_device_sleep() {
     let mut buffer = 0;
     let samples = [128u8; 8000];
     unsafe {
+        assert_eq!(al.IsEnabled(AL_STOP_SOURCES_ON_DISCONNECT_SOFT), 0);
         al.GenSources(1, &mut source);
         al.GenBuffers(1, &mut buffer);
         al.BufferData(buffer, AL_FORMAT_MONO8, samples.as_ptr().cast(), 8000, 8000);
