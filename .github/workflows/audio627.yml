@@ -2,12 +2,41 @@ name: Audio replay 627
 on:
   push:
     branches: [diagnostics/audio627]
+    paths: [.github/workflows/audio627.yml]
 permissions:
   contents: read
   actions: read
 jobs:
-  inspect:
-    runs-on: ubuntu-latest
+  replay:
+    runs-on: ubuntu-24.04-arm
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52125213821
+          name: runtime
+          path: emulator
       - run: |
-          curl -fsSL 'https://iklassika.ru/app.php?id=43888' | grep -Ei 'ipa|download|43888' | cut -c1-250 | head -30
+          sudo apt-get update -qq
+          sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+          curl -fL --retry 2 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' -o /tmp/game.ipa
+          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '15:-' --step '20:-' --final-wait 5
+      - if: always()
+        run: |
+          montage shots/step*.png shots/final.png -tile x1 -geometry 320x240 shots/screens.jpg
+          tail -15 shots/emulator.log
+          grep -Ei 'assertion failed|unimplemented|Guest received fatal|panic' shots/emulator.log || true
+          mkdir report
+          cp shots/screens.jpg shots/metrics.json report/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report
+          path: report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep
+          path: shots
