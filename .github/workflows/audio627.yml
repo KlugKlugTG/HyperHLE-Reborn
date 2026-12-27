@@ -1,0 +1,120 @@
+name: Audio replay 627
+
+on:
+  push:
+    branches: ["diagnostics/last627"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: audio627-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    env:
+      CFLAGS: -std=gnu17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 539c1d7c4942e05e884f9638d637eeee551c64f2
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux_arm64
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - name: Run Rust unit tests
+        run: ALSOFT_DRIVERS=null cargo test --lib --locked 2>&1 | tee rust-unit-tests.log
+      - name: Exercise Android audio paths on Linux
+        run: |
+          sed -i '/#\[cfg(target_os = "android")\]/{N;/set_playback_paused/s/#\[cfg(target_os = "android")\]//;}' src/frameworks/{audio_toolbox,openal}.rs
+          sed -i '/#\[cfg(any(target_os = "android", test))\]/d' src/audio/openal.rs
+          sed -i '/#\[cfg(target_os = "android")\]/{N;N;/set_playback_paused/s/#\[cfg(target_os = "android")\]//;}' src/frameworks/uikit/ui_application.rs
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("src/window.rs")
+          s=p.read_text()
+          key="let event = if let Some(e) = previous_event.take() {"
+          assert key in s
+          p.write_text(s.replace(key, """
+          let event = if std::path::Path::new("/tmp/suspend627").exists() {
+              std::fs::remove_file("/tmp/suspend627").unwrap();
+              previous_event = Some(E::AppDidEnterBackground { timestamp: 0 });
+              E::AppWillEnterBackground { timestamp: 0 }
+          } else if std::path::Path::new("/tmp/resume627").exists() {
+              std::fs::remove_file("/tmp/resume627").unwrap();
+              previous_event = Some(E::AppDidEnterForeground { timestamp: 0 });
+              E::AppWillEnterForeground { timestamp: 0 }
+          } else if let Some(e) = previous_event.take() {"""))
+          PY
+          sed -i '/unsafe fn set_device_paused/a\    log!("Lifecycle mixer paused={}", paused);' src/audio/openal.rs
+      - name: Build emulator
+        run: cargo build --locked 2>&1 | tee build.log
+      - name: Bundle emulator
+        run: cd dev-scripts && ./make-linux-bundle.sh ../target/debug/HyperHLE && mv HyperHLE_linux_bundle/ ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: HyperHLE_linux_bundle/
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0 pulseaudio pulseaudio-utils
+          mv HyperHLE_linux_bundle emulator
+          chmod +x emulator/HyperHLE
+          curl -fL --retry 2 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' -o /tmp/game.ipa
+          pulseaudio --start
+          pactl load-module module-null-sink sink_name=monitor627
+          pactl set-default-sink monitor627
+          if [[ "nyz" != control ]]; then
+            (sleep 25; for i in 1 2 3; do touch /tmp/suspend627; sleep 6; touch /tmp/resume627; sleep 45; done) &
+          fi
+          parec -d monitor627.monitor --rate=8000 --channels=1 --format=s16le | python3 -u -c 'import sys,audioop
+          for i in range(205):
+              print(i,audioop.rms(sys.stdin.buffer.read(16000),2))' > /tmp/rms &
+          steps=(--step '6:-' --step '10:-' --step '14:-' --step '7:-' --step '9:0.67,0.66' --step '6:-' --final-wait 15)
+          if [[ "nyz" = nyz ]]; then
+            steps=(--step '5:-' --step '3:0.72,0.58' --step '5:0.75,0.48' --step '6:0.5,0.5' --step '4:0.31,0.6' --step '5:0.61,0.05' --step '5:-' --step '5:-' --step '7:0.5,0.45' --step '7:0.5,0.5' --step '30:-' --step '40:-' --step '15:0.5,0.47' --final-wait 50)
+          fi
+          ALSOFT_DRIVERS=pulse xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots "${steps[@]}"
+          cat /tmp/rms
+          if [[ "nyz" != control ]]; then grep 'Lifecycle mixer' shots/emulator.log; fi
+      - if: always()
+        run: |
+          montage shots/step*.png shots/final.png -tile 4x -geometry 320x240 shots/screens.jpg
+          tail -15 shots/emulator.log
+          grep -Ei 'assertion failed|unimplemented|Guest received fatal|panic' shots/emulator.log || true
+          mkdir report
+          cp shots/screens.jpg shots/metrics.json report/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-nyz
+          path: report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-nyz
+          path: shots
