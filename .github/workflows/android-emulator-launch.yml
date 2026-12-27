@@ -17,7 +17,59 @@ on:
     inputs:
       game_url:
         description: IPA to install and launch
-        default: "https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa's Linux runners expose /dev/kvm to non-root users via this
+        default: "https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa"
+        type: string
+      run_seconds:
+        description: How long the game may run before the run is stopped
+        default: "120"
+        type: string
+      android_abis:
+        description: ABIs to build; the emulator needs x86_64
+        default: "x86_64"
+        type: string
+      api_level:
+        description: Emulator API level (must have an x86_64 system image)
+        default: "30"
+        type: string
+      commit_results:
+        description: Commit the captured log and screenshots back to the branch
+        type: boolean
+        default: true
+  push:
+    branches: ["diagnostics/device627"]
+    paths:
+      - ".github/workflows/android-emulator-launch.yml"
+      - "android/**"
+      - "src/environment/app_picker.rs"
+      - "src/cpu/dynarmic_wrapper/build.rs"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android-emulator-launch-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  RESULT_DIR: android-emulator-results
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 55153d4d0385835f3f11ba6c83f188578f5544a1
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Enable the KVM device
+        run: |
+          set -euo pipefail
+          # GitHub's Linux runners expose /dev/kvm to non-root users via this
           # udev rule; without it the emulator falls back to ARM-on-x86
           # translation (unusably slow) or refuses to start at all.
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -181,7 +233,7 @@ on:
           set -euo pipefail
           mkdir -p game
           curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
-            "${{ inputs.game_url || 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' }}" \
+            "${{ inputs.game_url || 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' }}" \
             -o game/game.ipa
           ls -la game/game.ipa
 
