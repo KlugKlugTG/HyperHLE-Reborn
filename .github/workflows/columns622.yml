@@ -26,40 +26,32 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
+          curl -fL --retry 2 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' -o game.ipa
           unzip -Z1 game.ipa | head -40 || true
-          unzip -p game.ipa Payload/ColumnsDeluxe.app/ColumnsDeluxe > guest
+          python3 - <<'PY'
+          import plistlib,zipfile
+          z=zipfile.ZipFile("game.ipa")
+          p=next(p for p in z.namelist() if p.startswith("Payload/") and p.endswith(".app/Info.plist") and p.count("/")==2)
+          open("guest","wb").write(z.read(p[:-10]+plistlib.loads(z.read(p))['CFBundleExecutable']))
+          PY
           python3 -m pip install --quiet capstone macholib
           python3 - <<'PY'
           from macholib.MachO import MachO
           from capstone import *
           m=MachO("guest").headers[0]
           data=open("guest","rb").read()[m.offset:]
-          import struct,re
-          def word(a): return struct.unpack_from('<I',data,a-4096)[0]
+          import struct,collections
+          print('header',m.header)
           for cmd,seg,sections in m.commands:
               if hasattr(seg,'extreloff'): d=seg
               if hasattr(seg,'symoff'): sym=seg
-          symbols={}
-          for cmd,seg,sections in m.commands:
-              if hasattr(seg,'segname'):
-                  for sec in sections:
-                      if sec.reserved2:
-                          for i in range(sec.size//sec.reserved2):
-                              v=struct.unpack_from('<I',data,d.indirectsymoff+4*(i+sec.reserved1))[0]
-                              if v>=sym.nsyms: continue
-                              off=struct.unpack_from('<I',data,sym.symoff+12*v)[0]
-                              symbols[sec.addr+i*sec.reserved2]=data[sym.stroff+off:].split(b'\0')[0]
-          for name in [b'LoadPngFromMemory:',b'LoadFromMemory:']:
-              k=data.find(b'\0'+name+b'\0')+1
-              if not k: continue
-              for ref in re.finditer(re.escape(struct.pack('<I',k+4096)),data):
-                  imp=word(ref.start()+4104)
-                  if not 4096<imp<0x6a000: continue
-                  a=imp&~1
-                  print(name,hex(a))
-                  for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB if imp&1 else CS_MODE_ARM).disasm(data[a-4096:a-4096+1200],a):
-                      print(hex(i.address),i.mnemonic,i.op_str)
-                      if i.mnemonic.startswith('bl') and '#' in i.op_str: print('CALL',hex(i.address),symbols.get(int(i.op_str[1:],0),i.op_str))
-                      if i.mnemonic=='pop' and 'pc' in i.op_str: break
+          hist=collections.Counter()
+          for i in range(d.nextrel):
+              a,v=struct.unpack_from('<II',data,d.extreloff+i*8)
+              off,kind,sect,desc,entry=struct.unpack_from('<IBBHI',data,sym.symoff+12*(v&0xffffff))
+              name=data[sym.stroff+off:sym.stroff+off+110].split(b'\0')[0]
+              old=struct.unpack_from('<I',data,a-4096)[0]
+              if 0x73c30<=a<0x73c80 or (sect and i<15): print('REL',hex(a),hex(kind),hex(desc),hex(entry),hex(old),name)
+              hist[(hex(kind),sect!=0,old==0,old==(entry|(1 if desc&8 else 0)),hex((old-entry)&0xffffffff) if sect and old else '-')]+=1
+          print('HIST',hist.most_common(18))
           PY
