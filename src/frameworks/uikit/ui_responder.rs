@@ -122,6 +122,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let accepts_text = is_text_input_responder(env, this);
+    let cls: crate::objc::Class = msg![env; this class];
+    log!("FOCUS class={} accepts={}", env.objc.get_class_name(cls), accepts_text);
     let already_first_responder = env.framework_state.uikit.ui_responder.first_responder == this;
     let previous_responder = env.framework_state.uikit.ui_responder.first_responder;
     if !already_first_responder && previous_responder != nil {
@@ -150,6 +152,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             return false;
         }
         let accepts_text = is_text_input_responder(env, this);
+    let cls: crate::objc::Class = msg![env; this class];
+    log!("FOCUS class={} accepts={}", env.objc.get_class_name(cls), accepts_text);
         env.framework_state.uikit.ui_responder.first_responder = nil;
         if accepts_text {
             crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
