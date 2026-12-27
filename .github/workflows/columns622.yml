@@ -8,6 +8,10 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [angry-birds-hd, fargoal, guitar-hero, topple, columns]
     timeout-minutes: 12
     env:
       ALSOFT_DRIVERS: 'null'
@@ -18,7 +22,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 51682563625
+          run-id: 52082490547
           name: HyperHLE_Linux_x86_64
           path: emulator
       - run: |
@@ -26,57 +30,19 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
-          cat >/tmp/probe.py <<'PY'
-          import socket,time,struct
-          for i in range(300):
-              try: s=socket.create_connection(('127.0.0.1',31337),30); break
-              except OSError: time.sleep(.1)
-          s.sendall(b'+')
-          f=s.makefile('rb')
-          assert f.read(1)==b'+'
-          def pkt(cmd):
-              b=cmd.encode()
-              s.sendall(b'$'+b+b'#'+('%02x'%(sum(b)%256)).encode())
-              assert f.read(1)==b'+'
-              assert f.read(1)==b'$'
-              ans=b''
-              while (c:=f.read(1))!=b'#':
-                  assert c
-                  ans+=c
-              f.read(2)
-              s.sendall(b'+')
-              return ans.decode()
-          def dump(addr,n=12):
-              b=pkt('m%x,%x'%(addr,n*4))
-              if len(b)!=8*n: return []
-              v=struct.unpack('<%dI'%n,bytes.fromhex(b))
-              print('DATA',hex(addr),*[hex(x) for x in v])
-              return v
-          print(pkt('?'))
-          stops={}
-          for addr in [0x5fb04,0x5fb1e,0x5fb38,0x517a0,0x5165e,0x13a1e]:
-              stops[addr]=pkt('m%x,2'%addr)
-              print(hex(addr),stops[addr],pkt('M%x,2:00be'%addr))
-          for _ in range(len(stops)):
-              print('STOP',pkt('c'))
-              r=struct.unpack('<16I',bytes.fromhex(pkt('g')))
-              print('REGS',*[hex(x) for x in r])
-              pc=r[15]
-              if pc not in stops: break
-              if r[0]>4096: dump(r[0])
-              if r[1]>4096: dump(r[1])
-              if pc==0x517a0:
-                  dump(r[3]&~1)
-                  dump(r[2])
-                  dump(r[13],32)
-              print(pkt('M%x,2:%s'%(pc,stops.pop(pc))))
-          PY
-          python3 -u /tmp/probe.py >probe.log &
-          pid=$!
-          timeout 55 xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --final-wait 15 -- --gdb=127.0.0.1:31337 || true
-          wait "$pid"
+          name=${{ matrix.game }}
+          url=$(jq -r --arg game "$name" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
+          if [ "$name" = columns ]; then url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa'; fi
+          curl -fsSL --retry 3 --max-time 150 "$url" -o game.ipa
+          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_STALL_DIAG=1
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --step 12:- --final-wait 20 --require-nonblack-frame
       - if: always()
         run: |
-          cat probe.log
-          tail -20 results/emulator.log
+          tail -15 results/emulator.log
+          grep -Ei 'afterDelay|performSelectorOnMainThread|Warning|error|unsupported' results/emulator.log | sort | uniq -c | sort -rn | head -20 || true
+          cat results/metrics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}
+          path: results/
