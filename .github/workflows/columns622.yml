@@ -34,13 +34,14 @@ jobs:
           url=$(jq -r --arg game "$name" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
           if [ "$name" = columns ]; then url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa'; fi
           curl -fsSL --retry 3 --max-time 150 "$url" -o game.ipa
-          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_STALL_DIAG=1
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 3:- --step 4:- --step 6:- --step 10:- --final-wait 14 --require-nonblack-frame
+          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_LAYER_DRAW=1 TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_DUMP_COMPOSITE=1
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 3:- --step 4:- --step 6:- --final-wait 3 --require-nonblack-frame
       - if: always()
         run: |
           tail -15 results/emulator.log
           grep -Ei 'afterDelay|performSelectorOnMainThread|Warning|error|unsupported' results/emulator.log | sort | uniq -c | sort -rn | head -20 || true
           cat results/metrics.json
+          grep -Ei 'LAYER-|COMPOSITE-DIAG|TREE|DRAW-' results/emulator.log | tail -45 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
