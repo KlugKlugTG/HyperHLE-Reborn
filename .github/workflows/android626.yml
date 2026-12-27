@@ -276,14 +276,16 @@ jobs:
           test -n "$package"
           test -n "$activity"
 
+          # On Android 11 the app must create its external files directory
+          # before adb can populate it under scoped storage.
+          adb shell am start -n "$package/$activity" | tee "$RESULT_DIR/start.log"
+          sleep 25
           # Install the game where the library looks for it: that is
           # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
           # this path. `adb push` creates the directory on the device.
           adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
           adb push game/game.ipa /sdcard/Android/data/"$package"/files/HyperHLE_apps/game.ipa
 
-          adb shell am start -n "$package/$activity" | tee "$RESULT_DIR/start.log"
-          sleep 25
           adb logcat -c || true
           # Ask the emulator process to pick up the auto-launch request, then
           # restart so the picker reads it on the way up.
