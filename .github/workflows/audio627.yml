@@ -22,7 +22,7 @@ jobs:
           sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0
           chmod +x emulator/HyperHLE
           curl -fL --retry 2 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' -o /tmp/game.ipa
-          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '3:0.72,0.58' --step '5:0.75,0.48' --step '6:0.5,0.5' --step '4:-' --step '4:-' --final-wait 5
+          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '3:0.72,0.58' --step '5:0.75,0.48' --step '6:0.5,0.5' --step '4:0.31,0.6' --step '6:-' --step '8:-' --final-wait 5
       - if: always()
         run: |
           montage shots/step*.png shots/final.png -tile x1 -geometry 320x240 shots/screens.jpg
