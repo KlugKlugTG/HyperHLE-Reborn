@@ -309,18 +309,6 @@ type Bytes = [u8; GUEST_MEMORY_SIZE];
 pub const PAGE_SIZE: GuestUSize = 4096;
 pub const PAGE_SIZE_ALIGN_MASK: GuestUSize = 0xfff;
 
-/// The type that owns the guest memory and provides accessors for it.
-/// One-shot diagnostic probe. The first guest store into the null segment is
-/// turned into a memory abort so `Environment::debug_cpu_error` can report the
-/// exact faulting PC and stack. Guest stores are the only way to learn which
-/// instruction wrote through NULL: the `LAST_GUEST_PC` snapshot is taken at
-/// host-call boundaries, so for a store made while dynarmic is running it is
-/// stale (Asphalt 8's drift event reports the previous call, `_atan2f`).
-static NULL_WRITE_PROBE_FIRED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-static NULL_WRITE_PROBE_PENDING: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
 /// Total size of the live guest heap allocations, in bytes, mirrored for the
 /// performance overlay's VMEM counter. The authoritative bookkeeping lives in
 /// [`allocator::Allocator`]; this copy exists because the overlay runs on the
@@ -531,31 +519,12 @@ pub(crate) fn note_allocation_site(site: VAddr, size: GuestUSize) {
     }
 }
 
-/// Claim the one-shot null-write probe. Returns `true` for exactly one caller
-/// in the whole process, which must arrange for the resulting memory abort to
-/// be reported. Two flags rather than one: reusing a single flag let the
-/// reporting side clear it, so every later nil write re-armed the probe and
-/// the full register dump was printed again.
-pub fn null_write_probe_claim() -> bool {
-    use std::sync::atomic::Ordering;
-    if NULL_WRITE_PROBE_FIRED.swap(true, Ordering::Relaxed) {
-        return false;
-    }
-    NULL_WRITE_PROBE_PENDING.store(true, Ordering::Relaxed);
-    true
-}
-
-/// Whether a claimed null-write probe is still waiting to be reported.
-pub fn null_write_probe_pending() -> bool {
-    NULL_WRITE_PROBE_PENDING.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-/// Mark the claimed probe as reported.
-pub fn null_write_probe_clear() {
-    NULL_WRITE_PROBE_PENDING.store(false, std::sync::atomic::Ordering::Relaxed);
-}
-
+/// The type that owns the guest memory and provides accessors for it.
 pub struct Mem {
+    /// Headless execution treats guest null writes as memory errors.
+    pub(crate) strict_null_writes: bool,
+    null_write_seen: bool,
+    pub(crate) pending_null_write: Option<VAddr>,
     /// This array is 4GiB in size so that it can cover the entire 32-bit
     /// virtual address space, but it should not use that much physical memory,
     /// assuming that the host OS backs it with lazily-allocated pages and we
@@ -630,6 +599,19 @@ impl Drop for Mem {
 }
 
 impl Mem {
+    /// Report the first discarded store at the next CPU boundary without
+    /// changing which instruction caused the CPU to stop.
+    pub(crate) fn guest_write_fault(&mut self, addr: VAddr) -> bool {
+        if addr >= self.null_segment_size {
+            return false;
+        }
+        if !self.null_write_seen {
+            self.null_write_seen = true;
+            self.pending_null_write = Some(addr);
+        }
+        self.strict_null_writes
+    }
+
     /// [According to Apple](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/CreatingThreads/CreatingThreads.html)
     /// among others, the iPhone OS main thread stack size is 1MiB.
     pub const MAIN_THREAD_STACK_SIZE: GuestUSize = 1024 * 1024;
@@ -702,6 +684,9 @@ impl Mem {
         LARGE_RELEASE_LOGS.store(0, std::sync::atomic::Ordering::Relaxed);
         Mem {
             bytes,
+            strict_null_writes: true,
+            null_write_seen: false,
+            pending_null_write: None,
             null_segment_size: 0,
             allocator,
             zero_memory_on_free: false,

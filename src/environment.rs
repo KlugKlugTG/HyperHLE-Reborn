@@ -674,6 +674,7 @@ impl Environment {
         };
 
         let mut mem = mem::Mem::new();
+        mem.strict_null_writes = options.headless;
         // The RAM limiter caps the app's heap (see `--memory-limit=` and the
         // "RAM Limiter" row of the graphical settings screen). With no choice
         // made, the ceiling still comes from the Device model, standing in for
@@ -1214,6 +1215,7 @@ impl Environment {
         };
 
         let mut mem = mem::Mem::new();
+        mem.strict_null_writes = options.headless;
         let heap_cap = match options.memory_limit_mb {
             Some(mb) => mb.saturating_mul(1024 * 1024),
             None => default_guest_heap_cap(
@@ -3729,30 +3731,6 @@ impl Environment {
                 return;
             }
 
-            // A memory abort raised by the one-shot null-write probe (see
-            // `touchHLE_cpu_write_impl`). This is the only way to learn which
-            // guest instruction stores through NULL, so report it and carry
-            // on: the store already reached the null page, and later nil
-            // writes are absorbed without probing again.
-            if !self.options.headless
-                && matches!(error, cpu::CpuError::MemoryError)
-                && crate::mem::null_write_probe_pending()
-            {
-                crate::mem::null_write_probe_clear();
-                log_no_panic!(
-                    "NULL-WRITE PROBE: the guest stored into the null page. \
-                     PC={:#x} LR={:#x} (thread {}, thumb={}). Code at PC: [{}]",
-                    self.cpu.regs()[cpu::Cpu::PC],
-                    self.cpu.regs()[cpu::Cpu::LR],
-                    self.current_thread,
-                    is_thumb,
-                    self.guest_code_words(self.cpu.regs()[cpu::Cpu::PC])
-                );
-                self.dump_all_regs();
-                self.stack_trace_current();
-                return;
-            }
-
             panic!("Error during CPU execution: {error:?}");
         }
 
@@ -3987,6 +3965,19 @@ impl Environment {
                     self.cpu
                         .run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
                 };
+                // Release builds can finish a block after a discarded store.
+                // A synthetic MemoryAbort would swallow a simultaneous SVC
+                // and resume past it without dispatching the host call.
+                if let Some(addr) = self.mem.pending_null_write.take() {
+                    log_no_panic!(
+                        "NULL-WRITE PROBE: store at {:#x}, next CPU stop PC={:#x} LR={:#x}",
+                        addr,
+                        self.cpu.regs()[Cpu::PC],
+                        self.cpu.regs()[Cpu::LR]
+                    );
+                    self.dump_all_regs();
+                    self.stack_trace_current();
+                }
                 let diag_pc = self.cpu.regs()[crate::cpu::Cpu::PC];
                 std::sync::atomic::AtomicU32::store(
                     &crate::environment::LAST_GUEST_PC,

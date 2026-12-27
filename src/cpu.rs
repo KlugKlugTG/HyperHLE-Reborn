@@ -52,21 +52,13 @@ fn touchHLE_cpu_read_impl<T: SafeRead + Default>(
 
 fn touchHLE_cpu_write_impl<T: SafeWrite>(mem: *mut touchHLE_Mem, addr: VAddr, value: T) -> bool {
     // See comments above about catch_unwind
-    let mut null_segment_size = 0;
-    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mem = unsafe { &mut *mem.cast::<Mem>() };
         let ptr: MutPtr<T> = Ptr::from_bits(addr);
-        null_segment_size = mem.null_segment_size();
-        mem.write(ptr, value)
-    }));
-    if res.is_err() {
-        return true;
-    }
-    // Diagnostic: report a `true` (memory abort) for the first guest store
-    // into the null segment, so the emulator can print the exact faulting PC
-    // and stack. Returning false for it, as before, lets the guest write
-    // through NULL and carry on with no clue where it happened.
-    addr < null_segment_size && crate::mem::null_write_probe_claim()
+        mem.write(ptr, value);
+        mem.guest_write_fault(addr)
+    }))
+    .unwrap_or(true)
 }
 
 // Export functions for use by C++
@@ -473,6 +465,29 @@ mod fastmem_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn null_write_diagnostic_preserves_the_following_svc() {
+        let mut mem = Mem::new();
+        mem.set_null_segment_size(0x1000);
+        let code = mem.alloc(8).cast::<u32>();
+        mem.write(code, 0xe580_1050); // str r1, [r0, #0x50]
+        mem.write(code + 1, 0xef00_0001); // svc #1
+        let mut cpu = Cpu::new(None);
+        cpu.set_cpsr(Cpu::CPSR_USER_MODE);
+        cpu.regs_mut()[0] = 0;
+        for strict in [false, false, true] {
+            mem.strict_null_writes = strict;
+            cpu.regs_mut()[Cpu::PC] = code.to_bits();
+            let state = cpu.run_or_step(&mut mem, Some(&mut 2048));
+            if strict {
+                assert!(matches!(state, CpuState::Error(CpuError::MemoryError)));
+            } else {
+                assert!(matches!(state, CpuState::Svc(1)));
+            }
+        }
+        assert_eq!(mem.pending_null_write.take(), Some(0x50));
+    }
 
     #[test]
     fn privileged_arm_transfers_raise_guest_exceptions_at_the_faulting_pc() {
