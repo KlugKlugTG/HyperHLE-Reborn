@@ -44,12 +44,13 @@ static EDITOR: Mutex<Option<Editor>> = Mutex::new(None);
 pub(crate) unsafe fn editor_scene(
     gles: &mut dyn crate::gles::GLES,
     viewport: Viewport,
+    context_token: usize,
 ) -> Option<crate::trainer_ui::OverlayScene> {
     EDITOR
         .lock()
         .ok()?
         .as_ref()
-        .map(|e| e.scene(gles, viewport))
+        .map(|e| e.scene(gles, viewport, context_token))
 }
 
 pub(super) struct Controls {

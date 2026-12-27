@@ -451,9 +451,14 @@ impl Editor {
         widgets
     }
 
-    pub(super) unsafe fn scene(&self, gles: &mut dyn GLES, viewport: Viewport) -> OverlayScene {
+    pub(super) unsafe fn scene(
+        &self,
+        gles: &mut dyn GLES,
+        viewport: Viewport,
+        context_token: usize,
+    ) -> OverlayScene {
         let layout = Layout::new(viewport, self.bottom);
-        let mut scene = OverlayScene::new();
+        let mut scene = OverlayScene::new(context_token);
         let s = layout.scale;
         let mut draw = |Rect(x, y, w, h): Rect, fill: Color, text: &str, ink: Color| {
             scene.rect(x * s, y * s, w * s, h * s, fill);

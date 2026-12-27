@@ -561,7 +561,7 @@ impl GLShadowState {
 pub(super) struct EAGLContextHostObject {
     pub(super) gles_ctx: Option<Box<dyn GLESContext>>,
     /// Guest object addresses can be reused when a game session restarts.
-    present_token: usize,
+    present_token: crate::trainer_ui::OverlayContextToken,
     resource_group_token: usize,
     sharegroup: id,
     /// See [GLShadowState].
@@ -625,7 +625,7 @@ fn attach_sharegroup(objc: &mut ObjC, mem: &mut crate::mem::Mem, context: id, gr
         let object = EAGLSharegroupHostObject {
             contexts: Vec::new(),
             retired_context: None,
-            resource_group_token: host.present_token,
+            resource_group_token: host.present_token.get(),
             renderbuffer_drawable_bindings: host.renderbuffer_drawable_bindings.clone(),
             buffers: host.buffers.clone(),
         };
@@ -681,10 +681,7 @@ fn sharegroup_preserves_type_identity_and_resources() {
     let mut objc = ObjC::new();
     objc.register_host_selectors(&mut mem);
     let class = objc.get_known_class("EAGLContext", &mut mem);
-    let context = || EAGLContextHostObject {
-        present_token: crate::gles::perf_overlay::allocate_context_token(),
-        ..Default::default()
-    };
+    let context = EAGLContextHostObject::default;
     let first = objc.alloc_object(class, Box::new(context()), &mut mem);
     let second = objc.alloc_object(class, Box::new(context()), &mut mem);
     let group = attach_sharegroup(&mut objc, &mut mem, first, nil);
@@ -785,7 +782,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)alloc {
     let host_object = Box::new(EAGLContextHostObject {
         gles_ctx: None,
-        present_token: crate::gles::perf_overlay::allocate_context_token(),
+        present_token: Default::default(),
         resource_group_token: 0,
         sharegroup: nil,
         shadow: GLShadowState::default(),
@@ -933,7 +930,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         return nil;
     }
 
-    let resource_group_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token;
+    let resource_group_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token.get();
 
     let effective_api = effective_eagl_api(
         api,
@@ -1719,7 +1716,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                 mark_presented_directly(env, fullscreen_layer);
             }
             unsafe {
-                let context_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token;
+                let context_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token.get();
                 present_renderbuffer(env, renderbuffer, drawable, options, context_token);
             }
         }

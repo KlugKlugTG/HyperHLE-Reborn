@@ -215,11 +215,11 @@ pub unsafe fn present_frame(
 
     // Cheat Engine-style trainer overlay (floating button + panel). Drawn
     // last so it sits on top of everything, including the performance display.
-    crate::trainer_ui::draw(gles, viewport);
+    crate::trainer_ui::draw(gles, viewport, context_token);
     // Quick menu button + panel (top-left corner).
-    crate::quick_menu::draw(gles, viewport);
+    crate::quick_menu::draw(gles, viewport, context_token);
     // "Bind buttons" overlay (gamepad-to-touch markers and their menu).
-    crate::button_bind::draw(gles, viewport);
+    crate::button_bind::draw(gles, viewport, context_token);
 
     gles.ColorMask(gles11::TRUE, gles11::TRUE, gles11::TRUE, gles11::TRUE);
 }

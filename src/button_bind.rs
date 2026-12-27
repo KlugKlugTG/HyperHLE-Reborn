@@ -1687,10 +1687,11 @@ fn compute_layout(ui: &Ui, viewport: (u32, u32, u32, u32)) -> Layout {
 unsafe fn build_scene(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
+    context_token: usize,
 ) -> Option<crate::trainer_ui::OverlayScene> {
     // The modal desktop editor uses the same overlay on both GLES paths.
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    if let Some(scene) = crate::window::desktop_controls::editor_scene(gles, viewport) {
+    if let Some(scene) = crate::window::desktop_controls::editor_scene(gles, viewport, context_token) {
         return Some(scene);
     }
     let ui = UI.lock().ok()?;
@@ -1699,7 +1700,7 @@ unsafe fn build_scene(
     }
     let layout = compute_layout(&ui, viewport);
     let s = layout.scale;
-    let mut scene = crate::trainer_ui::OverlayScene::new();
+    let mut scene = crate::trainer_ui::OverlayScene::new(context_token);
 
     // The button at the top centre: a plus sign, or an X while the menu is up.
     let button = layout.button;
@@ -2040,8 +2041,12 @@ fn fade(color: (f32, f32, f32, f32), alpha: f32) -> (f32, f32, f32, f32) {
 }
 
 /// Draws the overlay on a fixed-function (GLES 1.x) present path.
-pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32)) {
-    let Some(scene) = build_scene(gles, viewport) else {
+pub unsafe fn draw(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    context_token: usize,
+) {
+    let Some(scene) = build_scene(gles, viewport, context_token) else {
         return;
     };
     crate::trainer_ui::draw_scene(gles, viewport, &scene);
@@ -2053,11 +2058,10 @@ pub unsafe fn draw_es2(
     viewport: (u32, u32, u32, u32),
     context_token: usize,
 ) {
-    crate::trainer_ui::prepare_overlay_context(context_token);
-    let Some(scene) = build_scene(gles, viewport) else {
+    let Some(scene) = build_scene(gles, viewport, context_token) else {
         return;
     };
-    crate::trainer_ui::draw_scene_es2(gles, viewport, context_token, &scene);
+    crate::trainer_ui::draw_scene_es2(gles, viewport, &scene);
 }
 
 /// Moves or resizes the pad a press started on.

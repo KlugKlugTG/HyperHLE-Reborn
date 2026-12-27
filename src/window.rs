@@ -1396,7 +1396,7 @@ pub struct Window {
     landscape_readback: bool,
     interface_oriented_screen: bool,
     internal_gl_ins: Option<Box<dyn GLESContext>>,
-    perf_context_token: usize,
+    perf_context_token: crate::trainer_ui::OverlayContextToken,
     /// Host window damage and input can change emulator overlays even when
     /// UIKit's layer tree and the guest's last EAGL frame stay unchanged.
     presentation_revision: u64,
@@ -1853,7 +1853,7 @@ impl Window {
             landscape_readback: false,
             interface_oriented_screen: options.interface_oriented_screen,
             internal_gl_ins: None,
-            perf_context_token: crate::gles::perf_overlay::allocate_context_token(),
+            perf_context_token: Default::default(),
             presentation_revision: 0,
             gl_driver_description: String::new(),
             host_framebuffer: 0,
@@ -3465,6 +3465,7 @@ impl Window {
         let (vx, vy, vw, vh) = self.gl_viewport();
         let viewport = (vx, vy + self.viewport_y_offset(), vw, vh);
 
+        let context_token = self.perf_context_token();
         unsafe {
             let mut gl_ctx = self
                 .internal_gl_ins
@@ -3507,7 +3508,7 @@ impl Window {
                 viewport,
                 matrix,
                 /* virtual_cursor_visible_at: */ None,
-                self.perf_context_token,
+                context_token,
             );
 
             gl_ctx.DeleteTextures(1, &texture);
@@ -3794,7 +3795,7 @@ impl Window {
     }
 
     pub(crate) fn perf_context_token(&self) -> usize {
-        self.perf_context_token
+        self.perf_context_token.get()
     }
 
     /// Special offset to add to y co-ordinates, only when drawing to screen.

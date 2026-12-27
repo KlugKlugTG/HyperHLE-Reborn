@@ -334,6 +334,7 @@ fn compute_layout(ui: &QuickMenuUi, viewport: (u32, u32, u32, u32)) -> Layout {
 unsafe fn build_scene(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
+    context_token: usize,
 ) -> Option<crate::trainer_ui::OverlayScene> {
     let ui = UI.lock().ok()?;
     if !ui.enabled {
@@ -342,7 +343,7 @@ unsafe fn build_scene(
     let layout = compute_layout(&ui, viewport);
     let (vw, vh) = (viewport.2 as f32, viewport.3 as f32);
     let s = (vh / 480.0).min(vw / 320.0).clamp(0.35, 3.0);
-    let mut scene = crate::trainer_ui::OverlayScene::new();
+    let mut scene = crate::trainer_ui::OverlayScene::new(context_token);
 
     // The button: a pause glyph (two bars) in a dark rounded-ish square.
     scene.rect(
@@ -410,8 +411,12 @@ unsafe fn build_scene(
 }
 
 /// Draws the quick menu on a fixed-function (GLES 1.x) present path.
-pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32)) {
-    let Some(scene) = build_scene(gles, viewport) else {
+pub unsafe fn draw(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    context_token: usize,
+) {
+    let Some(scene) = build_scene(gles, viewport, context_token) else {
         return;
     };
     crate::trainer_ui::draw_scene(gles, viewport, &scene);
@@ -423,11 +428,10 @@ pub unsafe fn draw_es2(
     viewport: (u32, u32, u32, u32),
     context_token: usize,
 ) {
-    crate::trainer_ui::prepare_overlay_context(context_token);
-    let Some(scene) = build_scene(gles, viewport) else {
+    let Some(scene) = build_scene(gles, viewport, context_token) else {
         return;
     };
-    crate::trainer_ui::draw_scene_es2(gles, viewport, context_token, &scene);
+    crate::trainer_ui::draw_scene_es2(gles, viewport, &scene);
 }
 
 /// Takes a touch that lands on the button or the panel.

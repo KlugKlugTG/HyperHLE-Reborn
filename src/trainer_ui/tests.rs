@@ -511,3 +511,104 @@ fn watch_inline_editor_fits_and_both_windows_have_distinct_hit_targets() {
         }
     }
 }
+
+#[test]
+#[allow(non_snake_case)]
+fn glyph_atlas_does_not_reuse_a_game_texture_after_switching_contexts() {
+    use crate::gles::gles30_raw as gl3;
+
+    struct TextureDriver {
+        bound_texture: GLuint,
+        next_texture: GLuint,
+        unpack_buffer: GLuint,
+        unpack: [GLint; 4],
+    }
+
+    const UNPACK: [GLenum; 4] = [
+        gl3::UNPACK_ALIGNMENT,
+        gl3::UNPACK_ROW_LENGTH,
+        gl3::UNPACK_SKIP_PIXELS,
+        gl3::UNPACK_SKIP_ROWS,
+    ];
+    impl GLES for TextureDriver {
+        fn is_es3(&self) -> bool {
+            true
+        }
+
+        unsafe fn IsTexture(&mut self, texture: GLuint) -> u8 {
+            u8::from(texture != 0 && texture < self.next_texture)
+        }
+
+        unsafe fn GetIntegerv(&mut self, pname: GLenum, params: *mut GLint) {
+            *params = match pname {
+                gl3::TEXTURE_BINDING_2D => self.bound_texture as _,
+                gl3::PIXEL_UNPACK_BUFFER_BINDING => self.unpack_buffer as _,
+                _ => self.unpack[UNPACK.iter().position(|&name| name == pname).unwrap()],
+            };
+        }
+
+        unsafe fn BindBuffer(&mut self, target: GLenum, buffer: GLuint) {
+            assert_eq!(target, gl3::PIXEL_UNPACK_BUFFER);
+            self.unpack_buffer = buffer;
+        }
+
+        unsafe fn PixelStorei(&mut self, pname: GLenum, param: GLint) {
+            self.unpack[UNPACK.iter().position(|&name| name == pname).unwrap()] = param;
+        }
+
+        unsafe fn GenTextures(&mut self, n: GLsizei, textures: *mut GLuint) {
+            assert_eq!(n, 1);
+            *textures = self.next_texture;
+            self.next_texture += 1;
+        }
+
+        unsafe fn BindTexture(&mut self, target: GLenum, texture: GLuint) {
+            assert_eq!(target, gl3::TEXTURE_2D);
+            self.bound_texture = texture;
+        }
+
+        unsafe fn TexImage2D(
+            &mut self,
+            _target: GLenum,
+            _level: GLint,
+            _internal_format: GLint,
+            _width: GLsizei,
+            _height: GLsizei,
+            _border: GLint,
+            _format: GLenum,
+            _type: GLenum,
+            _pixels: *const GLvoid,
+        ) {
+            assert_eq!(self.unpack, [1, 0, 0, 0]);
+            assert_eq!(self.unpack_buffer, 0);
+        }
+
+        unsafe fn TexParameteri(&mut self, _target: GLenum, _name: GLenum, _param: GLint) {}
+    }
+
+    let mut atlases = HashMap::new();
+    let mut first = TextureDriver {
+        bound_texture: 6,
+        next_texture: 7,
+        unpack_buffer: 12,
+        unpack: [8, 320, 3, 5],
+    };
+    let mut second = TextureDriver {
+        bound_texture: 7,
+        next_texture: 8,
+        unpack_buffer: 13,
+        unpack: [4, 480, 6, 2],
+    };
+
+    unsafe {
+        assert_eq!(atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex, 7);
+        // Texture 7 belongs to the game in context 2.
+        assert_eq!(atlas_for_context(&mut atlases, &mut second, 2).unwrap().tex, 8);
+        assert_eq!(atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex, 7);
+    }
+
+    assert_eq!((first.bound_texture, first.next_texture, first.unpack_buffer), (6, 8, 12));
+    assert_eq!((second.bound_texture, second.next_texture, second.unpack_buffer), (7, 9, 13));
+    assert_eq!(first.unpack, [8, 320, 3, 5]);
+    assert_eq!(second.unpack, [4, 480, 6, 2]);
+}

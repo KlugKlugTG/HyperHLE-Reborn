@@ -21,7 +21,7 @@ use crate::gles::gles11_raw as gles11;
 use crate::gles::{GLES, GLint, GLuint};
 use crate::trainer::{SearchResult, VType};
 use crate::trainer::watch::{Change, WatchFilter};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use crate::trainer::classify::{Category, ResultFilter};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -195,10 +195,6 @@ pub fn set_hardware_enabled(enabled: bool) {
 
 /// Called by the trainer engine whenever the running app changes.
 pub fn reset_for_app(app_id: Option<&str>) {
-    // Each app gets a fresh GL context, so the cached glyph atlas texture
-    // (created under the previous context) is stale — sampling it in the new
-    // context returns garbage/white. Rebuild it for the new context.
-    invalidate_atlas();
     let mut ui = UI.lock().unwrap();
     ui.app_id = app_id.map(String::from);
     ui.open = false;
@@ -876,12 +872,28 @@ struct Atlas {
     bitmap: Vec<u8>,
 }
 
-static ATLAS: OnceLock<Mutex<Option<Atlas>>> = OnceLock::new();
+static ATLASES: OnceLock<Mutex<HashMap<usize, Atlas>>> = OnceLock::new();
 
-/// Drop the cached glyph atlas (e.g. because the GL context changed).
-pub fn invalidate_atlas() {
-    if let Some(lock) = ATLAS.get() {
-        *lock.lock().unwrap() = None;
+/// The presentation token and the lifetime of its cached glyph texture.
+pub(crate) struct OverlayContextToken(usize);
+
+impl OverlayContextToken {
+    pub(crate) fn get(&self) -> usize {
+        self.0
+    }
+}
+
+impl Default for OverlayContextToken {
+    fn default() -> Self {
+        Self(crate::gles::perf_overlay::allocate_context_token())
+    }
+}
+
+impl Drop for OverlayContextToken {
+    fn drop(&mut self) {
+        if let Some(atlases) = ATLASES.get() {
+            atlases.lock().unwrap().remove(&self.0);
+        }
     }
 }
 
@@ -1002,24 +1014,7 @@ unsafe fn build_atlas(gles: &mut dyn GLES) -> Option<Atlas> {
         cell.draw_w = dims.0 as f32;
         cell.draw_h = dims.1 as f32;
     }
-    let mut tex: GLuint = 0;
-    gles.GenTextures(1, &mut tex);
-    gles.BindTexture(gles11::TEXTURE_2D, tex);
-    gles.TexImage2D(
-        gles11::TEXTURE_2D,
-        0,
-        gles11::RGBA as _,
-        atlas_w as _,
-        atlas_h as _,
-        0,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        bitmap.as_ptr() as *const _,
-    );
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, gles11::LINEAR as _);
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, gles11::LINEAR as _);
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_S, gles11::CLAMP_TO_EDGE as _);
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_T, gles11::CLAMP_TO_EDGE as _);
+    let tex = upload_overlay_texture(gles, &bitmap, atlas_w, atlas_h, gles11::LINEAR);
     Some(Atlas {
         tex,
         height: cell_h,
@@ -1030,55 +1025,87 @@ unsafe fn build_atlas(gles: &mut dyn GLES) -> Option<Atlas> {
     })
 }
 
-unsafe fn ensure_atlas(gles: &mut dyn GLES) -> Option<()> {
-    {
-        let lock = ATLAS.get_or_init(|| Mutex::new(None)).lock().unwrap();
-        if let Some(atlas) = lock.as_ref() {
-            if gles.IsTexture(atlas.tex) != 0 {
-                return Some(());
-            }
-        }
+unsafe fn atlas_for_context<'a>(
+    atlases: &'a mut HashMap<usize, Atlas>,
+    gles: &mut dyn GLES,
+    context_token: usize,
+) -> Option<&'a Atlas> {
+    use std::collections::hash_map::Entry;
+    let atlas = match atlases.entry(context_token) {
+        Entry::Occupied(entry) => entry.into_mut(),
+        Entry::Vacant(entry) => return Some(entry.insert(build_atlas(gles)?)),
+    };
+    // A name can refer to an unrelated texture in a different context.
+    // Only check its validity after looking up the owning context.
+    if gles.IsTexture(atlas.tex) == gles11::FALSE {
+        atlas.tex = upload_overlay_texture(
+            gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h, gles11::LINEAR,
+        );
     }
-    let mut guard = ATLAS.get_or_init(|| Mutex::new(None)).lock().unwrap();
-    match guard.as_mut() {
-        // Bitmap/cells are still valid — only re-create the GL texture.
-        Some(atlas) if gles.IsTexture(atlas.tex) == 0 => {
-            atlas.tex = upload_atlas_texture(gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h);
-            Some(())
-        }
-        Some(_) => Some(()),
-        None => {
-            *guard = build_atlas(gles);
-            guard.is_some().then_some(())
-        }
-    }
+    Some(atlas)
 }
 
-/// Create and fill a texture from raw RGBA atlas pixels.
-unsafe fn upload_atlas_texture(
+/// Upload tightly packed host RGBA pixels while preserving guest GL state.
+unsafe fn upload_overlay_texture(
     gles: &mut dyn GLES,
     bitmap: &[u8],
-    atlas_w: usize,
-    atlas_h: usize,
+    width: usize,
+    height: usize,
+    filter: crate::gles::GLenum,
 ) -> GLuint {
-    let mut tex: GLuint = 0;
+    use crate::gles::gles30_raw as gl3;
+    let mut old_texture = 0;
+    gles.GetIntegerv(gles11::TEXTURE_BINDING_2D, &mut old_texture);
+    let mut unpack = [
+        (gles11::UNPACK_ALIGNMENT, 1, 0),
+        (gl3::UNPACK_ROW_LENGTH, 0, 0),
+        (gl3::UNPACK_SKIP_PIXELS, 0, 0),
+        (gl3::UNPACK_SKIP_ROWS, 0, 0),
+    ];
+    let extended_unpack = gles.is_es3();
+    let mut unpack_buffer = 0;
+    if extended_unpack {
+        gles.GetIntegerv(gl3::PIXEL_UNPACK_BUFFER_BINDING, &mut unpack_buffer);
+        if unpack_buffer != 0 {
+            gles.BindBuffer(gl3::PIXEL_UNPACK_BUFFER, 0);
+        }
+    }
+    let count = if extended_unpack { unpack.len() } else { 1 };
+    let unpack = &mut unpack[..count];
+    for (name, tight, old) in unpack.iter_mut() {
+        gles.GetIntegerv(*name, old);
+        if *old != *tight {
+            gles.PixelStorei(*name, *tight);
+        }
+    }
+
+    let mut tex = 0;
     gles.GenTextures(1, &mut tex);
     gles.BindTexture(gles11::TEXTURE_2D, tex);
     gles.TexImage2D(
         gles11::TEXTURE_2D,
         0,
         gles11::RGBA as _,
-        atlas_w as _,
-        atlas_h as _,
+        width as _,
+        height as _,
         0,
         gles11::RGBA,
         gles11::UNSIGNED_BYTE,
-        bitmap.as_ptr() as *const _,
+        bitmap.as_ptr().cast(),
     );
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, gles11::LINEAR as _);
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, gles11::LINEAR as _);
+    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, filter as _);
+    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, filter as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_S, gles11::CLAMP_TO_EDGE as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_T, gles11::CLAMP_TO_EDGE as _);
+    gles.BindTexture(gles11::TEXTURE_2D, old_texture as _);
+    for &(name, tight, old) in unpack.iter() {
+        if old != tight {
+            gles.PixelStorei(name, old);
+        }
+    }
+    if unpack_buffer != 0 {
+        gles.BindBuffer(gl3::PIXEL_UNPACK_BUFFER, unpack_buffer as _);
+    }
     tex
 }
 
@@ -1194,16 +1221,19 @@ fn safe_mode_colors(enabled: bool) -> ((f32, f32, f32, f32), (f32, f32, f32, f32
 /// Entry point called from present_frame (CA composition and native ES 1.1
 /// present paths), in viewport pixel space. Renders with GLES 1.x
 /// fixed-function calls.
-pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32)) {
-    let Some(quads) = build_scene(gles, viewport) else {
+pub unsafe fn draw(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    context_token: usize,
+) {
+    let Some(quads) = build_scene(gles, viewport, context_token) else {
         return;
     };
     render_gles1(gles, viewport, &quads);
 }
 
-/// Entry point for native OpenGL ES 2.0 present paths (see
-/// present_renderbuffer_es2), which lack the fixed-function pipeline.
-pub(crate) fn prepare_overlay_context(context_token: usize) {
+/// Selects the shader resources for the current programmable context.
+fn prepare_overlay_context(context_token: usize) {
     let mut stored = OVERLAY_CONTEXT_TOKEN.lock().unwrap();
     if *stored != Some(context_token) {
         *stored = Some(context_token);
@@ -1211,7 +1241,6 @@ pub(crate) fn prepare_overlay_context(context_token: usize) {
         *OVERLAY_PROGRAM.lock().unwrap() = None;
         *OVERLAY_VBO.lock().unwrap() = None;
         *OVERLAY_WHITE_TEX.lock().unwrap() = None;
-        invalidate_atlas();
     }
 }
 
@@ -1221,7 +1250,7 @@ pub unsafe fn draw_es2(
     context_token: usize,
 ) {
     prepare_overlay_context(context_token);
-    let Some(quads) = build_scene(gles, viewport) else {
+    let Some(quads) = build_scene(gles, viewport, context_token) else {
         return;
     };
     render_es2(gles, viewport, &quads);
@@ -1259,17 +1288,15 @@ pub unsafe fn draw_texture_es2(
 /// would be silly, so it is exposed here instead.
 pub struct OverlayScene {
     quads: Vec<Quad>,
-}
-
-impl Default for OverlayScene {
-    fn default() -> Self {
-        Self::new()
-    }
+    context_token: usize,
 }
 
 impl OverlayScene {
-    pub fn new() -> Self {
-        Self { quads: Vec::new() }
+    pub fn new(context_token: usize) -> Self {
+        Self {
+            quads: Vec::new(),
+            context_token,
+        }
     }
 
     /// Adds a solid rectangle, in viewport pixel space.
@@ -1289,11 +1316,8 @@ impl OverlayScene {
         px_size: f32,
         color: (f32, f32, f32, f32),
     ) -> f32 {
-        if ensure_atlas(gles).is_none() {
-            return 0.0;
-        }
-        let atlas_guard = ATLAS.get().unwrap().lock().unwrap();
-        let Some(atlas) = atlas_guard.as_ref() else {
+        let mut atlases = ATLASES.get_or_init(Mutex::default).lock().unwrap();
+        let Some(atlas) = atlas_for_context(&mut atlases, gles, self.context_token) else {
             return 0.0;
         };
         push_text(&mut self.quads, atlas, text, x, y, px_size, color)
@@ -1318,10 +1342,9 @@ pub unsafe fn draw_scene(
 pub unsafe fn draw_scene_es2(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
-    context_token: usize,
     scene: &OverlayScene,
 ) {
-    prepare_overlay_context(context_token);
+    prepare_overlay_context(scene.context_token);
     if scene.quads.is_empty() {
         return;
     }
@@ -1333,6 +1356,7 @@ pub unsafe fn draw_scene_es2(
 unsafe fn build_scene(
     gles: &mut dyn GLES,
     viewport: (u32, u32, u32, u32),
+    context_token: usize,
 ) -> Option<Vec<Quad>> {
     if !HARDWARE_ENABLED.load(Ordering::SeqCst) {
         return None;
@@ -1341,11 +1365,8 @@ unsafe fn build_scene(
     if !ui_state.enabled || ui_state.app_id.is_none() {
         return None;
     }
-    if ensure_atlas(gles).is_none() {
-        return None;
-    }
-    let atlas_guard = ATLAS.get().unwrap().lock().unwrap();
-    let Some(atlas) = atlas_guard.as_ref() else { return None; };
+    let mut atlases = ATLASES.get_or_init(Mutex::default).lock().unwrap();
+    let atlas = atlas_for_context(&mut atlases, gles, context_token)?;
 
     let mut quads: Vec<Quad> = Vec::new();
 
@@ -1878,38 +1899,8 @@ unsafe fn ensure_overlay_vbo(gles: &mut dyn GLES) -> GLuint {
 }
 
 unsafe fn ensure_overlay_white_tex(gles: &mut dyn GLES) -> GLuint {
-    use crate::gles::gles2_raw as gles2;
-    {
-        let guard = OVERLAY_WHITE_TEX.lock().unwrap();
-        if let Some(tex) = *guard {
-            return tex;
-        }
-    }
     let mut guard = OVERLAY_WHITE_TEX.lock().unwrap();
-    if let Some(tex) = *guard {
-        return tex;
-    }
-    let mut tex: GLuint = 0;
-    gles.GenTextures(1, &mut tex);
-    gles.BindTexture(gles2::TEXTURE_2D, tex);
-    let white: [u8; 4] = [255, 255, 255, 255];
-    gles.TexImage2D(
-        gles2::TEXTURE_2D,
-        0,
-        gles2::RGBA as GLint,
-        1,
-        1,
-        0,
-        gles2::RGBA,
-        gles2::UNSIGNED_BYTE,
-        white.as_ptr() as *const _,
-    );
-    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MIN_FILTER, gles2::NEAREST as _);
-    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MAG_FILTER, gles2::NEAREST as _);
-    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_WRAP_S, gles2::CLAMP_TO_EDGE as _);
-    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_WRAP_T, gles2::CLAMP_TO_EDGE as _);
-    *guard = Some(tex);
-    tex
+    *guard.get_or_insert_with(|| upload_overlay_texture(gles, &[255; 4], 1, 1, gles11::NEAREST))
 }
 
 /// Render the scene with a small ES 2.0 shader program. Saves and restores
