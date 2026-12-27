@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [jellycar, enigmo, topple]
+        game: [angry-birds-hd, fargoal, guitar-hero]
     timeout-minutes: 12
     env:
       ALSOFT_DRIVERS: 'null'
@@ -34,7 +34,7 @@ jobs:
           url=$(jq -r --arg game "$name" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
           curl -fsSL --retry 3 --max-time 150 "$url" -o game.ipa
           export TOUCHHLE_TRACE_MSGS=1
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 3:- --step 6:- --final-wait 6 --require-nonblack-frame
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --step 12:- --final-wait 20 --require-nonblack-frame
       - if: always()
         run: |
           tail -15 results/emulator.log
