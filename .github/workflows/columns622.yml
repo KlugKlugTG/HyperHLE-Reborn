@@ -27,23 +27,23 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           curl -fsSL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
+          python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from zipfile import ZipFile
           from PIL import Image
           from collections import Counter
-          import io,struct
+          import io,re
           with ZipFile('game.ipa') as z:
               for n in z.namelist():
                   if not n.startswith('Payload/'): continue
                   b=z.read(n)
                   if n.endswith('/ColumnsDeluxe'):
-                      print('color constants', [hex(i+4096) for i in range(0,len(b)-4,4) if b[i:i+4]==bytes.fromhex('ff00ff00')][:60])
-                  for i in range(len(b)):
-                      if b[i:i+8]!=b'\x89PNG\r\n\x1a\n': continue
+                      print('KEYS', [hex(m.start()+4096) for m in re.finditer(bytes.fromhex('ff00ff00'),b) if m.start()%4==0][:60])
+                  for m in re.finditer(b'\x89PNG\r\n\x1a\n',b):
                       try:
-                          im=Image.open(io.BytesIO(b[i:])).convert('RGBA')
+                          im=Image.open(io.BytesIO(b[m.start():])).convert('RGBA')
                           c=Counter(im.getdata())
                           hot=[(k,v) for k,v in c.most_common(12) if k[0]>230 and k[1]<40 and k[2]>230]
-                          if hot:print('MAGENTA',n,hex(i),im.size,hot,c.most_common(4))
+                          if hot:print('MAGENTA',n,hex(m.start()),im.size,hot,c.most_common(3))
                       except (OSError,ValueError):pass
           PY
