@@ -1,0 +1,57 @@
+name: Audio replay 627
+on:
+  push:
+    branches: [diagnostics/game627]
+    paths: [.github/workflows/audio627.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52133596037
+          name: runtime
+          path: emulator
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0 pulseaudio pulseaudio-utils
+          chmod +x emulator/HyperHLE
+          curl -fL --retry 2 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' -o /tmp/game.ipa
+          pulseaudio --start
+          pactl load-module module-null-sink sink_name=monitor627
+          pactl set-default-sink monitor627
+          if [[ "nyz" != control ]]; then
+            (sleep 64; for i in 1 2 3; do touch /tmp/suspend627; sleep 6; touch /tmp/resume627; sleep 45; done) &
+          fi
+          parec -d monitor627.monitor --rate=8000 --channels=1 --format=s16le | python3 -u -c 'import sys,audioop
+          for i in range(230):
+              print(i,audioop.rms(sys.stdin.buffer.read(16000),2))' > /tmp/rms &
+          steps=(--step '6:-' --step '10:-' --step '14:-' --step '7:-' --step '9:0.67,0.66' --step '6:-' --final-wait 15)
+          if [[ "nyz" = nyz ]]; then
+            steps=(--step '16:-' --step '6:0.72,0.58' --step '5:0.75,0.48' --step '6:0.5,0.5' --step '4:0.31,0.6' --step '5:0.61,0.05' --step '5:-' --step '5:-' --step '7:0.5,0.45' --step '7:0.5,0.5' --step '30:-' --step '40:-' --step '15:0.5,0.47' --final-wait 50)
+          fi
+          ALSOFT_DRIVERS=pulse xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots "${steps[@]}"
+          cat /tmp/rms
+          if [[ "nyz" != control ]]; then grep 'Lifecycle mixer' shots/emulator.log; fi
+      - if: always()
+        run: |
+          montage shots/step*.png shots/final.png -tile 4x -geometry 320x240 shots/screens.jpg
+          tail -15 shots/emulator.log
+          grep -Ei 'assertion failed|unimplemented|Guest received fatal|panic' shots/emulator.log || true
+          mkdir report
+          cp shots/screens.jpg shots/metrics.json report/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-nyz
+          path: report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-nyz
+          path: shots
