@@ -360,6 +360,45 @@ pub fn remove_audio_queue(env: &mut Environment, run_loop: id, queue: AudioQueue
     }
 }
 
+/// Cancel only requests already pending on this loop. Snapshot and retain
+/// them before isEqual: or invalidate can reenter and mutate the timer list.
+/// https://developer.apple.com/documentation/objectivec/nsobject-swift.class/cancelpreviousperformrequests(withtarget:selector:object:)
+pub(super) fn cancel_delayed_performs(
+    env: &mut Environment,
+    run_loop: id,
+    target: id,
+    matching: Option<(SEL, id)>,
+) {
+    let pending: Vec<_> = env
+        .objc
+        .borrow::<NSRunLoopHostObject>(run_loop)
+        .timers
+        .iter()
+        .filter_map(|&timer| {
+            let host = env.objc.borrow::<ns_timer::NSTimerHostObject>(timer);
+            let (selector, argument) = host.delayed_perform?;
+            (host.target == target && !host.is_running_callback)
+                .then_some((timer, selector, argument))
+        })
+        .collect();
+    for &(timer, _, _) in &pending {
+        retain(env, timer);
+    }
+    for (timer, selector, argument) in pending {
+        let matches = match matching {
+            None => true,
+            Some((sel, object)) if sel == selector => {
+                argument == object || (argument != nil && msg![env; argument isEqual:object])
+            }
+            _ => false,
+        };
+        if matches {
+            let _: () = msg![env; timer invalidate];
+        }
+        release(env, timer);
+    }
+}
+
 /// For use by Core Foundation: is `timer` currently scheduled in `run_loop`?
 ///
 /// touchHLE's run loop keeps a single timer list and ignores modes, exactly
