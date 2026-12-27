@@ -18,7 +18,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 51682563625
+          run-id: 52086388217
           name: HyperHLE_Linux_x86_64
           path: emulator
       - run: |
@@ -26,32 +26,46 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          curl -fL --retry 2 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' -o game.ipa
-          unzip -Z1 game.ipa | head -40 || true
-          python3 - <<'PY'
-          import plistlib,zipfile
-          z=zipfile.ZipFile("game.ipa")
-          p=next(p for p in z.namelist() if p.startswith("Payload/") and p.endswith(".app/Info.plist") and p.count("/")==2)
-          open("guest","wb").write(z.read(p[:-10]+plistlib.loads(z.read(p))['CFBundleExecutable']))
+          curl -fsSL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
+          cat >/tmp/probe.py <<'PY'
+          import socket,time,struct
+          for _ in range(200):
+              try: s=socket.create_connection(('127.0.0.1',31337),20);break
+              except OSError:time.sleep(.1)
+          s.sendall(b'+')
+          f=s.makefile('rb')
+          assert f.read(1)==b'+'
+          def pkt(cmd):
+              b=cmd.encode()
+              s.sendall(b'$'+b+b'#'+('%02x'%(sum(b)%256)).encode())
+              assert f.read(2)==b'+$'
+              ans=b''
+              while (c:=f.read(1))!=b'#':
+                  assert c
+                  ans+=c
+              f.read(2)
+              s.sendall(b'+')
+              return ans.decode()
+          bp=[0x569c6,0x56a3c,0x54310]
+          orig={a:pkt('m%x,2'%a) for a in bp}
+          for a in bp: print(hex(a),orig[a],pkt('M%x,2:00be'%a))
+          for _ in bp:
+              print(pkt('c'))
+              r=struct.unpack('<16I',bytes.fromhex(pkt('g')))
+              a=r[15]
+              print('REGS',*[hex(x) for x in r])
+              if a==0x569c6:
+                  ptr=r[0];size=r[1]*r[2]*4
+                  print('BITMAP',size,pkt('m%x,c'%r[13]),pkt('m%x,20'%ptr))
+              if a==0x56a3c:
+                  from collections import Counter
+                  data=b''.join(bytes.fromhex(pkt('m%x,%x'%(ptr+i,min(256,size-i)))) for i in range(0,size,256))
+                  print('PIXELS',[(k.hex(),v) for k,v in Counter(data[i:i+4] for i in range(0,size,4)).most_common(20)])
+              print(pkt('M%x,2:%s'%(a,orig[a])))
           PY
-          python3 -m pip install --quiet capstone macholib
-          python3 - <<'PY'
-          from macholib.MachO import MachO
-          from capstone import *
-          m=MachO("guest").headers[0]
-          data=open("guest","rb").read()[m.offset:]
-          import struct,collections
-          print('header',m.header)
-          for cmd,seg,sections in m.commands:
-              if hasattr(seg,'extreloff'): d=seg
-              if hasattr(seg,'symoff'): sym=seg
-          hist=collections.Counter()
-          for i in range(d.nextrel):
-              a,v=struct.unpack_from('<II',data,d.extreloff+i*8)
-              off,kind,sect,desc,entry=struct.unpack_from('<IBBHI',data,sym.symoff+12*(v&0xffffff))
-              name=data[sym.stroff+off:sym.stroff+off+110].split(b'\0')[0]
-              old=struct.unpack_from('<I',data,a-4096)[0]
-              if 0x73c30<=a<0x73c80 or (sect and i<15): print('REL',hex(a),hex(kind),hex(desc),hex(entry),hex(old),name)
-              hist[(hex(kind),sect!=0,old==0,old==(entry|(1 if desc&8 else 0)),hex((old-entry)&0xffffffff) if sect and old else '-')]+=1
-          print('HIST',hist.most_common(18))
-          PY
+          python3 -u /tmp/probe.py >probe.log &
+          pid=$!
+          timeout 50 xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --final-wait 10 -- --gdb=127.0.0.1:31337 || true
+          wait "$pid"
+      - if: always()
+        run: cat probe.log
