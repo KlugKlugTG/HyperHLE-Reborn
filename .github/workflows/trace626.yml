@@ -18,17 +18,17 @@ concurrency:
 
 jobs:
   linux-arm64:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     env:
       CFLAGS: -std=gnu17
     steps:
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y llvm
+          which llvm-objdump-18
           curl -fL --retry 2 'https://archive.org/download/nickelodeon-ios-games-archive/SpongeBob%20Squarepants/Sponegbob%20Marbles%20and%20Slides/SpongeBob%20Marbles%20and%20Slides%20v1.1%20(IOS%203.0+).ipa' -o /tmp/game.ipa
           unzip -p /tmp/game.ipa 'Payload/*.app/spongeball-iphone' >/tmp/exe
-          llvm-objdump --macho --arch=armv6 --disassemble --no-show-raw-insn /tmp/exe >/tmp/list
+          llvm-objdump-18 --macho --arch=armv6 --disassemble --no-show-raw-insn /tmp/exe >/tmp/list
           grep -E 'AudioFile|ExtAudio|SoundDataCached' /tmp/list | head -90
-          grep -B40 -A70 'AudioFileOpenURL\|ExtAudioFileOpenURL' /tmp/list | head -450 > calls
+          grep -A145 '^__ZN15SoundDataCachedC' /tmp/list | head -300 > calls; grep -A5 -B18 'AudioFileRead' /tmp/list >> calls
       - uses: actions/upload-artifact@v4
         with:
           name: calls
