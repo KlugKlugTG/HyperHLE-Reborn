@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 55153d4d0385835f3f11ba6c83f188578f5544a1
+          ref: 0b827229ee98e5e8e4eb9d491cb154756706957f
           submodules: recursive
           fetch-depth: 0
           fetch-tags: true
@@ -53,7 +53,22 @@ jobs:
           sed -i '/#\[cfg(target_os = "android")\]/{N;/set_playback_paused/s/#\[cfg(target_os = "android")\]//;}' src/frameworks/{audio_toolbox,openal}.rs
           sed -i '/#\[cfg(any(target_os = "android", test))\]/d' src/audio/openal.rs
           sed -i '/#\[cfg(target_os = "android")\]/{N;N;/set_playback_paused/s/#\[cfg(target_os = "android")\]//;}' src/frameworks/uikit/ui_application.rs
-          sed -i '/} else if let Some(e) = self.event_pump.poll_event() {/a\                /* diagnostic */' src/window.rs
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("src/window.rs")
+          s=p.read_text()
+          key="let event = if let Some(e) = previous_event.take() {"
+          assert key in s
+          p.write_text(s.replace(key, """
+          let event = if std::path::Path::new("/tmp/suspend627").exists() {
+              std::fs::remove_file("/tmp/suspend627").unwrap();
+              E::AppDidEnterBackground { timestamp: 0 }
+          } else if std::path::Path::new("/tmp/resume627").exists() {
+              std::fs::remove_file("/tmp/resume627").unwrap();
+              E::AppWillEnterForeground { timestamp: 0 }
+          } else if let Some(e) = previous_event.take() {"""))
+          PY
+          sed -i '/unsafe fn set_device_paused/a\    log!("Lifecycle mixer paused={}", paused);' src/audio/openal.rs
       - name: Build emulator
         run: cargo build --release --locked 2>&1 | tee build.log
       - name: Bundle emulator
@@ -64,11 +79,20 @@ jobs:
           path: HyperHLE_linux_bundle/
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0
+          sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0 pulseaudio pulseaudio-utils
           mv HyperHLE_linux_bundle emulator
           chmod +x emulator/HyperHLE
           curl -fL --retry 2 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' -o /tmp/game.ipa
-          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '3:0.72,0.58' --step '7:-' --final-wait 5
+          pulseaudio --start
+          pactl load-module module-null-sink sink_name=monitor627
+          pactl set-default-sink monitor627
+          (sleep 34; touch /tmp/suspend627; sleep 6; touch /tmp/resume627) &
+          parec -d monitor627.monitor --rate=8000 --channels=1 --format=s16le | python3 -u -c 'import sys,audioop
+          for i in range(80):
+              print(i,audioop.rms(sys.stdin.buffer.read(16000),2))' > /tmp/rms &
+          ALSOFT_DRIVERS=pulse xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '3:0.72,0.58' --step '5:0.75,0.48' --step '8:-' --step '10:-' --step '6:-' --final-wait 15
+          cat /tmp/rms
+          grep 'Lifecycle mixer' shots/emulator.log
       - if: always()
         run: |
           montage shots/step*.png shots/final.png -tile x1 -geometry 320x240 shots/screens.jpg
