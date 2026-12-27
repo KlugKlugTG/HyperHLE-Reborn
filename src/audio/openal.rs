@@ -39,6 +39,39 @@ pub use al_sys::{
 
 use al_types::*;
 
+// OpenAL Soft AL_SOFT_hold_on_disconnect (alc/inprogext.h).
+#[cfg(any(target_os = "android", test))]
+const AL_STOP_SOURCES_ON_DISCONNECT_SOFT: ALenum = 0x19ab;
+
+/// Suspend the mixer while SDL blocks the guest. Unlike pausing each
+/// source, this preserves which sounds the game itself had paused.
+///
+/// # Safety
+/// The caller must hold a live OpenAL Soft playback device throughout.
+#[cfg(any(target_os = "android", test))]
+pub(crate) unsafe fn set_device_paused(device: *mut ALCdevice, paused: bool) {
+    if paused {
+        unsafe { al_sys::alcDevicePauseSOFT(device) };
+        return;
+    }
+
+    unsafe { al_sys::alcDeviceResumeSOFT(device) };
+    // A lost output route can also make the backend restart fail.
+    // Reopen in place to keep all context, buffer and source handles.
+    const ALC_CONNECTED: ALCint = 0x313;
+    let mut connected = 1;
+    unsafe { al_sys::alcGetIntegerv(device, ALC_CONNECTED, 1, &mut connected) };
+    if connected == 0 {
+        let ok =
+            unsafe { al_sys::alcReopenDeviceSOFT(device, std::ptr::null(), std::ptr::null()) };
+        if ok == ALC_FALSE {
+            log!("Could not reopen disconnected OpenAL output after resume");
+        } else {
+            log!("Reopened disconnected OpenAL output after resume");
+        }
+    }
+}
+
 static OPENALMANAGER_INSTANCE_EXISTS: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 pub struct OpenALManager {}
@@ -143,6 +176,8 @@ pub struct OpenALContext {
     /// Contexts made from a guest device borrow it; internally opened devices
     /// must be closed after their context has been destroyed.
     owns_device: bool,
+    #[cfg(any(target_os = "android", test))]
+    hold_on_disconnect: bool,
 }
 
 impl OpenALContext {
@@ -244,6 +279,8 @@ impl OpenALContext {
             context,
             device,
             owns_device: false,
+            #[cfg(any(target_os = "android", test))]
+            hold_on_disconnect: false,
         })
     }
 
@@ -255,6 +292,13 @@ impl OpenALContext {
         // check ourselves.
         let ret = unsafe { al_sys::alcMakeContextCurrent(self.context) };
         assert!(ret == ALC_TRUE);
+        // Configure each context before its first source can play. Otherwise
+        // a disconnect stops even looping sources before we can reopen.
+        #[cfg(any(target_os = "android", test))]
+        if !self.hold_on_disconnect {
+            unsafe { al_sys::alDisable(AL_STOP_SOURCES_ON_DISCONNECT_SOFT) };
+            self.hold_on_disconnect = true;
+        }
         OpenAL {
             _al_lifetime: PhantomData,
         }
@@ -537,5 +581,44 @@ impl OpenAL<'_> {
     }
     pub unsafe fn SpeedOfSound(&self, speed: ALfloat) {
         al_sys::alSpeedOfSound(speed)
+    }
+}
+
+#[test]
+fn playback_survives_device_sleep() {
+    use std::time::{Duration, Instant};
+
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let mut manager = OpenALManager::new().unwrap();
+    let mut context = OpenALContext::new(&mut manager).unwrap();
+    let device = context.GetContextsDevice();
+    let al = context.make_current(&mut manager);
+    let mut source = 0;
+    let mut buffer = 0;
+    let samples = [128u8; 8000];
+    unsafe {
+        assert_eq!(al.IsEnabled(AL_STOP_SOURCES_ON_DISCONNECT_SOFT), 0);
+        al.GenSources(1, &mut source);
+        al.GenBuffers(1, &mut buffer);
+        al.BufferData(buffer, AL_FORMAT_MONO8, samples.as_ptr().cast(), 8000, 8000);
+        al.Sourcei(source, AL_BUFFER, buffer as ALint);
+        set_device_paused(device, true);
+        al.SourcePlay(source);
+        let state = || {
+            let mut value = 0;
+            al.GetSourcei(source, AL_SOURCE_STATE, &mut value);
+            value
+        };
+        assert_eq!(state(), AL_PLAYING);
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(state(), AL_PLAYING);
+        set_device_paused(device, false);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while state() == AL_PLAYING && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(state(), AL_STOPPED);
+        al.DeleteSources(1, &source);
+        al.DeleteBuffers(1, &buffer);
     }
 }

@@ -84,6 +84,15 @@ pub struct State {
     al_context: LazyALContext,
 }
 impl State {
+    #[cfg(target_os = "android")]
+    pub(crate) fn set_playback_paused(&self, paused: bool) {
+        // Never open an unused output just to suspend it.
+        if let Some(context) = &self.al_context.0 {
+            // This context owns the device for its entire lifetime.
+            unsafe { crate::audio::openal::set_device_paused(context.GetContextsDevice(), paused) };
+        }
+    }
+
     pub fn make_al_context_current<'s, 'manager: 's>(
         &'s mut self,
         manager: &'manager mut OpenALManager,

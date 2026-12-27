@@ -1998,7 +1998,8 @@ pub fn create_gles1_ctx_no_parent_stack(
     let require_palette =
         requires_matrix_palette && requested_gles1_implementation(options).is_none();
     let mut implementations = internal_context_implementations(options);
-    if require_palette {
+    let automatic = requested_gles1_implementation(options).is_none();
+    if require_palette || (cfg!(target_os = "android") && automatic) {
         let translator = if cfg!(any(target_os = "android", target_os = "ios")) {
             1
         } else {
@@ -2012,6 +2013,22 @@ pub fn create_gles1_ctx_no_parent_stack(
         log!("Trying: {}", description);
         match implementation.construct(window) {
             Ok(mut ctx) => {
+                // Android can expose callable OES stubs that return zero
+                // even on the default framebuffer. Zero is not a framebuffer
+                // status. Both EAGL and the compositor need working FBOs.
+                // https://registry.khronos.org/OpenGL/extensions/OES/OES_framebuffer_object.txt
+                #[cfg(target_os = "android")]
+                if automatic && matches!(implementation, GLESImplementation::GLES1Native) {
+                    let _current = ctx.make_current(window);
+                    const FRAMEBUFFER_OES: GLenum = 0x8d40;
+                    if !gles11_raw::CheckFramebufferStatusOES::is_loaded()
+                        || unsafe { gles11_raw::CheckFramebufferStatusOES(FRAMEBUFFER_OES) } == 0
+                    {
+                        log!("=> Native framebuffer status unavailable. Trying a translator.");
+                        failures.push(format!("{}: framebuffer status unavailable", description));
+                        continue;
+                    }
+                }
                 let lacks_palette = require_palette
                     && matches!(implementation, GLESImplementation::GLES1Native)
                     && !ctx.make_current(window).supports_matrix_palette();

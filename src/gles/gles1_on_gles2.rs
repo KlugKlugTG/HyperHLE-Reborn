@@ -4036,7 +4036,7 @@ impl GLES1OnGLES2<'_> {
     fn light_index(light: GLenum) -> Option<usize> {
         (es1::LIGHT0..=es1::LIGHT7)
             .contains(&light)
-            .then_some((light - es1::LIGHT0) as usize)
+            .then(|| (light - es1::LIGHT0) as usize)
     }
 
     fn ensure_program(&mut self) -> Option<GLuint> {
@@ -4386,6 +4386,14 @@ impl GLES1OnGLES2<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn light_index_rejects_non_light_capabilities_before_subtraction() {
+        assert_eq!(GLES1OnGLES2::light_index(es1::BLEND), None);
+        assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT0), Some(0));
+        assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7), Some(7));
+        assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7 + 1), None);
+    }
 
     #[test]
     fn fixed_function_limits_use_the_translator_without_a_host_gl_context() {

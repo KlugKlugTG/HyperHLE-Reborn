@@ -30,6 +30,7 @@ pub struct State {
     pub(super) application_supports_shake_to_edit: bool,
     pub(super) ignoring_interaction_events_count: u32,
     termination_prepared: bool,
+    application_state: UIApplicationState,
 }
 
 #[derive(Default)]
@@ -173,6 +174,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     assert!(env.framework_state.uikit.ui_application.shared_application.is_none());
     let state = &mut env.framework_state.uikit.ui_application;
     state.shared_application = Some(this);
+    state.application_state = UIApplicationStateInactive;
     if let Some(slot) = state.ui_app_slot {
         env.mem.write(slot, this);
     }
@@ -574,8 +576,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (UIApplicationState)applicationState {
-    // Always report active.
-    UIApplicationStateActive
+    env.framework_state.uikit.ui_application.application_state
 }
 
 - (bool)isProtectedDataAvailable {
@@ -1066,6 +1067,7 @@ pub(super) fn UIApplicationMain(
 
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
+        env.framework_state.uikit.ui_application.application_state = UIApplicationStateActive;
         // Consume the initial layout requests through the same pass as the
         // compositor. Calling layoutSubviews directly leaves the views dirty.
         super::ui_view::layout_windows_if_needed(env);
@@ -1118,6 +1120,7 @@ pub(super) fn handle_will_resign_active(env: &mut Environment) {
     let notif_name = get_static_str(env, UIApplicationWillResignActiveNotification);
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     let _: () = msg![env; pool drain];
+    env.framework_state.uikit.ui_application.application_state = UIApplicationStateInactive;
 }
 
 /// Dispatches `applicationDidEnterBackground:` and posts
@@ -1125,6 +1128,7 @@ pub(super) fn handle_will_resign_active(env: &mut Environment) {
 ///
 /// Apple docs: <https://developer.apple.com/documentation/uikit/uiapplicationdelegate/applicationdidenterbackground(_:)>
 pub(super) fn handle_did_enter_background(env: &mut Environment) {
+    env.framework_state.uikit.ui_application.application_state = UIApplicationStateBackground;
     let ui_application: id = msg_class![env; UIApplication sharedApplication];
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
@@ -1147,6 +1151,11 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     expire_background_tasks(env, ui_application);
     let _: () = msg![env; pool drain];
+    #[cfg(target_os = "android")]
+    {
+        env.framework_state.openal.set_playback_paused(true);
+        env.framework_state.audio_toolbox.set_playback_paused(true);
+    }
 }
 
 /// Dispatches `applicationWillEnterForeground:` and posts
@@ -1154,6 +1163,11 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
 ///
 /// Apple docs: <https://developer.apple.com/documentation/uikit/uiapplicationdelegate/applicationwillenterforeground(_:)>
 pub(super) fn handle_will_enter_foreground(env: &mut Environment) {
+    #[cfg(target_os = "android")]
+    {
+        env.framework_state.openal.set_playback_paused(false);
+        env.framework_state.audio_toolbox.set_playback_paused(false);
+    }
     let ui_application: id = msg_class![env; UIApplication sharedApplication];
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
@@ -1168,6 +1182,7 @@ pub(super) fn handle_will_enter_foreground(env: &mut Environment) {
     let notif_name = get_static_str(env, UIApplicationWillEnterForegroundNotification);
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     let _: () = msg![env; pool drain];
+    env.framework_state.uikit.ui_application.application_state = UIApplicationStateInactive;
 }
 
 /// Dispatches `applicationDidBecomeActive:` and posts
@@ -1176,6 +1191,7 @@ pub(super) fn handle_will_enter_foreground(env: &mut Environment) {
 ///
 /// Apple docs: <https://developer.apple.com/documentation/uikit/uiapplicationdelegate/applicationdidbecomeactive(_:)>
 pub(super) fn handle_did_become_active(env: &mut Environment) {
+    env.framework_state.uikit.ui_application.application_state = UIApplicationStateActive;
     let ui_application: id = msg_class![env; UIApplication sharedApplication];
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
