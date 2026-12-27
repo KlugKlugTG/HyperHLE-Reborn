@@ -22,45 +22,14 @@ jobs:
     env:
       CFLAGS: -std=gnu17
     steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-          fetch-tags: true
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux_arm64
-      - name: Download Boost
-        if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - name: Run Rust unit tests
-        run: cargo test --lib --locked 2>&1 | tee rust-unit-tests.log
-      - name: Build emulator
-        run: cargo build --release --locked 2>&1 | tee build.log
-      - name: Bundle emulator
-        run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle/ ..
-      - uses: actions/upload-artifact@v4
-        with:
-          name: runtime
-          path: HyperHLE_linux_bundle/
       - run: |
-          sudo apt-get install -y x11-utils xvfb xdotool imagemagick
+          sudo apt-get update -qq && sudo apt-get install -y llvm
           curl -fL --retry 2 'https://archive.org/download/nickelodeon-ios-games-archive/SpongeBob%20Squarepants/Sponegbob%20Marbles%20and%20Slides/SpongeBob%20Marbles%20and%20Slides%20v1.1%20(IOS%203.0+).ipa' -o /tmp/game.ipa
-          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/HyperHLE_linux_bundle/HyperHLE" --cwd "$PWD/HyperHLE_linux_bundle" --out shots --step '5:-' --step '20:0.67,0.66' --step '3:-' --step '12:-' --final-wait 5
+          unzip -p /tmp/game.ipa 'Payload/*.app/spongeball-iphone' >/tmp/exe
+          llvm-objdump --macho --arch=armv6 --disassemble --no-show-raw-insn /tmp/exe >/tmp/list
+          grep -E 'AudioFile|ExtAudio|SoundDataCached' /tmp/list | head -90
+          grep -B40 -A70 'AudioFileOpenURL\|ExtAudioFileOpenURL' /tmp/list | head -450 > calls
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: trace
-          path: shots
+          name: calls
+          path: calls
