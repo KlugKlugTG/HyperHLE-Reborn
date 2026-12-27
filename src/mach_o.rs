@@ -872,7 +872,9 @@ impl MachO {
                     let indirectsyms = {
                         let start = indirectsymoff as usize;
                         let len = nindirectsyms as usize * 4;
-                        if len == 0 || start >= bytes.len() || start + len > bytes.len() {
+                        if len == 0 {
+                            &[][..]
+                        } else if start >= bytes.len() || start + len > bytes.len() {
                             log!(
                                 "Warning: indirect symbol table out of bounds (offset {:#x}, {} entries, file size {:#x}); skipping.",
                                 indirectsymoff,
@@ -1774,6 +1776,55 @@ mod segment_validation_tests {
         }
         assert_eq!(bytes.len(), 84);
         bytes
+    }
+
+    #[test]
+    fn classic_weak_method_pointers_are_bound_once() {
+        // A prebound ARM executable with one weak definition and two
+        // external relocations. One vtable slot already names the method,
+        // the other is empty. Neither is a second copy of the address.
+        // https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/ImageLoaderMachOClassic.cpp
+        let mut bytes = thin(6, 0x9000, 0x180);
+        bytes[16..20].copy_from_slice(&3u32.to_le_bytes());
+        bytes[20..24].copy_from_slice(&228u32.to_le_bytes());
+        bytes[24..28].copy_from_slice(&mach_object::MH_PREBOUND.to_le_bytes());
+        bytes[32..36].copy_from_slice(&124u32.to_le_bytes());
+        bytes[76..80].copy_from_slice(&1u32.to_le_bytes());
+        bytes.extend_from_slice(b"__text\0\0\0\0\0\0\0\0\0\0");
+        bytes.extend_from_slice(b"__TEXT\0\0\0\0\0\0\0\0\0\0");
+        for word in [0x9140u32, 0x40, 0x140, 2, 0, 0, 0, 0, 0] {
+            bytes.extend_from_slice(&word.to_le_bytes());
+        }
+        // LC_SYMTAB, LC_DYSYMTAB, nlist, strings, then ARM_RELOC_VANILLA.
+        let mut dysymtab = [0u32; 20];
+        dysymtab[0] = 0xb;
+        dysymtab[1] = 80;
+        dysymtab[5] = 1;
+        dysymtab[16] = 0x118;
+        dysymtab[17] = 2;
+        for word in [2u32, 24, 0x100, 1, 0x10c, 12].into_iter().chain(dysymtab) {
+            bytes.extend_from_slice(&word.to_le_bytes());
+        }
+        assert_eq!(bytes.len(), 0x100);
+        for word in [1u32, 0x0080_010f, 0x9160] {
+            bytes.extend_from_slice(&word.to_le_bytes());
+        }
+        bytes.extend_from_slice(b"\0_method\0\0\0\0");
+        for word in [0x140u32, 0x0c00_0000, 0x144, 0x0c00_0000] {
+            bytes.extend_from_slice(&word.to_le_bytes());
+        }
+        bytes.resize(0x180, 0);
+        bytes[0x140..0x144].copy_from_slice(&0x9160u32.to_le_bytes());
+        for slide in [0, 0x20000] {
+            let mut mem = Mem::new();
+            MachO::load_from_bytes(&bytes, &mut mem, "weak".into(), slide).unwrap();
+            for slot in [0x9140, 0x9144] {
+                assert_eq!(
+                    mem.read::<u32, false>(Ptr::from_bits(slot + slide)),
+                    0x9160 + slide
+                );
+            }
+        }
     }
 
     #[test]

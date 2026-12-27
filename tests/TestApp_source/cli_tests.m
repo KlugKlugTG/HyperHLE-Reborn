@@ -42,6 +42,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <netdb.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
@@ -9547,6 +9548,56 @@ int test_CTFont_cff_symbol_bitmap(void);
 int test_CTFont_descriptor_attribute_merging(void);
 int test_CTTypesetter_ranges_utf16_metrics(void);
 
+// https://github.com/apple-oss-distributions/Libc/blob/main/string/FreeBSD/memccpy.3
+// https://github.com/apple-oss-distributions/Libinfo/blob/main/gen.subproj/getprotoent.3
+static int test_memccpy_and_protocols(void) {
+  char buf[] = "xxxx";
+  if (memccpy(buf, "a\0bc", 256, 4) != buf + 2 || memcmp(buf, "a\0xx", 4))
+    return 1;
+  if (memccpy(buf, "abcd", 'z', 3) || memcmp(buf, "abcx", 4))
+    return 2;
+  if (memccpy(buf, "z", 'z', 0) || buf[0] != 'a')
+    return 3;
+  struct protoent *p = getprotobyname("TCP");
+  if (!p || p->p_proto != 6 || strcmp(p->p_name, "tcp") || !p->p_aliases)
+    return 4;
+  p = getprotobynumber(17);
+  if (!p || strcmp(p->p_name, "udp") || getprotobyname("no-such-protocol"))
+    return 5;
+  return 0;
+}
+
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+// https://developer.apple.com/documentation/gamekit/gksession/disconnecttimeout
+// https://developer.apple.com/documentation/mediaplayer/mpmusicplayercontroller/repeatmode
+@protocol TestPlayerModes
++ (id)applicationMusicPlayer;
++ (id)systemMusicPlayer;
+- (int)repeatMode;
+- (void)setRepeatMode:(int)mode;
+- (double)disconnectTimeout;
+- (void)setDisconnectTimeout:(double)timeout;
+@end
+
+static int test_session_and_player_properties(void) {
+  id<TestPlayerModes> session = [[objc_getClass("GKSession") alloc] init];
+  if ([session disconnectTimeout] != 20.0)
+    return 1;
+  [session setDisconnectTimeout:2.5];
+  if ([session disconnectTimeout] != 2.5)
+    return 2;
+  [(id)session release];
+  Class<TestPlayerModes> cls = objc_getClass("MPMusicPlayerController");
+  id<TestPlayerModes> app = [cls applicationMusicPlayer];
+  id<TestPlayerModes> system = [cls systemMusicPlayer];
+  [app setRepeatMode:2];
+  if (!system || [system repeatMode] != 0 || [app repeatMode] != 2)
+    return 3;
+  [app setRepeatMode:0];
+  return 0;
+}
+#endif
+
 // clang-format off
 // Tests marked XFUNC_DEF assert behaviour that PR #259 ("fix testapp
 // failures") added and that its revert (24a2107) removed again, because the
@@ -9562,6 +9613,10 @@ struct {
   const char *name;
   int known_fail;
 } test_func_array[] = {
+    FUNC_DEF(test_memccpy_and_protocols),
+#ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
+    FUNC_DEF(test_session_and_player_properties),
+#endif
     FUNC_DEF(test_CTFont_registration_names_descriptors),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
