@@ -25,7 +25,7 @@ jobs:
           ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '20:0.67,0.66' --step '6:0.82,0.90' --step '5:0.48,0.47' --step '4:-' --final-wait 4
       - if: always()
         run: |
-          montage shots/step*.png shots/final.png -tile 5x1 -geometry 200x300 shots/screens.jpg
+          montage shots/step*.png shots/final.png -tile x1 -geometry 200x300 shots/screens.jpg
           tail -15 shots/emulator.log
           grep -Ei 'assertion failed|unimplemented|Guest received fatal|panic' shots/emulator.log || true
           mkdir report
