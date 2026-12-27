@@ -28,6 +28,20 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
           unzip -Z1 game.ipa | head -40 || true
+          unzip -p game.ipa Payload/ColumnsDeluxe.app/ColumnsDeluxe > guest
+          python3 -m pip install --quiet capstone macholib
+          python3 - <<'PY'
+          from macholib.MachO import MachO
+          from capstone import *
+          m=MachO("guest").headers[0]
+          data=open("guest","rb").read()[m.offset:]
+          for cmd,seg,sections in m.commands:
+              if hasattr(seg,"segname"): print(seg.segname,hex(seg.vmaddr),hex(seg.fileoff),hex(seg.filesize))
+              if hasattr(seg,"segname") and seg.segname.startswith(b"__TEXT"):
+                  for a,b in [(0x51720,0x517e0),(0x69990,0x69a80),(0x51630,0x51690)]:
+                      for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[a-seg.vmaddr+seg.fileoff:b-seg.vmaddr+seg.fileoff],a): print(hex(i.address),i.mnemonic,i.op_str)
+          PY
+          llvm-objdump --macho --indirect-symbols guest | grep -iE "bff0|bfe[f]|time|sleep|wait" || true
           export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_STALL_DIAG=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 3:- --step 6:- --final-wait 10 --require-nonblack-frame
       - if: always()
