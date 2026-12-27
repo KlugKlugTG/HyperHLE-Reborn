@@ -26,9 +26,38 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
+          curl -fL --retry 2 'https://archive.org/download/seychells-big-mega-.ipa-collection-ios-apps-and-games/iPod%20touch%202nd%20gen%208GB%20MB%20iPhone%20OS%202.1.1%20Apps%20.ipa%20Collection/Cracked/com.ngmoco.Topple-iOS2.1-(Clutch-2.0.4).ipa' -o game.ipa
           unzip -Z1 game.ipa | head -40 || true
-          unzip -p game.ipa Payload/ColumnsDeluxe.app/ColumnsDeluxe > guest
+          unzip -Z1 game.ipa | grep -E '^Payload/[^/]+.app/[^/.]+
+          python3 -m pip install --quiet capstone macholib
+          python3 - <<'PY'
+          from macholib.MachO import MachO
+          from capstone import *
+          m=MachO("guest").headers[0]
+          data=open("guest","rb").read()[m.offset:]
+          print(m.header)
+          import struct
+          def word(a): return struct.unpack_from('<I',data,a-4096)[0]
+          for cmd,seg,sections in m.commands:
+              if hasattr(seg,'extreloff'): d=seg
+              if hasattr(seg,'symoff'): sym=seg
+          rel={}
+          for i in range(d.nextrel):
+              a,v=struct.unpack_from('<II',data,d.extreloff+i*8)
+              off=struct.unpack_from('<I',data,sym.symoff+12*(v&0xffffff))[0]
+              rel[a]=data[sym.stroff+off:].split(b'\0')[0]
+          for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[0xb630:0xb6a0],0xc630):
+              extra=''
+              if '[pc, #' in i.op_str:
+                  p=((i.address+4)&~3)+int(i.op_str.split('#')[1][:-1],0)
+                  target=word(p)+i.address+6
+                  if target<0x75000:
+                      a=word(target)
+                      extra=(hex(target),hex(a),rel.get(target,data[a-4096:a-4096+45].split(b'\0')[0]))
+              print(hex(i.address),i.mnemonic,i.op_str,extra)
+          PY
+ | head || true
+          unzip -p game.ipa 'Payload/*.app/Topple' > guest
           python3 -m pip install --quiet capstone macholib
           python3 - <<'PY'
           from macholib.MachO import MachO
