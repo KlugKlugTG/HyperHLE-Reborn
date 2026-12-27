@@ -1,0 +1,53 @@
+name: Text and focus capture
+on:
+  push:
+    branches: ["diagnostic/628-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: compatibility-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  games:
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [leps]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          github-token: ${{ github.token }}
+          run-id: 52160290819
+          path: emulator
+      - run: |
+          chmod +x emulator/HyperHLE
+          sudo apt-get update -qq
+          sudo apt-get install -y libgles1 libegl1 libsndio-dev python3-pil xvfb xauth xdotool imagemagick x11-utils
+          url='https://archive.org/download/apple-ios-logo-png-open-2000/at.nerByte.LepsWorldRun-iOS6.0-(Clutch-2.0.4).ipa'
+          if [ "${{ matrix.id }}" != leps ]; then
+            url=$(jq -r '.[]|select(.id=="${{ matrix.id }}").url' dev-scripts/compatibility/games.json)
+          fi
+          curl -fLsS --retry 3 --max-time 300 "$url" -o /tmp/game.ipa
+          unzip -Z1 /tmp/game.ipa | grep -Ei '\.(ttf|otf)$' || true
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe emulator/HyperHLE --cwd emulator --out shots --step 8:- --step 2:0.5,0.45 --step 5:- --step 2:0.042,0.063 --step 4:-  --final-wait 6 --require-touch-delivery --require-frame-change --require-nonblack-frame -- --overlay=off --fix-texture-min-filter --device-family=iphone-4 --force-composition
+      - if: always()
+        run: |
+          tail -20 shots/emulator.log
+          grep -E 'FOCUS|Warning:|error:' shots/emulator.log | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.id }}
+          path: shots
