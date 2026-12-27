@@ -243,12 +243,22 @@ jobs:
           # Keep pipefail for the job. sdkmanager closes stdin once it has
           # enough answers, so the status of yes must not decide success.
           image="system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64"
-          sdkmanager --install emulator platform-tools "$image" < <(yes)
+          sdkmanager --install emulator platform-tools "$image" < <(yes 2>/dev/null)
           emulator="$ANDROID_HOME/emulator/emulator"
+          # Make the SDK tools and the emulator use the same AVD directory.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           avdmanager create avd -n hyperhle -k "$image" --device pixel_2 --force <<<no
           "$emulator" -avd hyperhle -no-window -no-audio -no-boot-anim -gpu swiftshader -no-metrics -partition-size 2048 \
             -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
+          emulator_pid=$!
+          for _ in $(seq 1 90); do
+            kill -0 "$emulator_pid" || { cat "$RESULT_DIR/emulator.log"; exit 1; }
+            if adb devices | grep -q '^emulator-5554[[:space:]]*device'; then break; fi
+            sleep 2
+          done
+          adb get-state
           for _ in $(seq 1 120); do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
             sleep 5
@@ -263,7 +273,8 @@ jobs:
           badging=$("$aapt" dump badging HyperHLE-emulator.apk)
           package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging")
           activity=$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<<"$badging")
-          test -n "$package" && test -n "$activity"
+          test -n "$package"
+          test -n "$activity"
 
           # Install the game where the library looks for it: that is
           # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
