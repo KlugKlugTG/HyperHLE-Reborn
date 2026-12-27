@@ -17,13 +17,43 @@ fn qsort(
     size: u32,
     compar: GuestFunction, // int (*compar)(const void *, const void*))
 ) {
+    sort_guest(env, base, nitems, size, |env, a, b| {
+        compar.call_from_host(env, (a, b))
+    });
+}
+
+// https://github.com/apple-oss-distributions/Libc/blob/main/stdlib/qsort_b.c
+fn qsort_b(
+    env: &mut Environment,
+    base: MutPtr<u8>,
+    nitems: u32,
+    size: u32,
+    block: crate::objc::id,
+) {
+    if nitems < 2 {
+        return;
+    }
+    let address = env.mem.read(block.cast::<u32>() + 3u32);
+    let invoke = GuestFunction::from_addr_with_thumb_bit(address);
+    sort_guest(env, base, nitems, size, |env, a, b| {
+        invoke.call_from_host(env, (block, a, b))
+    });
+}
+
+fn sort_guest(
+    env: &mut Environment,
+    base: MutPtr<u8>,
+    nitems: u32,
+    size: u32,
+    compare: impl Fn(&mut Environment, crate::mem::ConstPtr<u8>, crate::mem::ConstPtr<u8>) -> i32,
+) {
     qsort_generic(
         env,
         nitems,
         &mut |env, i, j| {
             let i_ptr = base + i * size;
             let j_ptr = base + j * size;
-            compar.call_from_host(env, (i_ptr.cast_const(), j_ptr.cast_const()))
+            compare(env, i_ptr.cast_const(), j_ptr.cast_const())
         },
         &mut |env: &mut Environment, mut i: u32, mut j: u32| {
             if i == j {
@@ -292,4 +322,7 @@ mod tests {
     }
 }
 
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(qsort(_, _, _, _))];
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(qsort(_, _, _, _)),
+    export_c_func!(qsort_b(_, _, _, _)),
+];

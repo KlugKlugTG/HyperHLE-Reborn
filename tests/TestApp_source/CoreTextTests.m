@@ -52,6 +52,10 @@ double CTFontGetAdvancesForGlyphs(CTFontRef, unsigned int, const CGGlyph *,
                                   CGSize *, CFIndex);
 void CTFontDrawGlyphs(CTFontRef, const CGGlyph *, const CGPoint *, size_t,
                       CGContextRef);
+@interface NSURL (FontFile)
++ (instancetype)fileURLWithPath:(NSString *)path;
+@end
+bool CTFontManagerRegisterFontsForURL(NSURL *, unsigned, CFTypeRef *);
 bool CTFontManagerRegisterGraphicsFont(CGFontRef, CFTypeRef *);
 bool CTFontManagerUnregisterGraphicsFont(CGFontRef, CFTypeRef *);
 CTTypesetterRef CTTypesetterCreateWithAttributedString(CFTypeRef);
@@ -93,9 +97,53 @@ CGAffineTransform CGContextGetTextMatrix(CGContextRef);
 - (NSInteger)code;
 - (NSString *)domain;
 @end
+void UIGraphicsPushContext(CGContextRef context);
+void UIGraphicsPopContext(void);
 @interface NSAttributedString : NSObject
+- (void)drawInRect:(CGRect)rect;
+- (void)drawAtPoint:(CGPoint)point;
 - (id)initWithString:(NSString *)string attributes:(NSDictionary *)attributes;
 @end
+
+@interface NSMutableAttributedString : NSAttributedString
+@end
+
+// https://developer.apple.com/documentation/foundation/nsattributedstring/draw(in:)
+int test_attributed_string_drawing(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  unsigned char pixels[96 * 64 * 4] = {0};
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(pixels, 96, 64, 8, 96 * 4, space,
+                                               kCGImageAlphaPremultipliedLast);
+  CGContextSetRGBFillColor(context, 1, 0, 0, 1);
+  UIGraphicsPushContext(context);
+  NSAttributedString *string = [[NSMutableAttributedString alloc]
+      initWithString:@"ABC" attributes:@{@"NSColor" : [UIColor whiteColor]}];
+  [string drawInRect:CGRectMake(4, 4, 28, 48)];
+  [string drawAtPoint:(CGPoint){48, 4}];
+  UIGraphicsPopContext();
+  CGContextFillRect(context, CGRectMake(88, 0, 8, 64));
+  unsigned left = 0, right = 0, red = 0, outside = 0;
+  for (unsigned i = 0; i < 96 * 64; i++) {
+    unsigned char *pixel = pixels + i * 4;
+    if (!pixel[3])
+      continue;
+    unsigned x = i % 96;
+    if (x >= 88 && pixel[0] && !pixel[1] && !pixel[2])
+      red++;
+    else if (x >= 4 && x < 32 && pixel[1])
+      left++;
+    else if (x >= 48 && x < 88 && pixel[1])
+      right++;
+    else
+      outside++;
+  }
+  [string release];
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  [pool drain];
+  return left && right && red && !outside ? 0 : -1;
+}
 
 static CGFontRef text_test_font_resource(NSString *name, NSString *extension) {
   NSString *path = [[NSBundle mainBundle] pathForResource:name
@@ -180,6 +228,14 @@ int test_CTFont_registration_names_descriptors(void) {
     result = -9;
   if (error)
     CFRelease(error);
+  // The URL and graphics-font APIs share the process registry.
+  NSString *path = [[NSBundle mainBundle] pathForResource:@"LiberationMono-Regular"
+                                                   ofType:@"ttf"];
+  NSURL *url = [NSURL fileURLWithPath:path];
+  if (!CTFontManagerRegisterFontsForURL(url, 1, NULL) ||
+      CTFontManagerRegisterFontsForURL(url, 1, NULL) ||
+      !CTFontManagerUnregisterGraphicsFont(graphics, NULL))
+    result = -11;
   CFRelease(ps);
   CFRelease(recreated);
   CFRelease(changed);

@@ -465,7 +465,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)becomeFirstResponder {
     if env.objc.borrow::<UITextFieldHostObject>(this).editing {
-        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        if env.framework_state.uikit.ui_responder.system_keyboard {
+            crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        }
         return true;
     }
 
@@ -501,12 +503,17 @@ pub const CLASSES: ClassExports = objc_classes! {
             return false;
         }
     }
-    post_visibility_notification(env, UIKeyboardWillShowNotification, this);
+    let system = crate::frameworks::uikit::ui_responder::uses_system_keyboard(env, this);
+    env.framework_state.uikit.ui_responder.system_keyboard = system;
+    if system {
+        post_visibility_notification(env, UIKeyboardWillShowNotification, this);
+    }
 
     env.framework_state.uikit.ui_responder.first_responder = this;
-    crate::frameworks::uikit::ui_keyboard::start_text_input(env);
-
-    post_visibility_notification(env, UIKeyboardDidShowNotification, this);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        post_visibility_notification(env, UIKeyboardDidShowNotification, this);
+    }
 
     env.objc.borrow_mut::<UITextFieldHostObject>(this).editing = true;
 
@@ -536,12 +543,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
-    post_visibility_notification(env, UIKeyboardWillHideNotification, this);
+    let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
+    if system {
+        post_visibility_notification(env, UIKeyboardWillHideNotification, this);
+    }
 
     env.framework_state.uikit.ui_responder.first_responder = nil;
-    crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
-
-    post_visibility_notification(env, UIKeyboardDidHideNotification, this);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+        post_visibility_notification(env, UIKeyboardDidHideNotification, this);
+    }
 
     env.objc.borrow_mut::<UITextFieldHostObject>(this).editing = false;
 

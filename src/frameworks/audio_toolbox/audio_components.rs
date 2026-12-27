@@ -142,6 +142,7 @@ pub struct AudioComponentInstanceHostObject {
 
     // --- 3D Mixer State ---
     pub is_3d_mixer: bool,
+    pub mixer_output_gain_db: f32,
     pub mixer_buses: HashMap<u32, MixerBusState>,
 
     /// RemoteIO input element (element=1, scope=Input) enabled — the unit is
@@ -209,6 +210,7 @@ impl Default for AudioComponentInstanceHostObject {
             sample_time: 0.0,
             property_listeners: Vec::new(),
             is_3d_mixer: false,
+            mixer_output_gain_db: 0.0,
             mixer_buses: HashMap::new(),
             mic_input_enabled: false,
             mic_cursor: 0,
