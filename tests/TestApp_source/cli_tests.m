@@ -66,12 +66,16 @@ int test_CFHost_result_ownership(void);
 int test_CFBitVector_operations(void);
 
 @interface NSObject (PerformSelectorOnMainThreadTest)
+- (void)performSelector:(SEL)selector withObject:(id)object afterDelay:(NSTimeInterval)delay;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)target selector:(SEL)selector object:(id)object;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)target;
 - (void)performSelectorOnMainThread:(SEL)selector
                          withObject:(id)object
                       waitUntilDone:(BOOL)wait;
 @end
 
 @interface NSRunLoop : NSObject
++ (instancetype)currentRunLoop;
 + (instancetype)mainRunLoop;
 - (BOOL)runMode:(id)mode beforeDate:(id)limitDate;
 @end
@@ -1360,6 +1364,43 @@ static pthread_t playback_thread;
   perform_selector_on_main_thread_calls++;
 }
 @end
+
+// https://developer.apple.com/documentation/objectivec/nsobject-swift.class/perform(_:with:afterdelay:)
+static void *queue_delayed_selectors(void *probe) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  [(id)probe performSelector:@selector(signal:) withObject:nil afterDelay:0];
+  [NSObject cancelPreviousPerformRequestsWithTarget:(id)probe];
+  [(id)probe performSelector:@selector(play) withObject:nil afterDelay:0];
+  [(id)probe performSelector:@selector(signal:) withObject:(id)probe afterDelay:0];
+  for (int i = 0; i < 2; i++)
+    [(id)probe performSelector:@selector(signal:) withObject:nil afterDelay:0];
+  [NSObject cancelPreviousPerformRequestsWithTarget:(id)probe
+                                           selector:@selector(signal:)
+                                             object:nil];
+  if (!playback_thread && !perform_selector_on_main_thread_calls) {
+    [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
+                            beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+  } else {
+    perform_selector_on_main_thread_calls = -10;
+  }
+  [pool drain];
+  return NULL;
+}
+
+static int test_delayed_selector_worker(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  PerformSelectorOnMainThreadProbe *probe = [PerformSelectorOnMainThreadProbe new];
+  playback_thread = NULL;
+  perform_selector_on_main_thread_calls = 0;
+  pthread_t worker;
+  int result = pthread_create(&worker, NULL, queue_delayed_selectors, probe);
+  if (!result) result = pthread_join(worker, NULL);
+  if (!result && (playback_thread != worker || perform_selector_on_main_thread_calls != 1))
+    result = -1;
+  [probe release];
+  [pool drain];
+  return result;
+}
 
 static void *queue_playback(void *probe) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -9687,6 +9728,7 @@ struct {
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName),
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_withObject),
     FUNC_DEF(test_NSNotificationCenter_addObserver_nilName_removeObserver),
+    FUNC_DEF(test_delayed_selector_worker),
     FUNC_DEF(test_performSelectorOnMainThread_mainThreadDeferred),
     FUNC_DEF(test_main_thread_playback),
     FUNC_DEF(test_movie_view_ownership),

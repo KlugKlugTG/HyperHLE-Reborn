@@ -3249,6 +3249,13 @@ pub fn get_static_str(env: &mut Environment, from: &'static str) -> id {
     }
 }
 
+/// For immutable properties owned for the lifetime of the guest.
+pub(super) fn permanent_string(env: &mut Environment, value: String) -> id {
+    let string: id = msg_class![env; _touchHLE_NSString_Static alloc];
+    *env.objc.borrow_mut(string) = StringHostObject::Utf8(Cow::Owned(value));
+    string
+}
+
 pub fn from_rust_string(env: &mut Environment, from: String) -> id {
     let string: id = msg_class![env; _touchHLE_NSString alloc];
     let host_object: &mut StringHostObject = env.objc.borrow_mut(string);

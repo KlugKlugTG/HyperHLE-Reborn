@@ -39,6 +39,7 @@ pub(super) struct State {
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
+    layer_rgba: Vec<u8>,
     readback_drawable: Option<id>,
     last_readback_geometry: Option<(id, u32, u32, Matrix<4>)>,
     readback_geometry_reports: u8,
@@ -79,6 +80,7 @@ fn snapshot_layers(objc: &mut ObjC, roots: &[id], mem: &Mem) -> Option<Vec<(id, 
             // reuse a scene while an animation or bitmap redraw is pending.
             if core_surface::surface(objc, snapshot.contents)
                 .is_some_and(|surface| surface.needs_recomposite(mem, snapshot.opaque))
+                || snapshot.cg_context.is_some_and(|ctx| cg_bitmap_context::data_exposed(objc, ctx))
                 || snapshot.needs_display
                 || !snapshot.animations.is_empty()
                 || !snapshot.anonymous_animations.is_empty()
@@ -1479,7 +1481,13 @@ unsafe fn composite_layer_recursive(
     // re-upload only when its backing bytes actually changed.
     let surface_changed = core_surface::surface(&env.objc, host_obj.contents)
         .is_some_and(|surface| surface.needs_recomposite(&env.mem, host_obj.opaque));
-    let need_update = need_texture && (!host_obj.gles_texture_is_up_to_date || surface_changed);
+    // CGBitmapContextGetData exposes a writable pointer. Stores through
+    // it do not call setNeedsDisplay or change the backing object's id.
+    let bitmap_exposed = host_obj.contents == nil
+        && host_obj.presented_pixels.is_none()
+        && host_obj.cg_context.is_some_and(|ctx| cg_bitmap_context::data_exposed(&env.objc, ctx));
+    let need_update = need_texture
+        && (!host_obj.gles_texture_is_up_to_date || surface_changed || bitmap_exposed);
 
     if need_texture {
         if let Some(texture) = host_obj.gles_texture {
@@ -1550,6 +1558,13 @@ unsafe fn composite_layer_recursive(
             let (width, height, data) = cg_bitmap_context::get_data(&env.objc, cg_context);
             let size = width * height * 4;
             let pixels = env.mem.bytes_at(data.cast(), size);
+            let pixels = if cg_bitmap_context::is_bgrx(&env.objc, cg_context) {
+                let rgba = &mut env.framework_state.core_animation.composition.layer_rgba;
+                opaque_bgrx_to_rgba(pixels, rgba);
+                rgba.as_slice()
+            } else {
+                pixels
+            };
             texture_size = Some(upload_rgba8_pixels(
                 gles.as_mut(),
                 pixels,
@@ -1631,7 +1646,11 @@ unsafe fn composite_layer_recursive(
             gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
             gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
         } else {
-            let tex_coord_buffer = if host_obj.contents != nil {
+            let top_down_backing = host_obj.presented_pixels.is_none()
+                && host_obj.cg_context.is_some_and(|ctx| {
+                    cg_bitmap_context::layer_rows_top_down(&env.objc, ctx)
+                });
+            let tex_coord_buffer = if host_obj.contents != nil || top_down_backing {
                 misc.basic_square_buffer
             } else {
                 misc.flipped_square_buffer
@@ -1723,6 +1742,15 @@ fn clip_presented_contents(rect: CGRect, bounds: CGRect) -> (CGRect, Option<[f32
     )
 }
 
+// Opaque iOS bitmap backings have an unused high byte. Keep guest
+// storage intact when converting little-endian xRGB to GL's RGBA.
+fn opaque_bgrx_to_rgba(pixels: &[u8], rgba: &mut Vec<u8>) {
+    rgba.resize(pixels.len(), 0);
+    for (src, dst) in pixels.chunks_exact(4).zip(rgba.chunks_exact_mut(4)) {
+        dst.copy_from_slice(&[src[2], src[1], src[0], 255]);
+    }
+}
+
 #[cfg(test)]
 mod presented_contents_tests {
     use super::*;
@@ -1730,6 +1758,15 @@ mod presented_contents_tests {
         kCAGravityResizeAspect, kCAGravityResizeAspectFill,
     };
     use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn opaque_pixels_ignore_padding_and_refresh_after_direct_writes() {
+        let mut rgba = Vec::new();
+        opaque_bgrx_to_rgba(&[1, 2, 3, 0, 4, 5, 6, 42], &mut rgba);
+        assert_eq!(rgba, [3, 2, 1, 255, 6, 5, 4, 255]);
+        opaque_bgrx_to_rgba(&[7, 8, 9, 0], &mut rgba);
+        assert_eq!(rgba, [9, 8, 7, 255]);
+    }
 
     #[test]
     fn only_a_fullscreen_upright_drawable_can_use_the_landscape_canvas() {
