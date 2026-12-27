@@ -12,6 +12,14 @@ struct GKSessionHostObject {
 }
 impl HostObject for GKSessionHostObject {}
 
+impl Default for GKSessionHostObject {
+    fn default() -> Self {
+        Self {
+            disconnect_timeout: 20.0,
+        }
+    }
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -19,9 +27,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation GKSession: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host = Box::new(GKSessionHostObject {
-        disconnect_timeout: 20.0,
-    });
+    let host = Box::new(GKSessionHostObject::default());
     env.objc.alloc_object(this, host, &mut env.mem)
 }
 

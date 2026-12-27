@@ -2,7 +2,7 @@ name: Verify startup
 on:
   push:
     branches: [fix/635-startup]
-    paths: [.github/workflows/verify635.yml]
+    paths: [.github/workflows/verify635.yml, "src/**", "tests/**"]
 permissions:
   actions: read
   contents: read
@@ -184,6 +184,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ALSOFT_DRIVERS: "null"
+      TOUCHHLE_TRACE_OPEN: "1"
       TOUCHHLE_STALL_DIAG: "1"
     steps:
       - uses: actions/checkout@v4

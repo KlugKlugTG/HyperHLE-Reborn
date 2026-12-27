@@ -229,6 +229,7 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+#[derive(Default)]
 struct MPMusicPlayerControllerHostObject {
     repeat_mode: i32,
 }
@@ -241,9 +242,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation MPMusicPlayerController: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host = Box::new(MPMusicPlayerControllerHostObject {
-        repeat_mode: 0,
-    });
+    let host = Box::new(MPMusicPlayerControllerHostObject::default());
     env.objc.alloc_object(this, host, &mut env.mem)
 }
 
@@ -272,8 +271,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     player
 }
 
-// The emulated media library is empty. No queue can start playback
-// or generate item or playback state changes.
 - (i32)repeatMode {
     env.objc.borrow::<MPMusicPlayerControllerHostObject>(this).repeat_mode
 }
@@ -282,6 +279,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<MPMusicPlayerControllerHostObject>(this).repeat_mode = value;
 }
 
+// The emulated media library is empty. No queue can start playback
+// or generate item or playback state changes.
 - (i32)playbackState { 0 } // MPMusicPlaybackStateStopped
 - (id)nowPlayingItem { nil }
 - (f64)currentPlaybackTime { 0.0 }
