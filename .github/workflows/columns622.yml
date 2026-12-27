@@ -8,32 +8,41 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [angry-birds-hd, fargoal, guitar-hero, topple, columns]
+    timeout-minutes: 12
     env:
-      RUSTFLAGS: "-C link-arg=-latomic"
-      CFLAGS: -std=gnu17
       ALSOFT_DRIVERS: 'null'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4322a93dc5f2198a1bb6bc3f4b27c3f656233bf0
-          submodules: recursive
           persist-credentials: false
-      - name: Install build dependencies
-        run: |
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52086388217
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - run: |
+          ls emulator
+          chmod +x emulator/HyperHLE
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          name=${{ matrix.game }}
+          url=$(jq -r --arg game "$name" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
+          if [ "$name" = columns ]; then url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa'; fi
+          curl -fsSL --retry 3 --max-time 150 "$url" -o game.ipa
+          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_STALL_DIAG=1
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 5:- --step 10:- --final-wait 21 --require-nonblack-frame
+      - if: always()
         run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
+          tail -15 results/emulator.log
+          grep -Ei 'afterDelay|performSelectorOnMainThread|Warning|error|unsupported' results/emulator.log | sort | uniq -c | sort -rn | head -20 || true
+          cat results/metrics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          cmakeVersion: "~3.29.0"
-      - run: cargo test --locked --lib
+          name: ${{ matrix.game }}
+          path: results/
