@@ -7,11 +7,10 @@
 //!
 //! Chrome (and many other apps) use attributed strings for styled text.
 //! We store the plain text plus an ordered attribute dictionary per range.
-//! Styles are not rendered (our text stack draws plain text), but the
-//! object model is complete: ranges, attributes, mutable editing.
+//! Drawing shares CoreText’s single-style layout with measurement.
 
 use crate::abi::{CallFromHost, GuestFunction};
-use crate::frameworks::core_graphics::{CGRect, CGSize};
+use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::core_text::measure_attributed_string;
 use crate::frameworks::foundation::{NSRange, NSInteger, NSUInteger};
 use crate::mem::{ConstVoidPtr, MutPtr};
@@ -403,6 +402,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)string {
     env.objc.borrow::<NSAttributedStringHostObject>(this).text
+}
+
+- (())drawInRect:(CGRect)rect {
+    crate::frameworks::core_text::draw_attributed_string(env, this, rect.origin, Some(rect.size));
+}
+
+- (())drawAtPoint:(CGPoint)point {
+    crate::frameworks::core_text::draw_attributed_string(env, this, point, None);
 }
 
 - (CGSize)size {

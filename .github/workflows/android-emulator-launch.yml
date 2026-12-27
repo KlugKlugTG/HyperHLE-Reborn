@@ -9,42 +9,12 @@ name: Android emulator launch
 # ABI from the Rust target. The APK built here is a real build of the same code
 # the release APK contains, not a separate port.
 #
-# Results are committed to the branch: the driving sandbox cannot download
-# Actions artifacts or logs.
-
 on:
-  workflow_dispatch:
-    inputs:
-      game_url:
-        description: IPA to install and launch
-        default: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"
-        type: string
-      run_seconds:
-        description: How long the game may run before the run is stopped
-        default: "120"
-        type: string
-      android_abis:
-        description: ABIs to build; the emulator needs x86_64
-        default: "x86_64"
-        type: string
-      api_level:
-        description: Emulator API level (must have an x86_64 system image)
-        default: "30"
-        type: string
-      commit_results:
-        description: Commit the captured log and screenshots back to the branch
-        type: boolean
-        default: true
   push:
-    branches: ["arena/feab9f7b-hyperhle-reborn"]
-    paths:
-      - ".github/workflows/android-emulator-launch.yml"
-      - "android/**"
-      - "src/environment/app_picker.rs"
-      - "src/cpu/dynarmic_wrapper/build.rs"
+    branches: ["diagnostic/628-android*"]
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -232,7 +202,7 @@ jobs:
           set -euo pipefail
           mkdir -p game
           curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
-            "${{ inputs.game_url || 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' }}" \
+            "${{ inputs.game_url || 'https://archive.org/download/apple-ios-logo-png-open-2000/at.nerByte.LepsWorldRun-iOS6.0-(Clutch-2.0.4).ipa' }}" \
             -o game/game.ipa
           ls -la game/game.ipa
 
@@ -294,11 +264,16 @@ jobs:
           adb push "$RESULT_DIR/auto-launch.txt" \
             /sdcard/Android/data/"$package"/files/HyperHLE_auto_launch.txt
           adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
-          sleep 20
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          for frame in 1 2 3 4 5 6 7 8; do
+            sleep 5
+            adb shell dumpsys input_method | grep -E "mInputShown|mShowRequested" >> "$RESULT_DIR/ime.txt" || true
+            adb exec-out screencap -p > "$RESULT_DIR/launch-$frame.png"
+          done
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
 
           # Let it run, then stop the app cleanly so buffered logging is flushed.
-          sleep "${{ inputs.run_seconds || '120' }}"
+          sleep "${{ inputs.run_seconds || '30' }}"
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-running.png" || true
           adb logcat -d > "$RESULT_DIR/logcat.txt" || true
           adb shell am force-stop "$package" || true
@@ -350,39 +325,6 @@ jobs:
             wc -l "$out/logcat.txt" 2>/dev/null || true
           } > "$out/summary.txt"
           head -100 "$out/summary.txt"
-
-      - name: Commit results
-        if: always() && !cancelled() && (inputs.commit_results == true || github.event_name == 'push')
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
-          # The commit only carries small text and screenshots. build.txt is
-          # itself committed, so it must be overwritten every run: a "copy it
-          # if it is missing" guard left the previous run's log in place and
-          # made an older failure look like the current one.
-          if [[ -f gradle-build.log ]]; then
-            cp gradle-build.log "$RESULT_DIR/build.txt"
-          fi
-          # The results directory is git-ignored; force-add it so results can
-          # still be committed to a working branch when a sandbox cannot reach
-          # the Actions artifact hosts.
-          git add -f "$RESULT_DIR" 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "ci: Android emulator launch results [skip ci]"
-          # Other workflows commit results to this branch too, so a plain push
-          # can lose a race; rebase and retry instead of failing the job.
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" \
-              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
-            sleep 5
-          done
-          echo "Could not push the results after 5 attempts" >&2
-          exit 1
 
       - uses: actions/upload-artifact@v4
         if: always()
