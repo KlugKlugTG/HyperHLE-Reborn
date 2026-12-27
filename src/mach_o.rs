@@ -1053,8 +1053,8 @@ impl MachO {
                                         all_sections.iter().any(|section| {
                                             let start = section.addr;
                                             let range = start..start.saturating_add(section.size);
-                                            range.contains(&u64::from(entry))
-                                                && range.contains(&u64::from(initial))
+                                            range.contains(&(entry as usize))
+                                                && range.contains(&(initial as usize))
                                         })
                                     },
                                 );
