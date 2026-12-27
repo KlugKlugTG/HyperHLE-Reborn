@@ -1147,6 +1147,11 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     expire_background_tasks(env, ui_application);
     let _: () = msg![env; pool drain];
+    #[cfg(target_os = "android")]
+    {
+        env.framework_state.openal.set_playback_paused(true);
+        env.framework_state.audio_toolbox.set_playback_paused(true);
+    }
 }
 
 /// Dispatches `applicationWillEnterForeground:` and posts
@@ -1154,6 +1159,11 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
 ///
 /// Apple docs: <https://developer.apple.com/documentation/uikit/uiapplicationdelegate/applicationwillenterforeground(_:)>
 pub(super) fn handle_will_enter_foreground(env: &mut Environment) {
+    #[cfg(target_os = "android")]
+    {
+        env.framework_state.openal.set_playback_paused(false);
+        env.framework_state.audio_toolbox.set_playback_paused(false);
+    }
     let ui_application: id = msg_class![env; UIApplication sharedApplication];
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 

@@ -83,6 +83,13 @@ pub mod alc_defines {
 
 extern "C" {
     pub fn alcOpenDevice(devicename: *const ALCchar) -> *mut ALCdevice;
+    pub fn alcDevicePauseSOFT(device: *mut ALCdevice);
+    pub fn alcDeviceResumeSOFT(device: *mut ALCdevice);
+    pub fn alcReopenDeviceSOFT(
+        device: *mut ALCdevice,
+        name: *const ALCchar,
+        attrs: *const ALCint,
+    ) -> ALCboolean;
     pub fn alcCloseDevice(device: *mut ALCdevice) -> ALCboolean;
 
     pub fn alcCreateContext(device: *mut ALCdevice, attrlist: *const ALCint) -> *mut ALCcontext;

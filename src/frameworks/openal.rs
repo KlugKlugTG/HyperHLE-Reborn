@@ -73,6 +73,15 @@ pub struct State {
     last_alc_error: Option<ALCint>,
 }
 impl State {
+    #[cfg(target_os = "android")]
+    pub(crate) fn set_playback_paused(&self, paused: bool) {
+        // One device can serve multiple contexts. Capture is separate.
+        for &device in self.devices.values() {
+            // Entries are removed before alcCloseDevice.
+            unsafe { al::set_device_paused(device, paused) };
+        }
+    }
+
     fn get(env: &mut Environment) -> &mut Self {
         &mut env.framework_state.openal
     }
