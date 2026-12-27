@@ -59,6 +59,7 @@ pub const H_ERRNO_NO_DATA: i32 = NO_DATA;
 
 #[derive(Default)]
 pub struct State {
+    protocol_entry: Option<MutPtr<u8>>,
     /// Raw guest address of the persistent `hostent` block.
     pub dummy_hostent_ptr: u32,
     /// Cached host-side mirror of the guest `h_errno` cell. Kept in sync
@@ -526,6 +527,62 @@ fn gethostbyaddr(
     MutPtr::from_bits(ptr)
 }
 
+// Darwin's protocol database is independent of network connectivity.
+const PROTOCOLS: &[(&str, i32)] = &[
+    ("ip", 0),
+    ("icmp", 1),
+    ("igmp", 2),
+    ("tcp", IPPROTO_TCP),
+    ("udp", IPPROTO_UDP),
+    ("ipv6", 41),
+    ("gre", 47),
+    ("esp", 50),
+    ("ah", 51),
+    ("ipv6-icmp", 58),
+    ("sctp", 132),
+];
+
+fn getprotobyname(env: &mut Environment, name: ConstPtr<u8>) -> MutPtr<u8> {
+    if name.is_null() {
+        return MutPtr::null();
+    }
+    let name = env.mem.cstr_at_utf8(name).unwrap_or_default();
+    let Some(&(canonical, number)) = PROTOCOLS.iter().find(|(n, _)| n.eq_ignore_ascii_case(name))
+    else {
+        return MutPtr::null();
+    };
+    protocol_entry(env, canonical, number)
+}
+
+fn getprotobynumber(env: &mut Environment, number: i32) -> MutPtr<u8> {
+    let Some(&(name, _)) = PROTOCOLS.iter().find(|(_, n)| *n == number) else {
+        return MutPtr::null();
+    };
+    protocol_entry(env, name, number)
+}
+
+fn protocol_entry(env: &mut Environment, name: &str, number: i32) -> MutPtr<u8> {
+    // 32-bit protoent: name, aliases, host-order protocol number. Follow
+    // with two alias pointers and two NUL-terminated protocol names.
+    let base = *env.libc_state.netdb.protocol_entry.get_or_insert_with(|| {
+        let longest = PROTOCOLS.iter().map(|(n, _)| n.len()).max().unwrap();
+        env.mem.alloc(20 + 2 * (longest as u32 + 1)).cast::<u8>()
+    });
+    let aliases = (base + 12).cast::<MutPtr<u8>>();
+    let canonical = base + 20;
+    let alias = canonical + (name.len() as u32 + 1);
+    env.mem.write(base.cast::<MutPtr<u8>>(), canonical);
+    env.mem.write((base + 4).cast::<MutPtr<MutPtr<u8>>>(), aliases);
+    env.mem.write((base + 8).cast::<i32>(), number);
+    env.mem.write(aliases, alias);
+    env.mem.write(aliases + 1, MutPtr::<u8>::null());
+    for (i, byte) in name.bytes().chain([0]).enumerate() {
+        env.mem.write(canonical + i as u32, byte);
+        env.mem.write(alias + i as u32, byte.to_ascii_uppercase());
+    }
+    base
+}
+
 // MARK: - getservbyname / getservbyport
 
 fn getservbyname(env: &mut Environment, name: ConstPtr<u8>, proto: ConstPtr<u8>) -> MutPtr<u8> {
@@ -975,6 +1032,8 @@ fn freehostent(env: &mut Environment, hostent: MutPtr<u8>) {
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getaddrinfo(_, _, _, _)),
     export_c_func!(freeaddrinfo(_)),
+    export_c_func!(getprotobyname(_)),
+    export_c_func!(getprotobynumber(_)),
     export_c_func!(gethostbyname(_)),
     export_c_func!(gethostent()),
     export_c_func!(gethostbyname2(_, _)),
