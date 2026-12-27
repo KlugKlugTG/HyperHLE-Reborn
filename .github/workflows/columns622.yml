@@ -8,83 +8,32 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 45
     env:
+      RUSTFLAGS: "-C link-arg=-latomic"
+      CFLAGS: -std=gnu17
       ALSOFT_DRIVERS: 'null'
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: 4322a93dc5f2198a1bb6bc3f4b27c3f656233bf0
+          submodules: recursive
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52084061963
-          name: HyperHLE_Linux_x86_64
-          path: emulator
-      - run: |
-          ls emulator
-          chmod +x emulator/HyperHLE
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
-          cat >/tmp/probe.py <<'PY'
-          import socket,time,struct
-          for i in range(300):
-              try: s=socket.create_connection(('127.0.0.1',31337),30); break
-              except OSError: time.sleep(.1)
-          s.sendall(b'+')
-          f=s.makefile('rb')
-          assert f.read(1)==b'+'
-          def pkt(cmd):
-              b=cmd.encode()
-              s.sendall(b'$'+b+b'#'+('%02x'%(sum(b)%256)).encode())
-              assert f.read(1)==b'+'
-              assert f.read(1)==b'$'
-              ans=b''
-              while (c:=f.read(1))!=b'#':
-                  assert c
-                  ans+=c
-              f.read(2)
-              s.sendall(b'+')
-              return ans.decode()
-          def dump(addr,n=12):
-              b=pkt('m%x,%x'%(addr,n*4))
-              if len(b)!=8*n: return []
-              v=struct.unpack('<%dI'%n,bytes.fromhex(b))
-              print('DATA',hex(addr),*[hex(x) for x in v])
-              return v
-          print(pkt('?'))
-          stops={}
-          for addr in [0x5409c,0x54310,0x5440c,0x542b6]:
-              stops[addr]=pkt('m%x,2'%addr)
-              print(hex(addr),stops[addr],pkt('M%x,2:00be'%addr))
-          for _ in range(len(stops)):
-              print('STOP',pkt('c'))
-              r=struct.unpack('<16I',bytes.fromhex(pkt('g')))
-              print('REGS',*[hex(x) for x in r])
-              pc=r[15]
-              if pc not in stops: break
-              if r[0]>4096: dump(r[0])
-              if r[1]>4096: dump(r[1])
-              if pc==0x54310: dst=r[0]
-              if pc==0x517a0:
-                  dump(r[3]&~1)
-                  dump(r[2])
-                  dump(r[13],32)
-              print(pkt('M%x,2:%s'%(pc,stops.pop(pc))))
-          print(pkt('M5440c,2:00be'))
-          for _ in range(6):
-              print(pkt("c"))
-              dump(dst+320*480*2,12)
-              print(pkt('M5440c,2:90b5'))
-              print(pkt('s'))
-              print(pkt('M5440c,2:00be'))
-          PY
-          python3 -u /tmp/probe.py >probe.log &
-          pid=$!
-          timeout 55 xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --final-wait 15 -- --gdb=127.0.0.1:31337 || true
-          wait "$pid"
-      - if: always()
+      - name: Install build dependencies
         run: |
-          cat probe.log
-          tail -20 results/emulator.log
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo test --locked --lib
