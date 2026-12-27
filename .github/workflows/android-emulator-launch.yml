@@ -17,7 +17,7 @@ on:
     inputs:
       game_url:
         description: IPA to install and launch
-        default: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"
+        default: "https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa"
         type: string
       run_seconds:
         description: How long the game may run before the run is stopped
@@ -36,7 +36,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: ["arena/feab9f7b-hyperhle-reborn"]
+    branches: ["diagnostics/final627"]
     paths:
       - ".github/workflows/android-emulator-launch.yml"
       - "android/**"
@@ -44,7 +44,7 @@ on:
       - "src/cpu/dynarmic_wrapper/build.rs"
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -62,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: e531663c765560d724ccc97b26ffc4c60f8ff101
           submodules: recursive
           fetch-depth: 0
 
@@ -232,7 +233,7 @@ jobs:
           set -euo pipefail
           mkdir -p game
           curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
-            "${{ inputs.game_url || 'https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa' }}" \
+            "${{ inputs.game_url || 'https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa' }}" \
             -o game/game.ipa
           ls -la game/game.ipa
 
@@ -242,7 +243,7 @@ jobs:
           mkdir -p "$RESULT_DIR"
           # Keep pipefail for the job. sdkmanager closes stdin once it has
           # enough answers, so the status of yes must not decide success.
-          image="system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64"
+          image="system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64"
           sdkmanager --install emulator platform-tools "$image" < <(yes 2>/dev/null)
           emulator="$ANDROID_HOME/emulator/emulator"
           # Make the SDK tools and the emulator use the same AVD directory.
@@ -294,13 +295,22 @@ jobs:
           adb push "$RESULT_DIR/auto-launch.txt" \
             /sdcard/Android/data/"$package"/files/HyperHLE_auto_launch.txt
           adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
-          sleep 20
+          sleep 45
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
 
           # Let it run, then stop the app cleanly so buffered logging is flushed.
-          sleep "${{ inputs.run_seconds || '120' }}"
+          adb shell dumpsys media.audio_flinger > "$RESULT_DIR/mixer-before.txt"
+          adb shell dumpsys audio > "$RESULT_DIR/before.txt"
+          adb shell input keyevent 223
+          sleep 12
+          adb shell input keyevent 224
+          adb shell wm dismiss-keyguard
+          sleep 25
+          adb shell dumpsys audio > "$RESULT_DIR/after.txt"
+          adb shell dumpsys media.audio_flinger > "$RESULT_DIR/mixer.txt"
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-running.png" || true
           adb logcat -d > "$RESULT_DIR/logcat.txt" || true
+          grep -Ei 'OpenAL|renderbuffer|framebuffer|first frame|alcOpenDevice|alSourcePlay|translator|Unhandled|panicked at' "$RESULT_DIR/logcat.txt" | tail -30 || true
           adb shell am force-stop "$package" || true
           adb emu kill || true
 
@@ -351,42 +361,10 @@ jobs:
           } > "$out/summary.txt"
           head -100 "$out/summary.txt"
 
-      - name: Commit results
-        if: always() && !cancelled() && (inputs.commit_results == true || github.event_name == 'push')
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
-          # The commit only carries small text and screenshots. build.txt is
-          # itself committed, so it must be overwritten every run: a "copy it
-          # if it is missing" guard left the previous run's log in place and
-          # made an older failure look like the current one.
-          if [[ -f gradle-build.log ]]; then
-            cp gradle-build.log "$RESULT_DIR/build.txt"
-          fi
-          # The results directory is git-ignored; force-add it so results can
-          # still be committed to a working branch when a sandbox cannot reach
-          # the Actions artifact hosts.
-          git add -f "$RESULT_DIR" 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "ci: Android emulator launch results [skip ci]"
-          # Other workflows commit results to this branch too, so a plain push
-          # can lose a race; rebase and retry instead of failing the job.
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" \
-              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
-            sleep 5
-          done
-          echo "Could not push the results after 5 attempts" >&2
-          exit 1
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-emulator-launch
           path: ${{ env.RESULT_DIR }}
           if-no-files-found: warn
+
