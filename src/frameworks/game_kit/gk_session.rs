@@ -5,13 +5,33 @@
  */
 //! `GKSession` and related peer-to-peer classes.
 
-use crate::objc::{id, nil, objc_classes, ClassExports};
+use crate::objc::{id, nil, objc_classes, ClassExports, HostObject, NSZonePtr};
+
+struct GKSessionHostObject {
+    disconnect_timeout: f64,
+}
+impl HostObject for GKSessionHostObject {}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
 @implementation GKSession: NSObject
+
++ (id)allocWithZone:(NSZonePtr)_zone {
+    let host = Box::new(GKSessionHostObject {
+        disconnect_timeout: 20.0,
+    });
+    env.objc.alloc_object(this, host, &mut env.mem)
+}
+
+- (f64)disconnectTimeout {
+    env.objc.borrow::<GKSessionHostObject>(this).disconnect_timeout
+}
+
+- (())setDisconnectTimeout:(f64)value {
+    env.objc.borrow_mut::<GKSessionHostObject>(this).disconnect_timeout = value;
+}
 
 - (id)initWithSessionID:(id)_sessionID // NSString*
            displayName:(id)_displayName // NSString*

@@ -7,7 +7,7 @@
 
 use crate::{
     dyld::{ConstantExports, HostConstant},
-    objc::{id, msg, nil, objc_classes, ClassExports},
+    objc::{id, msg, nil, objc_classes, ClassExports, HostObject, NSZonePtr},
 };
 
 pub const MPMusicPlayerControllerNowPlayingItemDidChangeNotification: &str =
@@ -229,11 +229,23 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 
+struct MPMusicPlayerControllerHostObject {
+    repeat_mode: i32,
+}
+impl HostObject for MPMusicPlayerControllerHostObject {}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
 @implementation MPMusicPlayerController: NSObject
+
++ (id)allocWithZone:(NSZonePtr)_zone {
+    let host = Box::new(MPMusicPlayerControllerHostObject {
+        repeat_mode: 0,
+    });
+    env.objc.alloc_object(this, host, &mut env.mem)
+}
 
 // https://developer.apple.com/documentation/mediaplayer/mpmusicplayercontroller/systemmusicplayer
 + (id)iPodMusicPlayer {
@@ -262,6 +274,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // The emulated media library is empty. No queue can start playback
 // or generate item or playback state changes.
+- (i32)repeatMode {
+    env.objc.borrow::<MPMusicPlayerControllerHostObject>(this).repeat_mode
+}
+
+- (())setRepeatMode:(i32)value {
+    env.objc.borrow_mut::<MPMusicPlayerControllerHostObject>(this).repeat_mode = value;
+}
+
 - (i32)playbackState { 0 } // MPMusicPlaybackStateStopped
 - (id)nowPlayingItem { nil }
 - (f64)currentPlaybackTime { 0.0 }

@@ -122,6 +122,24 @@ fn memset_pattern_inner(
         target += 1;
     }
 }
+fn memccpy(
+    env: &mut Environment,
+    dest: MutVoidPtr,
+    src: ConstVoidPtr,
+    c: i32,
+    size: GuestUSize,
+) -> MutVoidPtr {
+    // Stop reading at the delimiter, even when size spans unmapped memory.
+    for i in 0..size {
+        let byte = env.mem.read(src.cast::<u8>() + i);
+        env.mem.write(dest.cast::<u8>() + i, byte);
+        if byte == c as u8 {
+            return (dest.cast::<u8>() + (i + 1)).cast();
+        }
+    }
+    MutVoidPtr::null()
+}
+
 fn memcpy(
     env: &mut Environment,
     dest: MutVoidPtr,
@@ -795,6 +813,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(memset_pattern4(_, _, _)),
     export_c_func!(memset_pattern8(_, _, _)),
     export_c_func!(memset_pattern16(_, _, _)),
+    export_c_func!(memccpy(_, _, _, _)),
     export_c_func!(memcpy(_, _, _)),
     export_c_func!(__memcpy_chk(_, _, _, _)),
     export_c_func!(memmove(_, _, _)),
