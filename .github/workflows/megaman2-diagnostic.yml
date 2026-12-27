@@ -131,10 +131,12 @@ jobs:
       TOUCHHLE_TRACE_PRESENT_ROUTE: "1"
       TOUCHHLE_TRACE_FRAME_CALLS: "1"
       TOUCHHLE_TRACE_POTATOGOLD_RENDER: "1"
+      TOUCHHLE_TRACE_AUDIO: "1"
       TOUCHHLE_DUMP_LAYER_TREE: "1"
       TOUCHHLE_DUMP_READBACK: "1"
       TOUCHHLE_DUMP_COMPOSITE: "1"
       TOUCHHLE_DUMP_RB: "1"
+      TOUCHHLE_DEBUG_ES2_DRAW: "1"
       TOUCHHLE_FRAME_TIMES: "1"
       TOUCHHLE_STALL_DIAG: "1"
     steps:
@@ -170,7 +172,7 @@ jobs:
           print('--- texture/image assets ---')
           for name in sorted(names):
               lower = name.lower()
-              if lower.endswith(('.png', '.pvr', '.pvr.gz', '.pvr.ccz', '.bmp', '.jpg', '.tga', '.gif', '.plist')):
+              if lower.endswith(('.png', '.pvr', '.pvr.gz', '.pvr.ccz', '.bmp', '.jpg', '.tga', '.gif', '.tiff', '.tif', '.ogg', '.plist')):
                   print(name)
           print('--- archive summary ---')
           print(f'files: {len(names)}')
@@ -185,7 +187,8 @@ jobs:
           timeout 40s xvfb-run -a -s '-screen 0 1280x960x24' \
             ./run-headless/HyperHLE "$RUNNER_TEMP/mm2/game.ipa" \
             --headless --no-error-popup --print-fps \
-            --gles1=gles1_native --fix-texture-min-filter --trace-gl-errors \
+            --gles1=gles1_on_gles2 --rotation-fix --fix-texture-min-filter \
+            --trace-gl-errors --debug-log \
             > results/headless/stdout.log 2>&1
           status=$?
           echo "headless exit status: $status" | tee -a results/headless/stdout.log
@@ -206,8 +209,8 @@ jobs:
               --step '5:0.33,0.46' --step '8:-' \
               --step '4:0.33,0.46' --step '12:-' \
               --final-wait 6 --require-touch-delivery \
-              -- --gles1=gles1_native --fix-texture-min-filter \
-                 --trace-gl-errors --verbose-gles --overlay=off \
+              -- --gles1=gles1_on_gles2 --rotation-fix --fix-texture-min-filter \
+                 --trace-gl-errors --verbose-gles --debug-log --overlay=off \
             > results/native/tap-stdout.log 2>&1
           status=$?
           echo "tap script exit status: $status" >> results/native/tap-stdout.log
