@@ -46,27 +46,27 @@ jobs:
               f.read(2)
               s.sendall(b'+')
               return ans.decode()
+          s.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
           bp=[0x569c6,0x56a3c]
           orig={a:pkt('m%x,2'%a) for a in bp}
-          for a in bp: print(hex(a),orig[a],pkt('M%x,2:00be'%a))
-          for _ in bp:
-              print(pkt('c'))
+          for a in bp: print(pkt('M%x,2:00be'%a))
+          from collections import Counter
+          for _ in range(40):
+              pkt('c')
               r=struct.unpack('<16I',bytes.fromhex(pkt('g')))
               a=r[15]
-              print('REGS',*[hex(x) for x in r])
-              if a==0x569c6:
-                  ptr=r[0];size=r[1]*r[2]*4
-                  print('BITMAP',size,pkt('m%x,c'%r[13]),pkt('m%x,20'%ptr))
-              if a==0x56a3c:
-                  from collections import Counter
-                  data=bytes.fromhex(pkt('m%x,40'%ptr))
-                  for p in [ptr+32,ptr+size//2,ptr+size-64]: data+=bytes.fromhex(pkt('m%x,40'%p))
-                  print('PIXELS',[(k.hex(),v) for k,v in Counter(data[i:i+4] for i in range(0,len(data),4)).most_common(20)])
-              print(pkt('M%x,2:%s'%(a,orig[a])))
+              if a==bp[0]:
+                  ptr,w,h=r[:3];size=w*h*4
+              if a==bp[1]:
+                  data=b''.join(bytes.fromhex(pkt('m%x,20'%(ptr+i))) for i in [0,32,4*w,max(0,size-32)])
+                  print('PIXELS',w,h,[(k.hex(),v) for k,v in Counter(data[i:i+4] for i in range(0,len(data),4)).most_common(8)])
+              pkt('M%x,2:%s'%(a,orig[a]))
+              pkt('s')
+              pkt('M%x,2:00be'%a)
           PY
           python3 -u /tmp/probe.py >probe.log &
           pid=$!
-          timeout 50 xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --final-wait 10 -- --gdb=127.0.0.1:31337 || true
+          timeout 110 xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 8:- --final-wait 100 -- --gdb=127.0.0.1:31337 || true
           wait "$pid"
       - if: always()
         run: cat probe.log
