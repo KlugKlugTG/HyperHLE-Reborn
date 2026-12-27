@@ -854,14 +854,15 @@ fn connect_audio_units(env: &mut Environment, dest: AudioUnit, dest_input: u32, 
 /// input is mixed by OpenAL.
 fn apply_mixer_bus_gain_and_rate(env: &mut Environment, mixer: AudioUnit, bus_id: u32) {
     let state = audio_components::State::get(&mut env.framework_state);
-    let Some(bus) = state
-        .audio_component_instances
-        .get(&mixer)
-        .and_then(|obj| obj.mixer_buses.get(&bus_id))
+    let Some(unit) = state.audio_component_instances.get(&mixer) else {
+        return;
+    };
+    let Some(bus) = unit.mixer_buses.get(&bus_id)
     else {
         return;
     };
-    let (gain, rate) = (bus.volume, bus.playback_rate);
+    let gain = bus.volume * 10f32.powf(unit.mixer_output_gain_db / 20.0);
+    let rate = bus.playback_rate;
     let mut sources: Vec<ALuint> = bus.al_source.into_iter().collect();
     if let Some(source_unit) = state
         .connections
@@ -1170,7 +1171,7 @@ fn AudioUnitSetParameter(
         in_value
     );
     let mut update_al_pos = None;
-    let mut update_bus_gain_and_rate = false;
+    let mut changed_buses = Vec::new();
 
     // Ограничиваем область видимости заимствования
     {
@@ -1198,6 +1199,16 @@ fn AudioUnitSetParameter(
                     update_al_pos = Some((source, bus.position));
                 }
             }
+            k3DMixerParam_Gain
+                if in_scope == kAudioUnitScope_Output
+                    && in_element == 0
+                    && host_object.component_desc.is_some_and(|(_, sub_type, _)| {
+                        sub_type == fourcc(b"3dem")
+                    }) =>
+            {
+                host_object.mixer_output_gain_db = in_value;
+                changed_buses.extend(host_object.mixer_buses.keys().copied());
+            }
             k3DMixerParam_Gain | k3DMixerParam_PlaybackRate
                 if in_scope == kAudioUnitScope_Input
                     && host_object.component_desc.is_some_and(|(_, sub_type, _)| {
@@ -1211,7 +1222,7 @@ fn AudioUnitSetParameter(
                 } else {
                     bus.playback_rate = in_value;
                 }
-                update_bus_gain_and_rate = true;
+                changed_buses.push(in_element);
             }
             _ => {
                 log_once!(
@@ -1225,8 +1236,8 @@ fn AudioUnitSetParameter(
         }
     } // Конец заимствования
 
-    if update_bus_gain_and_rate {
-        apply_mixer_bus_gain_and_rate(env, in_unit, in_element);
+    for bus in changed_buses {
+        apply_mixer_bus_gain_and_rate(env, in_unit, bus);
     }
 
     // Теперь безопасно вызываем OpenAL
@@ -1258,7 +1269,13 @@ fn AudioUnitGetParameter(
         else {
             return paramErr;
         };
-        if let Some(bus) = host_object.mixer_buses.get(&in_element) {
+        if in_id == k3DMixerParam_Gain
+            && in_scope == kAudioUnitScope_Output
+            && in_element == 0
+            && host_object.component_desc.is_some_and(|(_, ty, _)| ty == fourcc(b"3dem"))
+        {
+            host_object.mixer_output_gain_db
+        } else if let Some(bus) = host_object.mixer_buses.get(&in_element) {
             match in_id {
                 k3DMixerParam_Gain => 20.0 * bus.volume.max(1e-8).log10(),
                 k3DMixerParam_PlaybackRate => bus.playback_rate,
@@ -1431,6 +1448,16 @@ pub fn setup_audio_unit_for_render(env: &mut Environment, ci: AudioUnit) {
         obj.started = true;
     }
 
+    // Guests can set gain before OpenAL sources have been allocated.
+    let state = audio_components::State::get(&mut env.framework_state);
+    let buses: Vec<_> = state.audio_component_instances[&ci]
+        .mixer_buses
+        .keys()
+        .copied()
+        .collect();
+    for bus in buses {
+        apply_mixer_bus_gain_and_rate(env, ci, bus);
+    }
     if !was_started {
         notify_audio_unit_is_running(env, ci);
     }

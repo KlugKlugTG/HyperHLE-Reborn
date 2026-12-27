@@ -117,6 +117,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // NSCopying implementation
+- (id)filteredSetUsingPredicate:(id)predicate {
+    let members: id = msg![env; this allObjects];
+    let matches: id = msg![env; members filteredArrayUsingPredicate:predicate];
+    msg_class![env; NSSet setWithArray:matches]
+}
+
 - (id)copyWithZone:(NSZonePtr)_zone {
     retain(env, this)
 }

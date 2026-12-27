@@ -10,6 +10,7 @@ use crate::objc::{id, msg, nil, objc_classes, ClassExports};
 #[derive(Default)]
 pub struct State {
     pub first_responder: id,
+    pub system_keyboard: bool,
 }
 
 // Cocos2d's iOS EAGLView is itself a UIKeyInput responder. Its guest methods
@@ -26,6 +27,11 @@ pub fn is_text_input_responder(env: &mut crate::Environment, responder: id) -> b
         .register_host_selector("deleteBackward".to_string(), &mut env.mem);
     msg![env; responder respondsToSelector:insert_text]
         && msg![env; responder respondsToSelector:delete_backward]
+}
+
+pub fn uses_system_keyboard(env: &mut crate::Environment, responder: id) -> bool {
+    let input_view: id = msg![env; responder inputView];
+    input_view == nil
 }
 
 pub fn handle_text_input_event(
@@ -108,6 +114,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
+// A custom input view replaces the system keyboard. The responder
+// still receives hardware key events through UIKeyInput.
+// https://developer.apple.com/documentation/uikit/uiresponder/inputview
+- (id)inputView {
+    nil
+}
+
 - (bool)isFirstResponder {
     env.framework_state.uikit.ui_responder.first_responder == this
 }
@@ -131,10 +144,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     env.framework_state.uikit.ui_responder.first_responder = this;
-    if accepts_text {
-        if !already_first_responder {
+    if !already_first_responder {
+        let show = accepts_text && uses_system_keyboard(env, this);
+        env.framework_state.uikit.ui_responder.system_keyboard = show;
+        if show {
             crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, true);
         }
+    }
+    if env.framework_state.uikit.ui_responder.system_keyboard {
         crate::frameworks::uikit::ui_keyboard::start_text_input(env);
     }
     true
@@ -149,9 +166,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         if !msg![env; this canResignFirstResponder] {
             return false;
         }
-        let accepts_text = is_text_input_responder(env, this);
         env.framework_state.uikit.ui_responder.first_responder = nil;
-        if accepts_text {
+        if std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard) {
             crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
             crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
         }
