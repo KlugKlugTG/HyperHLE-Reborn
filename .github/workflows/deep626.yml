@@ -22,7 +22,7 @@ jobs:
           sudo apt-get install -y x11-utils xvfb xdotool imagemagick libsndio7.0
           chmod +x emulator/HyperHLE
           curl -fL --retry 2 'https://archive.org/download/nickelodeon-ios-games-archive/SpongeBob%20Squarepants/Sponegbob%20Marbles%20and%20Slides/SpongeBob%20Marbles%20and%20Slides%20v1.1%20(IOS%203.0+).ipa' -o /tmp/game.ipa
-          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '20:0.67,0.66' --step '6:0.82,0.90' --step '5:-' --final-wait 4
+          ALSOFT_DRIVERS=null xvfb-run -a python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out shots --step '5:-' --step '20:0.67,0.66' --step '6:0.82,0.90' --step '5:0.48,0.47' --step '4:-' --final-wait 4
       - if: always()
         run: |
           montage shots/step*.png shots/final.png -tile 5x1 -geometry 200x300 shots/screens.jpg
