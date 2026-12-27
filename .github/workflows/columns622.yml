@@ -41,18 +41,13 @@ jobs:
           for cmd,seg,sections in m.commands:
               if hasattr(seg,'extreloff'): d=seg
               if hasattr(seg,'symoff'): sym=seg
-          rel={}
-          for i in range(d.nextrel):
-              a,v=struct.unpack_from('<II',data,d.extreloff+i*8)
-              off=struct.unpack_from('<I',data,sym.symoff+12*(v&0xffffff))[0]
-              rel[a]=data[sym.stroff+off:].split(b'\0')[0]
-          for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[0xb630:0xb6a0],0xc630):
-              extra=''
-              if '[pc, #' in i.op_str:
-                  p=((i.address+4)&~3)+int(i.op_str.split('#')[1][:-1],0)
-                  target=word(p)+i.address+6
-                  if target<0x75000:
-                      a=word(target)
-                      extra=(hex(target),hex(a),rel.get(target,data[a-4096:a-4096+45].split(b'\0')[0]))
-              print(hex(i.address),i.mnemonic,i.op_str,extra)
+          for cmd,seg,sections in m.commands:
+              if hasattr(seg,'segname'):
+                  for sec in sections:
+                      for addr in [0x3527c,0x353a8]:
+                          if sec.addr<=addr<sec.addr+sec.size:
+                              i=(addr-sec.addr)//sec.reserved2+sec.reserved1
+                              v=struct.unpack_from('<I',data,d.indirectsymoff+i*4)[0]
+                              off=struct.unpack_from('<I',data,sym.symoff+12*v)[0]
+                              print('SYMBOL',hex(addr),data[sym.stroff+off:].split(b'\0')[0])
           PY
