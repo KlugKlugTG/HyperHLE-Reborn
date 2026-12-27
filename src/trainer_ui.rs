@@ -1014,7 +1014,7 @@ unsafe fn build_atlas(gles: &mut dyn GLES) -> Option<Atlas> {
         cell.draw_w = dims.0 as f32;
         cell.draw_h = dims.1 as f32;
     }
-    let tex = upload_overlay_texture(gles, &bitmap, atlas_w, atlas_h, gles11::LINEAR);
+    let tex = upload_atlas_texture(gles, &bitmap, atlas_w, atlas_h);
     Some(Atlas {
         tex,
         height: cell_h,
@@ -1038,74 +1038,36 @@ unsafe fn atlas_for_context<'a>(
     // A name can refer to an unrelated texture in a different context.
     // Only check its validity after looking up the owning context.
     if gles.IsTexture(atlas.tex) == gles11::FALSE {
-        atlas.tex = upload_overlay_texture(
-            gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h, gles11::LINEAR,
-        );
+        atlas.tex = upload_atlas_texture(gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h);
     }
     Some(atlas)
 }
 
-/// Upload tightly packed host RGBA pixels while preserving guest GL state.
-unsafe fn upload_overlay_texture(
+/// Create and fill a texture from raw RGBA atlas pixels.
+unsafe fn upload_atlas_texture(
     gles: &mut dyn GLES,
     bitmap: &[u8],
-    width: usize,
-    height: usize,
-    filter: crate::gles::GLenum,
+    atlas_w: usize,
+    atlas_h: usize,
 ) -> GLuint {
-    use crate::gles::gles30_raw as gl3;
-    let mut old_texture = 0;
-    gles.GetIntegerv(gles11::TEXTURE_BINDING_2D, &mut old_texture);
-    let mut unpack = [
-        (gles11::UNPACK_ALIGNMENT, 1, 0),
-        (gl3::UNPACK_ROW_LENGTH, 0, 0),
-        (gl3::UNPACK_SKIP_PIXELS, 0, 0),
-        (gl3::UNPACK_SKIP_ROWS, 0, 0),
-    ];
-    let extended_unpack = gles.is_es3();
-    let mut unpack_buffer = 0;
-    if extended_unpack {
-        gles.GetIntegerv(gl3::PIXEL_UNPACK_BUFFER_BINDING, &mut unpack_buffer);
-        if unpack_buffer != 0 {
-            gles.BindBuffer(gl3::PIXEL_UNPACK_BUFFER, 0);
-        }
-    }
-    let count = if extended_unpack { unpack.len() } else { 1 };
-    let unpack = &mut unpack[..count];
-    for (name, tight, old) in unpack.iter_mut() {
-        gles.GetIntegerv(*name, old);
-        if *old != *tight {
-            gles.PixelStorei(*name, *tight);
-        }
-    }
-
-    let mut tex = 0;
+    let mut tex: GLuint = 0;
     gles.GenTextures(1, &mut tex);
     gles.BindTexture(gles11::TEXTURE_2D, tex);
     gles.TexImage2D(
         gles11::TEXTURE_2D,
         0,
         gles11::RGBA as _,
-        width as _,
-        height as _,
+        atlas_w as _,
+        atlas_h as _,
         0,
         gles11::RGBA,
         gles11::UNSIGNED_BYTE,
-        bitmap.as_ptr().cast(),
+        bitmap.as_ptr() as *const _,
     );
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, filter as _);
-    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, filter as _);
+    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, gles11::LINEAR as _);
+    gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, gles11::LINEAR as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_S, gles11::CLAMP_TO_EDGE as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_T, gles11::CLAMP_TO_EDGE as _);
-    gles.BindTexture(gles11::TEXTURE_2D, old_texture as _);
-    for &(name, tight, old) in unpack.iter() {
-        if old != tight {
-            gles.PixelStorei(name, old);
-        }
-    }
-    if unpack_buffer != 0 {
-        gles.BindBuffer(gl3::PIXEL_UNPACK_BUFFER, unpack_buffer as _);
-    }
     tex
 }
 
@@ -1899,8 +1861,38 @@ unsafe fn ensure_overlay_vbo(gles: &mut dyn GLES) -> GLuint {
 }
 
 unsafe fn ensure_overlay_white_tex(gles: &mut dyn GLES) -> GLuint {
+    use crate::gles::gles2_raw as gles2;
+    {
+        let guard = OVERLAY_WHITE_TEX.lock().unwrap();
+        if let Some(tex) = *guard {
+            return tex;
+        }
+    }
     let mut guard = OVERLAY_WHITE_TEX.lock().unwrap();
-    *guard.get_or_insert_with(|| upload_overlay_texture(gles, &[255; 4], 1, 1, gles11::NEAREST))
+    if let Some(tex) = *guard {
+        return tex;
+    }
+    let mut tex: GLuint = 0;
+    gles.GenTextures(1, &mut tex);
+    gles.BindTexture(gles2::TEXTURE_2D, tex);
+    let white: [u8; 4] = [255, 255, 255, 255];
+    gles.TexImage2D(
+        gles2::TEXTURE_2D,
+        0,
+        gles2::RGBA as GLint,
+        1,
+        1,
+        0,
+        gles2::RGBA,
+        gles2::UNSIGNED_BYTE,
+        white.as_ptr() as *const _,
+    );
+    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MIN_FILTER, gles2::NEAREST as _);
+    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MAG_FILTER, gles2::NEAREST as _);
+    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_WRAP_S, gles2::CLAMP_TO_EDGE as _);
+    gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_WRAP_T, gles2::CLAMP_TO_EDGE as _);
+    *guard = Some(tex);
+    tex
 }
 
 /// Render the scene with a small ES 2.0 shader program. Saves and restores
