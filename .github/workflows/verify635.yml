@@ -51,8 +51,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           submodules: recursive
-          fetch-depth: 0
-          fetch-tags: true
+          fetch-depth: 1
+          fetch-tags: false
 
       - name: Install Linux build dependencies
         # SDL2 and openal-soft are built from source (the `static` feature uses
