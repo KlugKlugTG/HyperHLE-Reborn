@@ -281,7 +281,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (bool)becomeFirstResponder {
     if !env.objc.borrow::<UITextViewHostObject>(this).editable { return false; }
     if env.framework_state.uikit.ui_responder.first_responder == this {
-        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        if env.framework_state.uikit.ui_responder.system_keyboard {
+            crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+        }
         return true;
     }
 
@@ -300,9 +302,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     let previous_responder = env.framework_state.uikit.ui_responder.first_responder;
     if previous_responder != nil && previous_responder != this && !msg![env; previous_responder resignFirstResponder] { return false; }
 
-    crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, true);
+    let system = crate::frameworks::uikit::ui_responder::uses_system_keyboard(env, this);
+    env.framework_state.uikit.ui_responder.system_keyboard = system;
+    if system {
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, true);
+    }
     env.framework_state.uikit.ui_responder.first_responder = this;
-    crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::start_text_input(env);
+    }
 
     let name = get_static_str(env, "UITextViewTextDidBeginEditingNotification");
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
@@ -330,9 +338,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         if msg![env; delegate respondsToSelector:selector] && !msg![env; delegate textViewShouldEndEditing:this] { return false; }
     }
 
-    crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
+    let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
+    }
     env.framework_state.uikit.ui_responder.first_responder = nil;
-    crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+    if system {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+    }
 
     let name = get_static_str(env, "UITextViewTextDidEndEditingNotification");
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
