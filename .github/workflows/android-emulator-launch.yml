@@ -17,58 +17,7 @@ on:
     inputs:
       game_url:
         description: IPA to install and launch
-        default: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"
-        type: string
-      run_seconds:
-        description: How long the game may run before the run is stopped
-        default: "120"
-        type: string
-      android_abis:
-        description: ABIs to build; the emulator needs x86_64
-        default: "x86_64"
-        type: string
-      api_level:
-        description: Emulator API level (must have an x86_64 system image)
-        default: "30"
-        type: string
-      commit_results:
-        description: Commit the captured log and screenshots back to the branch
-        type: boolean
-        default: true
-  push:
-    branches: ["arena/feab9f7b-hyperhle-reborn"]
-    paths:
-      - ".github/workflows/android-emulator-launch.yml"
-      - "android/**"
-      - "src/environment/app_picker.rs"
-      - "src/cpu/dynarmic_wrapper/build.rs"
-
-permissions:
-  contents: write
-  actions: read
-
-concurrency:
-  group: android-emulator-launch-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  CFLAGS: -std=gnu17
-  RESULT_DIR: android-emulator-results
-
-jobs:
-  emulator:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-
-      - name: Enable the KVM device
-        run: |
-          set -euo pipefail
-          # GitHub's Linux runners expose /dev/kvm to non-root users via this
+        default: "https://archive.org/download/Ipa-mini-archive/ios%20app%20archive/ios%20app%20archive/Cracked%20IPA%27s/N.Y.Zombies%20v1.4.5.ipa's Linux runners expose /dev/kvm to non-root users via this
           # udev rule; without it the emulator falls back to ARM-on-x86
           # translation (unusably slow) or refuses to start at all.
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -242,7 +191,7 @@ jobs:
           mkdir -p "$RESULT_DIR"
           # Keep pipefail for the job. sdkmanager closes stdin once it has
           # enough answers, so the status of yes must not decide success.
-          image="system-images;android-${{ inputs.api_level || '30' }};google_apis;x86_64"
+          image="system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64"
           sdkmanager --install emulator platform-tools "$image" < <(yes 2>/dev/null)
           emulator="$ANDROID_HOME/emulator/emulator"
           # Make the SDK tools and the emulator use the same AVD directory.
@@ -298,7 +247,14 @@ jobs:
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-launch.png" || true
 
           # Let it run, then stop the app cleanly so buffered logging is flushed.
-          sleep "${{ inputs.run_seconds || '120' }}"
+          adb shell dumpsys audio > "$RESULT_DIR/before.txt"
+          adb shell input keyevent 223
+          sleep 12
+          adb shell input keyevent 224
+          adb shell wm dismiss-keyguard
+          sleep 25
+          adb shell dumpsys audio > "$RESULT_DIR/after.txt"
+          adb shell dumpsys media.audio_flinger > "$RESULT_DIR/mixer.txt"
           adb exec-out screencap -p > "$RESULT_DIR/screenshot-running.png" || true
           adb logcat -d > "$RESULT_DIR/logcat.txt" || true
           adb shell am force-stop "$package" || true
@@ -351,42 +307,140 @@ jobs:
           } > "$out/summary.txt"
           head -100 "$out/summary.txt"
 
-      - name: Commit results
-        if: always() && !cancelled() && (inputs.commit_results == true || github.event_name == 'push')
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          rm -f "$RESULT_DIR/logcat.txt" "$RESULT_DIR/emulator.log"
-          # The commit only carries small text and screenshots. build.txt is
-          # itself committed, so it must be overwritten every run: a "copy it
-          # if it is missing" guard left the previous run's log in place and
-          # made an older failure look like the current one.
-          if [[ -f gradle-build.log ]]; then
-            cp gradle-build.log "$RESULT_DIR/build.txt"
-          fi
-          # The results directory is git-ignored; force-add it so results can
-          # still be committed to a working branch when a sandbox cannot reach
-          # the Actions artifact hosts.
-          git add -f "$RESULT_DIR" 2>/dev/null || true
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "ci: Android emulator launch results [skip ci]"
-          # Other workflows commit results to this branch too, so a plain push
-          # can lose a race; rebase and retry instead of failing the job.
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin "${{ github.ref_name }}" \
-              && git push origin "HEAD:${{ github.ref_name }}" && exit 0
-            sleep 5
-          done
-          echo "Could not push the results after 5 attempts" >&2
-          exit 1
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-emulator-launch
           path: ${{ env.RESULT_DIR }}
           if-no-files-found: warn
+
+  test-macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
+      # crates, which rust-cache does not keep, so CMake rebuilt them from
+      # scratch on every run. sccache caches their objects by content instead.
+      # Its directory is cached as one archive: sccache's own GitHub Actions
+      # backend writes one cache entry per object and gets rate-limited.
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
+      # Keep the server (and its statistics) alive through long Rust builds.
+      SCCACHE_IDLE_TIMEOUT: "0"
+      CMAKE_C_COMPILER_LAUNCHER: sccache
+      CMAKE_CXX_COMPILER_LAUNCHER: sccache
+
+    steps:
+      - name: Checkout HyperHLE
+        uses: actions/checkout@main
+        with:
+          ref: 55153d4d0385835f3f11ba6c83f188578f5544a1
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install the Rust toolchain
+        # Runner images ship different Rust and C compiler versions, and the
+        # caches only match a build made by the same compiler. Installing the
+        # current stable Rust makes the Rust caches match on every image; the C
+        # compiler's version goes into the sccache key so that each image
+        # restores the objects its own compiler made.
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc -vV
+          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
+          echo "C compiler: $cc_version"
+          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@master
+        with:
+          cache-on-failure: true
+          # Only trunk saves; branches and pull requests restore trunk's cache.
+          # This keeps per-branch copies from evicting it from the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/trunk' }}
+
+      - name: Set up sccache
+        uses: mozilla-actions/sccache-action@v0.0.9
+
+      - name: Restore the C/C++ compiler cache
+        id: sccache-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
+          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
+
+      - name: Try to get cached copy of Boost
+        id: cache-boost
+        uses: actions/cache@main
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_macos
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Download Boost
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
+
+      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
+        name: Extract Boost
+        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
+
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
+      # HyperHLE's CI. These steps were removed in 49d9d48e.
+      - name: Try to get cached copy of LLVM
+        id: cache-llvm
+        uses: actions/cache@main
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_macOS_x64
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Download LLVM
+        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
+
+      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
+        name: Extract LLVM
+        run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
+
+      - name: Get copy of common-3.0-sdk
+        run: |
+          set -o pipefail
+          cd tests
+          curl -fL --retry 5 --retry-all-errors --retry-delay 5 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
+
+      # The touchHLE crate is one large crate that every change to src/
+      # recompiles, so caching its finished build would not help. Its
+      # incremental compilation data does: rustc reuses the work for every
+      # function that did not change. rust-cache turns incremental
+      # compilation off and does not keep that data, so cache it separately.
+      # Only the debug test build uses it; release builds stay
+      # non-incremental, so the artifacts are optimized as before.
+      # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
+      - name: Use incremental compilation
+        # sccache refuses to run while CARGO_INCREMENTAL is set unless told to
+        # skip incremental crates; it only compiles C/C++ here anyway.
+        run: |
+          echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
+          echo "SCCACHE_ALLOW_INCREMENTAL=1" >> "$GITHUB_ENV"
+
+      - name: Restore the incremental compilation cache
+        id: incremental-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: target/x86_64-apple-darwin/debug/incremental
+          key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
+          restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
+
+      - name: Test
+        run: cargo test --target x86_64-apple-darwin
