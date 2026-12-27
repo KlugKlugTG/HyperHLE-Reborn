@@ -1,7 +1,8 @@
-name: Startup replay
+name: Trace startup
 on:
   push:
     branches: [fix/635-startup]
+    paths: [.github/workflows/replay635.yml]
 permissions:
   actions: read
   contents: read
@@ -23,12 +24,33 @@ jobs:
           path: emulator
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio-dev
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio-dev binutils-arm-linux-gnueabi
           chmod +x emulator/HyperHLE
           curl -fLSs --retry 2 --max-time 420 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.gameloft.Hawx/Hawx-(com.gameloft.Hawx)-1.1.3-(iOS_2.2.1)-d386de957997938288e2ea317f538c9e.ipa' -o "$RUNNER_TEMP/game.ipa"
       - run: |
+          mkdir -p results
+          unzip -p "$RUNNER_TEMP/game.ipa" 'Payload/*.app/Hawx' > "$RUNNER_TEMP/exe"
+          python3 - <<'SCRIPT'
+          import os,struct,subprocess
+          data=open(os.environ['RUNNER_TEMP']+'/exe','rb').read()
+          if data[:4]==bytes.fromhex('cafebabe'):
+              off=next(x[2] for x in struct.iter_unpack('>5I',data[8:8+20*int.from_bytes(data[4:8],'big')]) if x[1]==6)
+              data=data[off:]
+          assert data[:4]==bytes.fromhex('cefaedfe')
+          pos=28
+          for _ in range(struct.unpack_from('<I', data,16)[0]):
+              cmd,size=struct.unpack_from('<II', data,pos)
+              if cmd==1 and data[pos+8:pos+14]==b'__TEXT':
+                  addr,sz,fileoff=struct.unpack_from('<III',data,pos+24)
+                  print('segment',hex(addr),hex(sz),fileoff)
+                  open('/tmp/text.bin','wb').write(data[fileoff:fileoff+sz])
+                  with open('results/trace.txt','w') as out:
+                      for a,b in [(0x8882b0,0x888350),(0x889030,0x889230),(0x898ac0,0x898b58),(0x3982e0,0x398360),(0x3f35f0,0x3f3690),(0x917ea0,0x917ee0)]:
+                          subprocess.run(['arm-linux-gnueabi-objdump','-D','-b','binary','-m','arm','--adjust-vma='+hex(addr),'--start-address='+hex(a),'--stop-address='+hex(b),'/tmp/text.bin'],stdout=out,check=True)
+              pos+=size
+          SCRIPT
           for launch in first repeat; do
-            xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results/$launch --step 5:- --step 14:- --step 35:- --step 50:- --final-wait 25 -- --overlay=off --no-error-popup &
+            xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results/$launch --step 5:- --step 14:0.5,0.5 --step 10:- --final-wait 10 -- --overlay=off --no-error-popup &
             pid=$!
             wait "$pid" || failed=1
             tail -30 results/$launch/emulator.log
