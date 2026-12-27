@@ -8,19 +8,39 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 45
     env:
+      RUSTFLAGS: "-C link-arg=-latomic"
+      CFLAGS: -std=gnu17
       ALSOFT_DRIVERS: 'null'
     steps:
       - uses: actions/checkout@v4
         with:
+          submodules: recursive
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
         with:
-          github-token: ${{ github.token }}
-          run-id: 51682563625
-          name: HyperHLE_Linux_x86_64
-          path: emulator
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: |
+          sed -i '/let timer = make_perform_selector_timer(env, this, sel, arg, delay);/{n;s/mainRunLoop/currentRunLoop/;}' src/frameworks/foundation/ns_object.rs
+          sed -i 's/    msg!\[env; this performSelector:sel withObject:arg afterDelay:0.0\]/    let timer = make_perform_selector_timer(env, this, sel, arg, 0.0); let run_loop: id = msg_class![env; NSRunLoop mainRunLoop]; let mode: id = get_static_str(env, NSDefaultRunLoopMode); () = msg![env; run_loop addTimer:timer forMode:mode];/' src/frameworks/foundation/ns_object.rs
+          git diff
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
       - run: |
           ls emulator
           chmod +x emulator/HyperHLE
@@ -28,20 +48,6 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           curl -fL --retry 2 'https://archive.org/download/iOSObscura/iPhoneOS%202/com.sega.ColumnsDeluxe/ColumnsDLX-(com.sega.ColumnsDeluxe)-1.0.14-(iOS_2.0)-8574ede5054f0f0b6aa24a42d6288996.ipa' -o game.ipa
           unzip -Z1 game.ipa | head -40 || true
-          unzip -p game.ipa Payload/ColumnsDeluxe.app/ColumnsDeluxe > guest
-          python3 -m pip install --quiet capstone macholib
-          python3 - <<'PY'
-          from macholib.MachO import MachO
-          from capstone import *
-          m=MachO("guest").headers[0]
-          data=open("guest","rb").read()[m.offset:]
-          for cmd,seg,sections in m.commands:
-              if hasattr(seg,"segname"): print(seg.segname,hex(seg.vmaddr),hex(seg.fileoff),hex(seg.filesize))
-              if hasattr(seg,"segname") and seg.segname.startswith(b"__TEXT"):
-                  for a,b in [(0x51720,0x517e0),(0x69990,0x69a80),(0x51630,0x51690)]:
-                      for i in Cs(CS_ARCH_ARM,CS_MODE_THUMB).disasm(data[a-seg.vmaddr+seg.fileoff:b-seg.vmaddr+seg.fileoff],a): print(hex(i.address),i.mnemonic,i.op_str)
-          PY
-          llvm-objdump --macho --indirect-symbols guest | grep -iE "bff0|bfe[f]|time|sleep|wait" || true
           export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_GUEST_THREADS=1 TOUCHHLE_STALL_DIAG=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 3:- --step 6:- --final-wait 10 --require-nonblack-frame
       - if: always()
