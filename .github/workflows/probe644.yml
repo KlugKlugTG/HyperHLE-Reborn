@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ALSOFT_DRIVERS: "null"
+      TOUCHHLE_TRACE_UDF_REGS: '1'
       TOUCHHLE_TRACE_TEX: '1'
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +19,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y llvm x11-utils aria2 xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
           unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
-          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -Ei -B25 -A6 '^ *0*(749c4|50e20|50c74):' || true
+          llvm-lipo -thin armv7 /tmp/bin -output /tmp/arm || cp /tmp/bin /tmp/arm
+          dd if=/tmp/arm bs=1 skip=$((0x354f80)) count=340 2>/dev/null | strings
+          unzip -Z1 game.ipa | grep -Ei "(hd|retina|texture|pvr|map|city)" | head -50 || true
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
@@ -29,7 +32,7 @@ jobs:
           path: emu
       - run: |
           chmod +x emu/HyperHLE
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emu/HyperHLE" --cwd "$PWD/emu" --out "$PWD/shots" --step 12:0.5,0.61 --step 4:- --final-wait 5 -- --device-family=iphone-4 --skip-movie-player --print-fps --no-error-popup
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emu/HyperHLE" --cwd "$PWD/emu" --out "$PWD/shots" --step 12:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:- --final-wait 12 -- --device-family=iphone-4 --skip-movie-player --print-fps --no-error-popup
       - uses: actions/upload-artifact@v4
         if: always()
         with:
