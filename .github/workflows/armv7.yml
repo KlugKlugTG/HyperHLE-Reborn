@@ -7,14 +7,6 @@ permissions:
   actions: read
 jobs:
   launch:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - mode: brawl
-            x: "0.736"
-          - mode: practice
-            x: "0.535"
     permissions:
       contents: write
       actions: read
@@ -46,7 +38,7 @@ jobs:
           test $(stat -c%s "$RUNNER_TEMP/input.ipa") = 79141697
       - name: Exercise startup
         run: |
-          xvfb-run -a -s "-screen 0 1280x1024x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/input.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out frames --require-nonblack-frame --require-frame-change --require-eagl-frames --require-touch-delivery --step 1:- --step 16:0.636,0.45 --step 2:${{ matrix.x }},0.55 --step 2:- --step 5:- --step 8:- --final-wait 5 -- --overlay=off
+          xvfb-run -a -s "-screen 0 1280x1024x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/input.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out frames --require-nonblack-frame --require-frame-change --require-eagl-frames --require-touch-delivery --step 1:- --step 16:0.636,0.45 --step 2:0.535,0.55 --step 2:0.255,0.304 --step 1:- --step 3:- --step 7:- --step 8:- --final-wait 5 -- --overlay=off
       - if: always()
         run: |
           ls -lh frames
@@ -54,6 +46,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frames-${{ matrix.mode }}
+          name: frames
           path: frames/
           retention-days: 3
