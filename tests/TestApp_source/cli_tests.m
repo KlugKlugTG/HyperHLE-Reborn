@@ -1701,6 +1701,13 @@ int test_NSBundle_resource_subdirectory(void) {
     return -4;
   if ([bundle pathForResource:@"transition" ofType:@"txt"] != nil)
     return -5;
+  // https://developer.apple.com/documentation/foundation/bundle/path(forresource:oftype:indirectory:)-swift.type.method
+  NSString *root = [bundle bundlePath];
+  NSString *info = [NSBundle pathForResource:@"Info" ofType:@"plist" inDirectory:root];
+  if (![info isEqualToString:[root stringByAppendingPathComponent:@"Info.plist"]])
+    return -6;
+  if ([NSBundle pathForResource:@"Info" ofType:@"plist" inDirectory:info] != nil)
+    return -7;
   return 0;
 }
 
