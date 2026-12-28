@@ -34,6 +34,14 @@ pub const NSPropertyListBinaryFormat_v1_0: NSPropertyListFormat = 200;
 /// two be used interchangeably.
 pub type NSPropertyListReadOptions = NSUInteger;
 
+fn non_xml_format(bytes: &[u8]) -> NSPropertyListFormat {
+    if bytes.starts_with(b"bplist") {
+        NSPropertyListBinaryFormat_v1_0
+    } else {
+        NSPropertyListOpenStepFormat
+    }
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -101,7 +109,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if let Ok(root) = property_list::read(slice) {
         if !format.is_null() {
-            env.mem.write(format, NSPropertyListBinaryFormat_v1_0);
+            let detected = non_xml_format(slice);
+            env.mem.write(format, detected);
         }
         let property_list = deserialize_plist(env, &root, opt);
         return autorelease(env, property_list)
@@ -150,7 +159,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         .map(|root| (root, NSPropertyListXMLFormat_v1_0))
         .or_else(|_| {
             property_list::read(slice)
-                .map(|root| (root, NSPropertyListBinaryFormat_v1_0))
+                .map(|root| (root, non_xml_format(slice)))
         });
 
     match parsed {
