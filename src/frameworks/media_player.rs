@@ -38,11 +38,12 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         media_library::CONSTANTS,
         media_playlist::CONSTANTS,
     ],
-    function_exports: &[],
+    function_exports: &[mp_volume_view::FUNCTIONS],
 };
 
 #[derive(Default)]
 pub struct State {
+    volume_panel: Option<crate::objc::id>,
     movie_player: movie_player::State,
     system_player: Option<crate::objc::id>,
     application_player: Option<crate::objc::id>,

@@ -8,6 +8,7 @@
 //! Apple documentation:
 //! <https://developer.apple.com/documentation/mediaplayer/mpvolumeview>
 
+use crate::dyld::{export_c_func, FunctionExports};
 use std::collections::HashMap;
 
 use crate::frameworks::audio_toolbox::audio_session;
@@ -147,6 +148,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_super![env; this dealloc]
 }
 
+- (())dismissVolumePanel:(id)_sender {
+    MPVolumeSettingsAlertHide(env);
+}
+
 - (())volumeSliderValueChanged:(id)sender {
     let value: f32 = msg![env; sender value];
     set_volume(env, value);
@@ -267,3 +272,76 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+// https://developer.apple.com/documentation/mediaplayer/mpvolumesettingsalertshow()
+fn MPVolumeSettingsAlertShow(env: &mut Environment) {
+    use crate::frameworks::core_graphics::CGPoint;
+    use crate::frameworks::foundation::ns_string::get_static_str;
+    use crate::frameworks::uikit::ui_view::ui_control::UIControlEventTouchUpInside;
+    use crate::frameworks::uikit::ui_view::ui_window::key_or_visible_window;
+
+    let window = key_or_visible_window(env);
+    if window == nil {
+        return;
+    }
+    if let Some(panel) = env.framework_state.media_player.volume_panel {
+        let parent: id = msg![env; panel superview];
+        if parent == window {
+            () = msg![env; window bringSubviewToFront:panel];
+            return;
+        }
+        MPVolumeSettingsAlertHide(env);
+    }
+    // Use the same system-volume slider as embedded MPVolumeViews. Tapping
+    // the surrounding button dismisses the panel without blocking the guest.
+    let bounds: CGRect = msg![env; window bounds];
+    let panel: id = msg_class![env; UIButton alloc];
+    let panel: id = msg![env; panel initWithFrame:bounds];
+    let shade: id = msg_class![env; UIColor colorWithWhite:0.0 alpha:0.65];
+    let white: id = msg_class![env; UIColor whiteColor];
+    let done = get_static_str(env, "Done");
+    () = msg![env; panel setBackgroundColor:shade];
+    () = msg![env; panel setTitle:done forState:0u32];
+    () = msg![env; panel setTitleColor:white forState:0u32];
+    let width = (bounds.size.width - 32.0).clamp(1.0, 280.0);
+    let frame = CGRect {
+        origin: CGPoint {
+            x: (bounds.size.width - width) * 0.5,
+            y: bounds.size.height * 0.5 - 64.0,
+        },
+        size: CGSize {
+            width,
+            height: 44.0,
+        },
+    };
+    let volume: id = msg_class![env; MPVolumeView alloc];
+    let volume: id = msg![env; volume initWithFrame:frame];
+    let action = env
+        .objc
+        .lookup_selector_or_register("dismissVolumePanel:", &mut env.mem);
+    () = msg![env; panel addTarget:volume action:action forControlEvents:UIControlEventTouchUpInside];
+    () = msg![env; panel addSubview:volume];
+    release(env, volume);
+    env.framework_state.media_player.volume_panel = Some(panel);
+    () = msg![env; window addSubview:panel];
+}
+
+fn MPVolumeSettingsAlertHide(env: &mut Environment) {
+    if let Some(panel) = env.framework_state.media_player.volume_panel.take() {
+        () = msg![env; panel removeFromSuperview];
+        release(env, panel);
+    }
+}
+
+fn MPVolumeSettingsAlertIsVisible(env: &mut Environment) -> bool {
+    let Some(panel) = env.framework_state.media_player.volume_panel else {
+        return false;
+    };
+    let window: id = msg![env; panel window];
+    window != nil && !msg![env; window isHidden]
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(MPVolumeSettingsAlertShow()),
+    export_c_func!(MPVolumeSettingsAlertHide()),
+    export_c_func!(MPVolumeSettingsAlertIsVisible()),
+];
