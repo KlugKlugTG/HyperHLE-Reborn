@@ -50,7 +50,6 @@ use crate::frameworks::uikit::ui_application::UIInterfaceOrientation;
 use crate::window::DeviceOrientation;
 use crate::frameworks::foundation::{ns_string, ns_url, NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_device::UIDeviceOrientation;
-use crate::mem::MutPtr;
 use crate::objc::{
     id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
@@ -1508,10 +1507,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Preload can itself schedule autoplay. Check the state *after* preload,
     // otherwise an explicit play on a new controller queues a second start.
     schedule_preload_sequence(env, this);
-    let already_playing = env.objc
-        .borrow::<MPMoviePlayerControllerHostObject>(this)
-        .playback_state == MPMoviePlaybackStatePlaying;
-    if !already_playing {
+    // A failed preload already queued PlaybackError. Starting a new
+    // timeline would cancel it and report a successful finish instead.
+    let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(this);
+    if host.load_state & MPMovieLoadStatePlayable != 0
+        && host.playback_state != MPMoviePlaybackStatePlaying
+    {
         let when = Instant::now() + Duration::from_millis(20);
         schedule_playback(env, this, when);
     }
@@ -1714,31 +1715,17 @@ fn sync_movie_audio(env: &mut Environment, player: id) {
             if audio_player == nil && url != nil {
                 let path = ns_url::to_rust_path(env, url);
                 if let Ok(bytes) = env.fs.read(&path) {
-                    if let Ok(length) = NSUInteger::try_from(bytes.len()) {
-                        let data_buffer = env.mem.alloc(length);
-                        env.mem.bytes_at_mut(data_buffer.cast(), length as crate::mem::GuestUSize)
-                            .copy_from_slice(&bytes);
-                        let bytes_ptr = data_buffer.cast_const().cast_void();
-                        let data: id = msg_class![env; NSData dataWithBytes:bytes_ptr length:length];
-                        env.mem.free(data_buffer.cast());
-                        if data != nil {
-                            audio_player = msg_class![env; AVAudioPlayer alloc];
-                            audio_player = msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())];
-                            if audio_player != nil {
-                                env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player)
-                                    .audio_player = audio_player;
-                                // AVAudioPlayer primes three 0.5s buffers during
-                                // prepareToPlay. Seeking *after* priming rewinds
-                                // the packet cursor without flushing those buffers.
-                                // Set time BEFORE play (which prepares internally).
-                                () = msg![env; audio_player setCurrentTime:playback_time];
-                            } else {
-                                log_once!("MPMoviePlayerController: movie has no decodable audio track");
-                            }
-                        }
-                    } else {
-                        log!("MPMoviePlayerController: embedded audio file is too large to load");
-                    }
+                    audio_player = crate::frameworks::avfoundation::av_player::make_audio_player(
+                        env, bytes,
+                    );
+                }
+                if audio_player != nil {
+                    env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player)
+                        .audio_player = audio_player;
+                    // Seek before play primes the queue with decoded PCM.
+                    () = msg![env; audio_player setCurrentTime:playback_time];
+                } else {
+                    log_once!("MPMoviePlayerController: movie has no decodable audio track");
                 }
             }
 
@@ -2188,6 +2175,36 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
 mod movie_player_tests {
     use super::*;
     use std::f32::consts::FRAC_PI_2;
+
+    #[test]
+    fn play_preserves_a_failed_preloads_single_error_notification() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let player: id = msg_class![env; MPMoviePlayerController new];
+        () = msg![env; player play];
+        () = msg![env; player play];
+        let state: MPMoviePlaybackState = msg![env; player playbackState];
+        assert_eq!(state, MPMoviePlaybackStateStopped);
+        let pending = &State::get(env).pending_notifications;
+        assert_eq!(pending.len(), 1);
+        assert!(matches!(
+            pending[0].0,
+            PendingNotification::PlaybackDidFinish {
+                player: target,
+                reason: MPMovieFinishReasonPlaybackError,
+            } if target == player
+        ));
+        cancel_pending_playback_finish(env, player);
+        release(env, player);
+        release(env, pool);
+    }
 
     #[test]
     fn pause_then_stop_after_finish_keeps_the_player_stopped() {

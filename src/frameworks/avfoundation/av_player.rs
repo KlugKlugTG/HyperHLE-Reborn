@@ -182,22 +182,12 @@ fn asset_tracks(
     result
 }
 
-fn make_audio_player(env: &mut Environment, bytes: &[u8]) -> id {
-    let Ok(length) = NSUInteger::try_from(bytes.len()) else {
-        return nil;
-    };
-    let buffer = env.mem.alloc(length);
-    env.mem
-        .bytes_at_mut(buffer.cast(), length as crate::mem::GuestUSize)
-        .copy_from_slice(bytes);
-    let buffer_ptr = buffer.cast_const().cast_void();
-    let data: id = msg_class![env; NSData dataWithBytes:buffer_ptr length:length];
-    env.mem.free(buffer.cast());
-    if data == nil {
-        return nil;
-    }
-    let audio_player: id = msg_class![env; AVAudioPlayer alloc];
-    msg![env; audio_player initWithData:data error:(MutPtr::<id>::null())]
+// Host-loaded movies already own their bytes. Staging them in guest
+// memory and copying them into NSData costs two movie-sized allocations
+// against the guest heap limit before the decoder copies them back.
+pub(crate) fn make_audio_player(env: &mut Environment, bytes: Vec<u8>) -> id {
+    let player: id = msg_class![env; AVAudioPlayer alloc];
+    super::av_audio_player::init_with_audio_bytes(env, player, bytes, MutPtr::null())
 }
 
 fn probe_audio_duration(bytes: &[u8]) -> Option<f64> {
@@ -321,14 +311,6 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
         return true;
     }
     let video = MovieVideo::start(&bytes, false);
-    let audio_player = make_audio_player(env, &bytes);
-    if video.is_none() && audio_player == nil {
-        log!(
-            "AVPlayer: media at {:?} has no supported video or audio track",
-            path.as_str()
-        );
-        return false;
-    }
     let mut duration = crate::frameworks::media_player::mp4_duration(&bytes)
         .filter(|duration| duration.is_finite() && *duration > 0.0)
         .or_else(|| probe_audio_duration(&bytes))
@@ -338,6 +320,14 @@ fn start_playback(env: &mut Environment, player: id) -> bool {
                 .duration
                 .as_seconds()
         });
+    let audio_player = make_audio_player(env, bytes);
+    if video.is_none() && audio_player == nil {
+        log!(
+            "AVPlayer: media at {:?} has no supported video or audio track",
+            path.as_str()
+        );
+        return false;
+    }
     if (!duration.is_finite() || duration <= 0.0) && audio_player != nil {
         duration = msg![env; audio_player duration];
     }
