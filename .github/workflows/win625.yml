@@ -18,7 +18,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52251105705
+          run-id: 52280696852
           name: HyperHLE_Windows_x86_64
           path: emulator
       - shell: bash
@@ -51,13 +51,18 @@ jobs:
                   requested += tap_count""")
           p.write_text(s)
           PY
-          python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --require-nonblack-frame --step 22:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
+          case "${{ matrix.game }}" in
+            guitar-hero) point=0.29,0.615 ;;
+            angry-birds-hd) point=0.50,0.555 ;;
+            fargoal) point=0.50,0.56 ;;
+          esac
+          python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --require-nonblack-frame --step 22:key:F6 --step 2:$point --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
       - if: always()
         shell: bash
         run: |
           cat emulator/HyperHLE_controls/*.json || true
           tail -3 results/emulator.log
-          grep -E 'TOUCH-(DIAG|END|TARGET)|desktop controls' results/emulator.log || true
+          grep -E 'TOUCH-(DIAG|END|TARGET)|desktop controls|Driver info:' results/emulator.log || true
           python - <<'PY'
           from PIL import Image
           from pathlib import Path
