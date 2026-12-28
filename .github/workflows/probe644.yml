@@ -41,7 +41,7 @@ jobs:
             cp -r emu "$model"
             extra=()
             if [[ "$model" != iphone-3gs ]]; then extra+=(--machine-model=iphone-3gs); fi
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/$model/HyperHLE" --cwd "$PWD/$model" --out "$PWD/shots/$model" --step 12:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:0.92,0.1 --step 6:0.92,0.1 --step 6:- --step '5:0.14,0.79>0.14,0.60@2' --final-wait 4 --require-frame-change --require-nonblack-frame -- --device-family=$model "${extra[@]}" --skip-movie-player --print-fps --no-error-popup &
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/$model/HyperHLE" --cwd "$PWD/$model" --out "$PWD/shots/$model" --step 80:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:0.92,0.1 --step 6:0.92,0.1 --step 6:0.55,0.08 --step '3:0.15,0.78>0.15,0.61@4' --step '2:0.15,0.78>0.31,0.78@4' --step 2:- --final-wait 4 --require-frame-change --require-nonblack-frame -- --device-family=$model "${extra[@]}" --print-fps --no-error-popup &
             pids+=($!)
           done
           status=0
@@ -52,7 +52,7 @@ jobs:
             grep -c TEX-DIAG "$log" || true
           done
           unzip -Z1 game.ipa | grep -iE "minimap|_pack[^/]+/$|performanceprofiles" | head -40 || true
-          montage shots/*/{step05,step06,final}.png -tile 3x -geometry 400x275 shots/comparison.jpg
+          montage shots/*/{step05,step07,final}.png -tile 3x -geometry 400x275 shots/comparison.jpg
           for log in shots/*/emulator.log; do
             if grep -Eq 'UndefinedInstruction|NULL-PAGE READ|_low[.].*fd=-1' "$log"; then status=1; fi
             grep -E 'device family is chosen|linkToSend|FPS:' "$log" | head -4 || true
@@ -68,26 +68,25 @@ jobs:
         if: always()
         with:
           path: shots
-      - name: Other games
-        if: always()
-        run: |
-          for name in fargoal guitar-hero; do
-            url=$(awk -F'"' '/^  IPA_URL:/ {print $2;exit}' ".github/workflows/$name-diagnostic.yml")
-            aria2c -x6 -s6 -o "$name.ipa" "$url"
-            for mode in auto iphone-3gs; do
-              dir="$name-$mode"
-              cp -r emu "$dir"
-              xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/$name.ipa" --exe "$PWD/$dir/HyperHLE" --cwd "$PWD/$dir" --out "$PWD/other/$dir" --step 6:- --final-wait 12 -- --device-family=iphone-4 --machine-model="$mode" --skip-movie-player --no-error-popup
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52233663695
+          name: artifact
+          path: baseline
+      - run: |
+          for model in iphone-3gs iphone-4 iphone-4s; do
+            for root in baseline shots; do
+              log=$root/$model/emulator.log
+              echo "$log"
+              for pattern in '_low[.].*fd=-1' 'UndefinedInstruction' 'NULL-PAGE READ' 'File not found'; do
+                echo "$pattern $(grep -c "$pattern" "$log" || true)"
+              done
+              grep 'FPS:' "$log" | tail -5
             done
           done
-          montage other/*/final.png -tile 2x -geometry 320x300 other/result.jpg
+          montage baseline/iphone-4/final.png shots/iphone-4/{step05,final}.png -tile 3x -geometry 480x320 proof.jpg
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: other-games
-          path: other
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: comparison
-          path: other/result.jpg
+          name: before-after
+          path: proof.jpg
