@@ -14,7 +14,7 @@ use crate::frameworks::core_foundation::cf_dictionary::CFDictionaryRef;
 use crate::frameworks::core_foundation::cf_string::CFStringRef;
 use crate::frameworks::core_foundation::CFTypeRef;
 use crate::mem::{ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
-use crate::objc::nil;
+use crate::objc::{nil, objc_classes, ClassExports, HostObject};
 use crate::Environment;
 
 // =========================================================================
@@ -1018,7 +1018,31 @@ pub const CONSTANTS: ConstantExports = &[
 // context and fail connections fast instead of leaving callers stuck in a
 // handshake that can never complete.
 
-type SSLContextRef = MutVoidPtr;
+// https://github.com/apple-oss-distributions/Security/blob/main/OSX/libsecurity_ssl/lib/SecureTransport.h
+// The guest owns a CF object, including when the transport is offline.
+type SSLContextRef = CFTypeRef;
+
+#[derive(Default)]
+struct TransportContext {
+    peer: Vec<u8>,
+    ciphers: Vec<u16>,
+    certificates: CFArrayRef,
+}
+impl HostObject for TransportContext {}
+
+const CLASSES: ClassExports = objc_classes! {
+(env, this, _cmd);
+
+@implementation _touchHLE_SSLContext: NSObject
+- (())dealloc {
+    let certificates = env.objc.borrow::<TransportContext>(this).certificates;
+    if certificates != nil {
+        crate::objc::release(env, certificates);
+    }
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+@end
+};
 const ERR_SSL_CLOSED_ABORT: OSStatus = -9806;
 
 fn SSLCreateContext(
@@ -1027,7 +1051,57 @@ fn SSLCreateContext(
     _protocol_side: i32,
     _connection_type: i32,
 ) -> SSLContextRef {
-    env.mem.alloc(4).cast()
+    let class = env.objc.get_known_class("_touchHLE_SSLContext", &mut env.mem);
+    env.objc.alloc_object(class, Box::<TransportContext>::default(), &mut env.mem)
+}
+
+fn SSLSetPeerID(
+    env: &mut Environment,
+    ctx: SSLContextRef,
+    peer: ConstVoidPtr,
+    length: GuestUSize,
+) -> OSStatus {
+    if ctx == nil || (peer.is_null() && length != 0) {
+        return ERR_SEC_PARAM;
+    }
+    let bytes = if length == 0 {
+        Vec::new()
+    } else {
+        env.mem.bytes_at(peer.cast(), length).to_vec()
+    };
+    env.objc.borrow_mut::<TransportContext>(ctx).peer = bytes;
+    ERR_SEC_SUCCESS
+}
+
+fn SSLSetCertificate(env: &mut Environment, ctx: SSLContextRef, chain: CFArrayRef) -> OSStatus {
+    if ctx == nil {
+        return ERR_SEC_PARAM;
+    }
+    if chain != nil {
+        crate::objc::retain(env, chain);
+    }
+    let host = env.objc.borrow_mut::<TransportContext>(ctx);
+    let old = std::mem::replace(&mut host.certificates, chain);
+    if old != nil {
+        crate::objc::release(env, old);
+    }
+    ERR_SEC_SUCCESS
+}
+
+// https://github.com/apple-oss-distributions/Security/blob/main/OSX/libsecurity_ssl/lib/CipherSuite.h
+// SSLCipherSuite is 16 bits on iOS.
+fn SSLSetEnabledCiphers(
+    env: &mut Environment,
+    ctx: SSLContextRef,
+    suites: crate::mem::ConstPtr<u16>,
+    count: GuestUSize,
+) -> OSStatus {
+    if ctx == nil || suites.is_null() || count == 0 || count > 65536 {
+        return ERR_SEC_PARAM;
+    }
+    let values = (0..count).map(|i| env.mem.read(suites + i)).collect();
+    env.objc.borrow_mut::<TransportContext>(ctx).ciphers = values;
+    ERR_SEC_SUCCESS
 }
 
 fn SSLSetIOFuncs(
@@ -1109,7 +1183,7 @@ fn SSLGetSessionState(env: &mut Environment, _ctx: SSLContextRef, state: MutPtr<
 fn SSLGetNegotiatedCipher(
     env: &mut Environment,
     _ctx: SSLContextRef,
-    cipher: MutPtr<u32>,
+    cipher: MutPtr<u16>,
 ) -> OSStatus {
     if !cipher.is_null() {
         env.mem.write(cipher, 0);
@@ -1142,6 +1216,9 @@ fn SSLClose(_env: &mut Environment, _ctx: SSLContextRef) -> OSStatus {
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(SSLCreateContext(_, _, _)),
+    export_c_func!(SSLSetPeerID(_, _, _)),
+    export_c_func!(SSLSetCertificate(_, _)),
+    export_c_func!(SSLSetEnabledCiphers(_, _, _)),
     export_c_func!(SSLSetIOFuncs(_, _, _)),
     export_c_func!(SSLSetConnection(_, _)),
     export_c_func!(SSLSetPeerDomainName(_, _, _)),
@@ -1246,7 +1323,30 @@ pub const FUNCTIONS: FunctionExports = &[
 pub const DYLIB: HostDylib = HostDylib {
     path: "/System/Library/Frameworks/Security.framework/Security",
     aliases: &[],
-    class_exports: &[],
+    class_exports: &[CLASSES],
     constant_exports: &[CONSTANTS],
     function_exports: &[FUNCTIONS],
 };
+
+#[test]
+fn transport_context_obeys_ios_cipher_width_and_cf_ownership() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let ctx = SSLCreateContext(&mut env, nil, 0, 0);
+    let output = env.mem.alloc(4).cast::<u16>();
+    env.mem.write(output, 0x002fu16);
+    env.mem.write(output + 1, 0xabcdu16);
+    assert_eq!(SSLSetEnabledCiphers(&mut env, ctx, output.cast_const(), 1), 0);
+    SSLGetNegotiatedCipher(&mut env, ctx, output);
+    assert_eq!(env.mem.read(output + 1), 0xabcd);
+    assert_eq!(env.objc.borrow::<TransportContext>(ctx).ciphers, [0x002f]);
+    assert_eq!(SSLHandshake(&mut env, ctx), ERR_SSL_CLOSED_ABORT);
+    env.mem.free(output.cast());
+    crate::frameworks::core_foundation::CFRelease(&mut env, ctx);
+}

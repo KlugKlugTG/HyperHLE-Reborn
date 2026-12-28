@@ -206,6 +206,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 pub struct State {
     system_components: system_components::State,
     aio: aio::State,
+    asl: asl::State,
     cxxabi: cxxabi::State,
     dirent: dirent::State,
     dispatch: dispatch::State,

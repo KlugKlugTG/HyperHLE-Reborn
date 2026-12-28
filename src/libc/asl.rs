@@ -12,8 +12,15 @@
 //! warning.
 
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::mem::{ConstPtr, MutVoidPtr, Ptr};
+use crate::mem::{ConstPtr, MutPtr, MutVoidPtr, Ptr};
 use crate::Environment;
+use std::collections::HashMap;
+
+// https://github.com/apple-oss-distributions/syslog/blob/main/libsystem_asl.tproj/src/asl_object.c
+#[derive(Default)]
+pub struct State {
+    messages: HashMap<MutVoidPtr, Vec<(MutPtr<u8>, MutPtr<u8>)>>,
+}
 
 /// Sentinel non-NULL "client" handle returned by `asl_open`.
 const ASL_CLIENT_STUB: MutVoidPtr = Ptr::from_bits(1);
@@ -29,19 +36,60 @@ fn asl_open(
 
 fn asl_close(_env: &mut Environment, _client: MutVoidPtr) {}
 
-fn asl_new(_env: &mut Environment, _msg_type: u32) -> MutVoidPtr {
-    ASL_CLIENT_STUB
+fn asl_new(env: &mut Environment, kind: u32) -> MutVoidPtr {
+    if kind > 1 {
+        return MutVoidPtr::null();
+    }
+    let msg = env.mem.alloc(4);
+    env.libc_state.asl.messages.insert(msg, Vec::new());
+    msg
 }
 
-fn asl_free(_env: &mut Environment, _msg: MutVoidPtr) {}
+fn asl_free(env: &mut Environment, msg: MutVoidPtr) {
+    if let Some(fields) = env.libc_state.asl.messages.remove(&msg) {
+        for (key, value) in fields {
+            env.mem.free(key.cast());
+            if !value.is_null() {
+                env.mem.free(value.cast());
+            }
+        }
+        env.mem.free(msg);
+    }
+}
 
-fn asl_set(
-    _env: &mut Environment,
-    _msg: MutVoidPtr,
-    _key: ConstPtr<u8>,
-    _value: ConstPtr<u8>,
-) -> i32 {
+fn asl_set(env: &mut Environment, msg: MutVoidPtr, key: ConstPtr<u8>, value: ConstPtr<u8>) -> i32 {
+    let Some(fields) = env.libc_state.asl.messages.get_mut(&msg) else {
+        return -1;
+    };
+    if key.is_null() || env.mem.read(key) == 0 {
+        return -1;
+    }
+    let key = env.mem.cstr_at(key).to_vec();
+    let copy = if value.is_null() {
+        MutPtr::null()
+    } else {
+        let bytes = env.mem.cstr_at(value).to_vec();
+        env.mem.alloc_and_write_cstr(&bytes)
+    };
+    if let Some((_, old)) = fields.iter_mut().find(|(k, _)| env.mem.cstr_at(*k) == key) {
+        if !old.is_null() {
+            env.mem.free(old.cast());
+        }
+        *old = copy;
+    } else {
+        fields.push((env.mem.alloc_and_write_cstr(&key), copy));
+    }
     0
+}
+
+fn asl_send(env: &mut Environment, _client: MutVoidPtr, msg: MutVoidPtr) -> i32 {
+    // Like asl_log, accept valid messages without forwarding guest data
+    // to the host's system log.
+    if env.libc_state.asl.messages.contains_key(&msg) {
+        0
+    } else {
+        -1
+    }
 }
 
 fn asl_set_query(
@@ -107,17 +155,19 @@ fn asl_log_message(
     0
 }
 
-/// `char *asl_get(aslmsg msg, const char *key)` — returns the value stored
-/// under `key`. HyperHLE does not keep an ASL message dictionary, so every
-/// lookup reports "not present" instead of dereferencing a guest pointer.
-fn asl_get(_env: &mut Environment, _msg: MutVoidPtr, _key: ConstPtr<u8>) -> MutVoidPtr {
-    MutVoidPtr::null()
+fn asl_get(env: &mut Environment, msg: MutVoidPtr, key: ConstPtr<u8>) -> ConstPtr<u8> {
+    if key.is_null() {
+        return ConstPtr::null();
+    }
+    env.libc_state.asl.messages.get(&msg)
+        .and_then(|fields| fields.iter().find(|(k, _)| env.mem.cstr_at(*k) == env.mem.cstr_at(key)))
+        .map_or(ConstPtr::null(), |(_, value)| value.cast_const())
 }
 
-/// `char *asl_key(aslmsg msg, uint32_t n)` — enumerates keys. No dictionary
-/// is stored, so there is no key at any index.
-fn asl_key(_env: &mut Environment, _msg: MutVoidPtr, _index: u32) -> MutVoidPtr {
-    MutVoidPtr::null()
+fn asl_key(env: &mut Environment, msg: MutVoidPtr, index: u32) -> ConstPtr<u8> {
+    env.libc_state.asl.messages.get(&msg)
+        .and_then(|fields| fields.get(index as usize))
+        .map_or(ConstPtr::null(), |(key, _)| key.cast_const())
 }
 
 /// `aslresponse asl_search(aslclient client, const char *query)` — returns
@@ -137,6 +187,7 @@ fn aslresponse_free(_env: &mut Environment, _response: MutVoidPtr) {}
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(asl_open(_, _, _)),
     export_c_func!(asl_close(_)),
+    export_c_func!(asl_send(_, _)),
     export_c_func!(asl_new(_)),
     export_c_func!(asl_free(_)),
     export_c_func!(asl_set(_, _, _)),
@@ -155,3 +206,28 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(aslresponse_next(_)),
     export_c_func!(aslresponse_free(_)),
 ];
+
+#[test]
+fn asl_messages_own_independent_values() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let a = asl_new(&mut env, 0);
+    let b = asl_new(&mut env, 0);
+    let key = env.mem.alloc_and_write_cstr(b"Message").cast_const();
+    let value = env.mem.alloc_and_write_cstr(b"hello");
+    assert_eq!(asl_set(&mut env, a, key, value.cast_const()), 0);
+    env.mem.free(value.cast());
+    let stored = asl_get(&mut env, a, key);
+    assert_eq!(env.mem.cstr_at(stored), b"hello");
+    assert!(asl_get(&mut env, b, key).is_null());
+    assert_eq!(asl_send(&mut env, MutVoidPtr::null(), a), 0);
+    asl_free(&mut env, a);
+    asl_free(&mut env, b);
+    env.mem.free(key.cast_mut().cast());
+}
