@@ -169,7 +169,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // be set eagerly: `UILabel` draws nothing at all without a font, so a
     // field whose app never sets one showed an empty box with the typed text
     // invisible inside it.
-    let default_font: id = msg_class![env; UIFont systemFontOfSize:17.0];
+    let default_font: id = msg_class![env; UIFont systemFontOfSize:17.0f32];
     let _: () = msg![env; text_label setFont:default_font];
 
     env.objc.borrow_mut::<UITextFieldHostObject>(this).text_label = text_label;
@@ -189,7 +189,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let _: () = msg![env; text_label setBackgroundColor:clear_color];
     let text_color: id = msg_class![env; UIColor blackColor];
     let _: () = msg![env; text_label setTextColor:text_color];
-    let default_font: id = msg_class![env; UIFont systemFontOfSize:17.0];
+    let default_font: id = msg_class![env; UIFont systemFontOfSize:17.0f32];
     let _: () = msg![env; text_label setFont:default_font];
 
     env.objc.borrow_mut::<UITextFieldHostObject>(this).text_label = text_label;

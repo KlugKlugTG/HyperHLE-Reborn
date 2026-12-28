@@ -1992,7 +1992,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let font_key = get_static_str(env, "NSFont");
     let font: id = msg![env; attributes objectForKey:font_key];
     let font: id = if font == nil {
-        msg_class![env; UIFont systemFontOfSize:12.0]
+        msg_class![env; UIFont systemFontOfSize:12.0f32]
     } else {
         font
     };
