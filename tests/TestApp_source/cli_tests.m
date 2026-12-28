@@ -9295,6 +9295,7 @@ int test_mach_thread_list(void);
 int test_NSUserDefaults_persistentDomain(void);
 int test_NSData_base64EncodedStringWithOptions(void);
 int test_NSPropertyListSerialization_write(void);
+int test_NSString_propertyList(void);
 int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
 int test_UIView_animation_default_delegate_selectors(void);
@@ -9906,6 +9907,7 @@ struct {
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
     FUNC_DEF(test_NSPropertyListSerialization_write),
+    FUNC_DEF(test_NSString_propertyList),
     FUNC_DEF(test_munmap_partial_mapping),
     FUNC_DEF(test_mmap_short_length),
     FUNC_DEF(test_munmap_rounded_tail),
@@ -10361,6 +10363,25 @@ int test_NSData_base64EncodedStringWithOptions(void) {
                     error:(NSError **)error;
 + (BOOL)propertyList:(id)plist isValidForFormat:(NSUInteger)format;
 @end
+
+@interface NSString (TestAppPropertyList)
+- (id)propertyList;
+@end
+
+int test_NSString_propertyList(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  const unsigned char expectedBytes[] = {0xde, 0xad};
+  NSData *expectedData = [NSData dataWithBytes:expectedBytes length:sizeof(expectedBytes)];
+  NSArray *expected = [NSArray arrayWithObjects:@"level", expectedData, nil];
+  NSDictionary *decoded = [@"{ progress = (level, <de ad>); }" propertyList];
+  NSArray *xml = [@"<?xml version=\"1.0\"?><plist version=\"1.0\">"
+                  "<array><string>level</string><data>3q0=</data></array></plist>" propertyList];
+  int result = [[decoded objectForKey:@"progress"] isEqual:expected] && [xml isEqual:expected]
+                   ? 0
+                   : -1;
+  [pool drain];
+  return result;
+}
 
 int test_NSPropertyListSerialization_write(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];

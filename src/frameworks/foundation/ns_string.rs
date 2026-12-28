@@ -12,6 +12,7 @@
 
 mod path_algorithms;
 
+use super::ns_property_list_serialization::{deserialize_plist, NSPropertyListImmutable};
 use super::{_nib_archive_decoder, ns_array, unichar, NSInteger};
 use super::{
     NSComparisonResult, NSNotFound, NSOrderedAscending, NSOrderedDescending, NSOrderedSame,
@@ -2180,6 +2181,28 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 // MARK: - Property list parsing
+
+// https://developer.apple.com/documentation/foundation/nsstring/propertylist()
+- (id)propertyList {
+    let source = env.objc.borrow_mut::<StringHostObject>(this).to_utf8();
+    if let Ok(source) = source {
+        match crate::property_list::read(source.as_bytes()) {
+            Ok(value) => {
+                let object = deserialize_plist(env, &value, NSPropertyListImmutable);
+                return autorelease(env, object);
+            }
+            Err(error) => log_dbg!("NSString propertyList failed: {}", error),
+        }
+    }
+
+    let name = get_static_str(env, "NSParseErrorException");
+    let reason = get_static_str(env, "Could not parse NSString as a property list");
+    let exception: id = msg_class![env; NSException exceptionWithName:name
+                                                              reason:reason
+                                                            userInfo:nil];
+    () = msg![env; exception raise];
+    nil
+}
 
 - (id)propertyListFromStringsFileFormat {
     // Parses the .strings file format: "key" = "value"; pairs separated by
