@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hybrid, hybridplay, nom-5, zenonia-3]
+        game: [hybridplay, hybridhelp, zenonia-3]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -36,7 +36,7 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
-          if [[ $GAME == hybrid ]]; then
+          if [[ $GAME != hybridplay ]]; then
             python3 -m venv /tmp/web
             /tmp/web/bin/pip install -q playwright
             /tmp/web/bin/playwright install --with-deps --only-shell chromium
@@ -55,9 +55,10 @@ jobs:
             mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
             mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
             hybrid) steps="10:0.50,0.93 5:0.1,0.72 2:0.5,0.85 4:-";;
-            hybridplay) steps="10:0.50,0.93 5:0.50,0.85 9:0.94,0.94 3:0.18,0.75>0.25,0.75@2 3:-";;
+            hybridhelp) steps="10:0.50,0.93 5:0.1,0.72 2:0.1,0.72 2:0.50,0.85 4:-";;
+            hybridplay) steps="10:0.50,0.93 5:0.50,0.85 14:0.94,0.94 5:0.94,0.94 4:0.18,0.75>0.28,0.75@2 3:0.94,0.94 2:0.18,0.75>0.27,0.75@2 2:-";;
             nom-5) steps="10:0.50,0.93 4:0.92,0.94 2:0.33,0.45 2:-";;
-            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 3:-";;
+            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 4:0.855,0.64 3:-";;
           esac
           if [[ $GAME == hybrid* ]]; then
             unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei "10_[0-9]+.png|10.png|circle.png" | head -25 || true
@@ -67,7 +68,7 @@ jobs:
           fi
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
-          sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held.png"))' dev-scripts/ai-tap-sequence.py
+          sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
           export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_MSGS=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
       - uses: actions/upload-artifact@v4
