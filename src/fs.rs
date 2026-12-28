@@ -639,7 +639,8 @@ pub enum ConsoleStream {
 
 #[derive(Debug)]
 pub enum GuestFile {
-    Directory,
+    // Duplicated descriptors share an open directory's seek position.
+    Directory(Rc<Cell<u64>>),
     Console(ConsoleStream),
     File(File),
     IpaBundleFile(IpaFile),
@@ -674,7 +675,7 @@ impl GuestFile {
     }
 
     fn from_directory() -> GuestFile {
-        GuestFile::Directory
+        GuestFile::Directory(Rc::new(Cell::new(0)))
     }
 
     fn random(minor: u32, readable: bool, writeable: bool) -> GuestFile {
@@ -689,7 +690,7 @@ impl GuestFile {
         match self {
             GuestFile::File(file) => file.sync_all(),
             GuestFile::IpaBundleFile(_) | GuestFile::ResourceFile(_) => Ok(()),
-            GuestFile::Directory => {
+            GuestFile::Directory(_) => {
                 log!("Warning: syncing directory as a guest file.");
                 Ok(())
             }
@@ -708,7 +709,7 @@ impl GuestFile {
                 std::io::ErrorKind::PermissionDenied,
                 "Attempt to resize a read-only file",
             )),
-            GuestFile::Directory => Err(std::io::Error::new(
+            GuestFile::Directory(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to resize a directory as a guest file",
             )),
@@ -770,7 +771,7 @@ impl GuestFile {
                     "Cannot duplicate a resource file descriptor",
                 ))
             }
-            GuestFile::Directory => Ok(GuestFile::Directory),
+            GuestFile::Directory(offset) => Ok(GuestFile::Directory(offset.clone())),
             GuestFile::Console(stream) => Ok(GuestFile::Console(*stream)),
             GuestFile::Random(device) => Ok(GuestFile::Random(*device)),
             GuestFile::PipeRead(pipe) => {
@@ -843,7 +844,7 @@ impl Read for GuestFile {
                 Ok(count)
             }
             GuestFile::PipeWrite(_) => Err(std::io::Error::from_raw_os_error(::libc::EBADF)),
-            GuestFile::Directory => Err(std::io::Error::new(
+            GuestFile::Directory(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to read from a directory as a guest file",
             )),
@@ -888,7 +889,7 @@ impl Write for GuestFile {
                 pipe.bytes.extend(buf);
                 Ok(buf.len())
             }
-            GuestFile::Directory => Err(std::io::Error::new(
+            GuestFile::Directory(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to write to a directory as a guest file",
             )),
@@ -911,7 +912,7 @@ impl Write for GuestFile {
             GuestFile::Console(ConsoleStream::Output) => std::io::stdout().flush(),
             GuestFile::Console(ConsoleStream::Error) => std::io::stderr().flush(),
             GuestFile::Console(ConsoleStream::Input) | GuestFile::Random(_) | GuestFile::PipeRead(_) | GuestFile::PipeWrite(_) => Ok(()),
-            GuestFile::Directory => Err(std::io::Error::new(
+            GuestFile::Directory(_) => Err(std::io::Error::new(
                 std::io::ErrorKind::IsADirectory,
                 "Attempt to flush a directory as a guest file",
             )),
@@ -929,17 +930,14 @@ impl Seek for GuestFile {
             GuestFile::File(file) => file.seek(pos),
             GuestFile::IpaBundleFile(file) => file.seek(pos),
             GuestFile::ResourceFile(file) => file.get().seek(pos),
-            GuestFile::Directory => {
-                // Note: directories as supposed to be seekable on iOS!
-                // https://stackoverflow.com/questions/65911066/what-does-lseek-mean-for-a-directory-file-descriptor
-                // As far as I can (f)tell, apps are really not using that
-                // properly and returning -1 on fseek/ftell is fine.
-                // TODO: implement seeking properly and return "cookie" values
-                log!("Warning: Seeking a directory as a guest file!");
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::IsADirectory,
-                    "Attempt to seek a directory as a guest file",
-                ))
+            GuestFile::Directory(offset) => {
+                // Directory positions are opaque cookies. The virtual
+                // filesystem reports a byte length of zero for directories.
+                let mut cursor = std::io::Cursor::new(&[] as &[u8]);
+                cursor.set_position(offset.get());
+                let next = cursor.seek(pos)?;
+                offset.set(next);
+                Ok(next)
             }
             // Seeking a character device is a no-op: the offset is
             // meaningless, so report position 0 rather than failing.
@@ -2295,6 +2293,23 @@ impl Fs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_seek_shares_position_but_does_not_enable_byte_io() {
+        use std::io::{ErrorKind, SeekFrom};
+
+        let mut dir = GuestFile::from_directory();
+        let mut duplicate = dir.try_clone().unwrap();
+        assert_eq!(dir.stream_position().unwrap(), 0);
+        assert_eq!(dir.seek(SeekFrom::Start(42)).unwrap(), 42);
+        assert_eq!(duplicate.seek(SeekFrom::Current(-2)).unwrap(), 40);
+        assert!(dir.seek(SeekFrom::Current(-41)).is_err());
+        assert_eq!(dir.stream_position().unwrap(), 40);
+        assert_eq!(dir.seek(SeekFrom::End(0)).unwrap(), 0);
+        assert_eq!(duplicate.stream_position().unwrap(), 0);
+        assert_eq!(dir.read(&mut [0]).unwrap_err().kind(), ErrorKind::IsADirectory);
+        assert_eq!(dir.write(&[0]).unwrap_err().kind(), ErrorKind::IsADirectory);
+    }
 
     fn case_test_fs() -> Fs {
         let bundle = FsNode::dir().with_child(
