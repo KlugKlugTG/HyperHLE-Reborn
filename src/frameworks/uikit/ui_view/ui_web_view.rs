@@ -892,6 +892,7 @@ fn snapshot_url_with_chromium(url: &str, width: u32, height: u32) -> Option<Vec<
         .arg("--headless=new")
         .arg("--disable-gpu")
         .arg("--hide-scrollbars")
+        .args(url.starts_with("file://").then_some("--default-background-color=00000000"))
         .arg("--no-sandbox")
         .arg("--disable-dev-shm-usage")
         .arg(format!("--window-size={},{}", width, height))

@@ -193,11 +193,8 @@ mod tests {
     fn accepts_trailing_data_after_complete_xml_root() {
         let data = b"<?xml version='1.0'?><plist><dict><!-- </plist> --><key>k</key>\
                      <string>v</string></dict></plist>\nextra <invalid";
-        for value in [read(data), read_xml(data)] {
-            assert_eq!(
-                value.unwrap().as_dictionary().unwrap()["k"].as_string(),
-                Some("v")
-            );
+        for value in [read(data).unwrap(), read_xml(data).unwrap()] {
+            assert_eq!(value.as_dictionary().unwrap()["k"].as_string(), Some("v"));
         }
     }
 
