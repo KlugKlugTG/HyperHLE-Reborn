@@ -223,6 +223,25 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     fire_did_start_load(env, this);
 
+    // File requests refer to the guest filesystem, including zipped apps.
+    // Never give a guest file path to the host browser.
+    if url_string.starts_with('/') || url_string.starts_with("file:") {
+        let url: id = msg![env; request URL];
+        let path: id = msg![env; url path];
+        if path != nil {
+            let path = to_rust_string(env, path);
+            if let Ok(bytes) = env.fs.read(crate::fs::GuestPath::new(&path)) {
+                let html = ns_string::from_rust_string(env, decode_html(&bytes));
+                () = msg![env; this loadHTMLString:html baseURL:url];
+                release(env, html);
+                return;
+            }
+        }
+        log!("UIWebView: could not read guest document {}", url_string);
+        finish_load(env, this);
+        return;
+    }
+
     // Real engine path: hand the request to a genuine Android WebView
     // overlay; did-finish is scheduled for after the native page loads.
     if android_web_view::native_webview_available() {
@@ -808,6 +827,32 @@ pub const CLASSES: ClassExports = objc_classes! {
 // the target URL into a PNG, then install that PNG as the CALayer contents
 // for the UIWebView. This gives apps like Google Mobile a visible web page
 // instead of a blank rectangle, at the cost of interactivity.
+
+// Legacy pages often declare their encoding in a Content-Type meta tag.
+// Preserve a BOM when passing converted text to a browser so the original
+// declaration cannot reinterpret the UTF-8 bytes.
+fn decode_html(bytes: &[u8]) -> String {
+    use encoding_rs::{Encoding, UTF_8};
+    let prefix = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
+    let encoding = Encoding::for_bom(bytes)
+        .map(|(encoding, _)| encoding)
+        .or_else(|| {
+            let (_, value) = prefix.split_once("charset")?;
+            let value = value.trim_start().strip_prefix('=')?.trim_start();
+            let label = value.trim_start_matches(['"', '\'']).split(['"', '\'', ' ', ';', '>', '/']).next()?;
+            Encoding::for_label(label.as_bytes())
+        })
+        .unwrap_or(UTF_8);
+    let (text, _, _) = encoding.decode(bytes);
+    format!("\u{feff}{text}")
+}
+
+#[test]
+fn local_html_respects_legacy_charset_and_bom() {
+    let page = b"<meta charset='euc-kr'>\xb0\xa1";
+    assert_eq!(decode_html(page), "\u{feff}<meta charset='euc-kr'>가");
+    assert_eq!(decode_html(b"\xff\xfeA\0"), "\u{feff}A");
+}
 
 /// Counter used for unique temp filenames.
 static SNAP_COUNTER: AtomicUsize = AtomicUsize::new(0);

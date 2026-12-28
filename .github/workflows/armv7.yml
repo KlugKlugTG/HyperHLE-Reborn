@@ -1,7 +1,7 @@
 name: ARMv7 startup verification
 on:
   push:
-    branches: [diag/launch-653-runtime]
+    branches: [diag/build-ui623]
 permissions:
   contents: read
   actions: read
