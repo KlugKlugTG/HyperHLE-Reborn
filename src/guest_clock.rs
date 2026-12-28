@@ -57,7 +57,11 @@ impl Speed {
 
     pub fn step(self, faster: bool) -> Self {
         let i = Self::ALL.iter().position(|&s| s == self).unwrap();
-        Self::ALL[if faster { (i + 1).min(4) } else { i.saturating_sub(1) }]
+        Self::ALL[if faster {
+            (i + 1).min(Self::ALL.len() - 1)
+        } else {
+            i.saturating_sub(1)
+        }]
     }
 }
 
