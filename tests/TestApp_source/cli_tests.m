@@ -7218,7 +7218,12 @@ static int compare_special_float_values(void) {
     double nz = -0.0;
     CFNumberRef nP = MAKE_NUM(pz, kCFNumberFloat64Type);
     CFNumberRef nN = MAKE_NUM(nz, kCFNumberFloat64Type);
-    TEST_CMP(nP, nN, kCFCompareEqualTo, "+0.0 == -0.0", -24);
+    /* https://github.com/apple-oss-distributions/CF/blob/main/CFNumber.c
+       CFNumberCompare_new orders floats by sign before comparing values. */
+    TEST_CMP(nP, nN, kCFCompareGreaterThan, "+0.0 > -0.0", -24);
+    nP = MAKE_NUM(pz, kCFNumberFloat64Type);
+    nN = MAKE_NUM(nz, kCFNumberFloat64Type);
+    TEST_CMP(nN, nP, kCFCompareLessThan, "-0.0 < +0.0", -31);
   }
 
   /* Infinities */
