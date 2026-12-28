@@ -1,4 +1,4 @@
-name: Verify frame pacing without runtime profiling
+name: Extended frame pacing
 on:
   push:
     branches: [diag/624-timing]
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [normal, double]
+        game: [normal, faster, double]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: "null"
@@ -25,8 +25,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52310814111
-          name: HyperHLE_Linux_x86_64
+          run-id: 52314998660
+          name: compatibility-emulator
           path: emulator
       - run: |
           sudo apt-get update -qq
@@ -34,17 +34,19 @@ jobs:
           chmod +x emulator/HyperHLE
           url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
           speed=1x
+          fps=60
           steps=(--step 4:- --step 8:-)
           case $GAME in
-            normal|double)
+            normal|faster|double)
+              if [[ $GAME == faster ]]; then speed=1.5x; fi
               url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
-              if [[ $GAME == double ]]; then speed=2x; fi
-              steps+=(--step 7:0.5,0.85 --step 7:0.22,0.36) ;;
+              if [[ $GAME == double ]]; then speed=2x; fps=15; fi
+              steps+=(--step 14:0.5,0.85 --step 6:0.22,0.36 --step 5:0.24,0.35) ;;
             angry-birds-hd) steps+=(--step 7:0.5,0.56) ;;
             green-lantern) steps+=(--step 7:0.24,0.26) ;;
           esac
           curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --step 18:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --step 17:- --step 30:- --step 30:- --step 30:- --step 30:- --step 30:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed --fps-limit=$fps
       - uses: actions/upload-artifact@v4
         if: always()
         with:
