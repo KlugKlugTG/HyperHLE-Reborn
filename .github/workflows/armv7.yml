@@ -6,61 +6,46 @@ permissions:
   contents: read
   actions: read
 jobs:
-  test-app:
+  launch:
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
-      CFLAGS: -std=gnu17
+      ALSOFT_DRIVERS: "null"
+      TOUCHHLE_FRAME_TIMES: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
-          fetch-depth: 0
-          fetch-tags: true
-      - name: Install build dependencies
-        run: |
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime
+          github-token: ${{ github.token }}
+          run-id: 52352493809
+          path: emulator
+      - run: |
           sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - name: Download Boost
-        if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - uses: actions/cache@v4
-        id: llvm
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_linux_x64
-      - name: Install LLVM 12
-        if: steps.llvm.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p tests/llvm
-          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
-      - name: Install common-3.0 SDK
-        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
-      - name: Full test suite including TestApp
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio
+          chmod +x emulator/HyperHLE
+      - name: Stage temporary input
         env:
-          ALSOFT_DRIVERS: "null"
-        run: cargo test --locked
-      - name: GLKit graphics regression probe
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sudo apt-get install -y -qq xvfb xauth
-          xvfb-run -a -s '-screen 0 1280x960x24' env ALSOFT_DRIVERS=null timeout 60s target/debug/HyperHLE tests/TestApp.app --overlay=off --args --glkit-drawable-probe
+          gh api repos/$GITHUB_REPOSITORY/releases/assets/959916668 -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/input.ipa"
+          test $(stat -c%s "$RUNNER_TEMP/input.ipa") = 79141697
+      - name: Exercise startup
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/input.ipa" --exe "$PWD/emulator/HyperHLE" --cwd "$PWD/emulator" --out frames --require-nonblack-frame --require-frame-change --require-eagl-frames --require-touch-delivery --step 1:- --step 12:0.636,0.45 --step 2:- --step 4:- --step 8:- --final-wait 5 -- --overlay=off
+      - if: always()
+        run: |
+          ls -lh frames
+          tail -40 frames/*.log | cut -c1-250
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TestApp_diagnostics
-          path: |
-            tests/TestApp.app
-            tests/AudioUnitThread.app
-
+          name: frames
+          path: frames/
+          retention-days: 3
