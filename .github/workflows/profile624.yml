@@ -14,6 +14,7 @@ jobs:
           dump=$(find /usr/bin -name 'llvm-objdump*' | sort | tail -1)
           "$dump" --macho --indirect-symbols guest | grep -E 'sched_yield|gettimeofday|usleep|uname'
           "$dump" --macho --disassemble --no-show-raw-insn guest > dis 2>errors
-          grep -E -B20 -A18 'symbol stub for: _sched_yield' dis | head -120
-          grep -E 'symbol stub for: _gettimeofday' dis | head -20
-          grep -Ei 'mov(s|w)?[[:space:]]+r[0-9]+, #(66|0x42)$' dis | head -25
+          grep -A18 '1348c:' dis | head -20
+          grep -A18 '^_S_GetTime:' dis | head -20
+          grep '1354[04]:' dis | head -4
+          "${dump/objdump/nm}" guest | grep -Ei 'fps|framerate|frameinterval|frametime|g_nDevice|g_device|g_.*iphone' | head -70
