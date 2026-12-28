@@ -10,13 +10,14 @@ jobs:
     steps:
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libopenh264-dev
+          sudo apt-get install -y libopenh264-dev ffmpeg
           cat > probe.cpp <<'CPP'
           #include <wels/codec_api.h>
           #include <cstdio>
           int main() {
             unsigned char headers[] = {0,0,0,1,0x27,0x42,0xe0,0x1e,0xa9,0x18,0x3c,0x11,0xfd,0x41,0x85,0x6b,0xde,0xf8,0x10,0,0,0,1,0x28,0xde,9,0x88};
-            for (int variant=0;variant<3;++variant) {
+            for (int variant=0;variant<4;++variant) {
+              FILE *out=fopen("sample.h264","wb"); fwrite(headers,1,sizeof headers,out); fclose(out);
               ISVCDecoder* dec=nullptr;
               WelsCreateDecoder(&dec);
               SDecodingParam p={};
@@ -26,8 +27,10 @@ jobs:
               dec->Initialize(&p);
               SBufferInfo info={};
               unsigned char* dst[3]={};
+              if(variant==0){FILE *raw=fopen("orig.h264","wb"); fwrite(headers,1,sizeof headers,raw); fclose(raw);}
               if(variant==1){headers[4]=0x67; headers[23]=0x68;}
-              if(variant==2){headers[13]=0x41;}
+              if(variant==2){headers[13]=0x20; for(int i=14;i<19;i++)headers[i]=0;}
+              if(variant==3){headers[13]=0x40;}
               printf("decoder state %d\n",dec->DecodeFrame2(headers,sizeof headers,dst,&info));
               dec->Uninitialize();
               WelsDestroyDecoder(dec);
@@ -35,3 +38,4 @@ jobs:
           }
           CPP
           g++ probe.cpp -lopenh264 -o probe && ./probe
+          ffmpeg -i orig.h264 -map 0:v -c copy -bsf:v trace_headers -f null - 2>&1 | grep trace_headers || true
