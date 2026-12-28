@@ -38,13 +38,41 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: |
           mkdir results
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("dev-scripts/ai-tap-sequence.py")
+          s=p.read_text().replace("        requested += tap_count", """        if n == 4:
+                      _, _, w, h = win32gui.GetClientRect(hwnd)
+                      win32gui.SendMessage(hwnd, win32con.WM_SIZE, 1, 0)
+                      time.sleep(0.3)
+                      win32gui.SendMessage(hwnd, win32con.WM_SIZE, 0, w | (h << 16))
+                      time.sleep(0.3)
+                      print('WM_SIZE minimize/restore, foreground:', win32gui.GetForegroundWindow() == hwnd)
+                  requested += tap_count""")
+          p.write_text(s)
+          PY
           python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --require-nonblack-frame --step 22:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
       - if: always()
         shell: bash
         run: |
           cat emulator/HyperHLE_controls/*.json || true
-          tail -10 results/emulator.log
-          grep -E 'TOUCH-|FPS|desktop controls' results/emulator.log | tail -25 || true
+          tail -3 results/emulator.log
+          grep -E 'TOUCH-(DIAG|END|TARGET)|desktop controls' results/emulator.log || true
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          sheet=Image.new('RGB',(960,480))
+          for i, f in enumerate(sorted(Path("results").glob('step*.png'))+[Path("results/final.png")]):
+              im=Image.open(f)
+              im.thumbnail((240,240))
+              sheet.paste(im,(i%4*240,i//4*240))
+          sheet.save('contact.jpg')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-${{ matrix.game }}
+          path: contact.jpg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
