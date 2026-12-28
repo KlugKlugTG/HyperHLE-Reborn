@@ -821,6 +821,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithAPI:(EAGLRenderingAPI)api sharegroup:(id)group {
+    // Context creation can fail. Report that to the guest before any
+    // window work is scheduled on the parent stack.
+    // https://developer.apple.com/documentation/opengles/eaglcontext/init(api:)
+    if env.window.is_none() {
+        release(env, this);
+        return nil;
+    }
+
     if api != kEAGLRenderingAPIOpenGLES1
         && api != kEAGLRenderingAPIOpenGLES2
         && api != kEAGLRenderingAPIOpenGLES3
@@ -911,6 +919,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithAPI:(EAGLRenderingAPI)api {
+    // Context creation can fail. Report that to the guest before any
+    // window work is scheduled on the parent stack.
+    // https://developer.apple.com/documentation/opengles/eaglcontext/init(api:)
+    if env.window.is_none() {
+        release(env, this);
+        return nil;
+    }
+
     if api != kEAGLRenderingAPIOpenGLES1
         && api != kEAGLRenderingAPIOpenGLES2
         && api != kEAGLRenderingAPIOpenGLES3
@@ -4841,4 +4857,24 @@ mod present_texture_unit_tests {
         assert_eq!(host.client, 3);
         assert_eq!(host.enabled, [true, false, true, true]);
     }
+}
+
+#[test]
+fn headless_eagl_initializers_fail_without_accessing_a_window() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let env = &mut env;
+    let api = kEAGLRenderingAPIOpenGLES2;
+    let ctx: id = msg_class![env; EAGLContext alloc];
+    let result: id = msg![env; ctx initWithAPI:api];
+    assert_eq!(result, nil);
+    let ctx: id = msg_class![env; EAGLContext alloc];
+    let result: id = msg![env; ctx initWithAPI:api sharegroup:nil];
+    assert_eq!(result, nil);
 }

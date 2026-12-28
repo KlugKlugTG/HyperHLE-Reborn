@@ -21,6 +21,7 @@
 
 mod dylib_list;
 pub(crate) mod dylib_paths;
+mod host_images;
 mod swift_runtime;
 
 use crate::abi::{CallFromGuest, GuestFunction};
@@ -525,6 +526,7 @@ fn write_return_to_host_routine(mem: &mut Mem, svc: u32) -> GuestFunction {
 }
 
 pub struct Dyld {
+    pub(crate) host_images: host_images::HostImages,
     /// Preserve the host return path for optional guest stack clearing.
     pub(crate) require_atomic_host_calls: bool,
     /// List of host functions that have been "linked" and had SVCs assigned.
@@ -599,6 +601,7 @@ impl Dyld {
 
     pub fn new() -> Dyld {
         Dyld {
+            host_images: Default::default(),
             require_atomic_host_calls: false,
             linked_host_functions: Vec::new(),
             uncalled_audio_stubs: HashSet::new(),
@@ -684,10 +687,17 @@ impl Dyld {
         mem: &mut Mem,
         objc: &mut ObjC,
         preserve_stubs: bool,
-    ) {
+    ) -> Result<(), String> {
         assert!(self.return_to_host_routine.is_none());
         assert!(self.thread_exit_routine.is_none());
         self.register_guest_cxxabi_exports(bins);
+        for dep in bins.iter().flat_map(|bin| &bin.dynamic_libraries) {
+            if let Some(lib) = HostDylib::for_path(dep) {
+                if !bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
+                    self.load_host_image(mem, lib)?;
+                }
+            }
+        }
         self.return_to_host_routine =
             Some(write_return_to_host_routine(mem, Self::SVC_RETURN_TO_HOST));
         self.thread_exit_routine = Some(write_return_to_host_routine(mem, Self::SVC_THREAD_EXIT));
@@ -803,6 +813,7 @@ impl Dyld {
         for dylib in bins.iter().skip(1) {
             patch_string_s_construct_null(dylib, mem);
         }
+        Ok(())
     }
 
     /// Dumps all lazy symbols (functions) referenced by the binary
@@ -892,18 +903,30 @@ impl Dyld {
     /// This is used for building the integration tests.
     pub fn dump_host_symbols(file: &mut std::fs::File) -> Result<(), std::io::Error> {
         use std::io::Write;
+        // Clients link the umbrella stub, which must also provide all
+        // the symbols exported by its component libraries.
         for dylib in DYLIB_LIST {
             writeln!(file, "// {}", dylib.path)?;
             for alias in dylib.aliases {
                 writeln!(file, "// {alias}")?;
             }
-            for (class_name, _) in dylib.class_exports.iter().copied().flatten() {
+            for (class_name, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.class_exports)
+                .copied()
+                .flatten()
+            {
                 writeln!(file, "@interface {class_name}")?;
                 writeln!(file, "@end")?;
                 writeln!(file, "@implementation {class_name}")?;
                 writeln!(file, "@end")?;
             }
-            for (constant_symbol, _) in dylib.constant_exports.iter().copied().flatten() {
+            for (constant_symbol, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.constant_exports)
+                .copied()
+                .flatten()
+            {
                 let name = constant_symbol.strip_prefix("_").unwrap();
                 // Some symbols (e.g. `OBJC_IVAR_$_NSObject.isa`) contain
                 // characters that aren't valid in a C identifier, so they
@@ -926,7 +949,12 @@ impl Dyld {
                     writeln!(file, "int {name};")?;
                 }
             }
-            for (function_symbol, _) in dylib.function_exports.iter().copied().flatten() {
+            for (function_symbol, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.function_exports)
+                .copied()
+                .flatten()
+            {
                 let name = function_symbol.strip_prefix('_').unwrap();
                 // Clang reserves __atomic_* even with -fno-builtin. Keep
                 // the exact Mach-O label but use a distinct C identifier.
@@ -2185,8 +2213,7 @@ impl Dyld {
 
     /// Creates a guest function that will call a host function with the name
     /// `symbol`. This can be used to implement "get proc address" functions.
-    /// Note that no attempt is made to deduplicate or deallocate these, so
-    /// excessive use would create a memory leak.
+    /// Reuses the same guest address for subsequent lookups of the export.
     ///
     /// The name must be the mangled symbol name. Returns [Err] if there's no
     /// such function.
@@ -2198,7 +2225,7 @@ impl Dyld {
     ) -> Result<GuestFunction, ()> {
         let function_ptr = self.create_proc_address_no_inval(mem, symbol)?;
         // Just in case
-        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
+        let size = self.trampoline_size(mem, symbol);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         Ok(function_ptr)
     }
@@ -2253,7 +2280,7 @@ impl Dyld {
         let function_ptr = self
             .cxxabi_intercept(mem, symbol)
             .unwrap_or_else(|| self.host_proc_address_no_inval(mem, symbol, f));
-        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
+        let size = self.trampoline_size(mem, symbol);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         function_ptr
     }
@@ -2267,7 +2294,7 @@ impl Dyld {
         if let Some(&cached_fn) = self.non_lazy_host_functions.get(symbol) {
             return cached_fn;
         }
-        let function_ptr = self.create_guest_function(mem, symbol, f);
+        let function_ptr = self.create_export(mem, symbol, f);
         self.non_lazy_host_functions.insert(symbol, function_ptr);
         function_ptr
     }
@@ -2278,6 +2305,26 @@ impl Dyld {
         symbol: &'static str,
         f: HostFunction,
     ) -> GuestFunction {
+        self.write_guest_function(mem, symbol, f, None)
+    }
+
+    fn create_export(
+        &mut self,
+        mem: &mut Mem,
+        symbol: &'static str,
+        f: HostFunction,
+    ) -> GuestFunction {
+        let slot = self.host_function_slot(mem, symbol);
+        self.write_guest_function(mem, symbol, f, slot)
+    }
+
+    fn write_guest_function(
+        &mut self,
+        mem: &mut Mem,
+        symbol: &'static str,
+        f: HostFunction,
+        slot: Option<u32>,
+    ) -> GuestFunction {
         // Allocate an SVC ID for this host function
         let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
         let svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
@@ -2286,7 +2333,10 @@ impl Dyld {
         // Create guest function to call this host function
         let prefix = self.guest_function_prefix(mem, symbol);
         let prefix_len = prefix.len() as u32;
-        let function_ptr: MutPtr<u32> = mem.alloc((prefix_len + 2) * 4).cast();
+        let function_ptr: MutPtr<u32> = match slot {
+            Some(addr) => Ptr::from_bits(addr),
+            None => mem.alloc((prefix_len + 2) * 4).cast(),
+        };
         for (i, &instruction) in prefix.iter().enumerate() {
             mem.write(function_ptr + i as u32, instruction);
         }
@@ -2312,7 +2362,7 @@ impl Dyld {
             let (_, f) = export_c_func!(cxxabi_throw_intercept(_, _, _));
             f
         };
-        let function_ptr = self.create_guest_function(mem, sym, f);
+        let function_ptr = self.create_export(mem, sym, f);
         self.non_lazy_host_functions.insert(sym, function_ptr);
         Some(function_ptr)
     }
@@ -2876,7 +2926,8 @@ mod lazy_link_recovery_tests {
                 &mut mem,
                 &mut crate::objc::ObjC::new(),
                 true,
-            );
+            )
+            .unwrap();
             assert_eq!(mem.read(slot), code.to_bits());
             for (index, &instruction) in instructions.iter().enumerate() {
                 assert_eq!(mem.read(stub + index as u32), instruction);

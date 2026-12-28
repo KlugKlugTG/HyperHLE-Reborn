@@ -10,7 +10,7 @@
 //! https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlsym.3.html
 //! https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlerror.3.html
 
-use crate::dyld::{export_c_func, FunctionExports};
+use crate::dyld::{export_c_func, FunctionExports, HostDylib};
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr, SafeRead};
 use crate::{Environment, ThreadId};
 use std::collections::HashMap;
@@ -32,7 +32,6 @@ pub struct State {
     handles: HashMap<MutVoidPtr, LibraryHandle>,
     errors: HashMap<ThreadId, String>,
     returned_errors: HashMap<ThreadId, MutPtr<u8>>,
-    image_paths: HashMap<usize, ConstPtr<u8>>,
     symbol_names: HashMap<(usize, String), ConstPtr<u8>>,
 }
 
@@ -55,54 +54,40 @@ fn dladdr(env: &mut Environment, address: ConstVoidPtr, info: MutPtr<DlInfo>) ->
         return 0;
     }
     let address = address.to_bits();
-    let Some(index) = env.bins.iter().position(|image| {
-        image
-            .mapped_segments
-            .iter()
-            .any(|range| range.contains(&address))
-    }) else {
+    let Some((index, image)) = super::mach_o::image_containing_address(env, address) else {
         return 0;
     };
-    let image = &env.bins[index];
-    let base = image.text_base;
+    let base = image.header;
+    let filename = image.name;
     let symbol = if address == base {
-        Some(("__dso_handle".to_owned(), base))
-    } else {
-        // Compare the raw nlist address, preserving bit zero on data symbols.
-        // The returned function pointer still carries its recorded Thumb bit.
-        image
-            .exported_symbols
+        Some(("__dso_handle", base))
+    } else if let Some(bin) = env.bins.get(index) {
+        // Compare raw nlist addresses, preserving bit zero on data and
+        // returning the recorded Thumb bit on function pointers.
+        bin.exported_symbols
             .iter()
             .map(|(name, value)| {
-                (
-                    name,
-                    *value,
-                    image.symbol_locations.get(name).copied().unwrap_or(*value),
-                )
+                let location = bin.symbol_locations.get(name).copied().unwrap_or(*value);
+                (name, *value, location)
             })
             .filter(|(_, _, location)| *location <= address)
-            .max_by_key(|(name, _, location)| {
-                (*location, image.external_symbols.contains_key(*name))
-            })
+            .max_by_key(|(name, _, location)| (*location, bin.external_symbols.contains_key(*name)))
             .filter(|(_, _, location)| *location != base)
-            .map(|(name, value, _)| (name.strip_prefix('_').unwrap_or(name).to_owned(), value))
+            .map(|(name, value, _)| (name.as_str(), value))
+    } else {
+        env.dyld.closest_host_symbol(base, address)
     };
-    let filename = *env
-        .libc_state
-        .dlfcn
-        .image_paths
-        .entry(index)
-        .or_insert_with(|| {
-            env.mem
-                .alloc_and_write_cstr(image.loaded_path.as_bytes())
-                .cast_const()
-        });
     let (symbol_name, symbol_address) = if let Some((name, value)) = symbol {
+        let name = if address == base {
+            name
+        } else {
+            name.strip_prefix('_').unwrap_or(name)
+        };
         let name = *env
             .libc_state
             .dlfcn
             .symbol_names
-            .entry((index, name.clone()))
+            .entry((index, name.to_owned()))
             .or_insert_with(|| env.mem.alloc_and_write_cstr(name.as_bytes()).cast_const());
         (name, Ptr::from_bits(value))
     } else {
@@ -147,9 +132,8 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
     if path.contains("sqlite3") {
         return RTLD_DEFAULT;
     }
-    let canonical_path = crate::dyld::DYLIB_LIST
-        .iter()
-        .find(|library| library.path == path || library.aliases.contains(&path))
+    let host = HostDylib::for_path(path);
+    let canonical_path = host
         .map(|library| library.path.to_string())
         .or_else(|| {
             env.bins
@@ -165,6 +149,16 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
         error(env, format!("dlopen: library not loaded: {path}"));
         return Ptr::null();
     };
+    if let Some(lib) = host {
+        if !env.bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
+            let before = env.dyld.host_images.loaded.len();
+            if let Err(reason) = env.dyld.load_host_image(&mut env.mem, lib) {
+                error(env, format!("dlopen: {reason}"));
+                return Ptr::null();
+            }
+            super::mach_o::notify_host_images(env, before);
+        }
+    }
     let first = mode & RTLD_FIRST != 0;
     if let Some((&handle, library)) = env
         .libc_state
@@ -200,11 +194,7 @@ fn image_scope(env: &Environment, path: String, first: bool) -> Vec<String> {
             .find(|image| image.loaded_path == paths[index])
         {
             for dependency in &image.dynamic_libraries {
-                let dependency = crate::dyld::DYLIB_LIST
-                    .iter()
-                    .find(|library| {
-                        library.path == dependency || library.aliases.contains(&dependency.as_str())
-                    })
+                let dependency = HostDylib::for_path(dependency)
                     .map(|library| library.path.to_owned())
                     .unwrap_or_else(|| dependency.clone());
                 if !paths.contains(&dependency) {
@@ -283,9 +273,12 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
         else {
             continue;
         };
-        if library
-            .constant_exports
-            .iter()
+        // Re-exports are part of the umbrella's public interface, including
+        // when the caller asked for RTLD_FIRST.
+        let exports = library.export_scope();
+        if exports
+            .clone()
+            .flat_map(|library| library.constant_exports)
             .flat_map(|list| list.iter())
             .any(|(name, _)| *name == symbol)
         {
@@ -293,9 +286,8 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
                 .unwrap()
                 .cast_mut();
         }
-        if let Some(&(name, function)) = library
-            .function_exports
-            .iter()
+        if let Some(&(name, function)) = exports
+            .flat_map(|library| library.function_exports)
             .flat_map(|list| list.iter())
             .find(|(name, _)| *name == symbol)
         {
@@ -306,12 +298,11 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
             } else {
                 (name, function)
             };
-            let address = env.dyld.create_host_proc_address(
-                &mut env.mem,
-                &mut env.cpu,
-                name,
-                function,
-            );
+            let before = env.dyld.host_images.loaded.len();
+            let address =
+                env.dyld
+                    .create_host_proc_address(&mut env.mem, &mut env.cpu, name, function);
+            super::mach_o::notify_host_images(env, before);
             return Ptr::from_bits(address.addr_with_thumb_bit());
         }
     }

@@ -853,7 +853,7 @@ impl Environment {
             &mut mem,
             &mut objc,
             options.preserve_dyld_stubs,
-        );
+        )?;
 
         let cpu = cpu::Cpu::new(match options.direct_memory_access {
             true => Some(&mut mem),
@@ -984,6 +984,12 @@ impl Environment {
                             () = func.call_from_host(env, ());
                         }
                         log_dbg!("Static initialization done");
+                    }
+
+                    for bin in &env.bins {
+                        crate::frameworks::foundation::ns_string::refresh_constant_strings(
+                            bin, &env.mem, &mut env.objc,
+                        );
                     }
 
                     stack::prep_stack_for_start(

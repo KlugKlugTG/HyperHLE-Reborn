@@ -1877,6 +1877,11 @@ fn poll(env: &mut Environment, fds: MutPtr<PollFd>, nfds: u32, timeout: i32) -> 
     count
 }
 
+pub const C_FUNCTIONS: FunctionExports = &[
+    export_c_func!(creat(_, _)),
+    export_c_func!(getcwd(_, _)),
+];
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(open(_, _, _)),
     export_c_func!(openat(_, _, _, _)),
@@ -1884,7 +1889,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(chmod(_, _)),
     export_c_func!(fchmod(_, _)),
     export_c_func!(umask(_)),
-    export_c_func!(creat(_, _)),
     export_c_func!(truncate(_, _)),
     export_c_func!(read(_, _, _)),
     export_c_func!(pread(_, _, _, _)),
@@ -1895,7 +1899,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(dup(_)),
     export_c_func!(dup2(_, _)),
     export_c_func!(rename(_, _)),
-    export_c_func!(getcwd(_, _)),
     export_c_func!(chdir(_)),
     export_c_func!(fcntl(_, _, _)),
     export_c_func!(poll(_, _, _)),

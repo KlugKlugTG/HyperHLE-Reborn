@@ -97,6 +97,21 @@ impl State {
 #[allow(non_camel_case_types)]
 type fpos_t = off_t;
 
+// https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/popen.c
+// A pipe cannot be opened without spawning a child process.
+fn popen(env: &mut Environment, _command: ConstPtr<u8>, mode: ConstPtr<u8>) -> MutPtr<FILE> {
+    let error = if mode.is_null() {
+        crate::libc::errno::EFAULT
+    } else {
+        match env.mem.cstr_at_utf8(mode) {
+            Ok("r" | "w" | "r+" | "w+") => crate::libc::errno::ENOSYS,
+            _ => EINVAL,
+        }
+    };
+    set_errno(env, error);
+    MutPtr::null()
+}
+
 fn fopen(env: &mut Environment, filename: ConstPtr<u8>, mode: ConstPtr<u8>) -> MutPtr<FILE> {
     // Geometry Dash music bypass: FMOD's streaming pipeline livelocks inside
     // the emulator (see audio::music_bypass), so watch for the game opening
@@ -1088,6 +1103,7 @@ pub const CONSTANTS: ConstantExports = &[
 
 pub const FUNCTIONS: FunctionExports = &[
     // Standard C functions
+    export_c_func!(popen(_, _)),
     export_c_func!(fopen(_, _)),
     export_c_func_aliased!("fopen$DARWIN_EXTSN", fopen(_, _)),
     export_c_func!(fdopen(_, _)),

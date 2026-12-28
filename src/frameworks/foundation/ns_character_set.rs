@@ -27,20 +27,14 @@ const NEWLINE_CHARACTERS: [char; 7] = [
 // MARK: - Helpers for building sets from Unicode ranges
 // =========================================================================
 
-fn ascii_range_set(ranges: &[(u32, u32)]) -> HashSet<unichar> {
+fn ascii_range_set(ranges: &[(u32, u32)]) -> HashSet<u32> {
     unicode_range_set(ranges)
 }
 
-fn unicode_range_set(ranges: &[(u32, u32)]) -> HashSet<unichar> {
+fn unicode_range_set(ranges: &[(u32, u32)]) -> HashSet<u32> {
     let mut set = HashSet::new();
     for &(lo, hi) in ranges {
-        for cp in lo..=hi {
-            // Only BMP (plane 0) code points can be represented as a single
-            // UTF-16 code unit; ignore anything else.
-            if let Ok(uc) = unichar::try_from(cp) {
-                set.insert(uc);
-            }
-        }
+        set.extend(lo..=hi.min(0x10ffff));
     }
     set
 }
@@ -49,12 +43,62 @@ fn unicode_range_set(ranges: &[(u32, u32)]) -> HashSet<unichar> {
 // MARK: - Host object
 // =========================================================================
 
-#[derive(Default)]
+fn code_points(units: Vec<unichar>) -> impl Iterator<Item = u32> {
+    char::decode_utf16(units).map(|c| match c {
+        Ok(c) => u32::from(c),
+        Err(e) => u32::from(e.unpaired_surrogate()),
+    })
+}
+
+#[derive(Clone, Default)]
 struct CharacterSetHostObject {
-    set: HashSet<unichar>,
+    set: HashSet<u32>,
     inverted: bool,
 }
 impl HostObject for CharacterSetHostObject {}
+
+impl CharacterSetHostObject {
+    fn contains(&self, cp: u32) -> bool {
+        cp <= 0x10ffff && (self.set.contains(&cp) ^ self.inverted)
+    }
+
+    fn update(&mut self, points: impl Iterator<Item = u32>, add: bool) {
+        if add ^ self.inverted {
+            self.set.extend(points);
+        } else {
+            for cp in points {
+                self.set.remove(&cp);
+            }
+        }
+    }
+
+    fn is_superset(&self, other: &Self) -> bool {
+        match (self.inverted, other.inverted) {
+            (false, false) => self.set.is_superset(&other.set),
+            (true, false) => self.set.is_disjoint(&other.set),
+            (false, true) => self.set.union(&other.set).count() == 0x110000,
+            (true, true) => other.set.is_superset(&self.set),
+        }
+    }
+
+    fn combine(&mut self, other: &Self, union: bool) {
+        // A set stores either its members or the exclusions from its
+        // complement. Apply De Morgan's laws to the latter.
+        let inverted = if union {
+            self.inverted || other.inverted
+        } else {
+            self.inverted && other.inverted
+        };
+        self.set = match (self.inverted == inverted, other.inverted == inverted) {
+            (true, true) if union ^ inverted => self.set.union(&other.set).copied().collect(),
+            (true, true) => self.set.intersection(&other.set).copied().collect(),
+            (true, false) => self.set.difference(&other.set).copied().collect(),
+            (false, true) => other.set.difference(&self.set).copied().collect(),
+            (false, false) => unreachable!(),
+        };
+        self.inverted = inverted;
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -74,8 +118,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: Standard character sets
 
 + (id)characterSetWithCharactersInString:(id)string { // NSString*
-    let mut set = HashSet::new();
-    ns_string::for_each_code_unit(env, string, |_idx, c| { set.insert(c); });
+    let mut units = Vec::new();
+    ns_string::for_each_code_unit(env, string, |_idx, c| units.push(c));
+    let set = code_points(units).collect();
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
     autorelease(env, new)
@@ -170,22 +215,22 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)newlineCharacterSet {
-    let set = HashSet::from(NEWLINE_CHARACTERS.map(|c| unichar::try_from(c as u16).unwrap()));
+    let set = HashSet::from(NEWLINE_CHARACTERS.map(u32::from));
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
     autorelease(env, new)
 }
 
 + (id)whitespaceCharacterSet {
-    let set = HashSet::from(WHITESPACE_CHARACTERS.map(|c| unichar::try_from(c as u16).unwrap()));
+    let set = HashSet::from(WHITESPACE_CHARACTERS.map(u32::from));
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
     autorelease(env, new)
 }
 
 + (id)whitespaceAndNewlineCharacterSet {
-    let set1: HashSet<unichar> = HashSet::from(NEWLINE_CHARACTERS.map(|c| unichar::try_from(c as u16).unwrap()));
-    let set2: HashSet<unichar> = HashSet::from(WHITESPACE_CHARACTERS.map(|c| unichar::try_from(c as u16).unwrap()));
+    let set1: HashSet<u32> = HashSet::from(NEWLINE_CHARACTERS.map(u32::from));
+    let set2: HashSet<u32> = HashSet::from(WHITESPACE_CHARACTERS.map(u32::from));
     let set = set1.union(&set2).copied().collect();
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -225,7 +270,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (0x0000, 0x001F), // C0 controls
         (0x007F, 0x009F), // DEL + C1 controls
     ]);
-    set.insert(unichar::try_from(0x007Fu16).unwrap()); // DEL
+    set.insert(0x7f); // DEL
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
     autorelease(env, new)
@@ -267,7 +312,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         0x30C9, 0x30D0, 0x30D1, 0x30D3, 0x30D4, 0x30D6, 0x30D7, 0x30D9,
         0x30DA, 0x30DC, 0x30DD, 0x30F4, 0x30F7, 0x30F8, 0x30F9, 0x30FA,
     ] {
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     // Latin-1 letters with diacritics (excluding Æ, Ð, ×, Ø, Þ, ß, æ, ð,
     // ÷, ø, þ, ÿ has a decomposition so it *is* included).
@@ -276,7 +321,7 @@ pub const CLASSES: ClassExports = objc_classes! {
                       | 0x00E6 | 0x00F0 | 0x00F7 | 0x00F8 | 0x00FE) {
             continue;
         }
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     // Latin Extended-A, excluding the letters with no canonical
     // decomposition (Đđ, Ħħ, ı, ĸ, Łł, ŋŊ, Œœ, Ŧŧ, ſ).
@@ -286,17 +331,17 @@ pub const CLASSES: ClassExports = objc_classes! {
                       | 0x0166 | 0x0167 | 0x017F) {
             continue;
         }
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     // Greek letters with diacritics.
     for &cp in &[0x0386u32, 0x0388, 0x0389, 0x038A, 0x038C, 0x038E, 0x038F, 0x0390] {
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     for cp in 0x03AAu32..=0x03B0 {
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     for cp in 0x03CAu32..=0x03CE {
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
     // Cyrillic letters with diacritics (Ѐ, Ё, Ѓ, Ї, Ќ, Ѝ, Ў, Й and the
     // corresponding lowercase letters).
@@ -304,7 +349,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         0x0400u32, 0x0401, 0x0403, 0x0407, 0x040C, 0x040D, 0x040E, 0x0419,
         0x0439, 0x0450, 0x0451, 0x0453, 0x0457, 0x045C, 0x045D, 0x045E,
     ] {
-        set.insert(cp as unichar);
+        set.insert(cp);
     }
 
     let new: id = msg![env; this alloc];
@@ -332,7 +377,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (b'0' as u32, b'9' as u32),
     ]);
     for ch in b"-._~!$&'()*+,;=[]:" {
-        set.insert(unichar::try_from(*ch as u16).unwrap());
+        set.insert(u32::from(*ch));
     }
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -346,7 +391,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (b'0' as u32, b'9' as u32),
     ]);
     for ch in b"-._~!$&'()*+,;=:@/" {
-        set.insert(unichar::try_from(*ch as u16).unwrap());
+        set.insert(u32::from(*ch));
     }
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -360,7 +405,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (b'0' as u32, b'9' as u32),
     ]);
     for ch in b"-._~!$&'()*+,;=:@/?%" {
-        set.insert(unichar::try_from(*ch as u16).unwrap());
+        set.insert(u32::from(*ch));
     }
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -374,7 +419,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (b'0' as u32, b'9' as u32),
     ]);
     for ch in b"-._~!$&'()*+,;=:@/?" {
-        set.insert(unichar::try_from(*ch as u16).unwrap());
+        set.insert(u32::from(*ch));
     }
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -388,7 +433,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (b'0' as u32, b'9' as u32),
     ]);
     for ch in b"-._~!$&'()*+,;=" {
-        set.insert(unichar::try_from(*ch as u16).unwrap());
+        set.insert(u32::from(*ch));
     }
     let new: id = msg![env; this alloc];
     env.objc.borrow_mut::<CharacterSetHostObject>(new).set = set;
@@ -401,6 +446,54 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: NSCopying / NSMutableCopying
 
+- (bool)characterIsMember:(unichar)code_unit {
+    env.objc.borrow::<CharacterSetHostObject>(this).contains(u32::from(code_unit))
+}
+
+- (bool)longCharacterIsMember:(u32)cp {
+    env.objc.borrow::<CharacterSetHostObject>(this).contains(cp)
+}
+
+- (bool)hasMemberInPlane:(u8)plane {
+    if plane > 16 { return false; }
+    let host = env.objc.borrow::<CharacterSetHostObject>(this);
+    let mut members = host.set.iter().filter(|&&cp| cp >> 16 == u32::from(plane));
+    if host.inverted { members.count() < 65536 } else { members.next().is_some() }
+}
+
+- (bool)isSupersetOfSet:(id)other {
+    let host = env.objc.borrow::<CharacterSetHostObject>(this);
+    host.is_superset(env.objc.borrow::<CharacterSetHostObject>(other))
+}
+
+- (bool)isEqual:(id)other {
+    if this == other { return true; }
+    if other == nil { return false; }
+    // Check that other is also a character set before borrowing.
+    let cs_class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
+    let mcs_class = env.objc.get_known_class("_touchHLE_NSMutableCharacterSet", &mut env.mem);
+    let other_class: id = msg![env; other class];
+    let is_cs: bool = msg![env; other_class isSubclassOfClass:cs_class];
+    let is_mcs: bool = msg![env; other_class isSubclassOfClass:mcs_class];
+    if !is_cs && !is_mcs {
+        return false;
+    }
+    let a = env.objc.borrow::<CharacterSetHostObject>(this);
+    let b = env.objc.borrow::<CharacterSetHostObject>(other);
+    a.is_superset(b) && b.is_superset(a)
+}
+
+- (id)invertedSet {
+    let old = env.objc.borrow::<CharacterSetHostObject>(this);
+    let new_host = Box::new(CharacterSetHostObject {
+        set: old.set.clone(),
+        inverted: !old.inverted,
+    });
+    let class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
+    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
+    autorelease(env, new)
+}
+
 - (id)copyWithZone:(NSZonePtr)_zone {
     retain(env, this)
 }
@@ -412,8 +505,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         inverted: host.inverted,
     });
     let class = env.objc.get_known_class("_touchHLE_NSMutableCharacterSet", &mut env.mem);
-    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
-    autorelease(env, new)
+    env.objc.alloc_object(class, new_host, &mut env.mem)
 }
 
 @end
@@ -432,91 +524,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (bool)characterIsMember:(unichar)code_unit {
-    let host_object = env.objc.borrow::<CharacterSetHostObject>(this);
-    host_object.set.contains(&code_unit) ^ host_object.inverted
-}
-
-- (bool)hasMemberInPlane:(u8)plane {
-    if plane != 0 {
-        // We only track BMP (plane 0) characters.
-        return false;
-    }
-    let host = env.objc.borrow::<CharacterSetHostObject>(this);
-    !host.set.is_empty() ^ host.inverted
-}
-
-- (bool)isSupersetOfSet:(id)other { // NSCharacterSet*
-    // Check that every member of `other` is also a member of `this`.
-    // We iterate over all BMP code points that `other` contains.
-    // For performance we only test the other's explicit set members.
-    let other_set: HashSet<unichar> = {
-        let h = env.objc.borrow::<CharacterSetHostObject>(other);
-        h.set.clone()
-    };
-    let other_inverted = env.objc.borrow::<CharacterSetHostObject>(other).inverted;
-    let self_host = env.objc.borrow::<CharacterSetHostObject>(this);
-
-    if other_inverted {
-        // other is an inverted set — too large to iterate; log and return
-        // false.
-        log_dbg!("isSupersetOfSet: other is inverted, returning false (not supported)");
-        return false;
-    }
-    for &cp in &other_set {
-        let is_member = self_host.set.contains(&cp) ^ self_host.inverted;
-        if !is_member {
-            return false;
-        }
-    }
-    true
-}
-
-- (bool)isEqual:(id)other {
-    if this == other { return true; }
-    if other == nil { return false; }
-    // Check that other is also a character set before borrowing.
-    let cs_class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
-    let mcs_class = env.objc.get_known_class("_touchHLE_NSMutableCharacterSet", &mut env.mem);
-    let other_class: id = msg![env; other class];
-    let is_cs: bool = msg![env; other_class isSubclassOfClass:cs_class];
-    let is_mcs: bool = msg![env; other_class isSubclassOfClass:mcs_class];
-    if !is_cs && !is_mcs {
-        return false;
-    }
-    let a_set: HashSet<unichar>;
-    let a_inv: bool;
-    {
-        let a = env.objc.borrow::<CharacterSetHostObject>(this);
-        a_set = a.set.clone();
-        a_inv = a.inverted;
-    }
-    let b = env.objc.borrow::<CharacterSetHostObject>(other);
-    a_set == b.set && a_inv == b.inverted
-}
-
-- (id)invertedSet {
-    let old = env.objc.borrow::<CharacterSetHostObject>(this);
-    let new_host = Box::new(CharacterSetHostObject {
-        set: old.set.clone(),
-        inverted: !old.inverted,
-    });
-    let class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
-    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
-    autorelease(env, new)
-}
-
-- (id)mutableCopyWithZone:(NSZonePtr)_zone {
-    let old = env.objc.borrow::<CharacterSetHostObject>(this);
-    let new_host = Box::new(CharacterSetHostObject {
-        set: old.set.clone(),
-        inverted: old.inverted,
-    });
-    let class = env.objc.get_known_class("_touchHLE_NSMutableCharacterSet", &mut env.mem);
-    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
-    autorelease(env, new)
-}
-
 @end
 
 // =========================================================================
@@ -530,11 +537,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_class![env; _touchHLE_NSMutableCharacterSet allocWithZone:zone]
 }
 
-// NSMutableCopying — mutable copy is also mutable.
-- (id)mutableCopyWithZone:(NSZonePtr)_zone {
-    retain(env, this)
-}
-
 // Immutable copy.
 - (id)copyWithZone:(NSZonePtr)_zone {
     let host = env.objc.borrow::<CharacterSetHostObject>(this);
@@ -543,8 +545,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         inverted: host.inverted,
     });
     let class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
-    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
-    autorelease(env, new)
+    env.objc.alloc_object(class, new_host, &mut env.mem)
 }
 
 @end
@@ -563,61 +564,42 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (bool)characterIsMember:(unichar)code_unit {
-    let host_object = env.objc.borrow::<CharacterSetHostObject>(this);
-    host_object.set.contains(&code_unit) ^ host_object.inverted
-}
-
 // MARK: Mutation
 
 - (())addCharactersInString:(id)string { // NSString*
     let mut chars = Vec::new();
     ns_string::for_each_code_unit(env, string, |_idx, c| chars.push(c));
     let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for c in chars { host.set.insert(c); }
+    host.update(code_points(chars), true);
 }
 
 - (())removeCharactersInString:(id)string { // NSString*
     let mut chars = Vec::new();
     ns_string::for_each_code_unit(env, string, |_idx, c| chars.push(c));
     let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for c in chars { host.set.remove(&c); }
+    host.update(code_points(chars), false);
 }
 
 - (())addCharactersInRange:(NSRange)range {
     let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for cp in range.location..range.location.saturating_add(range.length) {
-        if let Ok(uc) = unichar::try_from(cp) {
-            host.set.insert(uc);
-        }
-    }
+    let end = range.location.saturating_add(range.length).min(0x110000);
+    host.update(range.location..end, true);
 }
 
 - (())removeCharactersInRange:(NSRange)range {
     let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for cp in range.location..range.location.saturating_add(range.length) {
-        if let Ok(uc) = unichar::try_from(cp) {
-            host.set.remove(&uc);
-        }
-    }
+    let end = range.location.saturating_add(range.length).min(0x110000);
+    host.update(range.location..end, false);
 }
 
 - (())unionWithCharacterSet:(id)other { // NSCharacterSet*
-    let other_chars: Vec<unichar> = {
-        let h = env.objc.borrow::<CharacterSetHostObject>(other);
-        h.set.iter().copied().collect()
-    };
-    let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for c in other_chars { host.set.insert(c); }
+    let rhs = env.objc.borrow::<CharacterSetHostObject>(other).clone();
+    env.objc.borrow_mut::<CharacterSetHostObject>(this).combine(&rhs, true);
 }
 
 - (())intersectWithCharacterSet:(id)other { // NSCharacterSet*
-    let other_set: HashSet<unichar> = {
-        let h = env.objc.borrow::<CharacterSetHostObject>(other);
-        h.set.clone()
-    };
-    let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    host.set.retain(|c| other_set.contains(c));
+    let rhs = env.objc.borrow::<CharacterSetHostObject>(other).clone();
+    env.objc.borrow_mut::<CharacterSetHostObject>(this).combine(&rhs, false);
 }
 
 - (())invert {
@@ -625,51 +607,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     host.inverted = !host.inverted;
 }
 
-- (id)invertedSet {
-    let old = env.objc.borrow::<CharacterSetHostObject>(this);
-    let new_host = Box::new(CharacterSetHostObject {
-        set: old.set.clone(),
-        inverted: !old.inverted,
-    });
-    let class = env.objc.get_known_class("_touchHLE_NSCharacterSet", &mut env.mem);
-    let new = env.objc.alloc_object(class, new_host, &mut env.mem);
-    autorelease(env, new)
+- (())formUnionWithCharacterSet:(id)other {
+    msg![env; this unionWithCharacterSet:other]
 }
 
-// `- (void)formUnionWithCharacterSet:(NSCharacterSet *)otherSet`
-// <https://developer.apple.com/documentation/foundation/nsmutablecharacterset/1416903-formunionwithcharacterset>
-//
-// Modifies the receiver so it contains all characters that exist in either
-// the receiver or another given character set.  This is equivalent to
-// `unionWithCharacterSet:` but uses the iOS 7+ naming convention that
-// appears in apps built against later SDKs.
-- (())formUnionWithCharacterSet:(id)other { // NSCharacterSet*
-    let other_chars: Vec<unichar> = {
-        let h = env.objc.borrow::<CharacterSetHostObject>(other);
-        h.set.iter().copied().collect()
-    };
-    let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    for c in other_chars { host.set.insert(c); }
-}
-
-// `- (void)formIntersectionWithCharacterSet:(NSCharacterSet *)otherSet`
-// <https://developer.apple.com/documentation/foundation/nsmutablecharacterset/1409073-formintersectionwithcharacterset>
-//
-// Modifies the receiver so it contains only characters that exist in both
-// the receiver and another given character set.  This is equivalent to
-// `intersectWithCharacterSet:`.
-- (())formIntersectionWithCharacterSet:(id)other { // NSCharacterSet*
-    let other_set: HashSet<unichar> = {
-        let h = env.objc.borrow::<CharacterSetHostObject>(other);
-        h.set.clone()
-    };
-    let host = env.objc.borrow_mut::<CharacterSetHostObject>(this);
-    host.set.retain(|c| other_set.contains(c));
+- (())formIntersectionWithCharacterSet:(id)other {
+    msg![env; this intersectWithCharacterSet:other]
 }
 
 - (bool)characterIsMemberOfSet:(unichar)code_unit {
-    let host_object = env.objc.borrow::<CharacterSetHostObject>(this);
-    host_object.set.contains(&code_unit) ^ host_object.inverted
+    msg![env; this characterIsMember:code_unit]
 }
 
 @end

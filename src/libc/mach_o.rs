@@ -115,29 +115,27 @@ fn getsectiondata(
     section_name: ConstPtr<u8>,
     size: MutPtr<u32>,
 ) -> MutPtr<u8> {
-    let segment_name = env.mem.cstr_at(segment_name);
-    let section_name = env.mem.cstr_at(section_name);
-    let segment_name = &segment_name[..segment_name.len().min(16)];
-    let section_name = &section_name[..section_name.len().min(16)];
-    let Some(section) = env
-        .bins
-        .iter()
-        .find(|image| image.text_base == header.to_bits())
-        .and_then(|image| {
-            image.sections.iter().find(|section| {
-                section.segment_name.as_bytes() == segment_name
-                    && section.name.as_bytes() == section_name
-            })
-        })
-    else {
+    if segment_name.is_null() || section_name.is_null() {
+        return Ptr::null();
+    }
+    let Some(slide) = image_slide(env, header) else {
         return Ptr::null();
     };
-    let address = section.addr;
-    let section_size = section.size;
+    let segment = env.mem.cstr_at(segment_name);
+    let section = env.mem.cstr_at(section_name);
+    let Some((_, addr, len)) = find_section(
+        env,
+        header,
+        &segment[..segment.len().min(16)],
+        &section[..section.len().min(16)],
+        false,
+    ) else {
+        return Ptr::null();
+    };
     if !size.is_null() {
-        env.mem.write(size, section_size);
+        env.mem.write(size, len as u32);
     }
-    Ptr::from_bits(address)
+    Ptr::from_bits((addr as u32).wrapping_add(slide))
 }
 
 // --- dyld API functions ---
@@ -148,59 +146,81 @@ fn _NSGetMachExecuteHeader(env: &mut Environment) -> ConstVoidPtr {
     Ptr::from_bits(_dyld_get_image_header(env, 0))
 }
 
-/// `uint32_t _dyld_image_count(void)` — returns the number of images
-/// (Mach-O binaries) currently loaded in the process address space.
-/// See: https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html
+#[derive(Clone, Copy)]
+pub(super) struct ImageInfo {
+    pub(super) name: ConstPtr<u8>,
+    pub(super) header: u32,
+    slide: u32,
+}
+
+// Keep the executable and guest images at their existing indices. Host
+// images have stable addresses and only append when dlopen loads another.
+// https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/dyldAPIs.cpp
+fn images(env: &mut Environment) -> &[ImageInfo] {
+    let images = env.libc_state.mach_o.images.get_or_insert_with(|| {
+        env.bins
+            .iter()
+            .map(|bin| ImageInfo {
+                name: env
+                    .mem
+                    .alloc_and_write_cstr(bin.loaded_path.as_bytes())
+                    .cast_const(),
+                header: bin.text_base,
+                slide: bin.slide,
+            })
+            .collect()
+    });
+    let host_count = images.len() - env.bins.len();
+    for host in &env.dyld.host_images.loaded[host_count..] {
+        images.push(ImageInfo {
+            name: host.name,
+            header: host.header,
+            slide: 0,
+        });
+    }
+    images
+}
+
+fn image_slide(env: &mut Environment, header: ConstVoidPtr) -> Option<u32> {
+    images(env)
+        .iter()
+        .find(|image| image.header == header.to_bits())
+        .map(|image| image.slide)
+}
+
+pub(super) fn image_containing_address(
+    env: &mut Environment,
+    address: u32,
+) -> Option<(usize, ImageInfo)> {
+    let index = env
+        .bins
+        .iter()
+        .position(|image| image.mapped_segments.iter().any(|r| r.contains(&address)))
+        .or_else(|| {
+            env.dyld
+                .host_images
+                .loaded
+                .iter()
+                .position(|image| address.wrapping_sub(image.header) < image.size)
+                .map(|i| env.bins.len() + i)
+        })?;
+    Some((index, images(env)[index]))
+}
+
 fn _dyld_image_count(env: &mut Environment) -> u32 {
-    env.bins.len() as u32
+    images(env).len() as u32
 }
 
-/// `const struct mach_header* _dyld_get_image_header(uint32_t image_index)`
-/// Returns the mach_header pointer for the image at `image_index`.
-/// The mach_header is located at the start of the __TEXT segment.
-fn _dyld_get_image_header(env: &mut Environment, image_index: u32) -> u32 {
-    let idx = image_index as usize;
-    if idx >= env.bins.len() {
-        log!(
-            "Warning: _dyld_get_image_header({}) out of range (only {} images loaded), returning 0",
-            image_index,
-            env.bins.len()
-        );
-        return 0;
-    }
-    env.bins[idx].text_base
+fn _dyld_get_image_header(env: &mut Environment, index: u32) -> u32 {
+    images(env).get(index as usize).map_or(0, |i| i.header)
 }
 
-/// `const char* _dyld_get_image_name(uint32_t image_index)`
-/// Returns a C-string pointer with the path of the image at `image_index`.
-/// We allocate the string in guest memory the first time it's requested.
-fn _dyld_get_image_name(env: &mut Environment, image_index: u32) -> ConstPtr<u8> {
-    let idx = image_index as usize;
-    if idx >= env.bins.len() {
-        log!(
-            "Warning: _dyld_get_image_name({}) out of range, returning NULL",
-            image_index
-        );
-        return Ptr::null();
-    }
-    let name = env.bins[idx].loaded_path.clone();
-    let len = name.len() as u32 + 1;
-    let ptr: MutPtr<u8> = env.mem.alloc(len).cast();
-    let dst = env.mem.bytes_at_mut(ptr, len);
-    dst[..name.len()].copy_from_slice(name.as_bytes());
-    dst[name.len()] = 0;
-    ptr.cast_const()
+fn _dyld_get_image_name(env: &mut Environment, index: u32) -> ConstPtr<u8> {
+    images(env).get(index as usize).map_or(Ptr::null(), |i| i.name)
 }
 
-/// `intptr_t _dyld_get_image_vmaddr_slide(uint32_t image_index)`
-/// Returns the offset added to this image's preferred virtual addresses.
-/// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dyld.3.html
-fn _dyld_get_image_vmaddr_slide(env: &mut Environment, image_index: u32) -> u32 {
-    let idx = image_index as usize;
-    if idx >= env.bins.len() {
-        return 0;
-    }
-    env.bins[idx].slide
+fn _dyld_get_image_vmaddr_slide(env: &mut Environment, index: u32) -> u32 {
+    images(env).get(index as usize).map_or(0, |i| i.slide)
 }
 
 /// `void _dyld_register_func_for_add_image(void (*func)(const struct mach_header *mh, intptr_t vmaddr_slide))`
@@ -212,27 +232,32 @@ fn _dyld_get_image_vmaddr_slide(env: &mut Environment, image_index: u32) -> u32 
 /// > bundle or a dynamic shared library) to the program. When this
 /// > function is first called, it is called once for each image that
 /// > is currently part of the program.
-///
-/// touchHLE finishes loading every binary and dylib before guest code
-/// starts executing, and we do not support dynamic image load / unload
-/// at runtime, so the documented contract collapses to: "invoke the
-/// callback exactly once for every already-loaded image". Each callback
-/// receives the loaded mach_header pointer and that image's actual slide.
 fn _dyld_register_func_for_add_image(env: &mut Environment, func: GuestFunction) {
     if func.to_ptr().is_null() {
         log!("Warning: _dyld_register_func_for_add_image(NULL) — ignored");
         return;
     }
-    log_dbg!(
-        "_dyld_register_func_for_add_image({:?}): invoking for {} already-loaded image(s).",
-        func,
-        env.bins.len()
-    );
-    // Snapshot the per-image data first because the callback runs guest
-    // code and `env.bins` may be borrowed during the call.
-    let images: Vec<(u32, u32)> = env.bins.iter().map(|b| (b.text_base, b.slide)).collect();
-    for (mh, slide) in images {
-        let _: () = func.call_from_host(env, (mh, slide));
+    // The callback can itself query dyld, so release the borrow first.
+    let current = images(env).to_vec();
+    env.libc_state.mach_o.add_callbacks.push(func);
+    for image in current {
+        let _: () = func.call_from_host(env, (image.header, image.slide));
+    }
+}
+
+/// Snapshot both lists before a guest callback can open another library.
+pub(super) fn notify_host_images(env: &mut Environment, old_count: usize) {
+    if env.libc_state.mach_o.add_callbacks.is_empty()
+        || old_count == env.dyld.host_images.loaded.len()
+    {
+        return;
+    }
+    let callbacks = env.libc_state.mach_o.add_callbacks.clone();
+    let start = env.bins.len() + old_count;
+    for image in images(env)[start..].to_vec() {
+        for func in &callbacks {
+            let _: () = func.call_from_host(env, (image.header, image.slide));
+        }
     }
 }
 
@@ -704,6 +729,8 @@ const NX_ARCH_INFOS: &[NXArchInfoEntry] = &[
 
 #[derive(Default)]
 pub struct State {
+    images: Option<Vec<ImageInfo>>,
+    add_callbacks: Vec<GuestFunction>,
     /// Cache of `(cputype, cpusubtype)` → guest pointer to an `NXArchInfoGuest`.
     ///
     /// Each entry is allocated lazily and lives for the duration of the
@@ -913,10 +940,9 @@ fn getsegmentdata(
     if name.is_null() {
         return Ptr::null();
     }
-    let Some(image) = env.bins.iter().find(|image| image.text_base == header.to_bits()) else {
+    let Some(slide) = image_slide(env, header) else {
         return Ptr::null();
     };
-    let slide = image.slide;
     let name = env.mem.cstr_at(name);
     let wanted = &name[..name.len().min(16)];
     let addr = header.to_bits();
@@ -947,47 +973,61 @@ fn getsegmentdata(
     Ptr::null()
 }
 
-/// Find a section in a 32-bit Mach-O header, returning its address in the
-/// header and the section's own metadata offset/size.
+/// Scan the requested Mach-O layout, including 64-bit images inspected by
+/// 32-bit callers. Keep file addresses wide until the guest ABI boundary.
+/// https://github.com/apple-oss-distributions/cctools/blob/main/libmacho/getsecbyname.c
 fn find_section(
     env: &Environment,
     header: ConstVoidPtr,
     segname: &[u8],
     sectname: &[u8],
-) -> Option<(MutPtr<u8>, u32, u32)> {
-    let header_bits = header.to_bits();
-    let ncmds = read_u32(env, header_bits + 16);
-    let mut cmd_ptr = header_bits + MACH_HEADER_SIZE;
-    for _ in 0..ncmds {
-        let cmd: u32 = read_u32(env, cmd_ptr);
-        let cmdsize: u32 = read_u32(env, cmd_ptr + 4);
-        if cmdsize < 8 {
+    wide: bool,
+) -> Option<(MutPtr<u8>, u64, u64)> {
+    let (header_size, segment_cmd, segment_size, section_size) = if wide {
+        (32, 0x19, 72, 80)
+    } else {
+        (MACH_HEADER_SIZE, LC_SEGMENT, SEGMENT_COMMAND_SIZE, SECTION_SIZE)
+    };
+    let base = header.to_bits();
+    let mut cursor = base.checked_add(header_size)?;
+    let end = cursor.checked_add(read_u32(env, base + 20))?;
+    let field = |addr| {
+        let low = u64::from(read_u32(env, addr));
+        if wide {
+            low | (u64::from(read_u32(env, addr + 4)) << 32)
+        } else {
+            low
+        }
+    };
+    for _ in 0..read_u32(env, base + 16) {
+        if end - cursor < 8 {
             return None;
         }
-        if cmd == LC_SEGMENT {
-            if cmdsize < SEGMENT_COMMAND_SIZE {
+        let cmdsize = read_u32(env, cursor + 4);
+        if cmdsize < 8 || cmdsize > end - cursor {
+            return None;
+        }
+        if read_u32(env, cursor) == segment_cmd {
+            if cmdsize < segment_size {
                 return None;
             }
-            let nsects = read_u32(env, cmd_ptr + 48);
-            if nsects > (cmdsize - SEGMENT_COMMAND_SIZE) / SECTION_SIZE {
+            let count = read_u32(env, cursor + segment_size - 8);
+            if count > (cmdsize - segment_size) / section_size {
                 return None;
             }
-            let mut sect_ptr = cmd_ptr + SEGMENT_COMMAND_SIZE;
-            for _ in 0..nsects {
-                let name_ptr: MutPtr<u8> = Ptr::from_bits(sect_ptr);
-                let seg_ptr: MutPtr<u8> = Ptr::from_bits(sect_ptr + 16);
-                if fixed_name_matches(env, name_ptr, sectname)
-                    && fixed_name_matches(env, seg_ptr, segname)
+            let mut section = cursor + segment_size;
+            for _ in 0..count {
+                let name: MutPtr<u8> = Ptr::from_bits(section);
+                if fixed_name_matches(env, name, sectname)
+                    && fixed_name_matches(env, name + 16, segname)
                 {
-                    let addr: u32 = read_u32(env, sect_ptr + 32);
-                    let size: u32 = read_u32(env, sect_ptr + 36);
-                    let section: MutPtr<u8> = Ptr::from_bits(sect_ptr);
-                    return Some((section, addr, size));
+                    let size_offset = if wide { 40 } else { 36 };
+                    return Some((name, field(section + 32), field(section + size_offset)));
                 }
-                sect_ptr += SECTION_SIZE;
+                section += section_size;
             }
         }
-        cmd_ptr += cmdsize;
+        cursor += cmdsize;
     }
     None
 }
@@ -1005,7 +1045,7 @@ fn getsectbynamefromheader(
     }
     let seg = env.mem.cstr_at(segname).to_vec();
     let sect = env.mem.cstr_at(sectname).to_vec();
-    match find_section(env, header, &seg, &sect) {
+    match find_section(env, header, &seg, &sect, false) {
         Some((ptr, _, _)) => ptr.cast(),
         None => MutVoidPtr::null(),
     }
@@ -1020,19 +1060,43 @@ fn getsectdatafromheader(
     sectname: ConstPtr<u8>,
     size_out: MutPtr<u32>,
 ) -> MutVoidPtr {
-    if header.is_null() || segname.is_null() || sectname.is_null() {
-        return MutVoidPtr::null();
+    let (data, size) = section_data(env, header, segname, sectname, false);
+    if !size_out.is_null() {
+        env.mem.write(size_out, size as u32);
     }
-    let seg = env.mem.cstr_at(segname).to_vec();
-    let sect = env.mem.cstr_at(sectname).to_vec();
-    let Some((_, addr, size)) = find_section(env, header, &seg, &sect) else {
-        return MutVoidPtr::null();
-    };
+    data
+}
+
+fn getsectdatafromheader_64(
+    env: &mut Environment,
+    header: ConstVoidPtr,
+    segname: ConstPtr<u8>,
+    sectname: ConstPtr<u8>,
+    size_out: MutPtr<u64>,
+) -> MutVoidPtr {
+    let (data, size) = section_data(env, header, segname, sectname, true);
     if !size_out.is_null() {
         env.mem.write(size_out, size);
     }
-    // getsectdatafromheader returns the unslid address in the header.
-    MutVoidPtr::from_bits(addr)
+    data
+}
+
+fn section_data(
+    env: &Environment,
+    header: ConstVoidPtr,
+    segname: ConstPtr<u8>,
+    sectname: ConstPtr<u8>,
+    wide: bool,
+) -> (MutVoidPtr, u64) {
+    if header.is_null() || segname.is_null() || sectname.is_null() {
+        return (MutVoidPtr::null(), 0);
+    }
+    let seg = env.mem.cstr_at(segname);
+    let sect = env.mem.cstr_at(sectname);
+    match find_section(env, header, seg, sect, wide) {
+        Some((_, addr, size)) => (MutVoidPtr::from_bits(addr as u32), size),
+        None => (MutVoidPtr::null(), 0),
+    }
 }
 
 /// `int NSVersionOfLinkTimeLibrary(const char *libraryName)` — version of
@@ -1044,15 +1108,9 @@ fn NSVersionOfLinkTimeLibrary(_env: &mut Environment, _library_name: ConstPtr<u8
     0
 }
 
-pub const FUNCTIONS: FunctionExports = &[
-    export_c_func!(get_end()),
-    export_c_func!(get_etext()),
-    export_c_func!(getsectiondata(_, _, _, _)),
-    export_c_func!(getsegmentdata(_, _, _)),
-    export_c_func!(host_info(_, _, _, _)),
-    export_c_func!(_NSGetMachExecuteHeader()),
-    export_c_func!(getsectbynamefromheader(_, _, _)),
-    export_c_func!(getsectdatafromheader(_, _, _, _)),
+pub const KERNEL_FUNCTIONS: FunctionExports = &[export_c_func!(host_info(_, _, _, _))];
+
+pub const DYLD_FUNCTIONS: FunctionExports = &[
     export_c_func!(_dyld_image_count()),
     export_c_func!(_dyld_get_image_header(_)),
     export_c_func!(_dyld_get_image_name(_)),
@@ -1060,8 +1118,54 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(NSVersionOfLinkTimeLibrary(_)),
     export_c_func!(_dyld_register_func_for_add_image(_)),
     export_c_func!(_dyld_register_func_for_remove_image(_)),
+];
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(get_end()),
+    export_c_func!(get_etext()),
+    export_c_func!(getsectiondata(_, _, _, _)),
+    export_c_func!(getsegmentdata(_, _, _)),
+    export_c_func!(_NSGetMachExecuteHeader()),
+    export_c_func!(getsectbynamefromheader(_, _, _)),
+    export_c_func!(getsectdatafromheader_64(_, _, _, _)),
+    export_c_func!(getsectdatafromheader(_, _, _, _)),
     export_c_func!(NXGetArchInfoFromCpuType(_, _)),
     export_c_func!(NXGetArchInfoFromName(_)),
     export_c_func!(NXGetLocalArchInfo()),
     export_c_func!(NXGetAllArchInfos()),
 ];
+
+#[cfg(test)]
+mod image_tests {
+    use super::*;
+
+    #[test]
+    fn host_image_has_a_readable_install_name_and_bounded_commands() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let path = crate::libc::SYSTEM_C.path;
+        env.dyld
+            .load_host_image(&mut env.mem, &crate::libc::SYSTEM_C)
+            .unwrap();
+        let image = *images(&mut env).last().unwrap();
+        assert_eq!(env.mem.cstr_at(image.name), path.as_bytes());
+        assert_eq!(read_u32(&env, image.header), 0xfeedface);
+        let end = image.header + MACH_HEADER_SIZE + read_u32(&env, image.header + 20);
+        let segment = image.header + MACH_HEADER_SIZE;
+        assert_eq!(read_u32(&env, segment), LC_SEGMENT);
+        assert_eq!(read_u32(&env, segment + 4), SEGMENT_COMMAND_SIZE + SECTION_SIZE);
+        let id = segment + read_u32(&env, segment + 4);
+        assert_eq!(read_u32(&env, id), 0xd);
+        assert_eq!(id + read_u32(&env, id + 4), end);
+        assert_eq!(id + read_u32(&env, id + 8), image.name.to_bits());
+        let count = _dyld_image_count(&mut env);
+        assert!(_dyld_get_image_name(&mut env, count).is_null());
+        assert_eq!(_dyld_get_image_header(&mut env, count), 0);
+    }
+}

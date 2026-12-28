@@ -709,7 +709,83 @@ fn u_charName(env: &mut Environment, c: i32, choice: i32, out: MutPtr<u8>, capac
     len
 }
 
+// The caller has already consumed the lead byte. Stop before the first
+// invalid continuation so a subsequent U8_NEXT can process it.
+// https://github.com/unicode-org/icu/blob/main/icu4c/source/common/utf_impl.cpp
+fn decode_utf8_tail(lead: i32, strict: i8, mut next: impl FnMut() -> Option<u8>) -> (i32, i32) {
+    let error = |count: i32| {
+        let value = match strict {
+            -3 => 0xfffd,
+            ..=-1 => -1,
+            _ => [0x15, 0x9f, 0xffff, 0x10ffff][count as usize],
+        };
+        (value, count)
+    };
+    let (mut cp, count) = match lead {
+        0xc2..=0xdf => (lead & 31, 1),
+        0xe0..=0xef => (lead & 15, 2),
+        0xf0..=0xf4 => (lead & 7, 3),
+        _ => return error(0),
+    };
+    for i in 0..count {
+        let Some(byte @ 0x80..=0xbf) = next() else {
+            return error(i);
+        };
+        if i == 0 && match lead {
+            0xe0 => byte < 0xa0,
+            0xed => strict != -2 && byte >= 0xa0,
+            0xf0 => byte < 0x90,
+            0xf4 => byte >= 0x90,
+            _ => false,
+        } {
+            return error(0);
+        }
+        cp = (cp << 6) | i32::from(byte & 63);
+    }
+    if strict > 0 && ((0xfdd0..=0xfdef).contains(&cp) || cp & 0xffff >= 0xfffe) {
+        return error(count);
+    }
+    (cp, count)
+}
+
+fn utf8_nextCharSafeBody(
+    env: &mut Environment,
+    bytes: ConstPtr<u8>,
+    index: MutPtr<i32>,
+    length: i32,
+    lead: i32,
+    strict: i8,
+) -> i32 {
+    let start = env.mem.read(index);
+    let mut pos = start;
+    let (cp, used) = decode_utf8_tail(lead, strict, || {
+        if pos < 0 || pos == i32::MAX || (length >= 0 && pos >= length) {
+            return None;
+        }
+        let byte = env.mem.read(bytes + pos as u32);
+        pos += 1;
+        Some(byte)
+    });
+    env.mem.write(index, start + used);
+    cp
+}
+
+#[test]
+fn utf8_tail_respects_boundaries_and_error_modes() {
+    let decode = |lead, strict, bytes: &[u8]| {
+        let mut iter = bytes.iter().copied();
+        decode_utf8_tail(lead, strict, || iter.next())
+    };
+    assert_eq!(decode(0xf0, -1, &[0x9f, 0x98, 0x80]), (0x1f600, 3));
+    assert_eq!(decode(0xf0, -1, &[0x9f, 0x98]), (-1, 2));
+    assert_eq!(decode(0xe0, -3, &[0x80, 0x80]), (0xfffd, 0));
+    assert_eq!(decode(0xed, -2, &[0xa0, 0x80]), (0xd800, 2));
+    assert_eq!(decode(0xed, -1, &[0xa0, 0x80]), (-1, 0));
+    assert_eq!(decode(0xe2, -3, &[0x82, b'x']), (0xfffd, 1));
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(utf8_nextCharSafeBody(_, _, _, _, _)),
     export_c_func!(u_getNumericValue(_)),
     export_c_func!(u_charAge(_, _)),
     export_c_func!(u_getIntPropertyValue(_, _)),

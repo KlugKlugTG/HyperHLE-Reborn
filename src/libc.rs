@@ -11,6 +11,7 @@
 //!
 //! - Apple's [iOS Manual Pages](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/) (contains what would be `man` pages if iOS had a command line)
 
+use crate::dyld::HostDylib;
 use crate::mem::MutPtr;
 
 pub mod aio;
@@ -70,25 +71,20 @@ pub mod utime;
 pub mod uuid;
 pub mod wchar;
 
-pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
+pub const DYLIB: HostDylib = HostDylib {
     path: "/usr/lib/libSystem.B.dylib",
     aliases: &[
         "/usr/lib/libSystem.dylib",
-        // Darwin's split libSystem install names. These components already
-        // have guest exports in the consolidated libc table below. Aliases
-        // avoid duplicating symbols or trying to load a host Mach-O image.
+        // Components whose exports are still in the umbrella table.
         "/usr/lib/system/libcompiler_rt.dylib",
         "/usr/lib/system/libcopyfile.dylib",
         "/usr/lib/system/libdispatch.dylib",
-        "/usr/lib/system/libdyld.dylib",
         "/usr/lib/system/libkeymgr.dylib",
         "/usr/lib/system/libmacho.dylib",
         "/usr/lib/system/libnotify.dylib",
         "/usr/lib/system/libsystem_blocks.dylib",
-        "/usr/lib/system/libsystem_c.dylib",
         "/usr/lib/system/libsystem_dnssd.dylib",
         "/usr/lib/system/libsystem_info.dylib",
-        "/usr/lib/system/libsystem_kernel.dylib",
         "/usr/lib/system/libsystem_m.dylib",
         "/usr/lib/system/libsystem_notify.dylib",
         "/usr/lib/system/libunwind.dylib",
@@ -106,13 +102,41 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     ],
     class_exports: &[dispatch::CLASSES],
     constant_exports: &[
-        ctype::CONSTANTS,
         dispatch::CONSTANTS,
-        globals::CONSTANTS,
         netdb::CONSTANTS,
-        stdio::CONSTANTS,
-        mach::init::CONSTANTS,
         math::CONSTANTS,
+    ],
+    function_exports: &[
+        blocks::FUNCTIONS,
+        crypto::FUNCTIONS,
+        dispatch::FUNCTIONS,
+        dns_sd::FUNCTIONS,
+        keymgr::FUNCTIONS,
+        mach_o::FUNCTIONS,
+        math::FUNCTIONS,
+        netdb::FUNCTIONS,
+        notify::FUNCTIONS,
+        posix_io::copyfile::FUNCTIONS,
+        pwd::FUNCTIONS,
+        resolv::FUNCTIONS,
+    ],
+};
+
+// libSystem re-exports its component libraries. Each has its own install
+// name, header and code addresses, including when linked via the umbrella.
+// https://github.com/apple-oss-distributions/Libsystem/blob/Libsystem-169.3/requiredlibs
+// https://github.com/apple-oss-distributions/Libsystem/blob/Libsystem-169.3/xcodescripts/linker_arguments.sh
+pub const REEXPORTS: &[&HostDylib] = &[&SYSTEM_C, &SYSTEM_KERNEL, &DYLD];
+
+// https://github.com/apple-oss-distributions/Libc/blob/Libc-825.26/Libc.xcodeproj/project.pbxproj
+pub const SYSTEM_C: HostDylib = HostDylib {
+    path: "/usr/lib/system/libsystem_c.dylib",
+    aliases: &[],
+    class_exports: &[],
+    constant_exports: &[
+        ctype::CONSTANTS,
+        globals::CONSTANTS,
+        stdio::CONSTANTS,
         signal::CONSTANTS,
         ssp::CONSTANTS,
     ],
@@ -120,58 +144,28 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         aio::FUNCTIONS,
         arpa::inet::FUNCTIONS,
         asl::FUNCTIONS,
-        blocks::FUNCTIONS,
         clocale::FUNCTIONS,
-        codesign::FUNCTIONS,
         ctype::FUNCTIONS,
         cxxabi::FUNCTIONS,
-        crypto::FUNCTIONS,
         dirent::FUNCTIONS,
-        dispatch::FUNCTIONS,
-        dlfcn::FUNCTIONS,
-        dns_sd::FUNCTIONS,
         errno::FUNCTIONS,
         execinfo::FUNCTIONS,
         fnmatch::FUNCTIONS,
         glob::FUNCTIONS,
         hashtable::FUNCTIONS,
         ifaddrs::FUNCTIONS,
-        keymgr::FUNCTIONS,
         libkern::os_atomic::FUNCTIONS,
         libkern::os_cache_control::FUNCTIONS,
-        mach::arm::task::FUNCTIONS,
-        mach::arm::thread_act::FUNCTIONS,
-        mach::error::FUNCTIONS,
-        mach::exception::FUNCTIONS,
-        libkern::task::FUNCTIONS,
-        mach::host::FUNCTIONS,
-        mach::init::FUNCTIONS,
-        mach::mach_port::FUNCTIONS,
-        mach::message::FUNCTIONS,
-        mach::semaphore::FUNCTIONS,
-        mach::thread_info::FUNCTIONS,
-        mach::time::FUNCTIONS,
-        mach::vm_map::FUNCTIONS,
-        mach_o::FUNCTIONS,
         malloc::FUNCTIONS,
-        math::FUNCTIONS,
-        mmap::FUNCTIONS,
         net::if_::FUNCTIONS,
-        netdb::FUNCTIONS,
-        notify::FUNCTIONS,
-        posix_io::FUNCTIONS,
-        posix_io::copyfile::FUNCTIONS,
-        posix_io::stat::FUNCTIONS,
-        posix_io::statvfs::FUNCTIONS,
+        posix_io::C_FUNCTIONS,
         pthread::cond::FUNCTIONS,
         pthread::key::FUNCTIONS,
         pthread::mutex::FUNCTIONS,
         pthread::once::FUNCTIONS,
         pthread::rwlock::FUNCTIONS,
         pthread::thread::FUNCTIONS,
-        pwd::FUNCTIONS,
         regex::FUNCTIONS,
-        resolv::FUNCTIONS,
         sched::FUNCTIONS,
         semaphore::FUNCTIONS,
         setjmp::FUNCTIONS,
@@ -182,14 +176,9 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         stdlib::FUNCTIONS,
         stdlib::qsort::FUNCTIONS,
         string::FUNCTIONS,
-        sys::mount::FUNCTIONS,
-        sys::ptrace::FUNCTIONS,
-        sys::resource::FUNCTIONS,
+        sys::socket::C_FUNCTIONS,
         sys::timeb::FUNCTIONS,
-        sys::socket::FUNCTIONS,
         sys::utsname::FUNCTIONS,
-        sys::wait::FUNCTIONS,
-        sys::xattr::FUNCTIONS,
         sysctl::FUNCTIONS,
         syslog::FUNCTIONS,
         time::FUNCTIONS,
@@ -201,11 +190,56 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     ],
 };
 
+// https://github.com/apple-oss-distributions/xnu/tree/xnu-2050.18.24/libsyscall
+pub const SYSTEM_KERNEL: HostDylib = HostDylib {
+    path: "/usr/lib/system/libsystem_kernel.dylib",
+    aliases: &[],
+    class_exports: &[],
+    constant_exports: &[mach::init::CONSTANTS],
+    function_exports: &[
+        codesign::FUNCTIONS,
+        libkern::task::FUNCTIONS,
+        mach::arm::task::FUNCTIONS,
+        mach::arm::thread_act::FUNCTIONS,
+        mach::error::FUNCTIONS,
+        mach::exception::FUNCTIONS,
+        mach::host::FUNCTIONS,
+        mach::init::FUNCTIONS,
+        mach::mach_port::FUNCTIONS,
+        mach::message::FUNCTIONS,
+        mach::semaphore::FUNCTIONS,
+        mach::thread_info::FUNCTIONS,
+        mach::time::FUNCTIONS,
+        mach::vm_map::FUNCTIONS,
+        mach_o::KERNEL_FUNCTIONS,
+        mmap::FUNCTIONS,
+        posix_io::FUNCTIONS,
+        posix_io::stat::FUNCTIONS,
+        posix_io::statvfs::FUNCTIONS,
+        sys::mount::FUNCTIONS,
+        sys::ptrace::FUNCTIONS,
+        sys::resource::FUNCTIONS,
+        sys::socket::FUNCTIONS,
+        sys::wait::FUNCTIONS,
+        sys::xattr::FUNCTIONS,
+        unistd::KERNEL_FUNCTIONS,
+    ],
+};
+
+pub const DYLD: HostDylib = HostDylib {
+    path: "/usr/lib/system/libdyld.dylib",
+    aliases: &[],
+    class_exports: &[],
+    constant_exports: &[],
+    function_exports: &[dlfcn::FUNCTIONS, mach_o::DYLD_FUNCTIONS],
+};
+
 /// Container for state of various child modules
 #[derive(Default)]
 pub struct State {
     system_components: system_components::State,
     aio: aio::State,
+    asl: asl::State,
     cxxabi: cxxabi::State,
     dirent: dirent::State,
     dispatch: dispatch::State,

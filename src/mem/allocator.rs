@@ -421,16 +421,19 @@ impl Allocator {
     }
 
     /// Find free pages at or above `minimum`, honoring a Mach alignment mask.
-    pub fn alloc_aligned(&mut self, size: GuestUSize, mask: VAddr, minimum: VAddr) -> VAddr {
+    pub fn find_aligned(&self, size: GuestUSize, mask: VAddr, minimum: VAddr) -> Option<VAddr> {
         let mask = mask | PAGE_SIZE_ALIGN_MASK;
-        let base = self.unused_chunks.iter().find_map(|chunk| {
+        self.unused_chunks.iter().find_map(|chunk| {
             let start = chunk.base.max(minimum);
             let address = start.checked_add(mask)? & !mask;
             let end = u64::from(address) + u64::from(size);
             (address >= start && end <= u64::from(chunk.base) + u64::from(chunk.size.get()))
                 .then_some(address)
-        });
-        match base {
+        })
+    }
+
+    pub fn alloc_aligned(&mut self, size: GuestUSize, mask: VAddr, minimum: VAddr) -> VAddr {
+        match self.find_aligned(size, mask, minimum) {
             Some(base) if self.alloc_fixed(base, size) => base,
             _ => 0,
         }

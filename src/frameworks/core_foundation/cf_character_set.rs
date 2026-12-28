@@ -44,6 +44,10 @@ fn CFCharacterSetCreateInvertedSet(env: &mut Environment, _allocator: CFAllocato
     retain(env, inverted)
 }
 
+fn CFCharacterSetCreateCopy(env: &mut Environment, _allocator: CFAllocatorRef, set: id) -> id {
+    msg![env; set copy]
+}
+
 fn CFCharacterSetCreateMutableCopy(env: &mut Environment, _allocator: CFAllocatorRef, set: id) -> id {
     msg![env; set mutableCopy]
 }
@@ -53,7 +57,11 @@ fn CFCharacterSetHasMemberInPlane(env: &mut Environment, set: id, plane: u8) -> 
 }
 
 fn CFCharacterSetIsLongCharacterMember(env: &mut Environment, set: id, character: u32) -> bool {
-    u16::try_from(character).is_ok_and(|unit| msg![env; set characterIsMember:unit])
+    msg![env; set longCharacterIsMember:character]
+}
+
+fn CFCharacterSetIsCharacterMember(env: &mut Environment, set: id, character: u16) -> bool {
+    msg![env; set characterIsMember:character]
 }
 
 fn CFCharacterSetIsSupersetOfSet(env: &mut Environment, set: id, other: id) -> bool {
@@ -113,6 +121,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFCharacterSetUnion(_, _)),
     export_c_func!(CFCharacterSetInvert(_)),
     export_c_func!(CFCharacterSetCreateInvertedSet(_, _)),
+    export_c_func!(CFCharacterSetCreateCopy(_, _)),
+    export_c_func!(CFCharacterSetIsCharacterMember(_, _)),
     export_c_func!(CFCharacterSetCreateMutableCopy(_, _)),
     export_c_func!(CFCharacterSetHasMemberInPlane(_, _)),
     export_c_func!(CFCharacterSetIsLongCharacterMember(_, _)),
@@ -122,3 +132,41 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFCharacterSetCreateWithCharactersInRange(_, _)),
     export_c_func!(CFCharacterSetGetPredefined(_)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // https://github.com/apple-oss-distributions/CF/blob/main/CFCharacterSet.h
+    #[test]
+    fn copies_preserve_supplementary_members_and_are_independent() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let original = CFCharacterSetCreateMutable(&mut env, CFAllocatorRef::null());
+        let range = NSRange { location: 0xffff, length: 2 };
+        CFCharacterSetAddCharactersInRange(&mut env, original, range);
+        let copy = CFCharacterSetCreateCopy(&mut env, CFAllocatorRef::null(), original);
+        let mutable = CFCharacterSetCreateMutableCopy(&mut env, CFAllocatorRef::null(), original);
+        CFCharacterSetRemoveCharactersInRange(&mut env, original, range);
+        assert!(!CFCharacterSetHasMemberInPlane(&mut env, original, 1));
+        assert!(CFCharacterSetIsCharacterMember(&mut env, copy, 0xffff));
+        assert!(CFCharacterSetIsLongCharacterMember(&mut env, copy, 0x10000));
+        assert!(CFCharacterSetHasMemberInPlane(&mut env, mutable, 1));
+        CFCharacterSetInvert(&mut env, mutable);
+        assert!(CFCharacterSetHasMemberInPlane(&mut env, mutable, 0));
+        CFCharacterSetUnion(&mut env, mutable, copy);
+        assert!(CFCharacterSetIsSupersetOfSet(&mut env, mutable, copy));
+        CFCharacterSetRemoveCharactersInRange(&mut env, mutable, range);
+        CFCharacterSetIntersect(&mut env, mutable, copy);
+        assert!(!CFCharacterSetHasMemberInPlane(&mut env, mutable, 1));
+        for set in [original, copy, mutable] {
+            crate::objc::release(&mut env, set);
+        }
+    }
+}

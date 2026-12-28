@@ -593,16 +593,13 @@ fn execl(
     _arg0: ConstPtr<u8>,
     _args: DotDotDot,
 ) -> i32 {
-    log!(
-        "Warning: execl({:?}) unsupported; returning -1/ENOSYS",
-        env.mem.cstr_at_utf8(path).unwrap_or_default()
-    );
-    set_errno(env, ENOSYS);
-    -1
+    unsupported_exec(env, path)
 }
 
-// Like execl, this reports a guest error without replacing the emulator.
-fn execvp(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8>>) -> i32 {
+// The emulator has no child process or replacement image support. Report
+// errors to the guest without passing commands or paths to the host.
+// https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/exec.3
+fn unsupported_exec(env: &mut Environment, file: ConstPtr<u8>) -> i32 {
     let error = if file.is_null() {
         EFAULT
     } else if env.mem.read(file) == 0 {
@@ -612,6 +609,40 @@ fn execvp(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8
     };
     set_errno(env, error);
     -1
+}
+
+fn execle(env: &mut Environment, path: ConstPtr<u8>, arg0: ConstPtr<u8>, args: DotDotDot) -> i32 {
+    execl(env, path, arg0, args)
+}
+
+fn execlp(env: &mut Environment, file: ConstPtr<u8>, arg0: ConstPtr<u8>, args: DotDotDot) -> i32 {
+    execl(env, file, arg0, args)
+}
+
+fn execv(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8>>) -> i32 {
+    unsupported_exec(env, file)
+}
+
+fn execvp(env: &mut Environment, file: ConstPtr<u8>, _argv: ConstPtr<ConstPtr<u8>>) -> i32 {
+    unsupported_exec(env, file)
+}
+
+fn execvP(
+    env: &mut Environment,
+    file: ConstPtr<u8>,
+    _search_path: ConstPtr<u8>,
+    _argv: ConstPtr<ConstPtr<u8>>,
+) -> i32 {
+    unsupported_exec(env, file)
+}
+
+fn execve(
+    env: &mut Environment,
+    file: ConstPtr<u8>,
+    _argv: ConstPtr<ConstPtr<u8>>,
+    _envp: ConstPtr<ConstPtr<u8>>,
+) -> i32 {
+    unsupported_exec(env, file)
 }
 
 /// `size_t confstr(int name, char *buf, size_t len)` — returns a
@@ -960,41 +991,49 @@ fn tcflush(_env: &mut Environment, _fd: i32, _queue_selector: i32) -> i32 {
     0
 }
 
-pub const FUNCTIONS: FunctionExports = &[
-    export_c_func!(posix_spawn(_, _, _, _, _, _)),
+pub const KERNEL_FUNCTIONS: FunctionExports = &[
     export_c_func!(syscall(_, _)),
-    export_c_func!(sleep(_)),
-    export_c_func!(usleep(_)),
-    export_c_func!(alarm(_)),
     export_c_func!(getpid()),
     export_c_func!(getppid()),
     export_c_func!(getuid()),
     export_c_func!(geteuid()),
     export_c_func!(getegid()),
-    export_c_func!(isatty(_)),
     export_c_func!(access(_, _)),
     export_c_func!(faccessat(_, _, _, _)),
     export_c_func!(unlink(_)),
     export_c_func!(rmdir(_)),
     export_c_func!(link(_, _)),
     export_c_func!(symlink(_, _)),
-    export_c_func!(gethostname(_, _)),
-    export_c_func!(getdomainname(_, _)),
-    export_c_func!(getpagesize()),
     export_c_func!(getgid()),
     export_c_func!(readlink(_, _, _)),
     export_c_func!(getdtablesize()),
-    export_c_func!(sysconf(_)),
     export_c_func!(pipe(_)),
-    export_c_func!(execl(_, _, _)),
-    export_c_func!(execvp(_, _)),
+    export_c_func!(execve(_, _, _)),
     export_c_func!(utimes(_, _)),
-    export_c_func!(confstr(_, _, _)),
-    export_c_func!(fork()),
-    export_c_func!(sbrk(_)),
     export_c_func!(sync()),
     export_c_func!(getiopolicy_np(_, _)),
     export_c_func!(setiopolicy_np(_, _, _)),
+];
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(posix_spawn(_, _, _, _, _, _)),
+    export_c_func!(sleep(_)),
+    export_c_func!(usleep(_)),
+    export_c_func!(alarm(_)),
+    export_c_func!(isatty(_)),
+    export_c_func!(gethostname(_, _)),
+    export_c_func!(getdomainname(_, _)),
+    export_c_func!(getpagesize()),
+    export_c_func!(sysconf(_)),
+    export_c_func!(execl(_, _, _)),
+    export_c_func!(execle(_, _, _)),
+    export_c_func!(execlp(_, _, _)),
+    export_c_func!(execv(_, _)),
+    export_c_func!(execvp(_, _)),
+    export_c_func!(execvP(_, _, _)),
+    export_c_func!(confstr(_, _, _)),
+    export_c_func!(fork()),
+    export_c_func!(sbrk(_)),
     export_c_func!(getprogname()),
     export_c_func!(tcgetattr(_, _)),
     export_c_func!(tcsetattr(_, _, _)),
@@ -1004,6 +1043,26 @@ pub const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unsupported_process_launch_sets_guest_errno() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let path = env.mem.alloc(2).cast::<u8>();
+        env.mem.write(path, b'x');
+        env.mem.write(path + 1, 0u8);
+        assert_eq!(execv(&mut env, path.cast_const(), ConstPtr::null()), -1);
+        assert_eq!(crate::libc::errno::get_errno(&mut env), ENOSYS);
+        assert_eq!(execv(&mut env, ConstPtr::null(), ConstPtr::null()), -1);
+        assert_eq!(crate::libc::errno::get_errno(&mut env), EFAULT);
+        env.mem.free(path.cast());
+    }
 
     #[test]
     fn access_accepts_every_combination_of_permission_bits() {

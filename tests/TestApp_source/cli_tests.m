@@ -769,6 +769,86 @@ int test_dladdr_image_and_symbols(void) {
   return strcmp(function.dli_sname, "hyperhle_dlsym_exported_function") ? -7 : 0;
 }
 
+extern uint32_t _dyld_image_count(void);
+extern const char *_dyld_get_image_name(uint32_t);
+extern const void *_dyld_get_image_header(uint32_t);
+extern void _dyld_register_func_for_add_image(void (*)(const void *, intptr_t));
+extern uint8_t *getsectiondata(const void *, const char *, const char *,
+                               unsigned long *);
+extern uint8_t *getsegmentdata(const void *, const char *, unsigned long *);
+
+static uint32_t image_notifications;
+static const void *last_notified_header;
+static void record_image(const void *header, intptr_t slide) {
+  image_notifications++;
+  last_notified_header = header;
+}
+
+// libSystem re-exports functions from separate loaded images. The address
+// returned by dlsym must also lie in the defining image's code section.
+// https://github.com/apple-oss-distributions/Libsystem/blob/Libsystem-169.3/requiredlibs
+// https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/dyldAPIs.cpp
+int test_libsystem_images(void) {
+  const char *paths[] = {"/usr/lib/system/libsystem_c.dylib",
+                         "/usr/lib/system/libsystem_kernel.dylib"};
+  const char *names[] = {"fopen", "getpid"};
+  const void *functions[] = {fopen, getpid};
+  void *system = dlopen("/usr/lib/libSystem.B.dylib", RTLD_LAZY | RTLD_FIRST);
+  if (!system)
+    return -1;
+  for (int i = 0; i < 2; i++) {
+    const void *header = NULL;
+    for (uint32_t j = 0; j < _dyld_image_count(); j++) {
+      const char *path = _dyld_get_image_name(j);
+      if (path && !strcmp(path, paths[i])) {
+        if (header || path != _dyld_get_image_name(j))
+          return -2;
+        header = _dyld_get_image_header(j);
+      }
+    }
+    if (!header || *(const uint32_t *)header != 0xfeedface)
+      return -3;
+    void *lib = dlopen(paths[i], RTLD_LAZY | RTLD_FIRST);
+    void *entry = dlsym(system, names[i]);
+    if (!lib || !entry || entry != functions[i] || entry != dlsym(lib, names[i]))
+      return -4;
+    if (dlsym(lib, names[1 - i]) != NULL || dlclose(lib))
+      return -5;
+    unsigned long size = 0;
+    uint8_t *text = getsectiondata(header, "__TEXT", "__text", &size);
+    uintptr_t pc = (uintptr_t)entry & ~1u;
+    if (!text || pc - (uintptr_t)text >= size)
+      return -6;
+    unsigned long segmentSize = 0;
+    uint8_t *segment = getsegmentdata(header, "__TEXT", &segmentSize);
+    if (segment != header || pc - (uintptr_t)segment >= segmentSize)
+      return -7;
+    Dl_info info;
+    if (!dladdr((const void *)(pc + 2), &info) || info.dli_fbase != header ||
+        !info.dli_sname || strcmp(info.dli_fname, paths[i]) ||
+        strcmp(info.dli_sname, names[i]) || info.dli_saddr != entry)
+      return -8;
+  }
+  int (*pid)(void) = dlsym(system, "getpid");
+  if (!pid || pid() != getpid())
+    return -9;
+
+  // Subscribers see each image once, including later dlopen calls.
+  _dyld_register_func_for_add_image(record_image);
+  uint32_t count = _dyld_image_count();
+  if (image_notifications != count)
+    return -10;
+  void *cache = dlopen("/usr/lib/system/libcache.dylib", RTLD_LAZY);
+  if (!cache || image_notifications != count + 1 ||
+      _dyld_image_count() != count + 1 ||
+      last_notified_header != _dyld_get_image_header(count))
+    return -11;
+  if (cache != dlopen("/usr/lib/system/libcache.dylib", RTLD_LAZY) ||
+      image_notifications != count + 1 || dlclose(cache) || dlclose(cache))
+    return -12;
+  return dlclose(system);
+}
+
 // dlopen owns its opaque handle; freeing the argument cannot invalidate it.
 // Data lookups must return the same symbol storage as ordinary imports.
 // https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlopen.3.html
@@ -9878,6 +9958,7 @@ struct {
     FUNC_DEF(test_NSBundle_resource_subdirectory),
     FUNC_DEF(test_dlsym_executable_exports),
     FUNC_DEF(test_dladdr_image_and_symbols),
+    FUNC_DEF(test_libsystem_images),
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_view_backing_layer),
