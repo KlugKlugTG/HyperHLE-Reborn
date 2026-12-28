@@ -219,6 +219,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Oriëntatie",
             "Yön",
         ],
+        Text::GameSpeed => [
+            "Скорость игры",
+            "Швидкість гри",
+            "Tempo gry",
+            "Spieltempo",
+            "Vitesse de jeu",
+            "Velocidad",
+            "Velocità",
+            "Velocidade",
+            "Spelsnelheid",
+            "Oyun hızı",
+        ],
         Text::FpsLimiter => [
             "Лимит FPS",
             "Ліміт FPS",

@@ -17,6 +17,7 @@ arabic! {
     Default = "افتراضي",
     Off = "إيقاف",
     Orientation = "اتجاه الشاشة",
+    GameSpeed = "سرعة اللعبة",
     FpsLimiter = "حد معدل الإطارات",
     BindButtons = "تعيين الأزرار",
     FullscreenOverride = "فرض ملء الشاشة",
