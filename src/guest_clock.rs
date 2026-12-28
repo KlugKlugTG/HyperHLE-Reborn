@@ -14,12 +14,20 @@ pub enum Speed {
     Half,
     #[default]
     Normal,
+    OneAndHalf,
     Double,
     Quadruple,
 }
 
 impl Speed {
-    const ALL: [Self; 5] = [Self::Quarter, Self::Half, Self::Normal, Self::Double, Self::Quadruple];
+    const ALL: [Self; 6] = [
+        Self::Quarter,
+        Self::Half,
+        Self::Normal,
+        Self::OneAndHalf,
+        Self::Double,
+        Self::Quadruple,
+    ];
 
     pub fn from_label(label: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|speed| speed.label() == label)
@@ -30,6 +38,7 @@ impl Speed {
             Self::Quarter => 0.25,
             Self::Half => 0.5,
             Self::Normal => 1.0,
+            Self::OneAndHalf => 1.5,
             Self::Double => 2.0,
             Self::Quadruple => 4.0,
         }
@@ -40,6 +49,7 @@ impl Speed {
             Self::Quarter => "0.25x",
             Self::Half => "0.5x",
             Self::Normal => "1x",
+            Self::OneAndHalf => "1.5x",
             Self::Double => "2x",
             Self::Quadruple => "4x",
         }
@@ -189,7 +199,8 @@ mod tests {
         assert_eq!(Speed::Quarter.step(false), Speed::Quarter);
         assert_eq!(Speed::Quadruple.step(true), Speed::Quadruple);
         assert_eq!(Speed::Normal.step(false), Speed::Half);
-        assert_eq!(Speed::Normal.step(true), Speed::Double);
+        assert_eq!(Speed::Normal.step(true), Speed::OneAndHalf);
+        assert_eq!(Speed::OneAndHalf.step(true), Speed::Double);
         assert_eq!(GuestClock::new().speed(), Speed::Normal);
     }
 }

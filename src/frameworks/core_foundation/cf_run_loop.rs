@@ -261,12 +261,9 @@ fn CFRunLoopRunInMode(
     }
     let current = CFRunLoopGetCurrent(env);
     let mode = ns_string::to_rust_string(env, mode).into_owned();
-    let limit = if seconds > 0.0 {
-        let date: id = msg_class![env; NSDate dateWithTimeIntervalSinceNow:seconds];
-        Some(msg![env; date timeIntervalSince1970])
-    } else {
-        None
-    };
+    // A nonpositive timeout polls ready sources without waiting. Keep
+    // this distinct from a single app-picker iteration with no deadline.
+    let limit = ns_run_loop::guest_unix_seconds(env) + seconds.max(0.0);
     let host = env
         .objc
         .borrow_mut::<ns_run_loop::NSRunLoopHostObject>(current);
@@ -274,8 +271,8 @@ fn CFRunLoopRunInMode(
     let result = ns_run_loop::run_activation(
         env,
         current,
-        limit.is_none(),
-        limit,
+        false,
+        Some(limit),
         return_after_source_handled,
     );
     env.objc

@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [normal, double, angry-birds-hd, green-lantern]
+        game: [normal, faster, double, angry-birds-hd, green-lantern]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: "null"
@@ -102,15 +102,16 @@ jobs:
           speed=1x
           steps=(--step 4:- --step 8:-)
           case $GAME in
-            normal|double)
+            normal|faster|double)
+              if [[ $GAME == faster ]]; then speed=1.5x; fi
               url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
               if [[ $GAME == double ]]; then speed=2x; fi
-              steps+=(--step 7:0.5,0.85 --step 7:0.22,0.36) ;;
+              steps+=(--step 14:0.5,0.85 --step 6:0.22,0.36 --step 5:0.24,0.35) ;;
             angry-birds-hd) steps+=(--step 7:0.5,0.56) ;;
             green-lantern) steps+=(--step 7:0.24,0.26) ;;
           esac
           curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --step 17:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
