@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [mega15, mega10]
+        game: [hybrid, hybridplay, nom-5, zenonia-3]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52357860412
+          run-id: 52386883737
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -36,6 +36,12 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
+          if [[ $GAME == hybrid ]]; then
+            python3 -m venv /tmp/web
+            /tmp/web/bin/pip install -q playwright
+            /tmp/web/bin/playwright install --with-deps --only-shell chromium
+            export TOUCHHLE_CHROMIUM=$(find ~/.cache/ms-playwright -type f \( -name chrome-headless-shell -o -name headless_shell \) | head -1)
+          fi
           case "$GAME" in
             mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
             mega15*) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
@@ -53,7 +59,8 @@ jobs:
             nom-5) steps="10:0.50,0.93 4:0.92,0.94 2:0.33,0.45 2:-";;
             zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 3:-";;
           esac
-          if [[ $GAME = hybrid ]]; then
+          if [[ $GAME == hybrid* ]]; then
+            unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei "10_[0-9]+.png|10.png|circle.png" | head -25 || true
             unzip -p "$RUNNER_TEMP/game.ipa" '*/Hybrid2' | strings | grep -Ei 'pad|stick|webview|html|direction|joystick|dkey|arrow|cursor|\.png' | head -150 || true
             unzip -p "$RUNNER_TEMP/game.ipa" '*/GameUIController.nib' | strings | head -120 || true
             unzip -p "$RUNNER_TEMP/game.ipa" '*/help(e).html' | head -c 350 || true
@@ -61,34 +68,10 @@ jobs:
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held.png"))' dev-scripts/ai-tap-sequence.py
-          mkdir -p /tmp/a8run
-          if [[ $GAME == mega* ]]; then
-            for file in $(unzip -Z1 "$RUNNER_TEMP/game.ipa" |grep -Ei "(font|cabinet|background|tiles).*\.(tiff|png)$" |head -8); do unzip -p "$RUNNER_TEMP/game.ipa" "$file" >/tmp/img; file /tmp/img; identify -verbose /tmp/img |grep -Ei "geometry|depth|type:|compression|alpha:|orientation|endian" |head -12 || true; done
-            unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -viE 'caf|wav|mp3' | head -130 || true
-            unzip -p "$RUNNER_TEMP/game.ipa" '*/MegaMan2' | strings | grep -Ei 'gl[A-Z]|png|bmp|jpeg|image|texture|bitmap' | head -120 || true
-          fi
-          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_POTATOGOLD_RENDER=1
-          export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_TEX=1 TOUCHHLE_TRACE_DRAW=1 TOUCHHLE_TRACE_NATIVE_GL_STATE=1
+          export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_MSGS=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
-      - if: always()
-        run: |
-          for f in /tmp/a8run/*.ppm; do
-            if [ -f "$f" ]; then identify -format '%f %[mean] %[standard-deviation] %[colors]\n' "$f"; fi
-          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.game }}
           path: results/
-  resolve:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sed -i '/^zip =/a tiff = "0.11"' Cargo.toml
-          cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu >/dev/null
-          git diff --stat
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lock
-          path: Cargo.lock
