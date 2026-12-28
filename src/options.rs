@@ -971,7 +971,7 @@ impl Options {
                 .ok_or_else(|| "Invalid value for --overlay-corner=".to_string())?;
         } else if let Some(value) = arg.strip_prefix("--game-speed=") {
             self.game_speed = Speed::from_label(value)
-                .ok_or_else(|| "Expected --game-speed=0.25x, 0.5x, 1x, 2x or 4x".to_string())?;
+                .ok_or_else(|| "Expected --game-speed=0.25x, 0.5x, 1x, 1.5x, 2x or 4x".to_string())?;
         } else if let Some(value) = arg.strip_prefix("--fps-limit=") {
             if value == "off" {
                 self.fps_limit = None;
@@ -1252,7 +1252,7 @@ mod option_parsing_tests {
     fn game_speed_is_opt_in_and_independent_of_fps_limit() {
         let mut options = Options::default();
         assert_eq!(options.game_speed, Speed::Normal);
-        for label in ["0.25x", "0.5x", "1x", "2x", "4x"] {
+        for label in ["0.25x", "0.5x", "1x", "1.5x", "2x", "4x"] {
             let arg = format!("--game-speed={label}");
             assert!(options.parse_argument(&arg).unwrap());
             assert_eq!(options.game_speed.label(), label);
