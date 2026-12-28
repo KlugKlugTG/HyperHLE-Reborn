@@ -19,6 +19,7 @@ jobs:
           gh api repos/$GITHUB_REPOSITORY/issues/644 --jq .body | grep '^https://archive.org/download/iOSObscura/' | head -1 | tr -d '\r' > url
           sudo apt-get update -qq && sudo apt-get install -y llvm x11-utils aria2 xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
+          unzip -Z1 game.ipa | grep -iE "(/|_)(1062_road|car_shadow|cliff|ground_grass_00|light_parking|one_way_road|pave|road_cross|chapter1)[.]" || true
           unzip -p game.ipa '*PhonePerformanceSelector.array' | strings
           unzip -Z1 game.ipa | grep -Ei '/(char_all|props_alpha_02|ground_03|minimap_map|prison_map)(_low)?\.'
         env:
