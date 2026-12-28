@@ -5,13 +5,54 @@ on:
 permissions:
   contents: read
   actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
 jobs:
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - uses: actions/cache@v4
+        id: llvm
+        with:
+          path: tests/llvm
+          key: llvm_12_0_0_linux_x64
+      - if: steps.llvm.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tests/llvm
+          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
+      - run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
+      - name: Full test suite including TestApp
+        run: cargo test --locked
   profile:
+    needs: build
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        game: [iphone-3gs, iphone-4, iphone-4s]
+        game: [normal, double, angry-birds-hd, green-lantern]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: "null"
@@ -21,18 +62,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          github-token: ${{ github.token }}
-          run-id: 52287446198
-          name: HyperHLE_Linux_x86_64
+          name: compatibility-emulator
           path: emulator
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           chmod +x emulator/HyperHLE
           url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
-          url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
+          speed=1x
+          steps=(--step 4:- --step 8:-)
+          case $GAME in
+            normal|double)
+              url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
+              if [[ $GAME == double ]]; then speed=2x; fi
+              steps+=(--step 7:0.5,0.85 --step 7:0.22,0.36) ;;
+            angry-birds-hd) steps+=(--step 7:0.5,0.56) ;;
+            green-lantern) steps+=(--step 7:0.24,0.26) ;;
+          esac
           curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 8:- --step 7:0.5,0.85 --step 7:- --step 8:- --require-frame-change -- --print-fps --force-composition --device-family=$GAME
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
