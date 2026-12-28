@@ -1,0 +1,37 @@
+name: Inspect AVC decoder compatibility
+on:
+  push:
+    branches: [inspect/avc]
+permissions:
+  contents: read
+jobs:
+  headers:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libopenh264-dev
+          cat > probe.cpp <<'CPP'
+          #include <wels/codec_api.h>
+          #include <cstdio>
+          int main() {
+            unsigned char headers[] = {0,0,0,1,0x27,0x42,0xe0,0x1e,0xa9,0x18,0x3c,0x11,0xfd,0x41,0x85,0x6b,0xde,0xf8,0x10,0,0,0,1,0x28,0xde,9,0x88};
+            for (int variant=0;variant<3;++variant) {
+              ISVCDecoder* dec=nullptr;
+              WelsCreateDecoder(&dec);
+              SDecodingParam p={};
+              p.sVideoProperty.eVideoBsType=VIDEO_BITSTREAM_AVC;
+              int level=WELS_LOG_DETAIL;
+              dec->SetOption(DECODER_OPTION_TRACE_LEVEL,&level);
+              dec->Initialize(&p);
+              SBufferInfo info={};
+              unsigned char* dst[3]={};
+              if(variant==1){headers[4]=0x67; headers[23]=0x68;}
+              if(variant==2){headers[13]=0x41;}
+              printf("decoder state %d\n",dec->DecodeFrame2(headers,sizeof headers,dst,&info));
+              dec->Uninitialize();
+              WelsDestroyDecoder(dec);
+            }
+          }
+          CPP
+          g++ probe.cpp -lopenh264 -o probe && ./probe
