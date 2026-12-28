@@ -21,9 +21,6 @@ jobs:
       DISPLAY: ':99'
     steps:
       - uses: actions/checkout@v4
-      - run: gh run watch 52177488367 --interval 20 --exit-status
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
