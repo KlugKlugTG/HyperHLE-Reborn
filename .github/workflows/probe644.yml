@@ -21,12 +21,73 @@ jobs:
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
           unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
           llvm-lipo -thin armv7 /tmp/bin -output /tmp/arm || cp /tmp/bin /tmp/arm
-          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -A80 -E "^ *13300:"
-          unzip -p game.ipa "*PhonePerformanceProfiles.gmap" | head -c 256 | od -Ax -tx1 || true
-          unzip -p game.ipa "*PhonePerformanceProfiles.gmap" | strings | head -80 || true
-          strings -t x /tmp/arm | grep -Ei "iphone[12345]|ipod[1234]|hw\.|PowerVR|SGX|MBX|_low\.|_high\." | head -90 || true
-          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -Ei "symbol stub for: _(sysctl|uname|glGetString|host_info)" | head -30 || true
-          dd if=/tmp/arm bs=1 skip=$((0x353f80)) count=340 2>/dev/null | strings
-          unzip -Z1 game.ipa | sort -f | uniq -di | head -30 || true
+          dd if=/tmp/arm bs=1 skip=$((0x35370c)) count=64 2>/dev/null | strings
+          unzip -Z1 game.ipa | grep -iE 'phone.*(profile|model)|device.*array|iphone.*array' || true
+          for n in {1..60}; do
+            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52234860681/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux; then break; fi
+            sleep 20
+          done
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52234860681
+          name: HyperHLE_Linux_x86_64
+          path: emu
+      - run: |
+          chmod +x emu/HyperHLE
+          for model in iphone-4 iphone-3gs iphone-4s; do
+            cp -r emu "$model"
+            extra=()
+            if [[ "$model" != iphone-3gs ]]; then extra+=(--machine-model=iphone-3gs); fi
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/$model/HyperHLE" --cwd "$PWD/$model" --out "$PWD/shots/$model" --step 12:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:0.92,0.1 --step 6:0.92,0.1 --step 6:- --step '5:0.14,0.79>0.14,0.60@2' --final-wait 4 --require-frame-change --require-nonblack-frame -- --device-family=$model "${extra[@]}" --skip-movie-player --print-fps --no-error-popup &
+            pids+=($!)
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          for log in shots/*/emulator.log; do
+            echo "$log"
+            grep -E "fd=-1|minimap|File not found|UndefinedInstruction" "$log" | cut -c1-240 | tail -24 || true
+            grep -c TEX-DIAG "$log" || true
+          done
+          unzip -Z1 game.ipa | grep -iE "minimap|_pack[^/]+/$|performanceprofiles" | head -40 || true
+          montage shots/*/{step05,step06,final}.png -tile 3x -geometry 400x275 shots/comparison.jpg
+          for log in shots/*/emulator.log; do
+            if grep -Eq 'UndefinedInstruction|NULL-PAGE READ|_low[.].*fd=-1' "$log"; then status=1; fi
+            grep -E 'device family is chosen|linkToSend|FPS:' "$log" | head -4 || true
+            tail -4 "$log"
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gameplay
+          path: shots/comparison.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: shots
+      - name: Other games
+        if: always()
+        run: |
+          for name in fargoal guitar-hero; do
+            url=$(awk -F'"' '/^  IPA_URL:/ {print $2;exit}' ".github/workflows/$name-diagnostic.yml")
+            aria2c -x6 -s6 -o "$name.ipa" "$url"
+            for mode in auto iphone-3gs; do
+              dir="$name-$mode"
+              cp -r emu "$dir"
+              xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/$name.ipa" --exe "$PWD/$dir/HyperHLE" --cwd "$PWD/$dir" --out "$PWD/other/$dir" --step 6:- --final-wait 12 -- --device-family=iphone-4 --machine-model="$mode" --skip-movie-player --no-error-popup
+            done
+          done
+          montage other/*/final.png -tile 2x -geometry 320x300 other/result.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: other-games
+          path: other
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: comparison
+          path: other/result.jpg
