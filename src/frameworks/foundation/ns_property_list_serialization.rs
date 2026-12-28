@@ -244,7 +244,7 @@ pub(crate) fn deserialize_plist_from_xml_data(
     deserialize_plist(env, &root, options)
 }
 
-fn deserialize_plist(
+pub(super) fn deserialize_plist(
     env: &mut Environment,
     value: &Value,
     mut_options: NSPropertyListMutabilityOptions,
