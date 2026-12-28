@@ -17,10 +17,13 @@ jobs:
       DISPLAY: ':99'
     steps:
       - uses: actions/checkout@v4
+      - run: gh run watch 52240548636 --interval 20 --exit-status
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52238864893
+          run-id: 52240548636
           name: HyperHLE_Linux_x86_64
           path: bundle
       - run: |
