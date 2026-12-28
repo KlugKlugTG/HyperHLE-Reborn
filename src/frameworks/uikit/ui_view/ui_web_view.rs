@@ -167,6 +167,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.overlay_id,
     );
     if overlay_id >= 0 {
+        env.framework_state.uikit.ui_view.web_overlays.retain(|&view| view != this);
         android_web_view::hide(overlay_id);
     }
     release(env, current_url);
@@ -693,19 +694,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-// =========================================================================
-// MARK: - View hierarchy (overlay teardown)
-// =========================================================================
-
-- (())removeFromSuperview {
-    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 {
-        android_web_view::hide(overlay_id);
-        env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = -1;
-    }
-    () = msg_super![env; this removeFromSuperview];
-}
-
 // https://developer.apple.com/documentation/uikit/uiwebview/scrollview
 - (id)scrollView {
     let scroll = env.objc.borrow::<UIWebViewHostObject>(this).scroll_view;
@@ -904,6 +892,7 @@ fn snapshot_url_with_chromium(url: &str, width: u32, height: u32) -> Option<Vec<
         .arg("--headless=new")
         .arg("--disable-gpu")
         .arg("--hide-scrollbars")
+        .args(url.starts_with("file://").then_some("--default-background-color=00000000"))
         .arg("--no-sandbox")
         .arg("--disable-dev-shm-usage")
         .arg(format!("--window-size={},{}", width, height))
@@ -1011,14 +1000,34 @@ fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
 // MARK: - Native overlay plumbing
 // =========================================================================
 
-/// Hide (and forget) the native overlay backing `this`, if any. Called from
-/// `UIView`'s `removeFromSuperview` when the removed view is a UIWebView.
-pub(crate) fn webview_did_remove_from_superview(env: &mut Environment, this: id) {
-    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 {
-        android_web_view::hide(overlay_id);
-        env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = -1;
+// Native overlays are outside the CALayer tree. Keep the loaded page alive
+// while its view or an ancestor is hidden or detached from the window.
+// https://developer.apple.com/documentation/uikit/uiview/ishidden
+pub(super) fn sync_overlays(env: &mut Environment) {
+    let views = env.framework_state.uikit.ui_view.web_overlays.clone();
+    for &view in &views {
+        retain(env, view);
     }
+    for view in views {
+        overlay_show_or_update(env, view);
+        release(env, view);
+    }
+}
+
+fn overlay_visible(env: &mut Environment, mut view: id) -> bool {
+    let window: id = msg![env; view window];
+    if window == nil {
+        return false;
+    }
+    while view != nil {
+        let layer = env.objc.borrow::<UIViewHostObject>(view).layer;
+        let hidden: bool = msg![env; layer isHidden];
+        if hidden {
+            return false;
+        }
+        view = env.objc.borrow::<UIViewHostObject>(view).superview;
+    }
+    true
 }
 
 /// Map the webview's guest frame to host window pixels and create/position
@@ -1028,7 +1037,14 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
     if !android_web_view::native_webview_available() {
         return None;
     }
-    let frame: CGRect = msg![env; this frame];
+    let current = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
+    let visible = overlay_visible(env, this);
+    if current >= 0 && !visible {
+        android_web_view::set_bounds(current, 0, 0, 0, 0);
+        return Some(current);
+    }
+    let bounds: CGRect = msg![env; this bounds];
+    let frame: CGRect = msg![env; this convertRect:bounds toView:nil];
     let (mut x, mut y, mut w, mut h) = env.window().guest_frame_to_window_px(frame);
     if w <= 0 || h <= 0 {
         // The view itself has no extent yet. Apps commonly add the web
@@ -1053,12 +1069,18 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         log!("UIWebView overlay skipped: view has no on-screen extent yet");
         return None;
     }
-    let current = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
     if current == -2 {
         // First show: create the overlay seeded with a blank page; the
         // caller immediately navigates or loads data into it.
         let oid = android_web_view::show("about:blank", x, y, w, h);
         env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = oid;
+        if oid < 0 {
+            return None;
+        }
+        env.framework_state.uikit.ui_view.web_overlays.push(this);
+        if !visible {
+            android_web_view::set_bounds(oid, 0, 0, 0, 0);
+        }
         Some(oid)
     } else if current >= 0 {
         android_web_view::set_bounds(current, x, y, w, h);
