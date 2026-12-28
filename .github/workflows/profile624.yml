@@ -11,11 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [splinter, angry-birds-hd, green-lantern]
+        game: [iphone-3gs, iphone-4, iphone-4s]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: "null"
       TOUCHHLE_PROFILE_RUNTIME: 1
+      TOUCHHLE_FRAME_TIMES: 1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -29,9 +30,9 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
           chmod +x emulator/HyperHLE
           url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
-          if [[ $GAME == splinter ]]; then url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa; fi
+          url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
           curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 8:- --step 15:- --step 15:- --require-frame-change -- --print-fps --force-composition --device-family=iPhone-4
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 8:- --step 7:0.5,0.85 --step 7:- --step 8:- --require-frame-change -- --print-fps --force-composition --device-family=$GAME
       - uses: actions/upload-artifact@v4
         if: always()
         with:
