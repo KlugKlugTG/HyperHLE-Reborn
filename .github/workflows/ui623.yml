@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [mega15, mega10, hybrid, zenonia-3, nom-5, hybridplay]
+        game: [mega15, mega15desktop, hybrid, hybridplay]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -38,7 +38,7 @@ jobs:
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
           case "$GAME" in
             mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
-            mega15) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
+            mega15*) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
             hybrid*) url='https://archive.org/download/random-ipa-collection/random-ipa-collection/hybrid2_1.3_ios-3.0_hybrid2_14aa27e8.ipa';;
             *) url=$(jq -r --arg g "$GAME" '.[]|select(.id==$g).url' dev-scripts/compatibility/games.json);;
           esac
@@ -46,9 +46,10 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
           case "$GAME" in
+            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
             mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
-            hybrid) steps="10:0.50,0.93 5:0.1,0.72 4:-";;
-            hybridplay) steps="10:0.50,0.93 5:0.50,0.85 4:-";;
+            hybrid) steps="10:0.50,0.93 5:0.1,0.72 2:0.5,0.85 4:-";;
+            hybridplay) steps="10:0.50,0.93 5:0.50,0.85 9:0.94,0.94 3:0.18,0.75>0.25,0.75@2 3:-";;
             nom-5) steps="10:0.50,0.93 4:0.92,0.94 2:0.33,0.45 2:-";;
             zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 3:-";;
           esac
@@ -59,7 +60,8 @@ jobs:
           fi
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
-          export TOUCHHLE_DUMP_LAYER_TREE=1
+          sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held.png"))' dev-scripts/ai-tap-sequence.py
+          export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_TEX=1 TOUCHHLE_TRACE_DRAW=1 TOUCHHLE_TRACE_NATIVE_GL_STATE=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
       - uses: actions/upload-artifact@v4
         if: always()
