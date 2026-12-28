@@ -6,8 +6,8 @@
 //! `sched.h`.
 
 use crate::dyld::{export_c_func, FunctionExports};
+use crate::environment::ThreadBlock;
 use crate::Environment;
-use std::time::Duration;
 
 fn sched_yield(env: &mut Environment) -> i32 {
     // Apps that synchronise threads without `pthread_cond` (e.g. Angry Birds
@@ -15,11 +15,11 @@ fn sched_yield(env: &mut Environment) -> i32 {
     // one thread while another thread sets `flag`. Treating `sched_yield` as
     // a no-op leaves the polling thread holding 100% of touchHLE's
     // cooperative scheduler, so the producer thread never gets to run and the
-    // app deadlocks. A zero-duration sleep gives the scheduler an opportunity
-    // to pick another runnable thread, which is what `sched_yield(2)`
-    // promises.
+    // app deadlocks. The scheduler checks peers first. Keep this thread
+    // runnable without computing a sleep deadline on every poll.
+    // https://github.com/apple-oss-distributions/libpthread/blob/main/src/pthread.c
     log_dbg!("sched_yield by thread {}", env.current_thread);
-    env.sleep(Duration::ZERO);
+    env.yield_thread(ThreadBlock::NotBlocked);
     0 // success
 }
 

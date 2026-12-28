@@ -1081,6 +1081,7 @@ impl Environment {
             a8_money,
         };
 
+        env.guest_clock.set_speed(env.options.game_speed);
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
         env.set_tpidruro_for_current_thread();
         // Seed the in-game quick menu with what the app was actually launched
@@ -2132,6 +2133,7 @@ impl Environment {
                     &mut self.mem,
                     Some(self.bundle.bundle_identifier()),
                     &self.objc,
+                    self.guest_clock.speed(),
                 );
             }
             // Edits the quick menu collected while its panel was open, applied
