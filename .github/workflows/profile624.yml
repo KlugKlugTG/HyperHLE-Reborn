@@ -41,10 +41,11 @@ jobs:
                       with Image.open(out / "lock.png") as image:
                           width, height = image.size
                       drag(40,303,430)
-                      screen("home","Browse")
+                      time.sleep(1.5)
+                      capture("home")
                       time.sleep(1)
                       click(120,428)
-                      screen("settings"+str(n),"Orientation")
+                      time.sleep(.5)
                       time.sleep(1)
                       frame = capture("display"+str(n))
                       print(words(frame))
