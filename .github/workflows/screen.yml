@@ -1,7 +1,7 @@
-name: Screen diagnostics
+name: Reproduce 641 on the reported revision
 on:
   push:
-    branches: [diag/star641]
+    branches: [diag/star641-before]
 permissions:
   contents: read
   actions: read
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [starfront, mc3, lantern, guitar]
+        game: [starfront]
     timeout-minutes: 35
     env:
       ALSOFT_DRIVERS: "null"
@@ -21,13 +21,13 @@ jobs:
       DISPLAY: ':99'
     steps:
       - uses: actions/checkout@v4
-      - run: gh run watch 52247160396 --interval 20 --exit-status
+      - run: gh run watch 52177488367 --interval 20 --exit-status
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52247160396
+          run-id: 52177488367
           name: HyperHLE_Linux_x86_64
           path: bundle
       - run: |
@@ -58,16 +58,8 @@ jobs:
               opts="--device-family=iphone-4 --skip-movie-player"
               taps=(--step 3:- --step 8:- --step 10:0.50,0.67 --step 7:-)
               run_game shots/skip
-              opts=--device-family=iphone-4
-              taps=(--step 4:- --step 12:- --step 5:0.10,0.08 --step 9:- --step 6:0.50,0.67 --step 8:-)
-              run_game shots/manual
-              opts=
-              taps=(--step 5:- --step 12:- --step 22:- --step 28:- --step 25:- --step 9:0.50,0.67 --step 8:-) ;;
-            mc3) taps=(--step 3:- --step 4:- --step 3:- --step 3:- --step 14:0.50,0.90 --step 7:0.80,0.36 --step 5:- --step 8:-) ;;
-            lantern) taps=(--step 2:- --step 6:- --step 12:0.18,0.28 --step 6:- --step 12:-) ;;
-            guitar) taps=(--step 2:- --step 6:- --step 10:0.30,0.62 --step 6:- --step 12:-) ;;
+              exit 0 ;;
           esac
-          run_game shots/main
       - if: always()
         run: |
           for dir in shots/*; do
@@ -79,7 +71,7 @@ jobs:
             grep 'compositor FPS' "$dir/emulator.log" | head -20 || true
             montage "$dir"/step*.png "$dir"/final.png -tile 2x -geometry '320x240+1+1' -quality 76 /tmp/preview.jpg
             base64 -w 3000 /tmp/preview.jpg | sed "s|^|FRAME${dir##*/}:|"
-            if grep -Eq 'recursion limit|OpenH264 encountered|unimplemented import|Seeking a directory' "$dir/emulator.log"; then exit 1; fi
+            if ! grep -q 'recursion limit' "$dir/emulator.log"; then exit 1; fi
           done
       - uses: actions/upload-artifact@v4
         if: always()
