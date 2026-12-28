@@ -114,9 +114,8 @@ fn snapshot_layers(objc: &mut ObjC, roots: &[id], mem: &Mem) -> Option<Vec<(id, 
 }
 
 fn snapshot_scene(env: &mut Environment) -> Option<CompositedScene> {
-    if crate::frameworks::media_player::has_active_video(env) {
-        return None;
-    }
+    // Movie frames use present_pixels too. Each new frame invalidates
+    // the texture, so an idle decoder need not force duplicate swaps.
     let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
     let roots: Vec<id> = windows
         .into_iter()
