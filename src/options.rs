@@ -6,6 +6,7 @@
 //! Parsing and management of user-configurable options, e.g. for input methods.
 
 use crate::gles::GLESImplementation;
+use crate::guest_clock::Speed;
 use crate::window::{DeviceFamily, DeviceOrientation};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
@@ -361,6 +362,7 @@ pub struct Options {
     pub performance_overlay_mode: PerformanceOverlayMode,
     pub performance_overlay_corner: PerformanceOverlayCorner,
     pub fps_limit: Option<f64>,
+    pub game_speed: Speed,
     /// `--memory-limit=...`: cap on the emulated app's heap (its `malloc`
     /// pool), in MiB. `None` is the default and means "let the Device model
     /// decide": half of its RAM, like iOS's jetsam limit (see
@@ -629,6 +631,7 @@ impl Default for Options {
             },
             performance_overlay_corner: PerformanceOverlayCorner::TopRight,
             fps_limit: Some(60.0),
+            game_speed: Speed::Normal,
             memory_limit_mb: None,
             zero_memory_on_alloc: true,
             force_composition: false,
@@ -966,6 +969,9 @@ impl Options {
         } else if let Some(value) = arg.strip_prefix("--overlay-corner=") {
             self.performance_overlay_corner = PerformanceOverlayCorner::from_short_name(value)
                 .ok_or_else(|| "Invalid value for --overlay-corner=".to_string())?;
+        } else if let Some(value) = arg.strip_prefix("--game-speed=") {
+            self.game_speed = Speed::from_label(value)
+                .ok_or_else(|| "Expected --game-speed=0.25x, 0.5x, 1x, 1.5x, 2x or 4x".to_string())?;
         } else if let Some(value) = arg.strip_prefix("--fps-limit=") {
             if value == "off" {
                 self.fps_limit = None;
@@ -1240,6 +1246,20 @@ mod option_parsing_tests {
         assert!(!options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn game_speed_is_opt_in_and_independent_of_fps_limit() {
+        let mut options = Options::default();
+        assert_eq!(options.game_speed, Speed::Normal);
+        for label in ["0.25x", "0.5x", "1x", "1.5x", "2x", "4x"] {
+            let arg = format!("--game-speed={label}");
+            assert!(options.parse_argument(&arg).unwrap());
+            assert_eq!(options.game_speed.label(), label);
+        }
+        assert!(options.parse_argument("--game-speed=0x").is_err());
+        assert_eq!(options.game_speed, Speed::Quadruple);
+        assert_eq!(options.fps_limit, Some(60.0));
     }
 
     #[test]

@@ -1862,9 +1862,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::runtime_profile::report();
 
     if let Some(frame_due) = frame_due {
-        let _profile = crate::runtime_profile::scope(env.current_thread, "eagl.frame-sync");
         pace_frame(env, frame_due);
-        }
+    }
 
     true
 }
@@ -2171,7 +2170,9 @@ mod presentation_buffer_tests {
         unsafe fn CheckFramebufferStatusOES(&mut self, _target: GLenum) -> GLenum {
             gles11::FRAMEBUFFER_COMPLETE_OES
         }
-        unsafe fn Finish(&mut self) {}
+        unsafe fn Finish(&mut self) {
+            panic!("Reading the bound colour buffer must not drain the GPU twice");
+        }
         unsafe fn ReadPixels(&mut self, _x: GLint, _y: GLint, width: GLsizei, height: GLsizei,
                             format: GLenum, type_: GLenum, pixels: *mut GLvoid) {
             assert_eq!((width, height), (2, 1));
@@ -2598,11 +2599,12 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     let use_bound_framebuffer = old_framebuffer != 0
         && attached_renderbuffer == renderbuffer
         && framebuffer_status == gles11::FRAMEBUFFER_COMPLETE_OES;
-    // Resolve tile-local color while the guest's read target is still bound.
-    // The fallback only reattaches the completed image before reading it.
-    gles.Finish();
     let mut src_framebuffer: GLuint = 0;
     if !use_bound_framebuffer {
+        // Resolve tile-local colour before switching targets. When reading
+        // directly into client memory from the bound FBO, ReadPixels already
+        // waits for its rendering, so avoid a separate full pipeline stall.
+        gles.Finish();
         gles.GenFramebuffersOES(1, &mut src_framebuffer);
         gles.BindFramebufferOES(read_target, src_framebuffer);
         gles.FramebufferRenderbufferOES(

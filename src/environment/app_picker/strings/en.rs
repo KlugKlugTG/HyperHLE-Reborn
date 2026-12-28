@@ -24,6 +24,8 @@ english! {
     RightArrow = "→",
     DownArrow = "↓",
     FpsLimiter = "FPS Limiter",
+    GameSpeed = "Game speed",
+    Fps15 = "15",
     Fps30 = "30",
     Fps60 = "60",
     BindButtons = "Bind buttons",

@@ -125,7 +125,8 @@ impl GLES for RecordingGles {
 fn desktop_pointer_tap_opens_trainer_button_and_preserves_game_touches() {
     let _guard = INPUT_TEST_LOCK.lock().unwrap();
     set_hardware_enabled(true);
-    reset_for_app(Some("desktop-pointer-test"));
+    reset_for_app(Some("desktop-pointer-test"), Speed::Double);
+    assert_eq!(UI.lock().unwrap().speed, Speed::Double);
     take_commands();
 
     let viewport = (0, 0, 640, 480);
@@ -144,7 +145,7 @@ fn desktop_pointer_tap_opens_trainer_button_and_preserves_game_touches() {
     assert!(!touch_down(outside, viewport));
     assert!(!touch_motion(outside, viewport));
     assert!(!touch_up(outside, viewport));
-    reset_for_app(None);
+    reset_for_app(None, Speed::Normal);
 }
 
 #[test]

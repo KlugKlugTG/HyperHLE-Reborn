@@ -8,6 +8,7 @@ mod software_update;
 
 use self::localization::{Language, LanguagePreference, LocalizedViews, Text};
 use crate::bundle::Bundle;
+use crate::guest_clock::Speed;
 use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
@@ -615,6 +616,10 @@ struct AppPickerDelegateHostObject {
     /// switch.
     legacy_gles_buffers: Option<bool>,
     fps_limit_default: bool,
+    speed_tag: Option<i32>,
+    speed_toggle: bool,
+    speed_scroll_to: Option<CGFloat>,
+    fps_limit15: bool,
     fps_limit30: bool,
     fps_limit60: bool,
     fps_limit_off: bool,
@@ -667,6 +672,7 @@ impl HostObject for AppPickerDelegateHostObject {}
 /// (which leaves the command line and the options files in charge).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum FpsLimit {
+    Fps15,
     Fps30,
     Fps60,
     Off,
@@ -676,6 +682,7 @@ impl FpsLimit {
     /// The value of `--fps-limit=`, and the name used in the settings file.
     fn short_name(self) -> &'static str {
         match self {
+            FpsLimit::Fps15 => "15",
             FpsLimit::Fps30 => "30",
             FpsLimit::Fps60 => "60",
             FpsLimit::Off => "off",
@@ -684,6 +691,7 @@ impl FpsLimit {
 
     fn from_short_name(value: &str) -> Option<Self> {
         match value {
+            "15" => Some(FpsLimit::Fps15),
             "30" => Some(FpsLimit::Fps30),
             "60" => Some(FpsLimit::Fps60),
             "off" => Some(FpsLimit::Off),
@@ -694,9 +702,10 @@ impl FpsLimit {
     /// The index of the segment button that shows this choice.
     fn segment_index(self) -> usize {
         match self {
-            FpsLimit::Fps30 => 1,
-            FpsLimit::Fps60 => 2,
-            FpsLimit::Off => 3,
+            FpsLimit::Fps15 => 1,
+            FpsLimit::Fps30 => 2,
+            FpsLimit::Fps60 => 3,
+            FpsLimit::Off => 4,
         }
     }
 }
@@ -837,6 +846,7 @@ struct PickerSettings {
     /// options files. `Some(..)` is an explicit choice from the Display
     /// section, which is re-emitted on every later launch.
     fps_limit: Option<FpsLimit>,
+    game_speed: Option<Speed>,
     /// `None` is "Default" (the Device model decides, unless an options file
     /// sets the cap).
     /// `Some(..)` is an explicit "RAM Limiter" choice, in MiB.
@@ -884,6 +894,7 @@ impl PickerSettings {
             // around and the options files still get their say. Only the saved
             // settings file below can make these explicit.
             fps_limit: None,
+            game_speed: None,
             memory_limit_mb: None,
             cheat_engine: quick_options_trainer_enabled(options),
             quick_menu: options.quick_menu,
@@ -947,6 +958,7 @@ impl PickerSettings {
                 "legacy_gles_buffers" => {
                     set_bool_override(value, &mut settings.legacy_gles_buffers)
                 }
+                "game_speed" => settings.game_speed = Speed::from_label(value),
                 "fps_limit" => {
                     settings.fps_limit = FpsLimit::from_short_name(value);
                 }
@@ -1006,6 +1018,7 @@ impl PickerSettings {
              fix_text={}\n\
              no_gles3={}\n\
              legacy_gles_buffers={}\n\
+             game_speed={}\n\
              fps_limit={}\n\
              memory_limit_mb={}\n\
              cheat_engine={}\n\
@@ -1036,6 +1049,7 @@ impl PickerSettings {
             optional_bool(self.fix_text),
             optional_bool(self.no_gles3),
             optional_bool(self.legacy_gles_buffers),
+            self.game_speed.map_or("default", Speed::label),
             self.fps_limit.map_or("default", |limit| limit.short_name()),
             self.memory_limit_mb
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
@@ -1328,6 +1342,21 @@ const CLASSES: ClassExports = objc_classes! {
 }
 - (())fpsLimitDefault {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fps_limit_default = true;
+}
+- (())gameSpeed:(id)sender {
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).speed_tag = Some(tag as i32);
+}
+- (())gameSpeedToggle {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).speed_toggle = true;
+}
+- (())gameSpeedScroll:(id)sender forEvent:(id)event {
+    if let Some(position) = dropdown_scroll_position(env, sender, event) {
+        env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).speed_scroll_to = Some(position);
+    }
+}
+- (())fpsLimit15 {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fps_limit15 = true;
 }
 - (())fpsLimit30 {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fps_limit30 = true;
@@ -1778,6 +1807,10 @@ fn app_picker_inner(
         selected: Some(memory_limit_tag(picker_settings.memory_limit_mb)),
         ..Default::default()
     };
+    let mut speed_state = DropdownState {
+        selected: Some(speed_tag(picker_settings.game_speed)),
+        ..Default::default()
+    };
     let mut log_filter_state = DropdownState {
         selected: Some(picker_settings.log_filter as i32),
         ..Default::default()
@@ -1820,6 +1853,7 @@ fn app_picker_inner(
         env, &settings, ui_language, picker_settings.ui_language, &ui_language_state,
     );
 
+    refresh_speed(env, &settings, ui_language, &speed_state);
     refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
 
     // Built after the settings screen, so that it is drawn on top of it.
@@ -2185,6 +2219,10 @@ fn app_picker_inner(
                     &language_state,
                 );
             }
+            if speed_state.open {
+                speed_state.open = false;
+                refresh_speed(env, &settings, ui_language, &speed_state);
+            }
             if log_filter_state.open {
                 log_filter_state.open = false;
                 refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
@@ -2260,6 +2298,20 @@ fn app_picker_inner(
             );
         } else if std::mem::take(&mut host_obj.fps_limit_default) {
             quick_options_fps_limit = None;
+            update_fps_limit_buttons(env, &settings.fps_limit_buttons, quick_options_fps_limit);
+        } else if let Some(tag) = host_obj.speed_tag.take() {
+            picker_settings.game_speed = speed_for_tag(tag);
+            speed_state.selected = Some(tag);
+            speed_state.open = false;
+            refresh_speed(env, &settings, ui_language, &speed_state);
+        } else if std::mem::take(&mut host_obj.speed_toggle) {
+            speed_state.open = !speed_state.open;
+            refresh_speed(env, &settings, ui_language, &speed_state);
+        } else if let Some(position) = host_obj.speed_scroll_to.take() {
+            speed_state.scroll = dropdown_scroll_at(position, settings.speed_dropdown.items.len());
+            refresh_speed(env, &settings, ui_language, &speed_state);
+        } else if std::mem::take(&mut host_obj.fps_limit15) {
+            quick_options_fps_limit = Some(FpsLimit::Fps15);
             update_fps_limit_buttons(env, &settings.fps_limit_buttons, quick_options_fps_limit);
         } else if std::mem::take(&mut host_obj.fps_limit30) {
             quick_options_fps_limit = Some(FpsLimit::Fps30);
@@ -2652,6 +2704,8 @@ fn app_picker_inner(
                 &memory_limit_label(language, quick_options_memory_limit_mb),
                 &memory_limit_state,
             );
+            update_dropdown_titles(env, &settings.speed_dropdown, speed_dropdown_spec(language));
+            refresh_speed(env, &settings, language, &speed_state);
             update_dropdown_titles(env, &settings.log_filter_dropdown, log_filter_dropdown_spec(language));
             refresh_log_filter_dropdown(env, &settings, language, picker_settings.log_filter, &log_filter_state);
             if let Some(dropdown) = &settings.ui_language_dropdown {
@@ -2789,6 +2843,9 @@ fn app_picker_inner(
         option_args.push(quick_options_force_composition_argument(enabled).to_string());
     }
 
+    if let Some(speed) = picker_settings.game_speed {
+        option_args.push(format!("--game-speed={}", speed.label()));
+    }
     option_args.extend(quick_options_limiter_arguments(
         quick_options_fps_limit,
         quick_options_memory_limit_mb,
@@ -5408,6 +5465,7 @@ enum SettingsRow {
     /// The "Language" row (its dropdown is a root-level overlay).
     LanguageDropdown,
     UiLanguageDropdown,
+    SpeedDropdown,
     LogFilterDropdown,
     /// The "RAM Limiter" row (its dropdown is a root-level overlay).
     MemoryLimitDropdown,
@@ -5452,7 +5510,8 @@ struct SettingsStuff {
     scroll_origin_y: CGFloat,
     scale_hack_buttons: [id; 5],
     orientation_buttons: [id; 4],
-    fps_limit_buttons: [id; 4],
+    fps_limit_buttons: [id; 5],
+    speed_dropdown: SettingsDropdown,
     overlay_mode_buttons: Vec<id>,
     overlay_corner_buttons: Vec<id>,
     /// The "Device model" dropdown.
@@ -5730,11 +5789,13 @@ fn setup_settings(
             Text::FpsLimiter,
             &[
                 (Text::Default, "fpsLimitDefault"),
+                (Text::Fps15, "fpsLimit15"),
                 (Text::Fps30, "fpsLimit30"),
                 (Text::Fps60, "fpsLimit60"),
                 (Text::Off, "fpsLimitOff"),
             ],
         ),
+        SettingsRow::SpeedDropdown,
     ];
     display_rows.push(SettingsRow::Toggle(
         Text::BindButtons,
@@ -5908,6 +5969,7 @@ fn setup_settings(
     let mut device_dropdown: Option<SettingsDropdown> = None;
     let mut language_dropdown: Option<SettingsDropdown> = None;
     let mut ui_language_dropdown = None;
+    let mut speed_dropdown = None;
     let mut log_filter_dropdown = None;
     let mut memory_limit_dropdown: Option<SettingsDropdown> = None;
     let mut overlay_mode_buttons = Vec::new();
@@ -5986,6 +6048,7 @@ fn setup_settings(
                 | SettingsRow::LanguageDropdown
                 | SettingsRow::MemoryLimitDropdown
                 | SettingsRow::UiLanguageDropdown
+                | SettingsRow::SpeedDropdown
                 | SettingsRow::LogFilterDropdown => {
                     let (key, spec, dropdown) = match *row {
                         SettingsRow::DeviceDropdown => (
@@ -6002,6 +6065,11 @@ fn setup_settings(
                             Text::RamLimiter,
                             memory_limit_dropdown_spec(language),
                             &mut memory_limit_dropdown,
+                        ),
+                        SettingsRow::SpeedDropdown => (
+                            Text::GameSpeed,
+                            speed_dropdown_spec(language),
+                            &mut speed_dropdown,
                         ),
                         SettingsRow::LogFilterDropdown => (
                             Text::SelectLog,
@@ -6153,6 +6221,7 @@ fn setup_settings(
         language_dropdown: language_dropdown
             .expect("the settings screen always has a language row"),
         ui_language_dropdown,
+        speed_dropdown: speed_dropdown.expect("Display has a game speed row"),
         log_filter_dropdown: log_filter_dropdown.expect("Emulation has a Select log row"),
         memory_limit_dropdown: memory_limit_dropdown
             .expect("the settings screen always has a RAM limiter row"),
@@ -6236,6 +6305,39 @@ fn language_dropdown_spec(language: Language) -> DropdownSpec {
         item_selector: "language:",
         scroll_selector: Some("languageScroll:forEvent:"),
     }
+}
+
+// Tag zero inherits app options. Selecting 1x explicitly overrides them.
+fn speed_tag(speed: Option<Speed>) -> i32 {
+    Speed::ALL.iter().position(|&s| Some(s) == speed).map_or(0, |i| i as i32 + 1)
+}
+
+fn speed_for_tag(tag: i32) -> Option<Speed> {
+    Speed::ALL.get(usize::try_from(tag).ok()?.checked_sub(1)?).copied()
+}
+
+fn speed_dropdown_spec(language: Language) -> DropdownSpec {
+    let mut entries = vec![(language.text(Text::Default).to_owned(), 0)];
+    entries.extend(Speed::ALL.into_iter().map(|s| {
+        (s.label().to_owned(), speed_tag(Some(s)) as NSInteger)
+    }));
+    DropdownSpec {
+        entries,
+        toggle_selector: "gameSpeedToggle",
+        item_selector: "gameSpeed:",
+        scroll_selector: Some("gameSpeedScroll:forEvent:"),
+    }
+}
+
+fn refresh_speed(
+    env: &mut Environment,
+    settings: &SettingsStuff,
+    language: Language,
+    state: &DropdownState,
+) {
+    let speed = state.selected.and_then(speed_for_tag);
+    let title = speed.map_or(language.text(Text::Default), Speed::label);
+    refresh_dropdown(env, &settings.speed_dropdown, title, state);
 }
 
 fn log_filter_dropdown_spec(language: Language) -> DropdownSpec {
@@ -7345,19 +7447,36 @@ mod limiter_option_tests {
     use super::*;
 
     #[test]
+    fn speed_dropdown_round_trips_and_keeps_default_distinct_from_normal() {
+        let entries = speed_dropdown_spec(Language::English).entries;
+        assert_eq!(entries.len(), Speed::ALL.len() + 1);
+        assert_eq!(speed_for_tag(0), None);
+        assert_eq!(speed_for_tag(-1), None);
+        assert_eq!(Speed::from_label("default"), None);
+        for speed in Speed::ALL {
+            let tag = speed_tag(Some(speed));
+            let (label, item_tag) = &entries[tag as usize];
+            assert_eq!(*item_tag, tag as NSInteger);
+            assert_eq!(speed_for_tag(tag), Some(speed));
+            assert_eq!(Speed::from_label(label), Some(speed));
+        }
+    }
+
+    #[test]
     fn fps_limit_choices_map_to_arguments_and_back() {
+        assert_eq!(FpsLimit::Fps15.short_name(), "15");
         assert_eq!(FpsLimit::Fps30.short_name(), "30");
         assert_eq!(FpsLimit::Fps60.short_name(), "60");
         assert_eq!(FpsLimit::Off.short_name(), "off");
-        for choice in [FpsLimit::Fps30, FpsLimit::Fps60, FpsLimit::Off] {
+        for choice in [FpsLimit::Fps15, FpsLimit::Fps30, FpsLimit::Fps60, FpsLimit::Off] {
             assert_eq!(FpsLimit::from_short_name(choice.short_name()), Some(choice));
         }
         assert_eq!(FpsLimit::from_short_name("default"), None);
         assert_eq!(FpsLimit::from_short_name("45"), None);
-        // The segment buttons are Default, 30, 60, Off.
-        assert_eq!(FpsLimit::Fps30.segment_index(), 1);
-        assert_eq!(FpsLimit::Fps60.segment_index(), 2);
-        assert_eq!(FpsLimit::Off.segment_index(), 3);
+        assert_eq!(FpsLimit::Fps15.segment_index(), 1);
+        assert_eq!(FpsLimit::Fps30.segment_index(), 2);
+        assert_eq!(FpsLimit::Fps60.segment_index(), 3);
+        assert_eq!(FpsLimit::Off.segment_index(), 4);
     }
 
     #[test]
