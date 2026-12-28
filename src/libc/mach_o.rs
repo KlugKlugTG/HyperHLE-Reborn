@@ -115,6 +115,9 @@ fn getsectiondata(
     section_name: ConstPtr<u8>,
     size: MutPtr<u32>,
 ) -> MutPtr<u8> {
+    if segment_name.is_null() || section_name.is_null() {
+        return Ptr::null();
+    }
     let Some(slide) = image_slide(env, header) else {
         return Ptr::null();
     };
@@ -158,7 +161,10 @@ fn images(env: &mut Environment) -> &[ImageInfo] {
         env.bins
             .iter()
             .map(|bin| ImageInfo {
-                name: env.mem.alloc_and_write_cstr(bin.loaded_path.as_bytes()).cast_const(),
+                name: env
+                    .mem
+                    .alloc_and_write_cstr(bin.loaded_path.as_bytes())
+                    .cast_const(),
                 header: bin.text_base,
                 slide: bin.slide,
             })
@@ -226,20 +232,32 @@ fn _dyld_get_image_vmaddr_slide(env: &mut Environment, index: u32) -> u32 {
 /// > bundle or a dynamic shared library) to the program. When this
 /// > function is first called, it is called once for each image that
 /// > is currently part of the program.
-///
-/// touchHLE finishes loading every binary and dylib before guest code
-/// starts executing, and we do not support dynamic image load / unload
-/// at runtime, so the documented contract collapses to: "invoke the
-/// callback exactly once for every already-loaded image". Each callback
-/// receives the loaded mach_header pointer and that image's actual slide.
 fn _dyld_register_func_for_add_image(env: &mut Environment, func: GuestFunction) {
     if func.to_ptr().is_null() {
         log!("Warning: _dyld_register_func_for_add_image(NULL) — ignored");
         return;
     }
     // The callback can itself query dyld, so release the borrow first.
-    for image in images(env).to_vec() {
+    let current = images(env).to_vec();
+    env.libc_state.mach_o.add_callbacks.push(func);
+    for image in current {
         let _: () = func.call_from_host(env, (image.header, image.slide));
+    }
+}
+
+/// Snapshot both lists before a guest callback can open another library.
+pub(super) fn notify_host_images(env: &mut Environment, old_count: usize) {
+    if env.libc_state.mach_o.add_callbacks.is_empty()
+        || old_count == env.dyld.host_images.loaded.len()
+    {
+        return;
+    }
+    let callbacks = env.libc_state.mach_o.add_callbacks.clone();
+    let start = env.bins.len() + old_count;
+    for image in images(env)[start..].to_vec() {
+        for func in &callbacks {
+            let _: () = func.call_from_host(env, (image.header, image.slide));
+        }
     }
 }
 
@@ -712,6 +730,7 @@ const NX_ARCH_INFOS: &[NXArchInfoEntry] = &[
 #[derive(Default)]
 pub struct State {
     images: Option<Vec<ImageInfo>>,
+    add_callbacks: Vec<GuestFunction>,
     /// Cache of `(cputype, cpusubtype)` → guest pointer to an `NXArchInfoGuest`.
     ///
     /// Each entry is allocated lazily and lives for the duration of the
@@ -1089,9 +1108,7 @@ fn NSVersionOfLinkTimeLibrary(_env: &mut Environment, _library_name: ConstPtr<u8
     0
 }
 
-pub const KERNEL_FUNCTIONS: FunctionExports = &[
-    export_c_func!(host_info(_, _, _, _)),
-];
+pub const KERNEL_FUNCTIONS: FunctionExports = &[export_c_func!(host_info(_, _, _, _))];
 
 pub const DYLD_FUNCTIONS: FunctionExports = &[
     export_c_func!(_dyld_image_count()),
@@ -1133,7 +1150,9 @@ mod image_tests {
         let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
         let mut env = Environment::new_without_app(options, icon).unwrap();
         let path = crate::libc::SYSTEM_C.path;
-        env.dyld.load_host_image(&mut env.mem, &crate::libc::SYSTEM_C);
+        env.dyld
+            .load_host_image(&mut env.mem, &crate::libc::SYSTEM_C)
+            .unwrap();
         let image = *images(&mut env).last().unwrap();
         assert_eq!(env.mem.cstr_at(image.name), path.as_bytes());
         assert_eq!(read_u32(&env, image.header), 0xfeedface);

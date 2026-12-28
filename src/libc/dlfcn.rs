@@ -10,7 +10,7 @@
 //! https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlsym.3.html
 //! https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlerror.3.html
 
-use crate::dyld::{export_c_func, FunctionExports};
+use crate::dyld::{export_c_func, FunctionExports, HostDylib};
 use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr, SafeRead};
 use crate::{Environment, ThreadId};
 use std::collections::HashMap;
@@ -132,9 +132,8 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
     if path.contains("sqlite3") {
         return RTLD_DEFAULT;
     }
-    let canonical_path = crate::dyld::DYLIB_LIST
-        .iter()
-        .find(|library| library.path == path || library.aliases.contains(&path))
+    let host = HostDylib::for_path(path);
+    let canonical_path = host
         .map(|library| library.path.to_string())
         .or_else(|| {
             env.bins
@@ -150,9 +149,14 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
         error(env, format!("dlopen: library not loaded: {path}"));
         return Ptr::null();
     };
-    if let Some(&lib) = crate::dyld::DYLIB_LIST.iter().find(|lib| lib.path == path) {
-        if !env.bins.iter().any(|image| image.loaded_path == path) {
-            env.dyld.load_host_image(&mut env.mem, lib);
+    if let Some(lib) = host {
+        if !env.bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
+            let before = env.dyld.host_images.loaded.len();
+            if let Err(reason) = env.dyld.load_host_image(&mut env.mem, lib) {
+                error(env, format!("dlopen: {reason}"));
+                return Ptr::null();
+            }
+            super::mach_o::notify_host_images(env, before);
         }
     }
     let first = mode & RTLD_FIRST != 0;
@@ -190,11 +194,7 @@ fn image_scope(env: &Environment, path: String, first: bool) -> Vec<String> {
             .find(|image| image.loaded_path == paths[index])
         {
             for dependency in &image.dynamic_libraries {
-                let dependency = crate::dyld::DYLIB_LIST
-                    .iter()
-                    .find(|library| {
-                        library.path == dependency || library.aliases.contains(&dependency.as_str())
-                    })
+                let dependency = HostDylib::for_path(dependency)
                     .map(|library| library.path.to_owned())
                     .unwrap_or_else(|| dependency.clone());
                 if !paths.contains(&dependency) {
@@ -276,7 +276,8 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
         // Re-exports are part of the umbrella's public interface, including
         // when the caller asked for RTLD_FIRST.
         let exports = library.export_scope();
-        if exports.clone()
+        if exports
+            .clone()
             .flat_map(|library| library.constant_exports)
             .flat_map(|list| list.iter())
             .any(|(name, _)| *name == symbol)
@@ -297,12 +298,11 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
             } else {
                 (name, function)
             };
-            let address = env.dyld.create_host_proc_address(
-                &mut env.mem,
-                &mut env.cpu,
-                name,
-                function,
-            );
+            let before = env.dyld.host_images.loaded.len();
+            let address =
+                env.dyld
+                    .create_host_proc_address(&mut env.mem, &mut env.cpu, name, function);
+            super::mach_o::notify_host_images(env, before);
             return Ptr::from_bits(address.addr_with_thumb_bit());
         }
     }

@@ -853,7 +853,7 @@ impl Environment {
             &mut mem,
             &mut objc,
             options.preserve_dyld_stubs,
-        );
+        )?;
 
         let cpu = cpu::Cpu::new(match options.direct_memory_access {
             true => Some(&mut mem),

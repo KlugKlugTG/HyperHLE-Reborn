@@ -772,8 +772,17 @@ int test_dladdr_image_and_symbols(void) {
 extern uint32_t _dyld_image_count(void);
 extern const char *_dyld_get_image_name(uint32_t);
 extern const void *_dyld_get_image_header(uint32_t);
+extern void _dyld_register_func_for_add_image(void (*)(const void *, intptr_t));
 extern uint8_t *getsectiondata(const void *, const char *, const char *,
                                unsigned long *);
+extern uint8_t *getsegmentdata(const void *, const char *, unsigned long *);
+
+static uint32_t image_notifications;
+static const void *last_notified_header;
+static void record_image(const void *header, intptr_t slide) {
+  image_notifications++;
+  last_notified_header = header;
+}
 
 // libSystem re-exports functions from separate loaded images. The address
 // returned by dlsym must also lie in the defining image's code section.
@@ -810,15 +819,33 @@ int test_libsystem_images(void) {
     uintptr_t pc = (uintptr_t)entry & ~1u;
     if (!text || pc - (uintptr_t)text >= size)
       return -6;
+    unsigned long segmentSize = 0;
+    uint8_t *segment = getsegmentdata(header, "__TEXT", &segmentSize);
+    if (segment != header || pc - (uintptr_t)segment >= segmentSize)
+      return -7;
     Dl_info info;
     if (!dladdr((const void *)(pc + 2), &info) || info.dli_fbase != header ||
         !info.dli_sname || strcmp(info.dli_fname, paths[i]) ||
         strcmp(info.dli_sname, names[i]) || info.dli_saddr != entry)
-      return -7;
+      return -8;
   }
   int (*pid)(void) = dlsym(system, "getpid");
   if (!pid || pid() != getpid())
-    return -8;
+    return -9;
+
+  // Subscribers see each image once, including later dlopen calls.
+  _dyld_register_func_for_add_image(record_image);
+  uint32_t count = _dyld_image_count();
+  if (image_notifications != count)
+    return -10;
+  void *cache = dlopen("/usr/lib/system/libcache.dylib", RTLD_LAZY);
+  if (!cache || image_notifications != count + 1 ||
+      _dyld_image_count() != count + 1 ||
+      last_notified_header != _dyld_get_image_header(count))
+    return -11;
+  if (cache != dlopen("/usr/lib/system/libcache.dylib", RTLD_LAZY) ||
+      image_notifications != count + 1 || dlclose(cache) || dlclose(cache))
+    return -12;
   return dlclose(system);
 }
 

@@ -687,18 +687,14 @@ impl Dyld {
         mem: &mut Mem,
         objc: &mut ObjC,
         preserve_stubs: bool,
-    ) {
+    ) -> Result<(), String> {
         assert!(self.return_to_host_routine.is_none());
         assert!(self.thread_exit_routine.is_none());
         self.register_guest_cxxabi_exports(bins);
         for dep in bins.iter().flat_map(|bin| &bin.dynamic_libraries) {
-            if let Some(&lib) = DYLIB_LIST.iter().find(|lib| {
-                lib.path == dep || lib.aliases.contains(&dep.as_str())
-            }) {
-                if !bins.iter().any(|bin| {
-                    bin.loaded_path == lib.path || lib.aliases.contains(&bin.loaded_path.as_str())
-                }) {
-                    self.load_host_image(mem, lib);
+            if let Some(lib) = HostDylib::for_path(dep) {
+                if !bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
+                    self.load_host_image(mem, lib)?;
                 }
             }
         }
@@ -817,6 +813,7 @@ impl Dyld {
         for dylib in bins.iter().skip(1) {
             patch_string_s_construct_null(dylib, mem);
         }
+        Ok(())
     }
 
     /// Dumps all lazy symbols (functions) referenced by the binary
@@ -2216,8 +2213,7 @@ impl Dyld {
 
     /// Creates a guest function that will call a host function with the name
     /// `symbol`. This can be used to implement "get proc address" functions.
-    /// Note that no attempt is made to deduplicate or deallocate these, so
-    /// excessive use would create a memory leak.
+    /// Reuses the same guest address for subsequent lookups of the export.
     ///
     /// The name must be the mangled symbol name. Returns [Err] if there's no
     /// such function.
@@ -2229,7 +2225,7 @@ impl Dyld {
     ) -> Result<GuestFunction, ()> {
         let function_ptr = self.create_proc_address_no_inval(mem, symbol)?;
         // Just in case
-        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
+        let size = self.trampoline_size(mem, symbol);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         Ok(function_ptr)
     }
@@ -2284,7 +2280,7 @@ impl Dyld {
         let function_ptr = self
             .cxxabi_intercept(mem, symbol)
             .unwrap_or_else(|| self.host_proc_address_no_inval(mem, symbol, f));
-        let size = 4 * (self.guest_function_prefix(mem, symbol).len() as u32 + 2);
+        let size = self.trampoline_size(mem, symbol);
         cpu.invalidate_cache_range(function_ptr.addr_without_thumb_bit(), size);
         function_ptr
     }
@@ -2930,7 +2926,8 @@ mod lazy_link_recovery_tests {
                 &mut mem,
                 &mut crate::objc::ObjC::new(),
                 true,
-            );
+            )
+            .unwrap();
             assert_eq!(mem.read(slot), code.to_bits());
             for (index, &instruction) in instructions.iter().enumerate() {
                 assert_eq!(mem.read(stub + index as u32), instruction);

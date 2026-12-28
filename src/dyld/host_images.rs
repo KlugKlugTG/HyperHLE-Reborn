@@ -13,6 +13,17 @@ use crate::mem::{ConstPtr, Mem, Ptr, PAGE_SIZE};
 use std::collections::HashMap;
 
 impl HostDylib {
+    pub(crate) fn matches_path(&self, path: &str) -> bool {
+        self.path == path || self.aliases.contains(&path)
+    }
+
+    pub(crate) fn for_path(path: &str) -> Option<&'static Self> {
+        DYLIB_LIST
+            .iter()
+            .copied()
+            .find(|lib| lib.matches_path(path))
+    }
+
     /// An umbrella exports these symbols even for a first-image-only lookup.
     pub(crate) fn export_scope(&'static self) -> impl Iterator<Item = &'static Self> + Clone {
         std::iter::once(self).chain(self.reexports().iter().copied())
@@ -53,11 +64,18 @@ fn dylib_command_size(path: &str) -> u32 {
 
 impl Dyld {
     /// https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/loader.h
-    pub(crate) fn load_host_image(&mut self, mem: &mut Mem, lib: &'static HostDylib) {
+    pub(crate) fn load_host_image(
+        &mut self,
+        mem: &mut Mem,
+        lib: &'static HostDylib,
+    ) -> Result<(), String> {
         if self.host_images.loaded.iter().any(|i| i.path == lib.path) {
-            return;
+            return Ok(());
         }
         let reexports = lib.reexports();
+        for &child in reexports {
+            self.load_host_image(mem, child)?;
+        }
         let functions = lib.function_exports.iter().copied().flatten();
         let mut code_size = 0;
         for &(symbol, _) in functions.clone() {
@@ -72,7 +90,9 @@ impl Dyld {
                 .sum::<u32>();
         let code_offset = (HEADER_SIZE + commands).next_multiple_of(16);
         let size = (code_offset + code_size).next_multiple_of(PAGE_SIZE);
-        let base = mem.reserve_pages(size).expect("no space for host image");
+        let base = mem
+            .reserve_pages(size)
+            .ok_or_else(|| format!("No free address range for {}", lib.path))?;
         let code = base + code_offset;
         let mut slot = code;
         for &(symbol, _) in functions {
@@ -122,12 +142,10 @@ impl Dyld {
             header: base,
             size,
         });
-        for &child in reexports {
-            self.load_host_image(mem, child);
-        }
+        Ok(())
     }
 
-    fn trampoline_size(&self, mem: &Mem, symbol: &str) -> u32 {
+    pub(super) fn trampoline_size(&self, mem: &Mem, symbol: &str) -> u32 {
         (self.guest_function_prefix(mem, symbol).len() as u32 + 2) * 4
     }
 
@@ -156,7 +174,7 @@ impl Dyld {
                 .flatten()
                 .any(|&(name, _)| name == symbol)
         })?;
-        self.load_host_image(mem, lib);
+        self.load_host_image(mem, lib).ok()?;
         self.host_images.slots.get(symbol).copied()
     }
 }
