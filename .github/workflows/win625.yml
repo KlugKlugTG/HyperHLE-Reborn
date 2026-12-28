@@ -1,0 +1,52 @@
+name: Windows key replay
+on:
+  push:
+    branches: [diag/keys625-win]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [jellycar, fargoal, angry-birds-hd]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52251105705
+          name: HyperHLE_Windows_x86_64
+          path: emulator
+      - shell: bash
+        run: |
+          pip install pywin32 pillow
+          curl -fsSL --retry 3 https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z -o mesa.7z
+          echo '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c  mesa.7z' | sha256sum -c -
+          7z x -omesa mesa.7z 'x64/*'
+          cp mesa/x64/*.dll emulator/
+          url=$(jq -r --arg game "${{ matrix.game }}" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
+          curl -fsSL --retry 3 --max-time 180 "$url" -o game.ipa
+      - shell: bash
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          TOUCHHLE_TRACE_TOUCHES: "1"
+          TOUCHHLE_FRAME_TIMES: "1"
+          ALSOFT_DRIVERS: "null"
+        run: |
+          mkdir results
+          python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --step 22:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
+      - if: always()
+        shell: bash
+        run: |
+          cat emulator/HyperHLE_controls/*.json || true
+          tail -10 results/emulator.log
+          grep -E 'TOUCH-|FPS|desktop controls' results/emulator.log | tail -25 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-${{ matrix.game }}
+          path: results/
