@@ -14,16 +14,14 @@ jobs:
           dump=$(find /usr/bin -name 'llvm-objdump*' | sort | tail -1)
           "$dump" --macho --indirect-symbols guest | grep -E 'sched_yield|gettimeofday|usleep|uname'
           "$dump" --macho --disassemble --no-show-raw-insn guest > dis 2>errors
-          grep -E '^ +135(3[048c]|4[048c]):' dis
-          "${dump/objdump/nm}" guest | grep -Ei 'fps|framerate|frameinterval|frametime' | grep -Eiv 'particle|profiler|camera' | head -40
-          "$dump" --macho --section-headers guest | head -30
-          python3 - <<'PY'
+          grep -A24 '^__ZN11Application13GetDefaultFPSEv:' dis
+          grep -B6 -A2 'bl.*Application.*TargetFPS' dis | head -70
+          python3 - <<'PYTHON'
           import struct
           with open('guest','rb') as f:
-              f.seek(0x13548-0x1000)
+              f.seek(0x3f05a4-0x1000)
               address=struct.unpack('<I',f.read(4))[0]
               print(hex(address))
               f.seek(address-0x1000)
-              data=f.read(4)
-              if data: print('frame threshold',struct.unpack('<f',data)[0])
-          PY
+              print('initial frame threshold',struct.unpack('<f',f.read(4))[0])
+          PYTHON
