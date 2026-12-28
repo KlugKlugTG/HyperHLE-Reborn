@@ -2458,7 +2458,73 @@ fn _CFURLComponentsGetURLQueryAllowedCharacterSet(env: &mut Environment) -> id {
     msg_class![env; NSCharacterSet URLQueryAllowedCharacterSet]
 }
 
+// CFStringTokenizer.h permits NULL when there is insufficient evidence.
+// Restrict guesses to distinctive scripts. In particular, Latin text alone
+// does not identify English, and Han alone does not distinguish CJK languages.
+// https://developer.apple.com/documentation/corefoundation/cfstringtokenizercopybeststringlanguage(_:_:)
+fn language_from_script(text: &str) -> Option<&'static str> {
+    static SCRIPTS: std::sync::OnceLock<regex::RegexSet> = std::sync::OnceLock::new();
+    let scripts = SCRIPTS.get_or_init(|| {
+        regex::RegexSet::new([
+            r"[\p{Hiragana}\p{Katakana}]",
+            r"\p{Hangul}",
+            r"\p{Thai}",
+            r"\p{Greek}",
+            r"\p{Armenian}",
+            r"\p{Georgian}",
+            r"\p{Hebrew}",
+            r"\p{Tamil}",
+            r"\p{Telugu}",
+            r"\p{Kannada}",
+            r"\p{Malayalam}",
+        ])
+        .unwrap()
+    });
+    let matches = scripts.matches(text);
+    if matches.iter().count() != 1 {
+        return None;
+    }
+    let tags = ["ja", "ko", "th", "el", "hy", "ka", "he", "ta", "te", "kn", "ml"];
+    matches.iter().next().map(|i| tags[i])
+}
+
+fn CFStringTokenizerCopyBestStringLanguage(
+    env: &mut Environment,
+    string: CFStringRef,
+    range: CFRange,
+) -> CFStringRef {
+    let Some(range) = safe_cf_range_to_ns_range(range) else {
+        return nil;
+    };
+    let length = CFStringGetLength(env, string) as u32;
+    if length == 0 || range.location > length || range.length > length - range.location {
+        return nil;
+    }
+    let range = if range.length == 0 {
+        NSRange { location: 0, length: length.min(400) }
+    } else {
+        range
+    };
+    let part: id = msg![env; string substringWithRange:range];
+    let text = ns_string::to_rust_string(env, part);
+    if let Some(tag) = language_from_script(&text) {
+        let name = ns_string::get_static_str(env, tag);
+        CFRetain(env, name)
+    } else {
+        nil
+    }
+}
+
+#[test]
+fn language_guesses_require_an_unambiguous_script() {
+    assert_eq!(language_from_script("日本語です"), Some("ja"));
+    assert_eq!(language_from_script("한국어"), Some("ko"));
+    assert_eq!(language_from_script("한글 かな"), None);
+    assert_eq!(language_from_script("123"), None);
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFStringTokenizerCopyBestStringLanguage(_, _)),
     export_c_func!(__CFStringMakeConstantString(_)),
     export_c_func!(_CFURLComponentsGetURLQueryAllowedCharacterSet()),
     export_c_func!(CFHashBytes(_, _)),
