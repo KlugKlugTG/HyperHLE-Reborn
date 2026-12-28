@@ -20,7 +20,7 @@ pub enum Speed {
 }
 
 impl Speed {
-    const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Quarter,
         Self::Half,
         Self::Normal,

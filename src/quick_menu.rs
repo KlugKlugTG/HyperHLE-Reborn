@@ -33,6 +33,7 @@ const COL_VALUE: (f32, f32, f32, f32) = (0.22, 0.33, 0.53, 1.0);
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FpsChoice {
     Default,
+    Fifteen,
     Thirty,
     Sixty,
     Off,
@@ -42,6 +43,7 @@ impl FpsChoice {
     fn label(self) -> &'static str {
         match self {
             FpsChoice::Default => "DEFAULT",
+            FpsChoice::Fifteen => "15 FPS",
             FpsChoice::Thirty => "30 FPS",
             FpsChoice::Sixty => "60 FPS",
             FpsChoice::Off => "OFF",
@@ -52,6 +54,7 @@ impl FpsChoice {
     pub fn limit(self) -> Option<f64> {
         match self {
             FpsChoice::Default | FpsChoice::Sixty => Some(60.0),
+            FpsChoice::Fifteen => Some(15.0),
             FpsChoice::Thirty => Some(30.0),
             FpsChoice::Off => None,
         }
@@ -59,7 +62,8 @@ impl FpsChoice {
 
     fn next(self) -> Self {
         match self {
-            FpsChoice::Default => FpsChoice::Thirty,
+            FpsChoice::Default => FpsChoice::Fifteen,
+            FpsChoice::Fifteen => FpsChoice::Thirty,
             FpsChoice::Thirty => FpsChoice::Sixty,
             FpsChoice::Sixty => FpsChoice::Off,
             FpsChoice::Off => FpsChoice::Default,
@@ -69,6 +73,7 @@ impl FpsChoice {
     pub fn from_limit(limit: Option<f64>) -> Self {
         match limit {
             None => FpsChoice::Off,
+            Some(15.0) => FpsChoice::Fifteen,
             Some(fps) if fps <= 31.0 => FpsChoice::Thirty,
             Some(_) => FpsChoice::Sixty,
         }
@@ -154,7 +159,7 @@ impl QuickMenuUi {
 
     fn fps_label(&self) -> String {
         match self.fps_limit {
-            Some(fps) if fps != 30.0 && fps != 60.0 => format!("{fps} FPS"),
+            Some(fps) if fps != 15.0 && fps != 30.0 && fps != 60.0 => format!("{fps} FPS"),
             _ => self.fps.label().to_string(),
         }
     }
@@ -566,7 +571,10 @@ mod tests {
         assert_eq!(FpsChoice::Thirty.limit(), Some(30.0));
         assert_eq!(FpsChoice::Sixty.limit(), Some(60.0));
         assert_eq!(FpsChoice::Off.limit(), None);
-        assert_eq!(FpsChoice::Default.next(), FpsChoice::Thirty);
+        assert_eq!(FpsChoice::Default.next(), FpsChoice::Fifteen);
+        assert_eq!(FpsChoice::Fifteen.next(), FpsChoice::Thirty);
+        assert_eq!(FpsChoice::Fifteen.limit(), Some(15.0));
+        assert_eq!(FpsChoice::from_limit(Some(15.0)), FpsChoice::Fifteen);
         assert_eq!(FpsChoice::Thirty.next(), FpsChoice::Sixty);
         assert_eq!(FpsChoice::Sixty.next(), FpsChoice::Off);
         assert_eq!(FpsChoice::Off.next(), FpsChoice::Default);

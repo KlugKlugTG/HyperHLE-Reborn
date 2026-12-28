@@ -26,7 +26,12 @@ These rules come from bugs that reached trunk. They apply to every agent and env
    - Keep `--headless` (and `TestApp`) strict: headless runs must never mask guest `exit`, `abort`, uncaught exceptions or fatal signals, so automated tests always surface regressions immediately.
    - GUI compatibility fallbacks (such as surviving legacy DRM/anti-tamper `exit()`/`abort()` checks or ignoring unhandled `SIGPIPE` from old ad SDKs) must remain scoped to non-headless sessions and must never replace fixing an actual HLE bug.
 4. **Match iOS and cite the source.** Before you implement or change an API, check Apple's documentation (old references are on web.archive.org) and touchHLE. Link the source in the commit message or the test.
-5. **Search before adding.** Before you add a class, method, function or constant, search for an existing one. The `no_duplicate_*` tests fail on duplicates.
+5. **Expose new user-facing options in the emulator settings.** When adding
+   a user-facing option, wire it into the built-in graphical settings, localize
+   its label, persist the selection, and verify it after reopening settings.
+   Keep related in-game controls in sync. Preserve per-app defaults when the
+   user has not chosen an override. Explain where to find it in the interface.
+6. **Search before adding.** Before you add a class, method, function or constant, search for an existing one. The `no_duplicate_*` tests fail on duplicates.
 
 ## Agent working notes (from past sessions)
 
