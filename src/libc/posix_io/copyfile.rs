@@ -92,7 +92,7 @@ fn copy_descriptors(
     if same_file(src, dst) {
         return Err(EINVAL);
     }
-    if matches!(src.file, GuestFile::Directory) || matches!(dst.file, GuestFile::Directory) {
+    if matches!(src.file, GuestFile::Directory(_)) || matches!(dst.file, GuestFile::Directory(_)) {
         return Err(EISDIR);
     }
     if !src.file.is_seekable() || !dst.file.is_seekable() {

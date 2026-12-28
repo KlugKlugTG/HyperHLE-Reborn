@@ -223,9 +223,9 @@ fn read_track_transform(movie: &[u8], track_id: u32) -> TrackTransform {
     else { TrackTransform::IDENTITY }
 }
 
-fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
+fn video_track_info(movie_bytes: Arc<[u8]>) -> Result<VideoTrackInfo, String> {
     let stream = MediaSourceStream::new(
-        Box::new(Cursor::new(movie_bytes.to_vec())),
+        Box::new(Cursor::new(movie_bytes.clone())),
         Default::default(),
     );
     let format = symphonia::default::get_probe()
@@ -295,7 +295,7 @@ fn video_track_info(movie_bytes: &[u8]) -> Result<VideoTrackInfo, String> {
         VideoConfig::Mpeg4 { headers }
     };
 
-    let transform = read_track_transform(movie_bytes, track.id);
+    let transform = read_track_transform(&movie_bytes, track.id);
     log!(
         "Movie video track: encoded {width}x{height}, display {:?}, tkhd {transform:?}",
         transform.dimensions(width, height)
@@ -892,11 +892,14 @@ fn decode_movie(
 
 impl MovieVideo {
     pub fn probe(movie_bytes: &[u8]) -> Option<MovieVideoInfo> {
-        video_track_info(movie_bytes).ok().map(|info| info.display_size())
+        video_track_info(Arc::from(movie_bytes))
+            .ok()
+            .map(|info| info.display_size())
     }
 
     pub fn start(movie_bytes: &[u8], looping: bool) -> Option<MovieVideo> {
-        let info = match video_track_info(movie_bytes) {
+        let worker_bytes: Arc<[u8]> = Arc::from(movie_bytes);
+        let info = match video_track_info(worker_bytes.clone()) {
             Ok(info) => info,
             Err(error) => {
                 log!("MPMoviePlayerController video: {error}");
@@ -916,7 +919,6 @@ impl MovieVideo {
             changed: Condvar::new(),
         });
         let worker_shared = shared.clone();
-        let worker_bytes: Arc<[u8]> = Arc::from(movie_bytes);
         let worker = match thread::Builder::new()
             .name("touchhle-movie-video".to_string())
             .spawn(move || decode_movie(worker_bytes, worker_shared, looping, info))

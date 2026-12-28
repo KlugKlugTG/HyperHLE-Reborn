@@ -300,38 +300,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let length: NSUInteger = msg![env; data length];
     let data_vec = env.mem.bytes_at(bytes.cast(), length as GuestUSize).to_vec();
 
-    match crate::audio::AudioFile::read_from_vec(data_vec) {
-        Ok(file) => {
-            assert!(env.objc.borrow::<AVAudioPlayerHostObject>(this).audio_file_id.is_none());
-            let host_object = AudioFileHostObject::Real(file);
-            let guest_audio_file = audio_file::register_audio_file(env, host_object);
-            env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_id =
-                Some(guest_audio_file);
-            populate_audio_desc(env, this);
-            // Clear *outError on success; see initWithContentsOfURL: for
-            // why uninitialised-error callers need this.
-            if !outError.is_null() {
-                env.mem.write(outError, nil);
-            }
-            this
-        }
-        Err(error) => {
-            log!("Audio: AVAudioPlayer initWithData failed ({} bytes): {:?}", length, error);
-            if !outError.is_null() {
-                let domain = ns_string::get_static_str(env, NSOSStatusErrorDomain);
-                let error = msg_class![env; NSError alloc];
-                // kAudioFileUnsupportedFileTypeError ('typ?') from
-                // AudioToolbox's AudioFile error codes, which is what
-                // AVFoundation surfaces for undecodable inputs.
-                let code: NSInteger = 0x7479_703F;
-                let error = msg![env; error initWithDomain:domain code:code userInfo:nil];
-                autorelease(env, error);
-                env.mem.write(outError, error);
-            }
-            release(env, this);
-            nil
-        }
-    }
+    init_with_audio_bytes(env, this, data_vec, outError)
 }
 
 - (())setDelegate:(id)delegate {
@@ -975,6 +944,47 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+pub(super) fn init_with_audio_bytes(
+    env: &mut Environment,
+    this: id,
+    data_vec: Vec<u8>,
+    out_error: MutPtr<id>,
+) -> id {
+    let length = data_vec.len();
+    match crate::audio::AudioFile::read_from_vec(data_vec) {
+        Ok(file) => {
+            assert!(env.objc.borrow::<AVAudioPlayerHostObject>(this).audio_file_id.is_none());
+            let host_object = AudioFileHostObject::Real(file);
+            let guest_audio_file = audio_file::register_audio_file(env, host_object);
+            env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_id =
+                Some(guest_audio_file);
+            populate_audio_desc(env, this);
+            // Clear *out_error on success; see initWithContentsOfURL: for
+            // why uninitialised-error callers need this.
+            if !out_error.is_null() {
+                env.mem.write(out_error, nil);
+            }
+            this
+        }
+        Err(error) => {
+            log!("Audio: AVAudioPlayer initWithData failed ({} bytes): {:?}", length, error);
+            if !out_error.is_null() {
+                let domain = ns_string::get_static_str(env, NSOSStatusErrorDomain);
+                let error = msg_class![env; NSError alloc];
+                // kAudioFileUnsupportedFileTypeError ('typ?') from
+                // AudioToolbox's AudioFile error codes, which is what
+                // AVFoundation surfaces for undecodable inputs.
+                let code: NSInteger = 0x7479_703F;
+                let error = msg![env; error initWithDomain:domain code:code userInfo:nil];
+                autorelease(env, error);
+                env.mem.write(out_error, error);
+            }
+            release(env, this);
+            nil
+        }
+    }
+}
 
 /// Populate `audio_desc` eagerly from `audio_file_id` so `duration` and
 /// `numberOfChannels` return accurate values even before `prepareToPlay`.
