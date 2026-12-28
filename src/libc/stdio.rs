@@ -934,52 +934,34 @@ fn tmpnam(env: &mut Environment, buffer: MutPtr<u8>) -> MutPtr<u8> {
 }
 
 fn tmpfile(env: &mut Environment) -> MutPtr<FILE> {
-    // errno is cleared at entry; posix_io (and explicit error paths)
-    // set the real errno when an operation fails.
-    set_errno(env, 0);
-
-    // Generate a unique path under /tmp using a process-wide counter and the
-    // host PID, making collisions extremely unlikely.
-    static TMPFILE_COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let count = TMPFILE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let tmp_path = format!("/tmp/touchHLE_tmp_{}_{}\0", std::process::id(), count);
-
-    // Write the path string into guest memory so fopen/remove can use it.
-    let path_len = tmp_path.len() as GuestUSize;
-    let path_ptr: MutPtr<u8> = env.mem.alloc(path_len).cast();
-    env.mem
-        .bytes_at_mut(path_ptr.cast(), path_len)
-        .copy_from_slice(tmp_path.as_bytes());
-
-    // "w+b": read/write, create, truncate — matches the C standard requirement
-    // for tmpfile().
-    let mode = b"w+b\0";
-    let mode_ptr: MutPtr<u8> = env.mem.alloc(mode.len() as GuestUSize).cast();
-    env.mem
-        .bytes_at_mut(mode_ptr.cast(), mode.len() as GuestUSize)
-        .copy_from_slice(mode);
-
-    let file_ptr = fopen(env, path_ptr.cast_const(), mode_ptr.cast_const());
-
-    env.mem.free(path_ptr.cast());
-    env.mem.free(mode_ptr.cast());
-
-    if file_ptr.is_null() {
-        log!("tmpfile() failed to create temporary file");
-        return Ptr::null();
+    // Use the sandbox's writable temporary directory. Like Darwin, open
+    // exclusively and unlink while the file descriptor is still live.
+    // https://github.com/apple-oss-distributions/Libc/blob/main/stdio/FreeBSD/tmpfile.c
+    let dir = env.fs.home_directory().join("tmp");
+    loop {
+        let counter = &mut State::get_mut(env).next_temporary_file_id;
+        *counter = counter.wrapping_add(1);
+        let path = dir.join(format!("tmp.{counter:016x}"));
+        let name = env.mem.alloc_and_write_cstr(path.as_str().as_bytes());
+        let flags = O_RDWR | O_CREAT | posix_io::O_EXCL;
+        let fd = posix_io::open_with_mode(env, name.cast_const(), flags, 0o600);
+        if fd == -1 {
+            env.mem.free(name.cast());
+            if super::errno::get_errno(env) == super::errno::EEXIST {
+                continue;
+            }
+            return Ptr::null();
+        }
+        let result = remove(env, name.cast_const());
+        env.mem.free(name.cast());
+        if result != 0 {
+            let error = super::errno::get_errno(env);
+            posix_io::close(env, fd);
+            set_errno(env, error);
+            return Ptr::null();
+        }
+        return fdopen(env, fd, Ptr::null());
     }
-
-    // Unlink the file immediately so it is automatically deleted when the last
-    // file descriptor referencing it is closed (POSIX semantics).
-    let path_ptr2: MutPtr<u8> = env.mem.alloc(path_len).cast();
-    env.mem
-        .bytes_at_mut(path_ptr2.cast(), path_len)
-        .copy_from_slice(tmp_path.as_bytes());
-    remove(env, path_ptr2.cast_const());
-    env.mem.free(path_ptr2.cast());
-
-    log_dbg!("tmpfile() => {:?}", file_ptr);
-    file_ptr
 }
 
 fn setbuf(env: &mut Environment, stream: MutPtr<FILE>, _buf: ConstPtr<u8>) {
