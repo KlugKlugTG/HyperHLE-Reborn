@@ -1518,6 +1518,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())pause {
+    // Finish observers may call pause followed by stop. Reviving a stopped
+    // player here would make stop post a second finish synchronously.
+    if env.objc.borrow::<MPMoviePlayerControllerHostObject>(this).playback_state
+        != MPMoviePlaybackStatePlaying
+    {
+        return;
+    }
     cancel_pending_playback_finish(env, this);
     {
         let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(this);
@@ -2181,6 +2188,28 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
 mod movie_player_tests {
     use super::*;
     use std::f32::consts::FRAC_PI_2;
+
+    #[test]
+    fn pause_then_stop_after_finish_keeps_the_player_stopped() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let player: id = msg_class![env; MPMoviePlayerController new];
+        let pending = State::get(env).pending_notifications.len();
+        () = msg![env; player pause];
+        let state: MPMoviePlaybackState = msg![env; player playbackState];
+        assert_eq!(state, MPMoviePlaybackStateStopped);
+        () = msg![env; player stop];
+        assert_eq!(State::get(env).pending_notifications.len(), pending);
+        release(env, player);
+        release(env, pool);
+    }
 
     #[test]
     fn movie_window_is_available_for_overlays_and_restores_the_key_window() {

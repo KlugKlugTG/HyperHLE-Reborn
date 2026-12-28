@@ -9,7 +9,7 @@ use super::posix_io::{
     self, off_t, O_APPEND, O_CREAT, O_RDONLY, O_RDWR, O_TRUNC, O_WRONLY, STDERR_FILENO,
     STDIN_FILENO, STDOUT_FILENO,
 };
-use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
+use crate::dyld::{export_c_func, export_c_func_aliased, ConstantExports, FunctionExports, HostConstant};
 use crate::fs::{FsError, GuestPath};
 use crate::libc::errno::{set_errno, EACCES, EBADF, EINVAL, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW};
 use crate::libc::string::strlen;
@@ -1107,6 +1107,7 @@ pub const CONSTANTS: ConstantExports = &[
 pub const FUNCTIONS: FunctionExports = &[
     // Standard C functions
     export_c_func!(fopen(_, _)),
+    export_c_func_aliased!("fopen$DARWIN_EXTSN", fopen(_, _)),
     export_c_func!(fdopen(_, _)),
     export_c_func!(freopen(_, _, _)),
     export_c_func!(fread(_, _, _, _)),

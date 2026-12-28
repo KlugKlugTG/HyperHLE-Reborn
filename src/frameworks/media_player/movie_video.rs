@@ -676,9 +676,9 @@ fn decode_cycle(
             let config = DecoderConfig::new().flush_after_decode(Flush::NoFlush);
             let mut decoder = Decoder::with_api_config(OpenH264API::from_source(), config)
                 .map_err(|e| format!("OpenH264 init failed: {e}"))?;
-            decoder
-                .decode(parameter_sets)
-                .map_err(|e| format!("AVC headers: {e}"))?;
+            // Deliver SPS/PPS with the first picture. Keep in-band updates
+            // from samples without slices for the next access unit too.
+            let mut headers = parameter_sets.clone();
 
             let mut pending_pts = Vec::new();
             let mut last_pts: Option<f64> = None;
@@ -711,8 +711,15 @@ fn decode_cycle(
                 };
                 let (annex_b, has_picture) = packet_to_annex_b(&packet.data, *nal_length_size)?;
                 if !has_picture {
+                    headers.extend_from_slice(&annex_b);
                     continue;
                 }
+                let annex_b = if headers.is_empty() {
+                    annex_b
+                } else {
+                    headers.extend_from_slice(&annex_b);
+                    std::mem::take(&mut headers)
+                };
                 let pts = info
                     .time_base
                     .calc_time(packet.pts)
