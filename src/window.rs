@@ -3403,6 +3403,32 @@ impl Window {
 
         let gl_ctx = self.window.gl_create_context()?;
 
+        // SDL can create a Windows EGL context whose GLES dispatch DLL
+        // has no current driver. Reject it before loading global bindings
+        // so the existing desktop GL fallback can run.
+        // https://wiki.libsdl.org/SDL2/SDL_GL_CreateContext
+        // https://registry.khronos.org/OpenGL-Refpages/es2.0/xhtml/glGetString.xml
+        #[cfg(target_os = "windows")]
+        if matches!(version, GLVersion::GLES11 | GLVersion::GLES20 | GLVersion::GLES30) {
+            let proc = self.gl_get_proc_address("glGetString");
+            if proc.is_null() {
+                return Err("Missing glGetString in the GLES driver".into());
+            }
+            // SAFETY: SDL made gl_ctx current. Use the Windows GL ABI and
+            // query only the driver for this context while it is alive.
+            let get_string: unsafe extern "system" fn(u32) -> *const u8 =
+                unsafe { std::mem::transmute(proc) };
+            for name in [
+                crate::gles::gles11_raw::VERSION,
+                crate::gles::gles11_raw::VENDOR,
+                crate::gles::gles11_raw::RENDERER,
+            ] {
+                if unsafe { get_string(name) }.is_null() {
+                    return Err("GLES driver returned a null identity string".into());
+                }
+            }
+        }
+
         Ok(GLContext(gl_ctx))
     }
 
