@@ -79,6 +79,13 @@ View options:
         This is a natural number that is at least 1.
 
 Device options:
+    --machine-model=...
+        Override the machine identifier reported by uname, sysctl hw.machine
+        and UIDevice platform helpers. Use a model listed below, or "auto"
+        to follow the emulated device (default). For older apps that select
+        missing assets on newer hardware, try --machine-model=iphone-3gs.
+        Screen scale, RAM and CPU capabilities still follow --device-family.
+
     --device-family=...
         Specifies which device family should be emulated: iPhone or iPad.
         This only work if running app does support selected family

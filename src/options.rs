@@ -271,6 +271,8 @@ pub struct Options {
     /// Keep the emulated display's aspect ratio when resizing a desktop window.
     pub preserve_aspect_ratio: bool,
     pub device_family: Option<DeviceFamily>,
+    /// Optional model for legacy apps that whitelist machine identifiers.
+    pub machine_model: Option<DeviceFamily>,
     pub auto_device_family: bool,
     /// When set, the guest sees a screen of exactly this size (in points) and
     /// scale 1.0, instead of one of the fixed device profiles. Populated by
@@ -583,6 +585,7 @@ impl Default for Options {
             quick_menu: false,
             bind_buttons: false,
             device_family: None,
+            machine_model: None,
             auto_device_family: false,
             host_screen_size: None,
             initial_orientation: DeviceOrientation::Portrait,
@@ -704,6 +707,15 @@ impl Default for Options {
 }
 
 impl Options {
+    /// Darwin uname and HW_MACHINE share one hardware identifier.
+    /// https://github.com/apple-oss-distributions/Libc/blob/main/gen/uname.c
+    pub fn machine_name(&self) -> &'static str {
+        self.machine_model
+            .or(self.device_family)
+            .unwrap_or(DeviceFamily::iPhone3GS)
+            .machine_name()
+    }
+
     /// Parse the command-line argument syntax for an option. Returns `Ok(true)`
     /// if the option was valid and has been applied, or `Ok(false)` if the
     /// option was not recognized.
@@ -754,6 +766,12 @@ impl Options {
             self.ios_es2_direct_present = true;
         } else if arg == "--no-ios-es2-direct-present" {
             self.ios_es2_direct_present = false;
+        } else if let Some(value) = arg.strip_prefix("--machine-model=") {
+            self.machine_model = if value == "auto" {
+                None
+            } else {
+                Some(DeviceFamily::try_from(value).map_err(|_| "Invalid machine model")?)
+            };
         } else if let Some(value) = arg.strip_prefix("--device-family=") {
             if value == "auto" {
                 self.auto_device_family = true;
@@ -1222,6 +1240,22 @@ mod option_parsing_tests {
         assert!(!options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn machine_override_preserves_device_profile() {
+        let mut options = Options::default();
+        for (model, identifier) in [("iphone-4", "iPhone3,1"), ("iphone-4s", "iPhone4,1")] {
+            let arg = format!("--device-family={model}");
+            assert!(options.parse_argument(&arg).unwrap());
+            assert_eq!(options.machine_name(), identifier);
+            assert!(options.parse_argument("--machine-model=iphone-3gs").unwrap());
+            assert_eq!(options.machine_name(), "iPhone2,1");
+            assert_eq!(options.device_family.unwrap().scale_factor(), 2.0);
+            assert!(options.parse_argument("--machine-model=unknown").is_err());
+            assert!(options.parse_argument("--machine-model=auto").unwrap());
+            assert_eq!(options.machine_name(), identifier);
+        }
     }
 
     #[test]

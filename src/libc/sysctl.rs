@@ -161,7 +161,7 @@ fn sysctl(
     // hw.machine depends on the emulated device family
     // В SYSCTL_VALUES hw.machine соответствует ключу (6, 1)
     if name0 == 6 && name1 == 1 {
-        let machine_bytes: &'static [u8] = env.device_family().machine_name().as_bytes();
+        let machine_bytes: &'static [u8] = env.options.machine_name().as_bytes();
         // write directly: length + null terminator
         let len = machine_bytes.len() as GuestUSize + 1;
         if oldp.is_null() {
@@ -263,7 +263,7 @@ fn sysctlbyname(
             // sysctlbyname (e.g. BioShock's device whitelist) would always
             // see the first-gen iPhone regardless of --device-family.
             if name_str == "hw.machine" {
-                let machine: &'static str = env.device_family().machine_name();
+                let machine: &'static str = env.options.machine_name();
                 return Some(("hw.machine", String(machine.as_bytes())));
             }
             if name_str == "hw.machine_arch" {
