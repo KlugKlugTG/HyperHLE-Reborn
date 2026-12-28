@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hybridplay, hybridhelp]
+        game: [hybridplay, hybridhelp, hybridabout, mega15, mega10, mega15desktop, nom-5, zenonia-3]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -20,10 +20,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Wait for the matching Linux build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..24}; do
+            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52389911399/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
+            sleep 10
+          done
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52357860412
+          run-id: 52389911399
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -52,13 +61,13 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
           case "$GAME" in
-            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 4:0.5,0.28 2:0.85,0.84 4:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
-            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 4:0.5,0.28 2:0.85,0.84 4:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
+            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 5:0.265,0.81>0.265,0.72@0.5 1:0.85,0.84 4:0.85,0.84 6:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
+            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 5:0.265,0.81>0.265,0.72@0.5 1:0.85,0.84 4:0.85,0.84 6:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
             hybridabout) steps="11:0.50,0.93 5:0.1,0.72 2:0.5,0.85 4:-";;
             hybridhelp) steps="11:0.50,0.93 5:0.9,0.72 2:0.9,0.72 2:0.9,0.72 2:0.5,0.85 4:- 1:0.50,0.60>0.50,0.26@1 2:-";;
-            hybridplay) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 6:0.18,0.75>0.28,0.75@2 2:0.18,0.75>0.08,0.75@2 2:0.94,0.94 3:0.18,0.75>0.26,0.75@2 3:-";;
-            nom-5) steps="10:0.50,0.93 7:0.33,0.45 3:0.5,0.94 4:-";;
-            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 8:0.85,0.62 4:0.85,0.62 4:0.85,0.39 4:-";;
+            hybridplay) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 6:0.18,0.75>0.28,0.75@2 2:0.18,0.75>0.08,0.75@2 2:0.96,0.05 3:-";;
+            nom-5) steps="10:0.50,0.93 7:0.33,0.45 3:0.92,0.96 3:0.92,0.96 4:-";;
+            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 10:0.85,0.63>0.85,0.63@0.4 6:0.85,0.42>0.85,0.42@0.4 4:-";;
           esac
           if [[ $GAME == hybrid* ]]; then
             unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei "10_[0-9]+.png|10.png|circle.png" | head -25 || true
@@ -69,7 +78,7 @@ jobs:
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
-          export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_MSGS=1
+          export TOUCHHLE_DUMP_LAYER_TREE=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
       - uses: actions/upload-artifact@v4
         if: always()
