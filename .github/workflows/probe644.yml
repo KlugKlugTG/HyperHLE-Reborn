@@ -1,0 +1,36 @@
+name: Trace 644
+on:
+  push:
+    branches: [fix/644]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh api repos/$GITHUB_REPOSITORY/issues/644 --jq .body | grep '^https://archive.org/download/iOSObscura/' | head -1 | tr -d '\r' > url
+          curl -fL --retry 2 "$(cat url)" -o game.ipa
+          unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
+          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -Ei -B25 -A6 '^ *(749c4|50e20|50c74):' || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52177488367
+          name: HyperHLE_Linux_x86_64
+          path: emu
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
+          chmod +x emu/HyperHLE
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/emu/HyperHLE" --cwd "$PWD/emu" --out "$PWD/shots" --step 5:- --step 70:- --final-wait 8 -- --device-family=iphone-4 --print-fps --no-error-popup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: shots
