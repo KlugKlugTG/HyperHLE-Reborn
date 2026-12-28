@@ -1,40 +1,19 @@
-name: Profile composition
+name: Identify guest pacing
 on:
   push:
-    branches: [diag/624-profile]
+    branches: [diag/624-timing]
 permissions:
   contents: read
-  actions: read
 jobs:
-  profile:
+  timing:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [iphone-3gs, iphone-4, iphone-4s]
-    env:
-      GAME: ${{ matrix.game }}
-      ALSOFT_DRIVERS: "null"
-      TOUCHHLE_PROFILE_RUNTIME: 1
-      TOUCHHLE_FRAME_TIMES: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52287446198
-          name: HyperHLE_Linux_x86_64
-          path: emulator
       - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          chmod +x emulator/HyperHLE
-          url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
-          url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
-          curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 4:- --step 8:- --step 7:0.5,0.85 --step 7:- --step 8:- --require-frame-change -- --print-fps --force-composition --device-family=$GAME
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: profile-${{ matrix.game }}
-          path: results/
+          curl -fLsS --retry 2 --max-time 600 https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa -o game.ipa
+          unzip -p game.ipa 'Payload/*.app/SplinterCell' > guest
+          dump=$(find /usr/bin -name 'llvm-objdump*' | sort | tail -1)
+          "$dump" --macho --indirect-symbols guest | grep -E 'sched_yield|gettimeofday|usleep|uname'
+          "$dump" --macho --disassemble --no-show-raw-insn guest > dis 2>errors
+          grep -E -B20 -A18 'symbol stub for: _sched_yield' dis | head -120
+          grep -E 'symbol stub for: _gettimeofday' dis | head -20
+          grep -Ei 'mov(s|w)?[[:space:]]+r[0-9]+, #(66|0x42)$' dis | head -25
