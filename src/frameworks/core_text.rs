@@ -450,7 +450,7 @@ fn string_and_font_from_attr_string(
 ) -> (id, id, id) {
     let (string, attrs) = attributed_string_parts(env, attr_string);
     let font = if attrs == nil {
-        msg_class![env; UIFont systemFontOfSize:12.0]
+        msg_class![env; UIFont systemFontOfSize:12.0f32]
     } else {
         let key = get_static_str(env, "NSFont");
         let maybe_font = msg![env; attrs objectForKey:key];
@@ -464,7 +464,7 @@ fn string_and_font_from_attr_string(
                 .unwrap_or(nil)
         };
         if ui_font == nil {
-            msg_class![env; UIFont systemFontOfSize:12.0]
+            msg_class![env; UIFont systemFontOfSize:12.0f32]
         } else {
             ui_font
         }
@@ -1248,7 +1248,7 @@ fn CTTypesetterCreateLine(
     let specified: id = msg![env; attributes objectForKey:font_key];
     let font = ui_font_for_ct_font(env, specified);
     let font = if font == nil {
-        msg_class![env; UIFont systemFontOfSize:12.0]
+        msg_class![env; UIFont systemFontOfSize:12.0f32]
     } else {
         font
     };
