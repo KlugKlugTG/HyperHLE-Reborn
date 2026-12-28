@@ -921,8 +921,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         if style == 0 {
             () = msg![env; this viewWillDisappear:animated];
             if !still_presented(env) {
-            break 'presentation;
-        }
+                break 'presentation;
+            }
         }
         () = msg![env; modal_vc viewWillAppear:animated];
         if !still_presented(env) {
@@ -935,8 +935,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         if is_full_screen(style) {
             ui_orientation::full_screen_presented(env, window, animated);
             if !still_presented(env) {
-            break 'presentation;
-        }
+                break 'presentation;
+            }
         }
         () = msg![env; modal_view layoutIfNeeded];
         if !still_presented(env) {
@@ -945,8 +945,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         if style == 0 {
             () = msg![env; this viewDidDisappear:animated];
             if !still_presented(env) {
-            break 'presentation;
-        }
+                break 'presentation;
+            }
         }
         () = msg![env; modal_vc viewDidAppear:animated];
         if still_presented(env) {
