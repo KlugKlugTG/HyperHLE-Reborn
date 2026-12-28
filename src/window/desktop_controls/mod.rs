@@ -58,6 +58,7 @@ pub(super) struct Controls {
     profile: Profile,
     enabled: bool,
     focused: bool,
+    minimized: bool,
     pub(super) typing: bool,
     held: HashSet<Input>,
     stick: Option<Point>,
@@ -80,6 +81,7 @@ impl Controls {
             profile,
             enabled: true,
             focused: true,
+            minimized: false,
             typing: false,
             held: HashSet::new(),
             stick: None,
@@ -258,6 +260,7 @@ impl Controls {
     ) -> bool {
         use Event::*;
         let mut draft = EDITOR.lock().unwrap();
+        let active = self.focused && !self.minimized;
         let (input, down) = match *event {
             Window {
                 win_event: WindowEvent::FocusLost | WindowEvent::Minimized | WindowEvent::Close,
@@ -266,7 +269,20 @@ impl Controls {
             | AppWillEnterBackground { .. }
             | AppTerminating { .. }
             | Quit { .. } => {
-                self.focused = false;
+                // WM_SIZE and keyboard focus are independent. Restoring a
+                // still-focused window need not produce another FocusGained.
+                // https://learn.microsoft.com/windows/win32/winmsg/wm-size
+                if matches!(
+                    event,
+                    Window {
+                        win_event: WindowEvent::Minimized,
+                        ..
+                    }
+                ) {
+                    self.minimized = true;
+                } else {
+                    self.focused = false;
+                }
                 self.release();
                 *mouse_tilt = None;
                 if let Some(editor) = draft.as_mut() {
@@ -282,8 +298,15 @@ impl Controls {
                 self.focused = true;
                 return false;
             }
+            Window {
+                win_event: WindowEvent::Restored | WindowEvent::Maximized,
+                ..
+            } => {
+                self.minimized = false;
+                return false;
+            }
             MouseMotion { xrel, yrel, .. } => {
-                if !self.focused {
+                if !active {
                     return true;
                 }
                 if let Some(editor) = draft.as_mut() {
@@ -297,9 +320,9 @@ impl Controls {
                 return false;
             }
             TextInput { .. } => {
-                return draft.is_some() || !self.focused || (self.enabled && !self.typing)
+                return draft.is_some() || !active || (self.enabled && !self.typing)
             }
-            MouseWheel { .. } => return draft.is_some() || !self.focused || self.captured,
+            MouseWheel { .. } => return draft.is_some() || !active || self.captured,
             KeyDown {
                 scancode: Some(Scancode::Return),
                 keymod,
@@ -334,7 +357,7 @@ impl Controls {
             MouseButtonUp { mouse_btn, .. } => (Input::Mouse(mouse_btn), false),
             _ => return false,
         };
-        if !self.focused {
+        if !active {
             return true;
         }
         if down && input == Input::Key(Scancode::F6) {
@@ -480,6 +503,45 @@ mod tests {
                 .iter()
                 .any(|&(f, phase, _)| f == id && phase == Up));
         }
+    }
+
+    #[test]
+    fn assigned_key_recovers_after_restore_without_a_mouse_press() {
+        let mut c = controls();
+        let point = (0.4, 0.6);
+        c.profile.buttons.push(Button {
+            input: Input::Key(Scancode::J),
+            position: point,
+        });
+        let window = |win_event| Event::Window {
+            timestamp: 0,
+            window_id: 1,
+            win_event,
+        };
+        let key = Event::KeyDown {
+            timestamp: 0,
+            window_id: 1,
+            keycode: None,
+            scancode: Some(Scancode::J),
+            keymod: Mod::NOMOD,
+            repeat: false,
+        };
+        let send = |c: &mut Controls, e: &Event| c.event(e, (0., 0.), VP, &mut None);
+        send(&mut c, &window(WindowEvent::Minimized));
+        send(&mut c, &key);
+        assert!(c.pending.is_empty());
+        send(&mut c, &window(WindowEvent::Restored));
+        send(&mut c, &key);
+        assert_eq!(c.pending.pop_front(), Some((DesktopButton(0), Down, point)));
+        send(&mut c, &window(WindowEvent::Minimized));
+        assert_eq!(c.pending.pop_front(), Some((DesktopButton(0), Up, point)));
+        send(&mut c, &window(WindowEvent::FocusLost));
+        send(&mut c, &window(WindowEvent::Restored));
+        send(&mut c, &key);
+        assert!(c.pending.is_empty());
+        send(&mut c, &window(WindowEvent::FocusGained));
+        send(&mut c, &key);
+        assert_eq!(c.pending.pop_front(), Some((DesktopButton(0), Down, point)));
     }
 
     #[test]
