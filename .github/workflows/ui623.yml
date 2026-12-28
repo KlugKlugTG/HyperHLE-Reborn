@@ -29,7 +29,7 @@ jobs:
       - run: |
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool imagemagick libsndio-dev
+          sudo apt-get install -y -qq xvfb xauth xdotool imagemagick libsndio-dev libgles1
           case "$GAME" in
             mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
             mega15) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
@@ -38,7 +38,19 @@ jobs:
           esac
           curl -fsSL --retry 2 --max-time 140 "$url" -o "$RUNNER_TEMP/game.ipa"
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results --step 2:- --step 4:- --step 7:- --step 8:- --final-wait 5 -- --overlay=off --trace-gl-errors
+          args=()
+          case "$GAME" in
+            mega*) args+=(--gles1=gles1_native); export SDL_VIDEO_X11_FORCE_EGL=1; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
+            *) steps="10:- 1:0.50,0.93 3:- 4:-";;
+          esac
+          if [[ $GAME = hybrid ]]; then
+            unzip -p "$RUNNER_TEMP/game.ipa" '*/Hybrid2' | strings | grep -Ei 'pad|stick|webview|html|direction|joystick|dkey|arrow|cursor|\.png' | head -150 || true
+            unzip -p "$RUNNER_TEMP/game.ipa" '*/GameUIController.nib' | strings | head -120 || true
+            unzip -p "$RUNNER_TEMP/game.ipa" '*/help(e).html' | head -c 350 || true
+          fi
+          taps=()
+          for step in $steps; do taps+=(--step "$step"); done
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
       - uses: actions/upload-artifact@v4
         if: always()
         with:
