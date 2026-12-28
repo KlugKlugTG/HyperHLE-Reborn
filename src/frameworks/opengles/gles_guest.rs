@@ -7486,8 +7486,9 @@ fn log_uniform_array_declarations(program: GLuint) {
 /// Last-resort fix-up: if a link still failed, parse varying names reported
 /// by the driver (ANGLE: `FRAGMENT varying <name> does not match any VERTEX
 /// varying`; Mesa: `fragment shader input '<name>' has no matching output in
-/// the previous stage`), look their types up in the recorded fragment source
-/// and inject them into the vertex shader. The caller re-links afterwards.
+/// the previous stage`; Adreno: `input <name> not declared in output from
+/// previous stage`). Look the types up in the recorded fragment source and
+/// inject them into the vertex shader. The caller re-links afterwards.
 fn parse_driver_reported_varying_names(info_log: &str) -> Vec<String> {
     let mut names = Vec::new();
     for line in info_log.lines() {
@@ -7499,6 +7500,12 @@ fn parse_driver_reported_varying_names(info_log: &str) -> Vec<String> {
             && line.contains("has no matching output in the previous stage")
         {
             "fragment shader input"
+        } else if line.contains("input ")
+            && line
+                .trim_end()
+                .ends_with("not declared in output from previous stage.")
+        {
+            "input "
         } else {
             continue;
         };
@@ -10998,6 +11005,15 @@ mod uniform_array_reconciliation_tests {
         assert_eq!(
             super::parse_driver_reported_varying_names(log),
             vec!["vTexCoord".to_string(), "vAlpha".to_string()]
+        );
+    }
+
+    #[test]
+    fn adreno_missing_varying_link_error_triggers_varying_repair() {
+        let log = "Error: input vAlpha not declared in output from previous stage.";
+        assert_eq!(
+            super::parse_driver_reported_varying_names(log),
+            vec!["vAlpha".to_string()]
         );
     }
 
