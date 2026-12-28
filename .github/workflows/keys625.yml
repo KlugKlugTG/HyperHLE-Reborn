@@ -1,0 +1,88 @@
+name: Keyboard replay
+on:
+  push:
+    branches: ["diag/keys625"]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: keys625-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+      - run: cargo build --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/debug/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keys625-emulator
+          path: emulator/
+  games:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        game: [jellycar, fargoal, angry-birds-hd]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: keys625-emulator
+          path: emulator
+      - name: Install display tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils
+          chmod +x emulator/HyperHLE
+      - name: Download and run game
+        env:
+          GAME: ${{ matrix.game }}
+          TOUCHHLE_TRACE_TOUCHES: "1"
+          TOUCHHLE_FRAME_TIMES: "1"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          url=$(jq -r --arg game "$GAME" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
+          curl -fsSL --retry 3 --max-time 180 "$url" -o game.ipa
+          mkdir results
+          xvfb-run -a timeout 160 python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results --step 30:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
+      - if: always()
+        run: |
+          cat emulator/HyperHLE_controls/*.json || true
+          grep -E 'TOUCH-|FPS|desktop controls' results/emulator.log | tail -25
+          montage results/*.png -tile 4x -geometry '250x200+1+1' results/contact.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keys625-${{ matrix.game }}
+          path: results/
