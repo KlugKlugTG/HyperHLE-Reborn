@@ -986,6 +986,12 @@ impl Environment {
                         log_dbg!("Static initialization done");
                     }
 
+                    for bin in &env.bins {
+                        crate::frameworks::foundation::ns_string::refresh_constant_strings(
+                            bin, &env.mem, &mut env.objc,
+                        );
+                    }
+
                     stack::prep_stack_for_start(
                         &mut env.mem,
                         &mut env.cpu,
