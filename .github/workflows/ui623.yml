@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hybridplay, hybridhelp, zenonia-3]
+        game: [mega15, mega10, mega15desktop]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52386883737
+          run-id: 52387901240
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -36,7 +36,7 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
-          if [[ $GAME != hybridplay ]]; then
+          if [[ $GAME == hybrid* ]]; then
             python3 -m venv /tmp/web
             /tmp/web/bin/pip install -q playwright
             /tmp/web/bin/playwright install --with-deps --only-shell chromium
@@ -52,8 +52,8 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
           case "$GAME" in
-            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
-            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
+            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 4:- 5:- 10:-";;
+            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 4:- 5:- 10:-";;
             hybrid) steps="10:0.50,0.93 5:0.1,0.72 2:0.5,0.85 4:-";;
             hybridhelp) steps="10:0.50,0.93 5:0.1,0.72 2:0.1,0.72 2:0.50,0.85 4:-";;
             hybridplay) steps="10:0.50,0.93 5:0.50,0.85 14:0.94,0.94 5:0.94,0.94 4:0.18,0.75>0.28,0.75@2 3:0.94,0.94 2:0.18,0.75>0.27,0.75@2 2:-";;
