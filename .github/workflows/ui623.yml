@@ -29,7 +29,7 @@ jobs:
       - run: |
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool imagemagick libsndio-dev libgles1
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1
           case "$GAME" in
             mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
             mega15) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
@@ -40,7 +40,7 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
           case "$GAME" in
-            mega*) args+=(--gles1=gles1_native); export SDL_VIDEO_X11_FORCE_EGL=1; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
+            mega*) args+=(--gles1=gles1_native); export SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=libEGL.so.1 SDL_VIDEO_GL_DRIVER=libGLESv1_CM.so.1; steps="3:- 3:0.5,0.909 4:- 5:0.5,0.5 6:-";;
             *) steps="10:- 1:0.50,0.93 3:- 4:-";;
           esac
           if [[ $GAME = hybrid ]]; then
