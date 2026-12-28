@@ -21,13 +21,13 @@ jobs:
       DISPLAY: ':99'
     steps:
       - uses: actions/checkout@v4
-      - run: gh run watch 52241635986 --interval 20 --exit-status
+      - run: gh run watch 52242917862 --interval 20 --exit-status
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52241635986
+          run-id: 52242917862
           name: HyperHLE_Linux_x86_64
           path: bundle
       - run: |
@@ -48,7 +48,12 @@ jobs:
           exe=$(find "$PWD/bundle" -name HyperHLE -type f | head -1)
           chmod +x "$exe"
           sleep 2
-          python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$exe" --cwd "$(dirname "$exe")" --out shots --step 2:- --step 8:- --step 13:0.5,0.9 --step 6:- --step 10:- --final-wait 5 -- --overlay=off
+          case "${{ matrix.game }}" in
+            mc3) taps=(--step 3:- --step 4:- --step 3:- --step 3:- --step 14:0.50,0.90 --step 7:0.80,0.36 --step 5:- --step 8:-) ;;
+            lantern) taps=(--step 2:- --step 6:- --step 12:0.18,0.28 --step 6:- --step 12:-) ;;
+            guitar) taps=(--step 2:- --step 6:- --step 10:0.30,0.62 --step 6:- --step 12:-) ;;
+          esac
+          python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$exe" --cwd "$(dirname "$exe")" --out shots "${taps[@]}" --final-wait 6 --require-touch-delivery --require-nonblack-frame --require-frame-change -- --overlay=off
       - if: always()
         run: |
           cat shots/metrics.json
@@ -57,6 +62,11 @@ jobs:
           montage shots/step*.png shots/final.png -tile 2x -geometry '320x240+1+1' -quality 75 /tmp/preview.jpg
           base64 -w 3000 /tmp/preview.jpg | sed 's/^/FRAME:/' 
           grep -Ei 'touch-target|error|unimplemented|missing|warn|FPS:|accessory' shots/emulator.log | cut -c1-190 | sort | uniq -c | sort -rn | head -70 || true
+          if [ "${{ matrix.game }}" = mc3 ]; then
+            grep -q 'first video frame' shots/emulator.log
+            test "$(grep -c 'TOUCH-TARGET .*class=GameView ' shots/emulator.log)" -ge 2
+            ! grep -Eq 'recursion limit|OpenH264 encountered|unimplemented import' shots/emulator.log
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
