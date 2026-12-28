@@ -520,6 +520,13 @@ Other options:
     --no-print-fps
         Separately log FPS to the console once per second.
 
+    --game-speed=0.25x|0.5x|1x|2x|4x
+        Start at the chosen trainer clock speed (default 1x). For an app
+        that waits 66 ms between frames, 2x reduces the wait to 33 ms of
+        real time if the host can keep up. This also speeds up game timers
+        and can affect gameplay and audio sync. Use 1x for original timing.
+        The trainer speed controls can still change this during play.
+
     --fps-limit=...
         Modify or disable the framerate (FPS) limit.
 

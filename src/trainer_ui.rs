@@ -194,7 +194,7 @@ pub fn set_hardware_enabled(enabled: bool) {
 }
 
 /// Called by the trainer engine whenever the running app changes.
-pub fn reset_for_app(app_id: Option<&str>) {
+pub fn reset_for_app(app_id: Option<&str>, speed: Speed) {
     let mut ui = UI.lock().unwrap();
     ui.app_id = app_id.map(String::from);
     ui.open = false;
@@ -212,7 +212,7 @@ pub fn reset_for_app(app_id: Option<&str>) {
     ui.status.clear();
     ui.frozen_count = 0;
     ui.bulk_preview = false;
-    ui.speed = Speed::Normal;
+    ui.speed = speed;
     ui.speed_dirty = false;
     ui.pending = None;
     ui.watch_open = false;

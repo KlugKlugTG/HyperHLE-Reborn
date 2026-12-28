@@ -304,13 +304,19 @@ impl Trainer {
         self.enabled = enabled;
         self.state.app_id = None;
         if !enabled {
-            crate::trainer_ui::reset_for_app(None);
+            crate::trainer_ui::reset_for_app(None, crate::guest_clock::Speed::Normal);
         }
     }
 
     /// Called from the main loop. `app_id` is the identifier of the
     /// currently running app, if any.
-    pub fn tick(&mut self, mem: &mut Mem, app_id: Option<&str>, objc: &crate::objc::ObjC) {
+    pub fn tick(
+        &mut self,
+        mem: &mut Mem,
+        app_id: Option<&str>,
+        objc: &crate::objc::ObjC,
+        speed: crate::guest_clock::Speed,
+    ) {
         if !self.enabled {
             return;
         }
@@ -324,7 +330,7 @@ impl Trainer {
             self.state = TrainerState::default();
             self.state.app_id = app_id.map(String::from);
             self.load_and_apply_hacks(mem);
-            trainer_ui::reset_for_app(app_id);
+            trainer_ui::reset_for_app(app_id, speed);
             self.last_file_check = Instant::now();
         }
 

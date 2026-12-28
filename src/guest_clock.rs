@@ -21,6 +21,10 @@ pub enum Speed {
 impl Speed {
     const ALL: [Self; 5] = [Self::Quarter, Self::Half, Self::Normal, Self::Double, Self::Quadruple];
 
+    pub fn from_label(label: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|speed| speed.label() == label)
+    }
+
     pub fn multiplier(self) -> f64 {
         match self {
             Self::Quarter => 0.25,
@@ -70,7 +74,12 @@ impl GuestClock {
     }
 
     fn elapsed_at(&self, host: Instant) -> Duration {
-        host.saturating_duration_since(self.host_anchor).mul_f64(self.speed.multiplier())
+        let elapsed = host.saturating_duration_since(self.host_anchor);
+        if self.speed == Speed::Normal {
+            elapsed
+        } else {
+            elapsed.mul_f64(self.speed.multiplier())
+        }
     }
 
     pub fn now(&self) -> Instant {
@@ -124,6 +133,20 @@ impl GuestClock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guest_frame_deadline_tracks_wall_and_monotonic_clocks() {
+        let start = Instant::now();
+        let wall = SystemTime::UNIX_EPOCH;
+        let mut clock = GuestClock::at(start, wall);
+        let frame = Duration::from_millis(66);
+        assert_eq!(clock.host_deadline_at(start + frame, start), start + frame);
+        clock.set_speed_at(Speed::Double, start);
+        let due = clock.host_deadline_at(start + frame, start);
+        assert_eq!(due, start + frame / 2);
+        assert_eq!(clock.now_at(due), start + frame);
+        assert_eq!(clock.system_time_at(due), wall + frame);
+    }
 
     #[test]
     fn rates_and_speed_changes_preserve_continuity() {
