@@ -19,74 +19,7 @@ jobs:
           gh api repos/$GITHUB_REPOSITORY/issues/644 --jq .body | grep '^https://archive.org/download/iOSObscura/' | head -1 | tr -d '\r' > url
           sudo apt-get update -qq && sudo apt-get install -y llvm x11-utils aria2 xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
-          unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
-          llvm-lipo -thin armv7 /tmp/bin -output /tmp/arm || cp /tmp/bin /tmp/arm
-          dd if=/tmp/arm bs=1 skip=$((0x35370c)) count=64 2>/dev/null | strings
-          unzip -Z1 game.ipa | grep -iE 'phone.*(profile|model)|device.*array|iphone.*array' || true
-          for n in {1..60}; do
-            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52234860681/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux; then break; fi
-            sleep 20
-          done
+          unzip -p game.ipa '*PhonePerformanceSelector.array' | strings
+          unzip -Z1 game.ipa | grep -Ei '/(char_all|props_alpha_02|ground_03|minimap_map|prison_map)(_low)?\.'
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52234860681
-          name: HyperHLE_Linux_x86_64
-          path: emu
-      - run: |
-          chmod +x emu/HyperHLE
-          for model in iphone-4 iphone-3gs iphone-4s; do
-            cp -r emu "$model"
-            extra=()
-            if [[ "$model" != iphone-3gs ]]; then extra+=(--machine-model=iphone-3gs); fi
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/$model/HyperHLE" --cwd "$PWD/$model" --out "$PWD/shots/$model" --step 80:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:0.92,0.1 --step 6:0.92,0.1 --step 6:0.55,0.08 --step '3:0.15,0.78>0.15,0.61@4' --step '2:0.15,0.78>0.31,0.78@4' --step 2:- --final-wait 4 --require-frame-change --require-nonblack-frame -- --device-family=$model "${extra[@]}" --print-fps --no-error-popup &
-            pids+=($!)
-          done
-          status=0
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          for log in shots/*/emulator.log; do
-            echo "$log"
-            grep -E "fd=-1|minimap|File not found|UndefinedInstruction" "$log" | cut -c1-240 | tail -24 || true
-            grep -c TEX-DIAG "$log" || true
-          done
-          unzip -Z1 game.ipa | grep -iE "minimap|_pack[^/]+/$|performanceprofiles" | head -40 || true
-          montage shots/*/{step05,step07,final}.png -tile 3x -geometry 400x275 shots/comparison.jpg
-          for log in shots/*/emulator.log; do
-            if grep -Eq 'UndefinedInstruction|NULL-PAGE READ|_low[.].*fd=-1' "$log"; then status=1; fi
-            grep -E 'device family is chosen|linkToSend|FPS:' "$log" | head -4 || true
-            tail -4 "$log"
-          done
-          exit "$status"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: gameplay
-          path: shots/comparison.jpg
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          path: shots
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52233663695
-          name: artifact
-          path: baseline
-      - run: |
-          for model in iphone-3gs iphone-4 iphone-4s; do
-            for root in baseline shots; do
-              log=$root/$model/emulator.log
-              echo "$log"
-              for pattern in '_low[.].*fd=-1' 'UndefinedInstruction' 'NULL-PAGE READ' 'File not found'; do
-                echo "$pattern $(grep -c "$pattern" "$log" || true)"
-              done
-              grep 'FPS:' "$log" | tail -5
-            done
-          done
-          montage baseline/iphone-4/final.png shots/iphone-4/{step05,final}.png -tile 3x -geometry 480x320 proof.jpg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: before-after
-          path: proof.jpg
