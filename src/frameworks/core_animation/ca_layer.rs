@@ -135,6 +135,13 @@ pub(crate) struct CALayerHostObject {
 impl HostObject for CALayerHostObject {}
 
 impl CALayerHostObject {
+    // UIView starts opaque. An explicit translucent background still
+    // needs alpha for the parts of drawRect: left clear by the guest.
+    // https://developer.apple.com/documentation/uikit/uiview/clearscontextbeforedrawing
+    fn can_discard_drawing_alpha(&self) -> bool {
+        self.opaque && self.background_color.is_none_or(|color| color.a == 1.0)
+    }
+
     pub(super) fn compare_z_position(objc: &ObjC, a: id, b: id) -> std::cmp::Ordering {
         let z_a = objc.borrow::<Self>(a).z_position;
         let z_b = objc.borrow::<Self>(b).z_position;
@@ -933,7 +940,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)isOpaque { env.objc.borrow::<CALayerHostObject>(this).opaque }
-- (())setOpaque:(bool)opaque { env.objc.borrow_mut::<CALayerHostObject>(this).opaque = opaque; }
+- (())setOpaque:(bool)opaque {
+    let host = env.objc.borrow_mut::<CALayerHostObject>(this);
+    let old_format = host.can_discard_drawing_alpha();
+    host.opaque = opaque;
+    if host.cg_context.is_some() && old_format != host.can_discard_drawing_alpha() {
+        host.needs_display = true;
+    }
+}
 
 - (f32)opacity { env.objc.borrow::<CALayerHostObject>(this).opacity }
 - (())setOpacity:(f32)opacity {
@@ -958,7 +972,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let new_color = if new_color_ref == nil { None } else { Some(*env.objc.borrow::<CGColorHostObject>(new_color_ref)) };
     let host_object = env.objc.borrow_mut::<CALayerHostObject>(this);
     let use_implicit = host_object.use_implicit_animations;
+    let old_format = host_object.can_discard_drawing_alpha();
     host_object.background_color = new_color;
+    if host_object.cg_context.is_some() && old_format != host_object.can_discard_drawing_alpha() {
+        host_object.needs_display = true;
+    }
     if use_implicit && old_color_ref != nil && new_color_ref != nil {
         add_default_implied_basic_animation(env, this, "backgroundColor", old_color_ref, new_color_ref);
     }
@@ -1063,7 +1081,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         .filter_map(|name| env.objc.lookup_selector(name))
         .any(|sel| env.objc.object_get_method_signature(&env.mem, drawer, sel).is_some());
     let host = env.objc.borrow::<CALayerHostObject>(this);
-    let bgrx = guest_draws && host.opaque;
+    let bgrx = guest_draws && host.can_discard_drawing_alpha();
     let scale = if guest_draws {
         host.contents_scale
     } else {
@@ -1615,6 +1633,25 @@ mod tests {
                 height: h,
             },
         }
+    }
+
+    #[test]
+    fn translucent_background_keeps_clear_pixels_in_guest_drawing() {
+        let mut layer = CALayerHostObject::default();
+        layer.opaque = true;
+        assert!(layer.can_discard_drawing_alpha());
+        for alpha in [0.0, 0.5, 1.0] {
+            layer.background_color = Some(CGColorHostObject {
+                color_space_name: "RGB",
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: alpha,
+            });
+            assert_eq!(layer.can_discard_drawing_alpha(), alpha == 1.0);
+        }
+        layer.opaque = false;
+        assert!(!layer.can_discard_drawing_alpha());
     }
 
     #[test]
