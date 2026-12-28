@@ -193,8 +193,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 
 - (())loadRequest:(id)request { // NSURLRequest*
-    let url_string: String = if request != nil {
-        let url: id = msg![env; request URL];
+    let url: id = if request == nil { nil } else { msg![env; request URL] };
+    let url_string: String = if url != nil {
         let url_desc: id = msg![env; url description];
         if url_desc != nil { to_rust_string(env, url_desc).into_owned() } else { String::new() }
     } else {
@@ -225,16 +225,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     // File requests refer to the guest filesystem, including zipped apps.
     // Never give a guest file path to the host browser.
-    if url_string.starts_with('/') || url_string.starts_with("file:") {
-        let url: id = msg![env; request URL];
+    let is_file: bool = url != nil && msg![env; url isFileURL];
+    if is_file || url_string.starts_with('/') {
         let path: id = msg![env; url path];
         if path != nil {
             let path = to_rust_string(env, path);
-            if let Ok(bytes) = env.fs.read(crate::fs::GuestPath::new(&path)) {
-                let html = ns_string::from_rust_string(env, decode_html(&bytes));
-                () = msg![env; this loadHTMLString:html baseURL:url];
-                release(env, html);
-                return;
+            let extension = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+            if matches!(extension.as_str(), "html" | "htm" | "xhtml") {
+                if let Ok(bytes) = env.fs.read(crate::fs::GuestPath::new(&path)) {
+                    let html = ns_string::from_rust_string(env, decode_html(&bytes));
+                    () = msg![env; this loadHTMLString:html baseURL:url];
+                    release(env, html);
+                    return;
+                }
             }
         }
         log!("UIWebView: could not read guest document {}", url_string);
@@ -839,7 +842,10 @@ fn decode_html(bytes: &[u8]) -> String {
         .or_else(|| {
             let (_, value) = prefix.split_once("charset")?;
             let value = value.trim_start().strip_prefix('=')?.trim_start();
-            let label = value.trim_start_matches(['"', '\'']).split(['"', '\'', ' ', ';', '>', '/']).next()?;
+            let label = value
+                .trim_start_matches(['"', '\''])
+                .split(['"', '\'', ' ', ';', '>', '/'])
+                .next()?;
             Encoding::for_label(label.as_bytes())
         })
         .unwrap_or(UTF_8);

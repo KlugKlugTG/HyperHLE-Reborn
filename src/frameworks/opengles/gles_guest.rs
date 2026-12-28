@@ -2657,7 +2657,7 @@ fn glDrawArrays(env: &mut Environment, mode: GLenum, first: GLint, count: GLsize
         // DIAG (TOUCHHLE_TRACE_DRAW=1): dump the vertex-attribute + texture
         // state for the first several draws, to see whether the texcoord
         // attribute (A1 / loc 1) is actually fed and a texture is bound.
-        if trace_draw_enabled() {
+        if trace_draw_enabled() && gles.is_es2() {
             use std::sync::atomic::{AtomicU32, Ordering};
             static DN: AtomicU32 = AtomicU32::new(0);
             let dn = DN.fetch_add(1, Ordering::Relaxed);
