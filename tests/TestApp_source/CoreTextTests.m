@@ -142,6 +142,9 @@ int test_attributed_string_drawing(void) {
   CGContextRelease(context);
   CGColorSpaceRelease(space);
   [pool drain];
+  if (!left || !right || !red || outside)
+    printf("Attributed text pixels left=%u right=%u red=%u outside=%u\n",
+           left, right, red, outside);
   return left && right && red && !outside ? 0 : -1;
 }
 

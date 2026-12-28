@@ -9751,7 +9751,7 @@ struct {
     FUNC_DEF(test_CFMutableString),
     FUNC_DEF(test_fwrite),
     FUNC_DEF(test_tmpnam_buffers),
-    XFUNC_DEF(test_tmpfile),
+    FUNC_DEF(test_tmpfile),
     FUNC_DEF(test_flockfile_basic),
     FUNC_DEF(test_flockfile_recursive),
     FUNC_DEF(test_ftrylockfile_unlocked),
