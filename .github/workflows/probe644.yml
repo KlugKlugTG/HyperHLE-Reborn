@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           gh api repos/$GITHUB_REPOSITORY/issues/644 --jq .body | grep '^https://archive.org/download/iOSObscura/' | head -1 | tr -d '\r' > url
-          sudo apt-get update -qq && sudo apt-get install -y llvm aria2 xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
+          sudo apt-get update -qq && sudo apt-get install -y llvm x11-utils aria2 xvfb xdotool imagemagick libsndio-dev python3-pil libgles1
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
           unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
           llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -Ei -B25 -A6 '^ *0*(749c4|50e20|50c74):' || true
