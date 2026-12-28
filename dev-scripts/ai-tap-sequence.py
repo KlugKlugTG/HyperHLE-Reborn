@@ -26,7 +26,9 @@ Use X,Y>END_X,END_Y@SECONDS for a held drag (SECONDS defaults to 0.5),
 for example --step '3:0.6,0.5>0.3,0.7@0.5' to aim and release a shot.
 
 Windows requires Pillow and pywin32. macOS requires Pillow, pyobjc-framework-Quartz
-and a desktop session with screen capture and input access. On Linux/X11, use WAIT:text:VALUE and WAIT:key:KEY for keyboard input.
+and a desktop session with screen capture and input access. Use WAIT:key:KEY on Windows or Linux/X11.
+Windows accepts letters, digits and VK names without the prefix (F6, SPACE,
+LEFT). Linux/X11 also supports WAIT:text:VALUE.
 Linux/X11 requires xdotool, xwininfo,
 and ImageMagick's import.
 """
@@ -47,6 +49,7 @@ if sys.platform == "win32":
     import win32api
     import win32con
     import win32gui
+    import win32process
     from PIL import ImageGrab
 elif sys.platform == "darwin":
     import AppKit
@@ -64,7 +67,7 @@ def find_window(process_id=None, pid_hint_title="HyperHLE"):
         def cb(hwnd, _):
             if not win32gui.IsWindowVisible(hwnd):
                 return
-            window_pid = win32gui.GetWindowThreadProcessId(hwnd)[1]
+            window_pid = win32process.GetWindowThreadProcessId(hwnd)[1]
             if process_id is None or window_pid == process_id:
                 found.append(hwnd)
             elif pid_hint_title in win32gui.GetWindowText(hwnd):
@@ -182,6 +185,27 @@ def tap(hwnd, fx, fy, tap_count=1):
             subprocess.run(["xdotool", "mouseup", "1"], check=True)
             if n + 1 < tap_count:
                 time.sleep(0.08)
+
+
+def windows_key(hwnd, name):
+    name = name.upper()
+    vk = ord(name) if re.fullmatch("[A-Z0-9]", name) else getattr(win32con, "VK_" + name, None)
+    if not vk:
+        raise ValueError(f"unknown Windows key: {name}")
+    if win32gui.GetForegroundWindow() != hwnd:
+        win32gui.SetForegroundWindow(hwnd)
+    if win32gui.GetForegroundWindow() != hwnd:
+        raise RuntimeError("emulator does not have keyboard focus")
+    # SDL binds physical scancodes. Preserve the extended flag for arrows
+    # and navigation keys so they are distinct from the numeric keypad.
+    # https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-mapvirtualkeyw
+    scan = win32api.MapVirtualKey(vk, 4)  # MAPVK_VK_TO_VSC_EX
+    flags = win32con.KEYEVENTF_EXTENDEDKEY if scan >> 8 == 0xE0 else 0
+    win32api.keybd_event(vk, scan & 0xff, flags)
+    try:
+        time.sleep(0.1)
+    finally:
+        win32api.keybd_event(vk, scan & 0xff, flags | win32con.KEYEVENTF_KEYUP)
 
 
 def parse_step_position(position):
@@ -479,13 +503,15 @@ def main():
 
     ok = True
     first_shot = None
+    requested = 0
     for n, step in enumerate(args.step):
         wait, _, pos = step.partition(":")
         key_action, _, key_value = pos.partition(":")
         keyboard = key_action in ("text", "key")
         if keyboard:
-            if sys.platform != "linux" or not key_value:
-                p.error("keyboard steps require Linux/X11 and a nonempty value")
+            windows = sys.platform == "win32" and key_action == "key"
+            if not key_value or (not windows and sys.platform != "linux"):
+                p.error("key requires Windows or Linux/X11, text requires Linux/X11 and a value")
             position, tap_count = "-", 0
         else:
             position, tap_count = parse_step_position(pos) if pos != "-" else ("-", 0)
@@ -501,7 +527,11 @@ def main():
         screenshot(hwnd, shot)
         if first_shot is None:
             first_shot = shot
-        if keyboard:
+        requested += tap_count
+        if keyboard and sys.platform == "win32":
+            windows_key(hwnd, key_value)
+            print(f"step {n}: screenshot {shot.name}, keyboard {key_action}")
+        elif keyboard:
             subprocess.run(["xdotool", "windowfocus", "--sync", str(hwnd)], check=True)
             command = ["xdotool", "type", "--clearmodifiers", "--", key_value]
             if key_action == "key":
@@ -589,10 +619,6 @@ def main():
             print(line)
         ok = False
     if args.require_touch_delivery:
-        requested = sum(
-            0 if step.partition(":")[2] == "-" else parse_step_position(step.partition(":")[2])[1]
-            for step in args.step
-        )
         log_text = log_path.read_text(encoding="utf-8", errors="replace")
         delivered = log_text.count("TOUCH-DIAG #")
         ended = log_text.count("TOUCH-END #")
