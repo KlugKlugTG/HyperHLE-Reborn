@@ -1,27 +1,52 @@
-name: Identify guest pacing
+name: Verify frame pacing without runtime profiling
 on:
   push:
     branches: [diag/624-timing]
 permissions:
   contents: read
+  actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  ALSOFT_DRIVERS: "null"
 jobs:
-  timing:
+  profile:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [normal, double]
+    env:
+      GAME: ${{ matrix.game }}
+      ALSOFT_DRIVERS: "null"
+      TOUCHHLE_FRAME_TIMES: 1
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52310814111
+          name: HyperHLE_Linux_x86_64
+          path: emulator
       - run: |
-          curl -fLsS --retry 2 --max-time 600 https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa -o game.ipa
-          unzip -p game.ipa 'Payload/*.app/SplinterCell' > guest
-          dump=$(find /usr/bin -name 'llvm-objdump*' | sort | tail -1)
-          "$dump" --macho --indirect-symbols guest | grep -E 'sched_yield|gettimeofday|usleep|uname'
-          "$dump" --macho --disassemble --no-show-raw-insn guest > dis 2>errors
-          grep -A24 '^__ZN11Application13GetDefaultFPSEv:' dis
-          grep -B6 -A2 'bl.*Application.*TargetFPS' dis | head -70
-          python3 - <<'PYTHON'
-          import struct
-          with open('guest','rb') as f:
-              f.seek(0x3f05a4-0x1000)
-              address=struct.unpack('<I',f.read(4))[0]
-              print(hex(address))
-              f.seek(address-0x1000)
-              print('initial frame threshold',struct.unpack('<f',f.read(4))[0])
-          PYTHON
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+          chmod +x emulator/HyperHLE
+          url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
+          speed=1x
+          steps=(--step 4:- --step 8:-)
+          case $GAME in
+            normal|double)
+              url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
+              if [[ $GAME == double ]]; then speed=2x; fi
+              steps+=(--step 7:0.5,0.85 --step 7:0.22,0.36) ;;
+            angry-birds-hd) steps+=(--step 7:0.5,0.56) ;;
+            green-lantern) steps+=(--step 7:0.24,0.26) ;;
+          esac
+          curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --step 18:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-${{ matrix.game }}
+          path: results/
