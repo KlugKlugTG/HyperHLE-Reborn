@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [jellycar, fargoal, angry-birds-hd]
+        game: [guitar-hero, fargoal, angry-birds-hd]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -27,7 +27,7 @@ jobs:
           curl -fsSL --retry 3 https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z -o mesa.7z
           echo '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c  mesa.7z' | sha256sum -c -
           7z x -omesa mesa.7z 'x64/*'
-          cp mesa/x64/*.dll emulator/
+          find mesa/x64 -maxdepth 1 -iname "*.dll" ! -iname "*egl*" ! -iname "*gles*" -exec cp {} emulator/ \;
           url=$(jq -r --arg game "${{ matrix.game }}" '.[] | select(.id==$game).url' dev-scripts/compatibility/games.json)
           curl -fsSL --retry 3 --max-time 180 "$url" -o game.ipa
       - shell: bash
@@ -38,7 +38,7 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: |
           mkdir results
-          python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --step 22:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
+          python dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE.exe --cwd emulator --out results --require-nonblack-frame --step 22:key:F6 --step 2:0.49,0.50 --step 1:key:j --step 1:key:F6 --step 2:key:j --step 3:key:j --step 3:key:w --final-wait 3 -- --overlay=off
       - if: always()
         shell: bash
         run: |
