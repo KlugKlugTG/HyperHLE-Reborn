@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ALSOFT_DRIVERS: "null"
+      TOUCHHLE_TRACE_OPEN: '1'
       TOUCHHLE_TRACE_UDF_REGS: '1'
       TOUCHHLE_TRACE_TEX: '1'
     steps:
@@ -21,7 +22,7 @@ jobs:
           unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
           llvm-lipo -thin armv7 /tmp/bin -output /tmp/arm || cp /tmp/bin /tmp/arm
           dd if=/tmp/arm bs=1 skip=$((0x353f80)) count=340 2>/dev/null | strings
-          unzip -Z1 game.ipa | grep -Ei "(hd|retina|texture|pvr|map|city)" | head -50 || true
+          unzip -Z1 game.ipa | sort -f | uniq -di | head -30 || true
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/download-artifact@v4
