@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hybridplay, hybridhelp, hybridmenu, mega15, zenonia-3]
+        game: [hybridplay]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52387901240
+          run-id: 52357860412
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -36,7 +36,7 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
-          if [[ $GAME != mega* && $GAME != hybridplay ]]; then
+          if [[ $GAME == hybridhelp || $GAME == zenonia-3 ]]; then
             python3 -m venv /tmp/web
             /tmp/web/bin/pip install -q playwright
             /tmp/web/bin/playwright install --with-deps --only-shell chromium
@@ -52,13 +52,12 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
           case "$GAME" in
-            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 4:- 8:-";;
-            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 4:- 8:-";;
-            hybridmenu) steps="11:0.50,0.93 5:0.9,0.72 2:0.9,0.72 2:0.9,0.72 2:0.9,0.72 2:0.9,0.72 2:-";;
-            hybridhelp) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 6:0.96,0.05 4:-";;
-            hybridplay) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 6:0.18,0.75>0.28,0.75@2 2:0.18,0.75>0.08,0.75@2 2:0.96,0.05 3:-";;
+            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:- 10:- 18:- 15:- 5:0.85,0.84 5:-";;
+            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:- 10:- 18:- 15:- 5:0.85,0.84 5:-";;
+            hybridhelp) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.96,0.05 4:-";;
+            hybridplay) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.18,0.75>0.28,0.75@2 2:0.18,0.75>0.08,0.75@2 2:-";;
             nom-5) steps="10:0.50,0.93 4:0.92,0.94 2:0.33,0.45 2:-";;
-            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 8:0.85,0.62 4:0.85,0.62 4:0.85,0.39 4:-";;
+            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 6:0.855,0.70 3:0.85,0.70 4:-";;
           esac
           if [[ $GAME == hybrid* ]]; then
             unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei "10_[0-9]+.png|10.png|circle.png" | head -25 || true
