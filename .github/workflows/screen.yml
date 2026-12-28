@@ -1,0 +1,43 @@
+name: Screen diagnostics
+on:
+  push:
+    branches: [probe/mc3-screen]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ALSOFT_DRIVERS: "null"
+      TOUCHHLE_TRACE_TOUCHES: '1'
+      TOUCHHLE_DUMP_LAYER_TREE: '1'
+      TOUCHHLE_PROFILE_RUNTIME: '1'
+      DISPLAY: ':99'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52238864893
+          name: HyperHLE_Linux_x86_64
+          path: bundle
+      - run: |
+          ls -lR bundle | head -50 || true
+          sudo apt-get update -qq && sudo apt-get install -y aria2 xvfb xdotool x11-utils imagemagick libsndio-dev python3-pil libgles1 ffmpeg
+          aria2c --summary-interval=30 -x8 -s8 -o game.ipa https://archive.org/download/iOSObscura/PossiblyBroken/ModernCombat3-v1.0.0-223d2a4603cd0601425610dfb7283edb.ipa
+          Xvfb :99 -screen 0 1280x1024x24 -ac &
+          exe=$(find "$PWD/bundle" -name HyperHLE -type f | head -1)
+          chmod +x "$exe"
+          sleep 2
+          python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$exe" --cwd "$(dirname "$exe")" --out shots --step 2:- --step 8:- --step 8:0.5,0.5 --step 12:- --step 15:0.5,0.5 --step 15:- --step 30:- --final-wait 10 -- --overlay=off
+      - if: always()
+        run: |
+          tail -40 shots/emulator.log
+          grep -Ei 'touch-target|error|unimplemented|missing|warn|FPS:|accessory' shots/emulator.log | cut -c1-190 | sort | uniq -c | sort -rn | head -70 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          path: shots
+          name: frames
