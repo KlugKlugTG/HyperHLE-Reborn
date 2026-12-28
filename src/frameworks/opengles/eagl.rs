@@ -4869,11 +4869,12 @@ fn headless_eagl_initializers_fail_without_accessing_a_window() {
     };
     let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
     let mut env = Environment::new_without_app(options, icon).unwrap();
+    let env = &mut env;
     let api = kEAGLRenderingAPIOpenGLES2;
-    let ctx: id = msg_class![&mut env; EAGLContext alloc];
-    let result: id = msg![&mut env; ctx initWithAPI:api];
+    let ctx: id = msg_class![env; EAGLContext alloc];
+    let result: id = msg![env; ctx initWithAPI:api];
     assert_eq!(result, nil);
-    let ctx: id = msg_class![&mut env; EAGLContext alloc];
-    let result: id = msg![&mut env; ctx initWithAPI:api sharegroup:nil];
+    let ctx: id = msg_class![env; EAGLContext alloc];
+    let result: id = msg![env; ctx initWithAPI:api sharegroup:nil];
     assert_eq!(result, nil);
 }
