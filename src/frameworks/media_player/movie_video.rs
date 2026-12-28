@@ -399,7 +399,9 @@ fn repair_truncated_vui(sps: &[u8]) -> Option<Vec<u8>> {
     ue(&mut read)?; // seq_parameter_set_id
     ue(&mut read)?; // log2_max_frame_num_minus4
     match ue(&mut read)? {
-        0 => { ue(&mut read)?; }
+        0 => {
+            ue(&mut read)?;
+        }
         1 => {
             read(1)?;
             ue(&mut read)?;

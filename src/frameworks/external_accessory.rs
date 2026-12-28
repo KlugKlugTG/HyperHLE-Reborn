@@ -81,8 +81,8 @@ mod tests {
     use crate::dyld::Dyld;
     use crate::frameworks::foundation::{ns_string, NSUInteger};
     use crate::objc::{
-        class_addMethod, id, msg, msg_class, nil, objc_allocateClassPair,
-        objc_registerClassPair, release, SEL,
+        class_addMethod, id, msg, msg_class, nil, objc_allocateClassPair, objc_registerClassPair,
+        release, SEL,
     };
     use crate::Environment;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -114,10 +114,10 @@ mod tests {
         let count: NSUInteger = msg![env; accessories count];
         assert_eq!(count, 0);
 
-        let connect_addr = Dyld::constant_address(env, "_EAAccessoryDidConnectNotification")
-            .unwrap();
-        let disconnect_addr = Dyld::constant_address(env, "_EAAccessoryDidDisconnectNotification")
-            .unwrap();
+        let connect_addr =
+            Dyld::constant_address(env, "_EAAccessoryDidConnectNotification").unwrap();
+        let disconnect_addr =
+            Dyld::constant_address(env, "_EAAccessoryDidDisconnectNotification").unwrap();
         let key_addr = Dyld::constant_address(env, "_EAAccessoryKey").unwrap();
         let connect: id = env.mem.read(connect_addr.cast());
         let disconnect: id = env.mem.read(disconnect_addr.cast());
@@ -128,17 +128,27 @@ mod tests {
         assert_ne!(connect, disconnect);
 
         let parent = env.objc.get_known_class("NSObject", &mut env.mem);
-        let name = env.mem.alloc_and_write_cstr(b"AccessoryNotificationTestObserver");
+        let name = env
+            .mem
+            .alloc_and_write_cstr(b"AccessoryNotificationTestObserver");
         let class = objc_allocateClassPair(env, parent, name.cast_const(), 0);
         objc_registerClassPair(env, class);
-        let selector = env.objc.lookup_selector_or_register("accessoryConnected:", &mut env.mem);
+        let selector = env
+            .objc
+            .lookup_selector_or_register("accessoryConnected:", &mut env.mem);
         let types = env.mem.alloc_and_write_cstr(b"v@:@");
         let imp = env.dyld.create_guest_function(
             &mut env.mem,
             "[test accessory notification]",
             &(accessory_connected as fn(&mut Environment, id, SEL, id)),
         );
-        assert!(class_addMethod(env, class, selector, imp.to_ptr(), types.cast_const()));
+        assert!(class_addMethod(
+            env,
+            class,
+            selector,
+            imp.to_ptr(),
+            types.cast_const()
+        ));
         let observer: id = msg![env; class new];
         let center: id = msg_class![env; NSNotificationCenter defaultCenter];
         CALLS.store(0, Ordering::Relaxed);

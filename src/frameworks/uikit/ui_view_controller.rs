@@ -1536,17 +1536,27 @@ mod modal_dismissal_tests {
         let pool: id = msg_class![env; NSAutoreleasePool new];
         let presenter: id = msg_class![env; UIViewController new];
         let parent = env.objc.get_known_class("UIViewController", &mut env.mem);
-        let name = env.mem.alloc_and_write_cstr(b"ReentrantDismissTestController");
+        let name = env
+            .mem
+            .alloc_and_write_cstr(b"ReentrantDismissTestController");
         let class = objc_allocateClassPair(env, parent, name.cast_const(), 0);
         objc_registerClassPair(env, class);
-        let selector = env.objc.lookup_selector_or_register("viewWillDisappear:", &mut env.mem);
+        let selector = env
+            .objc
+            .lookup_selector_or_register("viewWillDisappear:", &mut env.mem);
         let types = env.mem.alloc_and_write_cstr(b"v@:c");
         let imp = env.dyld.create_guest_function(
             &mut env.mem,
             "[test reentrant dismiss]",
             &(view_will_disappear as fn(&mut Environment, id, SEL, bool)),
         );
-        assert!(class_addMethod(env, class, selector, imp.to_ptr(), types.cast_const()));
+        assert!(class_addMethod(
+            env,
+            class,
+            selector,
+            imp.to_ptr(),
+            types.cast_const()
+        ));
         let modal: id = msg![env; class new];
         let parent_view: id = msg_class![env; UIView new];
         let modal_view: id = msg_class![env; UIView new];
@@ -1556,9 +1566,11 @@ mod modal_dismissal_tests {
 
         // Model an already-attached modal without creating a host window.
         retain(env, modal);
-        env.objc.borrow_mut::<UIViewControllerHostObject>(presenter)
+        env.objc
+            .borrow_mut::<UIViewControllerHostObject>(presenter)
             .presented_view_controller = modal;
-        env.objc.borrow_mut::<UIViewControllerHostObject>(modal)
+        env.objc
+            .borrow_mut::<UIViewControllerHostObject>(modal)
             .presenting_view_controller = presenter;
         DISAPPEAR_CALLS.store(0, Ordering::Relaxed);
         () = msg![env; presenter dismissModalViewControllerAnimated:false];
