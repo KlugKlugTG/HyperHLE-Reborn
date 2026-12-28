@@ -33,13 +33,19 @@ jobs:
           path: emu
       - run: |
           chmod +x emu/HyperHLE
-          for model in iphone-4 iphone-3gs; do
+          for model in iphone-4 iphone-3gs iphone-4s; do
             cp -r emu "$model"
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$PWD/$model/HyperHLE" --cwd "$PWD/$model" --out "$PWD/shots/$model" --step 12:0.5,0.61 --step 4:0.5,0.60 --step 5:- --step 10:0.92,0.1 --step 6:- --final-wait 10 -- --device-family=$model --skip-movie-player --print-fps --no-error-popup &
             pids+=($!)
           done
           status=0
           for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          for log in shots/*/emulator.log; do
+            echo "$log"
+            grep -E "fd=-1|minimap|File not found|UndefinedInstruction" "$log" | cut -c1-240 | tail -24 || true
+            grep -c TEX-DIAG "$log" || true
+          done
+          unzip -Z1 game.ipa | grep -iE "minimap|_pack[^/]+/$|performanceprofiles" | head -40 || true
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
