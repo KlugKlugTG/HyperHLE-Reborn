@@ -1,0 +1,59 @@
+name: Linux runtime
+on:
+  push:
+    branches: [build/mc3-input]
+permissions:
+  contents: read
+  actions: read
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: -C link-arg=-latomic
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            xvfb xauth xdotool x11-utils imagemagick llvm
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 4 https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - run: cargo build --release --locked
+      - run: |
+          cd dev-scripts
+          ./make-linux-bundle.sh ../target/release/HyperHLE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperHLE_Linux_x86_64
+          path: dev-scripts/HyperHLE_linux_bundle
