@@ -1,54 +1,85 @@
-name: Extended frame pacing
+name: Verify saved game speed
 on:
   push:
     branches: [diag/624-timing]
 permissions:
   contents: read
   actions: read
-env:
-  CFLAGS: -std=gnu17
-  RUSTFLAGS: "-C link-arg=-latomic"
-  ALSOFT_DRIVERS: "null"
 jobs:
-  profile:
+  picker:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [normal, faster, double]
-    env:
-      GAME: ${{ matrix.game }}
-      ALSOFT_DRIVERS: "null"
-      TOUCHHLE_FRAME_TIMES: 1
     steps:
       - uses: actions/checkout@v4
+      - name: Wait for release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..60}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/52329350902/artifacts" --jq '.artifacts[].name' | grep -q compatibility-emulator; then exit 0; fi
+            sleep 15
+          done
+          exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52314998660
+          run-id: 52329350902
           name: compatibility-emulator
           path: emulator
-      - run: |
+      - name: Save speed and restart picker
+        run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
-          chmod +x emulator/HyperHLE
-          url=$(jq -r '.[]|select(.id==env.GAME).url' dev-scripts/compatibility/games.json)
-          speed=1x
-          fps=60
-          steps=(--step 4:- --step 8:-)
-          case $GAME in
-            normal|faster|double)
-              if [[ $GAME == faster ]]; then speed=1.5x; fi
-              url=https://archive.org/download/ios-ipa-collection/SplinterCell%201.0.2.ipa
-              if [[ $GAME == double ]]; then speed=2x; fps=15; fi
-              steps+=(--step 14:0.5,0.85 --step 6:0.22,0.36 --step 5:0.24,0.35) ;;
-            angry-birds-hd) steps+=(--step 7:0.5,0.56) ;;
-            green-lantern) steps+=(--step 7:0.24,0.26) ;;
-          esac
-          curl -fLsS --retry 2 --max-time 600 "$url" -o game.ipa
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py game.ipa --exe emulator/HyperHLE --cwd emulator --out results "${steps[@]}" --step 6:- --step 9:- --step 12:- --step 17:- --step 30:- --step 30:- --step 30:- --step 30:- --step 30:- --require-frame-change -- --print-fps --force-composition --device-family=iphone-4 --game-speed=$speed --fps-limit=$fps
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 python3-pil tesseract-ocr
+          sed '/^fixture =/,$d' dev-scripts/interface/picker.py > /tmp/check.py
+          cat >> /tmp/check.py <<'PY'
+          settings = Path("HyperHLE_picker_settings.txt")
+          for n in range(2):
+              with (out / f"picker{n}.log").open("w") as log:
+                  process = subprocess.Popen(["./HyperHLE","--no-fullscreen","--scale-hack=2","--ui-scale=2"],stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,LIBGL_ALWAYS_SOFTWARE="1",SDL_AUDIODRIVER="dummy"))
+                  try:
+                      window = wait_for(find_window, "SDL window")
+                      screen("lock", "unlock")
+                      with Image.open(out / "lock.png") as image:
+                          width, height = image.size
+                      drag(40,303,430)
+                      screen("home","Browse")
+                      time.sleep(1)
+                      click(120,428)
+                      screen("settings"+str(n),"Orientation")
+                      time.sleep(1)
+                      frame = capture("display"+str(n))
+                      print(words(frame))
+                      if not n:
+                          click(104,294)
+                          time.sleep(.6)
+                          capture("limit")
+                          click(253,340)
+                          time.sleep(.6)
+                          capture("rates")
+                          click(145,241)
+                          time.sleep(.7)
+                          capture("chosen")
+                          print(settings.read_text())
+                          assert "game_speed=2x" in settings.read_text()
+                          assert "fps_limit=15" in settings.read_text()
+                      else:
+                          assert "game_speed=2x" in settings.read_text()
+                          click(253,340)
+                          time.sleep(.6)
+                          capture("restored")
+                          click(145,91)
+                          time.sleep(.6)
+                          capture("default")
+                          assert "game_speed=default" in settings.read_text()
+                  finally:
+                      process.terminate()
+                      process.wait(timeout=10)
+          PY
+          cd emulator
+          chmod +x HyperHLE
+          mkdir -p HyperHLE_apps
+          xvfb-run -a -s "-screen 0 1280x1200x24" /usr/bin/python3 /tmp/check.py ../screens
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: profile-${{ matrix.game }}
-          path: results/
+          name: picker
+          path: screens/
