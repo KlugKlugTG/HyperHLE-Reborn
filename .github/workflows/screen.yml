@@ -13,7 +13,7 @@ jobs:
       ALSOFT_DRIVERS: "null"
       TOUCHHLE_TRACE_TOUCHES: '1'
       TOUCHHLE_DUMP_LAYER_TREE: '1'
-      TOUCHHLE_PROFILE_RUNTIME: '1'
+      TOUCHHLE_TRACE_MSGS: '1'
       DISPLAY: ':99'
     steps:
       - uses: actions/checkout@v4
@@ -27,14 +27,19 @@ jobs:
           ls -lR bundle | head -50 || true
           sudo apt-get update -qq && sudo apt-get install -y aria2 xvfb xdotool x11-utils imagemagick libsndio-dev python3-pil libgles1 ffmpeg
           aria2c --summary-interval=30 -x8 -s8 -o game.ipa https://archive.org/download/iOSObscura/PossiblyBroken/ModernCombat3-v1.0.0-223d2a4603cd0601425610dfb7283edb.ipa
+          unzip -p game.ipa '*LOGO_Gameloft_320x480.mp4' > logo.mp4
+          ffprobe -v error -select_streams v -show_streams -show_data logo.mp4 | head -65
           Xvfb :99 -screen 0 1280x1024x24 -ac &
           exe=$(find "$PWD/bundle" -name HyperHLE -type f | head -1)
           chmod +x "$exe"
           sleep 2
-          python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$exe" --cwd "$(dirname "$exe")" --out shots --step 2:- --step 8:- --step 8:0.5,0.5 --step 12:- --step 15:0.5,0.5 --step 15:- --step 30:- --final-wait 10 -- --overlay=off
+          python3 dev-scripts/ai-tap-sequence.py "$PWD/game.ipa" --exe "$exe" --cwd "$(dirname "$exe")" --out shots --step 2:- --step 8:- --step 13:0.5,0.9 --step 6:- --final-wait 2 -- --overlay=off
       - if: always()
         run: |
-          tail -40 shots/emulator.log
+          tail -5 shots/emulator.log
+          grep -Ei 'movie|dismiss|disappear|accessory|TOUCH-TARGET|recursion limit|subtitle|playback' shots/emulator.log | cut -c1-200 | tail -80
+          montage shots/step*.png shots/final.png -tile 2x -geometry '320x240+1+1' -quality 75 /tmp/preview.jpg
+          base64 -w 3000 /tmp/preview.jpg | sed 's/^/FRAME:/' 
           grep -Ei 'touch-target|error|unimplemented|missing|warn|FPS:|accessory' shots/emulator.log | cut -c1-190 | sort | uniq -c | sort -rn | head -70 || true
       - uses: actions/upload-artifact@v4
         if: always()
