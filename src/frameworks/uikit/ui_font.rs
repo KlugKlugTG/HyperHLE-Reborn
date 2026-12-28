@@ -915,6 +915,7 @@ pub fn draw_at_point(
     let (width, height) = font.calculate_text_size(size, text, width_and_line_break_mode);
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
     let fill_color = drawer.rgb_fill_color();
+    log!("TEXTTRACE at_point size={} color={:?}", size, fill_color);
     let raster_scale = text_raster_scale(&drawer);
     font.draw_with_scale(
         size,

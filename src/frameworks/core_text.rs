@@ -399,11 +399,13 @@ pub(crate) fn draw_attributed_string(
     use crate::frameworks::uikit::{ui_font, ui_graphics::UIGraphicsGetCurrentContext};
 
     let context = UIGraphicsGetCurrentContext(env);
+    log!("TEXTTRACE context={:?} origin={:?}", context, origin);
     if context == nil || bounds.is_some_and(|s| s.width <= 0.0 || s.height <= 0.0) {
         return;
     }
     let (text, font, attrs) = string_and_font_from_attr_string(env, string);
     let text = to_rust_string(env, text).into_owned();
+    log!("TEXTTRACE text={:?} font={:?}", text, font);
     if text.is_empty() {
         return;
     }
