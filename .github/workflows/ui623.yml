@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [mega15, mega10, hybridplay]
+        game: [mega15, mega10]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -63,6 +63,7 @@ jobs:
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held.png"))' dev-scripts/ai-tap-sequence.py
           mkdir -p /tmp/a8run
           if [[ $GAME == mega* ]]; then
+            for file in $(unzip -Z1 "$RUNNER_TEMP/game.ipa" |grep -Ei "(font|cabinet|background|tiles).*\.(tiff|png)$" |head -8); do unzip -p "$RUNNER_TEMP/game.ipa" "$file" >/tmp/img; file /tmp/img; identify -verbose /tmp/img |grep -Ei "geometry|depth|type:|compression|alpha:|orientation|endian" |head -12 || true; done
             unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -viE 'caf|wav|mp3' | head -130 || true
             unzip -p "$RUNNER_TEMP/game.ipa" '*/MegaMan2' | strings | grep -Ei 'gl[A-Z]|png|bmp|jpeg|image|texture|bitmap' | head -120 || true
           fi
@@ -79,3 +80,15 @@ jobs:
         with:
           name: ${{ matrix.game }}
           path: results/
+  resolve:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i '/^zip =/a tiff = "0.11"' Cargo.toml
+          cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu >/dev/null
+          git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lock
+          path: Cargo.lock
