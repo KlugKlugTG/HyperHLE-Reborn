@@ -1436,6 +1436,14 @@ impl Mem {
         true
     }
 
+    /// Reserve image pages outside the guest malloc budget, like segments
+    /// loaded from disk. Never place an image at address zero.
+    pub(crate) fn reserve_pages(&mut self, size: GuestUSize) -> Option<VAddr> {
+        let base = self.allocator.find_aligned(size, 0, PAGE_SIZE)?;
+        self.reserve(base, size);
+        Some(base)
+    }
+
     /// Allocate pages satisfying an alignment mask and minimum address.
     pub fn alloc_aligned(&mut self, size: GuestUSize, mask: VAddr, minimum: VAddr) -> MutVoidPtr {
         let minimum = minimum.max(self.null_segment_size());

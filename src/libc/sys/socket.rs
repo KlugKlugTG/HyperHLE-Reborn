@@ -2670,6 +2670,12 @@ fn connectx(env: &mut Environment, socket: i32, endpoints: ConstPtr<u32>,
     result
 }
 
+pub const C_FUNCTIONS: FunctionExports = &[
+    export_c_func!(recv(_, _, _, _)),
+    export_c_func!(send(_, _, _, _)),
+    export_c_func!(link_ntoa(_)),
+];
+
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(socket(_, _, _)),
     export_c_func!(__darwin_check_fd_set_overflow(_, _, _)),
@@ -2685,15 +2691,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(select(_, _, _, _, _)),
     export_c_func_aliased!("select$DARWIN_EXTSN", select(_, _, _, _, _)),
     export_c_func!(accept(_, _, _)),
-    export_c_func!(recv(_, _, _, _)),
     export_c_func!(recvfrom(_, _, _, _, _, _)),
-    export_c_func!(send(_, _, _, _)),
     export_c_func!(sendto(_, _, _, _, _, _)), // ИСПРАВЛЕНИЕ: здесь 6 подчеркиваний вместо 7
     export_c_func!(shutdown(_, _)),
     export_c_func!(getsockname(_, _, _)),
     export_c_func!(getpeername(_, _, _)),
     export_c_func!(socketpair(_, _, _, _)),
-    export_c_func!(link_ntoa(_)),
 ];
 
 /// A helper to close a socket, not a part of API

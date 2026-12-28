@@ -119,6 +119,19 @@ fn getsectiondata(
     let section_name = env.mem.cstr_at(section_name);
     let segment_name = &segment_name[..segment_name.len().min(16)];
     let section_name = &section_name[..section_name.len().min(16)];
+    if env.dyld.host_images.containing(header.to_bits()).is_some_and(|image| {
+        image.header == header.to_bits()
+    }) {
+        let Some((_, address, len)) =
+            find_section(env, header, segment_name, section_name, false)
+        else {
+            return Ptr::null();
+        };
+        if !size.is_null() {
+            env.mem.write(size, len as u32);
+        }
+        return Ptr::from_bits(address as u32);
+    }
     let Some(section) = env
         .bins
         .iter()
@@ -155,61 +168,29 @@ struct ImageInfo {
     slide: u32,
 }
 
-// Host implementations have no on-disk guest binary. Describe their
-// in-memory header with a __TEXT segment and an LC_ID_DYLIB install name.
-// https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/loader.h
-fn host_image(env: &mut Environment, path: &str) -> ImageInfo {
-    let id_size = (24 + path.len() as u32 + 1).next_multiple_of(4);
-    let commands = SEGMENT_COMMAND_SIZE + id_size;
-    let len = MACH_HEADER_SIZE + commands;
-    let ptr: MutPtr<u8> = env.mem.alloc(len).cast();
-    let header = ptr.to_bits();
-    let data = env.mem.bytes_at_mut(ptr, len);
-    data.fill(0);
-    let fields = [
-        (0, 0xfeedface), (4, 12), (8, 9), (12, 6), // ARMv7 MH_DYLIB
-        (16, 2), (20, commands), (24, 0x85),
-        (28, LC_SEGMENT), (32, SEGMENT_COMMAND_SIZE),
-        (52, header), (56, len), (64, len), (68, 1), (72, 1),
-        (84, 0xd), (88, id_size), (92, 24),
-    ];
-    for (offset, value) in fields {
-        data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-    }
-    data[36..42].copy_from_slice(b"__TEXT");
-    data[108..108 + path.len()].copy_from_slice(path.as_bytes());
-    ImageInfo { name: (ptr + 108).cast_const(), header, slide: 0 }
-}
-
-// Preserve existing guest indices, then add only the host libraries that
-// occur in a loaded image's resolved dependencies. Aliases share an image.
-// https://github.com/apple-oss-distributions/dyld/blob/main/doc/man/man3/dyld.3
+// Keep the executable and guest images at their existing indices. Host
+// images have stable addresses and only append when dlopen loads another.
+// https://github.com/apple-oss-distributions/dyld/blob/dyld-210.2.3/src/dyldAPIs.cpp
 fn images(env: &mut Environment) -> &[ImageInfo] {
-    if env.libc_state.mach_o.images.is_none() {
-        let mut images = Vec::new();
-        let mut hosts = Vec::new();
-        for bin in &env.bins {
-            images.push(ImageInfo {
+    let images = env.libc_state.mach_o.images.get_or_insert_with(|| {
+        env.bins
+            .iter()
+            .map(|bin| ImageInfo {
                 name: env.mem.alloc_and_write_cstr(bin.loaded_path.as_bytes()).cast_const(),
                 header: bin.text_base,
                 slide: bin.slide,
-            });
-            for dep in &bin.dynamic_libraries {
-                if let Some(lib) = crate::dyld::DYLIB_LIST.iter().find(|lib| {
-                    lib.path == dep.as_str() || lib.aliases.contains(&dep.as_str())
-                }) {
-                    if !hosts.contains(&lib.path) && !env.bins.iter().any(|b| {
-                        b.loaded_path == lib.path || lib.aliases.contains(&b.loaded_path.as_str())
-                    }) {
-                        hosts.push(lib.path);
-                    }
-                }
-            }
-        }
-        images.extend(hosts.into_iter().map(|path| host_image(env, path)));
-        env.libc_state.mach_o.images = Some(images);
+            })
+            .collect()
+    });
+    let host_count = images.len() - env.bins.len();
+    for host in &env.dyld.host_images.loaded[host_count..] {
+        images.push(ImageInfo {
+            name: host.name,
+            header: host.header,
+            slide: 0,
+        });
     }
-    env.libc_state.mach_o.images.as_deref().unwrap()
+    images
 }
 
 fn _dyld_image_count(env: &mut Environment) -> u32 {
@@ -932,10 +913,13 @@ fn getsegmentdata(
     if name.is_null() {
         return Ptr::null();
     }
-    let Some(image) = env.bins.iter().find(|image| image.text_base == header.to_bits()) else {
+    let Some(slide) = images(env)
+        .iter()
+        .find(|image| image.header == header.to_bits())
+        .map(|image| image.slide)
+    else {
         return Ptr::null();
     };
-    let slide = image.slide;
     let name = env.mem.cstr_at(name);
     let wanted = &name[..name.len().min(16)];
     let addr = header.to_bits();
@@ -1101,16 +1085,11 @@ fn NSVersionOfLinkTimeLibrary(_env: &mut Environment, _library_name: ConstPtr<u8
     0
 }
 
-pub const FUNCTIONS: FunctionExports = &[
-    export_c_func!(get_end()),
-    export_c_func!(get_etext()),
-    export_c_func!(getsectiondata(_, _, _, _)),
-    export_c_func!(getsegmentdata(_, _, _)),
+pub const KERNEL_FUNCTIONS: FunctionExports = &[
     export_c_func!(host_info(_, _, _, _)),
-    export_c_func!(_NSGetMachExecuteHeader()),
-    export_c_func!(getsectbynamefromheader(_, _, _)),
-    export_c_func!(getsectdatafromheader_64(_, _, _, _)),
-    export_c_func!(getsectdatafromheader(_, _, _, _)),
+];
+
+pub const DYLD_FUNCTIONS: FunctionExports = &[
     export_c_func!(_dyld_image_count()),
     export_c_func!(_dyld_get_image_header(_)),
     export_c_func!(_dyld_get_image_name(_)),
@@ -1118,6 +1097,17 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(NSVersionOfLinkTimeLibrary(_)),
     export_c_func!(_dyld_register_func_for_add_image(_)),
     export_c_func!(_dyld_register_func_for_remove_image(_)),
+];
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(get_end()),
+    export_c_func!(get_etext()),
+    export_c_func!(getsectiondata(_, _, _, _)),
+    export_c_func!(getsegmentdata(_, _, _)),
+    export_c_func!(_NSGetMachExecuteHeader()),
+    export_c_func!(getsectbynamefromheader(_, _, _)),
+    export_c_func!(getsectdatafromheader_64(_, _, _, _)),
+    export_c_func!(getsectdatafromheader(_, _, _, _)),
     export_c_func!(NXGetArchInfoFromCpuType(_, _)),
     export_c_func!(NXGetArchInfoFromName(_)),
     export_c_func!(NXGetLocalArchInfo()),
@@ -1138,12 +1128,16 @@ mod image_tests {
         };
         let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
         let mut env = Environment::new_without_app(options, icon).unwrap();
-        let path = "/usr/lib/libSystem.B.dylib";
-        let image = host_image(&mut env, path);
+        let path = crate::libc::SYSTEM_C.path;
+        env.dyld.load_host_image(&mut env.mem, &crate::libc::SYSTEM_C);
+        let image = *images(&mut env).last().unwrap();
         assert_eq!(env.mem.cstr_at(image.name), path.as_bytes());
         assert_eq!(read_u32(&env, image.header), 0xfeedface);
         let end = image.header + MACH_HEADER_SIZE + read_u32(&env, image.header + 20);
-        let id = image.header + MACH_HEADER_SIZE + SEGMENT_COMMAND_SIZE;
+        let segment = image.header + MACH_HEADER_SIZE;
+        assert_eq!(read_u32(&env, segment), LC_SEGMENT);
+        assert_eq!(read_u32(&env, segment + 4), SEGMENT_COMMAND_SIZE + SECTION_SIZE);
+        let id = segment + read_u32(&env, segment + 4);
         assert_eq!(read_u32(&env, id), 0xd);
         assert_eq!(id + read_u32(&env, id + 4), end);
         assert_eq!(id + read_u32(&env, id + 8), image.name.to_bits());

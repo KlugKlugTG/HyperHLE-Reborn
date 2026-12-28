@@ -55,48 +55,62 @@ fn dladdr(env: &mut Environment, address: ConstVoidPtr, info: MutPtr<DlInfo>) ->
         return 0;
     }
     let address = address.to_bits();
-    let Some(index) = env.bins.iter().position(|image| {
-        image
-            .mapped_segments
-            .iter()
-            .any(|range| range.contains(&address))
-    }) else {
+    let (index, base, filename, symbol) = if let Some(index) = env.bins.iter().position(|image| {
+            image
+                .mapped_segments
+                .iter()
+                .any(|range| range.contains(&address))
+        }) {
+        let image = &env.bins[index];
+        let base = image.text_base;
+        let symbol = if address == base {
+            Some(("__dso_handle".to_owned(), base))
+        } else {
+            // Compare the raw nlist address, preserving bit zero on data symbols.
+            // The returned function pointer still carries its recorded Thumb bit.
+            image
+                .exported_symbols
+                .iter()
+                .map(|(name, value)| {
+                    (
+                        name,
+                        *value,
+                        image.symbol_locations.get(name).copied().unwrap_or(*value),
+                    )
+                })
+                .filter(|(_, _, location)| *location <= address)
+                .max_by_key(|(name, _, location)| {
+                    (*location, image.external_symbols.contains_key(*name))
+                })
+                .filter(|(_, _, location)| *location != base)
+                .map(|(name, value, _)| (name.strip_prefix('_').unwrap_or(name).to_owned(), value))
+        };
+        let filename = *env
+            .libc_state
+            .dlfcn
+            .image_paths
+            .entry(index)
+            .or_insert_with(|| {
+                env.mem
+                    .alloc_and_write_cstr(image.loaded_path.as_bytes())
+                    .cast_const()
+            });
+        (index, base, filename, symbol)
+    } else if let Some(image) = env.dyld.host_images.containing(address) {
+        let index = env.bins.len()
+            + env.dyld.host_images.loaded.iter().position(|i| i.header == image.header).unwrap();
+        let base = image.header;
+        let symbol = if address == base {
+            Some(("__dso_handle".to_owned(), base))
+        } else {
+            env.dyld.closest_host_symbol(base, address).map(|(name, value)| {
+                (name.strip_prefix('_').unwrap_or(name).to_owned(), value)
+            })
+        };
+        (index, base, image.name, symbol)
+    } else {
         return 0;
     };
-    let image = &env.bins[index];
-    let base = image.text_base;
-    let symbol = if address == base {
-        Some(("__dso_handle".to_owned(), base))
-    } else {
-        // Compare the raw nlist address, preserving bit zero on data symbols.
-        // The returned function pointer still carries its recorded Thumb bit.
-        image
-            .exported_symbols
-            .iter()
-            .map(|(name, value)| {
-                (
-                    name,
-                    *value,
-                    image.symbol_locations.get(name).copied().unwrap_or(*value),
-                )
-            })
-            .filter(|(_, _, location)| *location <= address)
-            .max_by_key(|(name, _, location)| {
-                (*location, image.external_symbols.contains_key(*name))
-            })
-            .filter(|(_, _, location)| *location != base)
-            .map(|(name, value, _)| (name.strip_prefix('_').unwrap_or(name).to_owned(), value))
-    };
-    let filename = *env
-        .libc_state
-        .dlfcn
-        .image_paths
-        .entry(index)
-        .or_insert_with(|| {
-            env.mem
-                .alloc_and_write_cstr(image.loaded_path.as_bytes())
-                .cast_const()
-        });
     let (symbol_name, symbol_address) = if let Some((name, value)) = symbol {
         let name = *env
             .libc_state
@@ -165,6 +179,11 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
         error(env, format!("dlopen: library not loaded: {path}"));
         return Ptr::null();
     };
+    if let Some(&lib) = crate::dyld::DYLIB_LIST.iter().find(|lib| lib.path == path) {
+        if !env.bins.iter().any(|image| image.loaded_path == path) {
+            env.dyld.load_host_image(&mut env.mem, lib);
+        }
+    }
     let first = mode & RTLD_FIRST != 0;
     if let Some((&handle, library)) = env
         .libc_state
@@ -283,9 +302,11 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
         else {
             continue;
         };
-        if library
-            .constant_exports
-            .iter()
+        // Re-exports are part of the umbrella's public interface, including
+        // when the caller asked for RTLD_FIRST.
+        let exports = std::iter::once(*library).chain(library.reexports().iter().copied());
+        if exports.clone()
+            .flat_map(|library| library.constant_exports)
             .flat_map(|list| list.iter())
             .any(|(name, _)| *name == symbol)
         {
@@ -293,9 +314,8 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
                 .unwrap()
                 .cast_mut();
         }
-        if let Some(&(name, function)) = library
-            .function_exports
-            .iter()
+        if let Some(&(name, function)) = exports
+            .flat_map(|library| library.function_exports)
             .flat_map(|list| list.iter())
             .find(|(name, _)| *name == symbol)
         {
