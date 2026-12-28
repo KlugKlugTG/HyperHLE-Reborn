@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [mega15, mega15desktop, hybrid, hybridplay]
+        game: [mega15, mega10, hybridplay]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -61,8 +61,19 @@ jobs:
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held.png"))' dev-scripts/ai-tap-sequence.py
+          mkdir -p /tmp/a8run
+          if [[ $GAME == mega* ]]; then
+            unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -viE 'caf|wav|mp3' | head -130 || true
+            unzip -p "$RUNNER_TEMP/game.ipa" '*/MegaMan2' | strings | grep -Ei 'gl[A-Z]|png|bmp|jpeg|image|texture|bitmap' | head -120 || true
+          fi
+          export TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_POTATOGOLD_RENDER=1
           export TOUCHHLE_DUMP_LAYER_TREE=1 TOUCHHLE_TRACE_FBO=1 TOUCHHLE_TRACE_TEX=1 TOUCHHLE_TRACE_DRAW=1 TOUCHHLE_TRACE_NATIVE_GL_STATE=1
           xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
+      - if: always()
+        run: |
+          for f in /tmp/a8run/*.ppm; do
+            if [ -f "$f" ]; then identify -format '%f %[mean] %[standard-deviation] %[colors]\n' "$f"; fi
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
