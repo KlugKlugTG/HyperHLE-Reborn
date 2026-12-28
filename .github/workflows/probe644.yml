@@ -21,7 +21,7 @@ jobs:
           aria2c -x8 -s8 -o game.ipa "$(cat url)"
           unzip -p game.ipa 'Payload/Gangstar.app/Gangstar' > /tmp/bin
           llvm-lipo -thin armv7 /tmp/bin -output /tmp/arm || cp /tmp/bin /tmp/arm
-          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -A60 -E "^ *(8994|90c4|2f4704|228dac):"
+          llvm-objdump --macho --arch=armv7 -d /tmp/bin | grep -A80 -E "^ *13300:"
           unzip -p game.ipa "*PhonePerformanceProfiles.gmap" | head -c 256 | od -Ax -tx1 || true
           unzip -p game.ipa "*PhonePerformanceProfiles.gmap" | strings | head -80 || true
           strings -t x /tmp/arm | grep -Ei "iphone[12345]|ipod[1234]|hw\.|PowerVR|SGX|MBX|_low\.|_high\." | head -90 || true
