@@ -22,7 +22,7 @@
 
 mod local_pair;
 
-use crate::dyld::{export_c_func, FunctionExports};
+use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::libc::errno::{
     get_errno, set_errno, EACCES, EADDRINUSE, EADDRNOTAVAIL, EAFNOSUPPORT, EAGAIN, EALREADY, EBADF,
     ECONNABORTED, ECONNREFUSED, ECONNRESET, EFAULT, EHOSTUNREACH, EINPROGRESS, EINTR, EINVAL, EIO,
@@ -2683,6 +2683,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(sendmsg(_, _, _)),
     export_c_func!(recvmsg(_, _, _)),
     export_c_func!(select(_, _, _, _, _)),
+    export_c_func_aliased!("select$DARWIN_EXTSN", select(_, _, _, _, _)),
     export_c_func!(accept(_, _, _)),
     export_c_func!(recv(_, _, _, _)),
     export_c_func!(recvfrom(_, _, _, _, _, _)),
