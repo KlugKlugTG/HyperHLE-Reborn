@@ -349,6 +349,142 @@ pub(crate) fn media_tracks(movie_bytes: &[u8]) -> Vec<MovieMediaTrackInfo> {
         .collect()
 }
 
+// Some old AVC encoders end the VUI immediately after pic_struct_present_flag.
+// OpenH264 reads the RBSP stop bit as bitstream_restriction_flag and fails
+// looking for the absent restriction parameters. Only supply the missing
+// false flag if we have parsed the entire preceding syntax (H.264 E.1.1).
+// https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/h264_ps.c
+fn repair_truncated_vui(sps: &[u8]) -> Option<Vec<u8>> {
+    // Baseline, Main and Extended have no chroma or scaling-list prefix.
+    if sps.first()? & 31 != 7 || !matches!(sps.get(1)?, 66 | 77 | 88) {
+        return None;
+    }
+    let mut rbsp = Vec::with_capacity(sps.len());
+    let mut zeros = 0;
+    for &byte in sps {
+        if zeros == 2 && byte == 3 {
+            zeros = 0;
+            continue;
+        }
+        zeros = if byte == 0 { zeros + 1 } else { 0 };
+        rbsp.push(byte);
+    }
+    let last = *rbsp.last()?;
+    if last == 0 {
+        return None;
+    }
+    let stop = rbsp.len() * 8 - last.trailing_zeros() as usize - 1;
+    let mut pos = 32;
+    let mut read = |width: usize| {
+        let mut value = 0u32;
+        for _ in 0..width {
+            if pos >= stop {
+                return None;
+            }
+            value = (value << 1) | u32::from((rbsp[pos / 8] >> (7 - pos % 8)) & 1);
+            pos += 1;
+        }
+        Some(value)
+    };
+    fn ue(read: &mut impl FnMut(usize) -> Option<u32>) -> Option<u32> {
+        let mut n = 0;
+        while read(1)? == 0 {
+            n += 1;
+            if n > 31 {
+                return None;
+            }
+        }
+        Some((1 << n) - 1 + read(n)?)
+    }
+    ue(&mut read)?; // seq_parameter_set_id
+    ue(&mut read)?; // log2_max_frame_num_minus4
+    match ue(&mut read)? {
+        0 => { ue(&mut read)?; }
+        1 => {
+            read(1)?;
+            ue(&mut read)?;
+            ue(&mut read)?;
+            let cycle = ue(&mut read)?;
+            if cycle > 255 {
+                return None;
+            }
+            for _ in 0..cycle {
+                ue(&mut read)?;
+            }
+        }
+        2 => {}
+        _ => return None,
+    }
+    ue(&mut read)?; // max_num_ref_frames
+    read(1)?;
+    ue(&mut read)?; // width
+    ue(&mut read)?; // height
+    if read(1)? == 0 {
+        read(1)?;
+    }
+    read(1)?;
+    if read(1)? != 0 {
+        for _ in 0..4 {
+            ue(&mut read)?;
+        }
+    }
+    if read(1)? == 0 {
+        return None;
+    }
+    if read(1)? != 0 && read(8)? == 255 {
+        read(32)?;
+    }
+    if read(1)? != 0 {
+        read(1)?;
+    }
+    if read(1)? != 0 {
+        read(4)?;
+        if read(1)? != 0 {
+            read(24)?;
+        }
+    }
+    if read(1)? != 0 {
+        ue(&mut read)?;
+        ue(&mut read)?;
+    }
+    if read(1)? != 0 {
+        read(32)?;
+        read(32)?;
+        read(1)?;
+    }
+    let mut hrd = false;
+    for _ in 0..2 {
+        if read(1)? != 0 {
+            hrd = true;
+            let count = ue(&mut read)?;
+            if count > 31 {
+                return None;
+            }
+            read(8)?;
+            for _ in 0..=count {
+                ue(&mut read)?;
+                ue(&mut read)?;
+                read(1)?;
+            }
+            read(20)?;
+        }
+    }
+    if hrd {
+        read(1)?;
+    }
+    read(1)?; // pic_struct_present_flag
+    if pos != stop {
+        return None;
+    }
+    let mut repaired = sps.to_vec();
+    let bit = 1u8 << last.trailing_zeros();
+    *repaired.last_mut()? = (last ^ bit) | (bit >> 1);
+    if bit == 1 {
+        repaired.push(0x80);
+    }
+    Some(repaired)
+}
+
 fn avcc_to_annex_b(config: &[u8]) -> Result<(usize, Vec<u8>), String> {
     if config.len() < 7 || config[0] != 1 {
         return Err("invalid AVCDecoderConfigurationRecord".to_string());
@@ -375,7 +511,8 @@ fn avcc_to_annex_b(config: &[u8]) -> Result<(usize, Vec<u8>), String> {
             .get(position..end)
             .ok_or_else(|| "truncated SPS".to_string())?;
         parameter_sets.extend_from_slice(&[0, 0, 0, 1]);
-        parameter_sets.extend_from_slice(sequence);
+        let repaired = repair_truncated_vui(sequence);
+        parameter_sets.extend_from_slice(repaired.as_deref().unwrap_or(sequence));
         position = end;
     }
 
@@ -676,9 +813,9 @@ fn decode_cycle(
             let config = DecoderConfig::new().flush_after_decode(Flush::NoFlush);
             let mut decoder = Decoder::with_api_config(OpenH264API::from_source(), config)
                 .map_err(|e| format!("OpenH264 init failed: {e}"))?;
-            // Deliver SPS/PPS with the first picture. Keep in-band updates
-            // from samples without slices for the next access unit too.
-            let mut headers = parameter_sets.clone();
+            decoder
+                .decode(parameter_sets)
+                .map_err(|e| format!("AVC headers: {e}"))?;
 
             let mut pending_pts = Vec::new();
             let mut last_pts: Option<f64> = None;
@@ -711,15 +848,8 @@ fn decode_cycle(
                 };
                 let (annex_b, has_picture) = packet_to_annex_b(&packet.data, *nal_length_size)?;
                 if !has_picture {
-                    headers.extend_from_slice(&annex_b);
                     continue;
                 }
-                let annex_b = if headers.is_empty() {
-                    annex_b
-                } else {
-                    headers.extend_from_slice(&annex_b);
-                    std::mem::take(&mut headers)
-                };
                 let pts = info
                     .time_base
                     .calc_time(packet.pts)
@@ -907,6 +1037,17 @@ mod tests {
         track.extend_from_slice(&atom(b"mdia", &atom(b"hdlr", &handler)));
         let movie = atom(b"moov", &atom(b"trak", &track));
         assert_eq!(super::read_track_transform(&movie, 7), transform);
+    }
+
+    #[test]
+    fn missing_vui_restriction_flag_is_repaired_once() {
+        let mut sps = [0x27, 0x42, 0xe0, 0x1e, 0xa9, 0x18, 0x3c, 0x11,
+                       0xfd, 0x41, 0x85, 0x6b, 0xde, 0xf8, 0x10];
+        let repaired = super::repair_truncated_vui(&sps).unwrap();
+        sps[14] = 0x08;
+        assert_eq!(repaired, sps);
+        assert!(super::repair_truncated_vui(&sps).is_none());
+        assert!(super::repair_truncated_vui(&sps[..9]).is_none());
     }
 
     #[test]
