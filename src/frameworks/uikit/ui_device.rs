@@ -434,7 +434,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // This must agree with sysctl/uname: apps with device whitelists (e.g.
     // BioShock) check the model through UIDevice categories like this one
     // and refuse to start the engine if they see an unsupported device.
-    let machine_name = env.device_family().machine_name();
+    let machine_name = env.options.machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 
@@ -448,7 +448,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     // ULTRAHLE_MINIONJUMP_HWMODEL_END
 
-    let machine_name = env.device_family().machine_name();
+    let machine_name = env.options.machine_name();
     ns_string::get_static_str(env, machine_name)
 }
 

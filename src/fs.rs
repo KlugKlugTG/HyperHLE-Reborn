@@ -1386,20 +1386,26 @@ impl Fs {
         let components = resolve_path(path, Some(&self.working_directory));
         let mut resolved_path = String::from("/");
 
+        // HFSX bundles can contain names differing only in case. Prefer
+        // the requested spelling before applying the compatibility fallback.
+        // https://developer.apple.com/library/archive/technotes/tn/tn1150.html#HFSX
+        let mut node = &self.root;
         for component in components {
-            let component_lower = component.to_lowercase();
-            // `enumerate` borrows the VFS, so copy the matching spelling before
-            // extending `resolved_path` for the next component.
-            let matching_component = {
-                let mut entries = self.enumerate(GuestPath::new(&resolved_path)).ok()?;
-                entries
-                    .find(|entry| entry.to_lowercase() == component_lower)
-                    .map(str::to_owned)?
+            let FsNode::Directory { children, .. } = node else {
+                return None;
             };
+            let (matching_component, child) = children.get_key_value(component).or_else(|| {
+                let folded = component.to_lowercase();
+                children
+                    .iter()
+                    .filter(|(name, _)| name.to_lowercase() == folded)
+                    .min_by(|(a, _), (b, _)| a.encode_utf16().cmp(b.encode_utf16()))
+            })?;
+            node = child;
             if resolved_path != "/" {
                 resolved_path.push('/');
             }
-            resolved_path.push_str(&matching_component);
+            resolved_path.push_str(matching_component);
         }
 
         Some(GuestPathBuf::from(resolved_path))
@@ -2353,6 +2359,18 @@ mod tests {
         }
         assert!(parent.join("directory").is_dir());
         std::fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn exact_resource_spelling_wins_over_case_fallback() {
+        let mut fs = case_test_fs();
+        fs.root = FsNode::dir()
+            .with_child("Art", FsNode::dir())
+            .with_child("art", FsNode::dir().with_child("Road", FsNode::dir()));
+        let resolved = fs
+            .resolve_case_insensitive_path(GuestPath::new("/art/road"))
+            .unwrap();
+        assert_eq!(resolved.as_str(), "/art/Road");
     }
 
     #[test]
