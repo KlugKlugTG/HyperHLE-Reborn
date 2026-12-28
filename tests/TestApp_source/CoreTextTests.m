@@ -142,6 +142,7 @@ int test_attributed_string_drawing(void) {
   CGContextRelease(context);
   CGColorSpaceRelease(space);
   [pool drain];
+  printf("drawing left=%u right=%u red=%u outside=%u\n", left, right, red, outside);
   return left && right && red && !outside ? 0 : -1;
 }
 
