@@ -115,42 +115,24 @@ fn getsectiondata(
     section_name: ConstPtr<u8>,
     size: MutPtr<u32>,
 ) -> MutPtr<u8> {
-    let segment_name = env.mem.cstr_at(segment_name);
-    let section_name = env.mem.cstr_at(section_name);
-    let segment_name = &segment_name[..segment_name.len().min(16)];
-    let section_name = &section_name[..section_name.len().min(16)];
-    if env.dyld.host_images.containing(header.to_bits()).is_some_and(|image| {
-        image.header == header.to_bits()
-    }) {
-        let Some((_, address, len)) =
-            find_section(env, header, segment_name, section_name, false)
-        else {
-            return Ptr::null();
-        };
-        if !size.is_null() {
-            env.mem.write(size, len as u32);
-        }
-        return Ptr::from_bits(address as u32);
-    }
-    let Some(section) = env
-        .bins
-        .iter()
-        .find(|image| image.text_base == header.to_bits())
-        .and_then(|image| {
-            image.sections.iter().find(|section| {
-                section.segment_name.as_bytes() == segment_name
-                    && section.name.as_bytes() == section_name
-            })
-        })
-    else {
+    let Some(slide) = image_slide(env, header) else {
         return Ptr::null();
     };
-    let address = section.addr;
-    let section_size = section.size;
+    let segment = env.mem.cstr_at(segment_name);
+    let section = env.mem.cstr_at(section_name);
+    let Some((_, addr, len)) = find_section(
+        env,
+        header,
+        &segment[..segment.len().min(16)],
+        &section[..section.len().min(16)],
+        false,
+    ) else {
+        return Ptr::null();
+    };
     if !size.is_null() {
-        env.mem.write(size, section_size);
+        env.mem.write(size, len as u32);
     }
-    Ptr::from_bits(address)
+    Ptr::from_bits((addr as u32).wrapping_add(slide))
 }
 
 // --- dyld API functions ---
@@ -162,9 +144,9 @@ fn _NSGetMachExecuteHeader(env: &mut Environment) -> ConstVoidPtr {
 }
 
 #[derive(Clone, Copy)]
-struct ImageInfo {
-    name: ConstPtr<u8>,
-    header: u32,
+pub(super) struct ImageInfo {
+    pub(super) name: ConstPtr<u8>,
+    pub(super) header: u32,
     slide: u32,
 }
 
@@ -191,6 +173,32 @@ fn images(env: &mut Environment) -> &[ImageInfo] {
         });
     }
     images
+}
+
+fn image_slide(env: &mut Environment, header: ConstVoidPtr) -> Option<u32> {
+    images(env)
+        .iter()
+        .find(|image| image.header == header.to_bits())
+        .map(|image| image.slide)
+}
+
+pub(super) fn image_containing_address(
+    env: &mut Environment,
+    address: u32,
+) -> Option<(usize, ImageInfo)> {
+    let index = env
+        .bins
+        .iter()
+        .position(|image| image.mapped_segments.iter().any(|r| r.contains(&address)))
+        .or_else(|| {
+            env.dyld
+                .host_images
+                .loaded
+                .iter()
+                .position(|image| address.wrapping_sub(image.header) < image.size)
+                .map(|i| env.bins.len() + i)
+        })?;
+    Some((index, images(env)[index]))
 }
 
 fn _dyld_image_count(env: &mut Environment) -> u32 {
@@ -913,11 +921,7 @@ fn getsegmentdata(
     if name.is_null() {
         return Ptr::null();
     }
-    let Some(slide) = images(env)
-        .iter()
-        .find(|image| image.header == header.to_bits())
-        .map(|image| image.slide)
-    else {
+    let Some(slide) = image_slide(env, header) else {
         return Ptr::null();
     };
     let name = env.mem.cstr_at(name);

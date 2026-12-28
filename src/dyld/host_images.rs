@@ -13,6 +13,11 @@ use crate::mem::{ConstPtr, Mem, Ptr, PAGE_SIZE};
 use std::collections::HashMap;
 
 impl HostDylib {
+    /// An umbrella exports these symbols even for a first-image-only lookup.
+    pub(crate) fn export_scope(&'static self) -> impl Iterator<Item = &'static Self> + Clone {
+        std::iter::once(self).chain(self.reexports().iter().copied())
+    }
+
     pub(crate) fn reexports(&self) -> &'static [&'static HostDylib] {
         if self.path == crate::libc::DYLIB.path {
             crate::libc::REEXPORTS
@@ -153,13 +158,5 @@ impl Dyld {
         })?;
         self.load_host_image(mem, lib);
         self.host_images.slots.get(symbol).copied()
-    }
-}
-
-impl HostImages {
-    pub fn containing(&self, addr: u32) -> Option<&HostImage> {
-        self.loaded
-            .iter()
-            .find(|i| addr.wrapping_sub(i.header) < i.size)
     }
 }

@@ -906,18 +906,30 @@ impl Dyld {
     /// This is used for building the integration tests.
     pub fn dump_host_symbols(file: &mut std::fs::File) -> Result<(), std::io::Error> {
         use std::io::Write;
+        // Clients link the umbrella stub, which must also provide all
+        // the symbols exported by its component libraries.
         for dylib in DYLIB_LIST {
             writeln!(file, "// {}", dylib.path)?;
             for alias in dylib.aliases {
                 writeln!(file, "// {alias}")?;
             }
-            for (class_name, _) in dylib.class_exports.iter().copied().flatten() {
+            for (class_name, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.class_exports)
+                .copied()
+                .flatten()
+            {
                 writeln!(file, "@interface {class_name}")?;
                 writeln!(file, "@end")?;
                 writeln!(file, "@implementation {class_name}")?;
                 writeln!(file, "@end")?;
             }
-            for (constant_symbol, _) in dylib.constant_exports.iter().copied().flatten() {
+            for (constant_symbol, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.constant_exports)
+                .copied()
+                .flatten()
+            {
                 let name = constant_symbol.strip_prefix("_").unwrap();
                 // Some symbols (e.g. `OBJC_IVAR_$_NSObject.isa`) contain
                 // characters that aren't valid in a C identifier, so they
@@ -940,7 +952,12 @@ impl Dyld {
                     writeln!(file, "int {name};")?;
                 }
             }
-            for (function_symbol, _) in dylib.function_exports.iter().copied().flatten() {
+            for (function_symbol, _) in dylib
+                .export_scope()
+                .flat_map(|lib| lib.function_exports)
+                .copied()
+                .flatten()
+            {
                 let name = function_symbol.strip_prefix('_').unwrap();
                 // Clang reserves __atomic_* even with -fno-builtin. Keep
                 // the exact Mach-O label but use a distinct C identifier.
