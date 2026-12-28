@@ -1148,6 +1148,22 @@ fn CTFontDrawGlyphs(
     }
 }
 
+// https://developer.apple.com/documentation/coretext/ctfontgetunitsperem(_:)
+fn CTFontGetUnitsPerEm(env: &mut Environment, font: CTFontRef) -> u32 {
+    let ui = ui_font_for_ct_font(env, font);
+    font_from_uifont(env, ui).map_or(0, |face| u32::from(face.units_per_em()))
+}
+
+fn CTFontGetCapHeight(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    let ui = ui_font_for_ct_font(env, font);
+    msg![env; ui capHeight]
+}
+
+fn CTFontGetXHeight(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    let ui = ui_font_for_ct_font(env, font);
+    msg![env; ui xHeight]
+}
+
 fn CTFontGetAscent(env: &mut Environment, font: CTFontRef) -> CGFloat {
     let ui = ui_font_for_ct_font(env, font);
     if !fix_text(env) {
@@ -2797,6 +2813,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CTFontDescriptorCopyAttribute(_, _)),
     export_c_func!(CTFontManagerRegisterFontsForURL(_, _, _)),
     export_c_func!(CTFontManagerRegisterGraphicsFont(_, _)),
+    export_c_func!(CTFontGetUnitsPerEm(_)),
+    export_c_func!(CTFontGetCapHeight(_)),
+    export_c_func!(CTFontGetXHeight(_)),
     export_c_func!(CTFontGetAscent(_)),
     export_c_func!(CTFontGetDescent(_)),
     export_c_func!(CTFontGetLeading(_)),

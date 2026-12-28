@@ -691,14 +691,28 @@ fn CFReadStreamCopyError(env: &mut Environment, stream: CFReadStreamRef) -> id {
     if CFReadStreamGetError(env, stream) == 0 {
         return nil;
     }
+    copy_posix_error(env, crate::libc::errno::ENETDOWN)
+}
+
+fn copy_posix_error(env: &mut Environment, code: i32) -> id {
     let domain = ns_string::get_static_str(env, "NSPOSIXErrorDomain");
     let error: id = msg_class![env; NSError alloc];
-    let code = crate::libc::errno::ENETDOWN;
     msg![env; error initWithDomain:domain code:code userInfo:nil]
 }
 
-fn CFWriteStreamGetError(_env: &mut Environment, _stream: CFWriteStreamRef) -> u64 {
-    ((kCFStreamErrorDomainCustom as u64) & 0xFFFF_FFFF) | ((-1i32 as u32 as u64) << 32)
+// https://github.com/apple-oss-distributions/CF/blob/main/CFStream.h
+fn CFWriteStreamGetError(env: &mut Environment, stream: CFWriteStreamRef) -> u64 {
+    if stream == nil || CFWriteStreamGetStatus(env, stream) != kCFStreamStatusError {
+        return 0;
+    }
+    (kCFStreamErrorDomainPOSIX as u64) | ((crate::libc::errno::EIO as u64) << 32)
+}
+
+fn CFWriteStreamCopyError(env: &mut Environment, stream: CFWriteStreamRef) -> id {
+    if CFWriteStreamGetError(env, stream) == 0 {
+        return nil;
+    }
+    copy_posix_error(env, crate::libc::errno::EIO)
 }
 
 // MARK: - Read / Write
@@ -803,6 +817,7 @@ fn CFWriteStreamWrite(
     data.extend_from_slice(&bytes);
     if let Some(path) = path {
         if env.fs.write(GuestPath::new(&path), &data).is_err() {
+            env.objc.borrow_mut::<CFWriteStreamHostObject>(stream).status = kCFStreamStatusError;
             return -1;
         }
     }
@@ -986,6 +1001,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFWriteStreamGetStatus(_)),
     export_c_func!(CFReadStreamGetError(_)),
     export_c_func!(CFReadStreamCopyError(_)),
+    export_c_func!(CFWriteStreamCopyError(_)),
     export_c_func!(CFWriteStreamGetError(_)),
     // Read
     export_c_func!(CFReadStreamRead(_, _, _)),
@@ -1023,6 +1039,11 @@ mod tests {
         };
         let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
         let mut env = Environment::new_without_app(options, icon).unwrap();
+        let output = alloc_write_stream(&mut env);
+        assert_eq!(CFWriteStreamGetError(&mut env, output), 0);
+        assert_eq!(CFWriteStreamCopyError(&mut env, output), nil);
+        CFWriteStreamRelease(&mut env, output);
+
         let stream = alloc_read_stream_for_cf_network(&mut env);
         assert_eq!(CFReadStreamGetError(&mut env, stream), 0);
         assert!(!CFReadStreamOpen(&mut env, stream));
