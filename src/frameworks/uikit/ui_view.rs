@@ -120,6 +120,7 @@ pub struct State {
     pub(super) animation_blocks: Vec<AnimationBlockState>,
     pub(super) animations_enabled: bool,
     layout_pending: bool,
+    web_overlays: Vec<id>,
     pub(super) doodle_jump_popup_dismissed: bool,
 }
 impl Default for State {
@@ -130,6 +131,7 @@ impl Default for State {
             animation_blocks: Vec::new(),
             animations_enabled: true,
             layout_pending: false,
+            web_overlays: Vec::new(),
             doodle_jump_popup_dismissed: false,
         }
     }
@@ -389,6 +391,7 @@ pub(crate) fn layout_windows_if_needed(env: &mut Environment) {
         layout_if_needed(env, window);
         release(env, window);
     }
+    ui_web_view::sync_overlays(env);
 }
 
 pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
@@ -1802,6 +1805,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let superview = std::mem::take(superview);
     if superview == nil { return; }
     let _: () = msg![env; this_layer removeFromSuperlayer];
+    ui_web_view::sync_overlays(env);
 
     let superview_obj = env.objc.borrow_mut::<UIViewHostObject>(superview);
     let subviews = &mut superview_obj.subviews;
@@ -1863,7 +1867,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setHidden:(bool)hidden {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    msg![env; layer setHidden:hidden]
+    () = msg![env; layer setHidden:hidden];
+    ui_web_view::sync_overlays(env);
 }
 
 - (bool)clipsToBounds { env.objc.borrow::<UIViewHostObject>(this).clips_to_bounds }
