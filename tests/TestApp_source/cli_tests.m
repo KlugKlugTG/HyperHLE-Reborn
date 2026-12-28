@@ -9389,6 +9389,7 @@ int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
+int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
@@ -10013,6 +10014,7 @@ struct {
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
+    FUNC_DEF(test_MPVolumeSettingsAlert),
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
@@ -10735,6 +10737,31 @@ int test_UIDevice_orientation_notifications(void) {
   [app setStatusBarOrientation:previousStatus];
   [center removeObserver:observer];
   [observer release];
+  [pool drain];
+  return result;
+}
+
+// https://developer.apple.com/documentation/mediaplayer/mpvolumesettingsalertisvisible()
+int test_MPVolumeSettingsAlert(void) {
+  void (*show)(void) = dlsym(RTLD_DEFAULT, "MPVolumeSettingsAlertShow");
+  void (*hide)(void) = dlsym(RTLD_DEFAULT, "MPVolumeSettingsAlertHide");
+  BOOL (*visible)(void) = dlsym(RTLD_DEFAULT, "MPVolumeSettingsAlertIsVisible");
+  if (!show || !hide || !visible)
+    return -1;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *original = [[[UIApplication sharedApplication] keyWindow] retain];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  [window makeKeyAndVisible];
+  show();
+  show();
+  int result = visible() ? 0 : -2;
+  hide();
+  if (visible())
+    result = -3;
+  hide();
+  [window release];
+  [original makeKeyAndVisible];
+  [original release];
   [pool drain];
   return result;
 }

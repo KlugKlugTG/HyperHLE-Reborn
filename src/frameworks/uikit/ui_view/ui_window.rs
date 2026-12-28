@@ -59,7 +59,7 @@ fn window_frame_before_autorotation(frame: CGRect, screen: CGRect) -> CGRect {
     }
 }
 
-pub(in crate::frameworks::uikit) fn key_or_visible_window(env: &mut Environment) -> id {
+pub(crate) fn key_or_visible_window(env: &mut Environment) -> id {
     let state = &env.framework_state.uikit.ui_view.ui_window;
     if let Some(window) = state.key_window {
         return window;
