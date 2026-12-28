@@ -1,0 +1,24 @@
+name: Inspect frames
+on:
+  push:
+    branches: [inspect/mc3]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52240190976
+          name: frames
+          path: frames
+      - run: |
+          cd frames
+          ls -lh
+          grep -Ei 'TOUCH-|accessory|movie|dismiss|modal|unimplemented|error|warn' emulator.log | cut -c1-220 | head -100 || true
+          sudo apt-get install -y imagemagick
+          montage step*.png final.png -tile 2x -geometry '320x240+1+1' -quality 80 /tmp/preview.jpg
+          base64 -w 3000 /tmp/preview.jpg | sed 's/^/FRAME:/'
