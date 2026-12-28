@@ -1,0 +1,46 @@
+name: Inspect UIKit and EAGL
+on:
+  push:
+    branches: [diag/ui623-639]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [mega15, mega10, hybrid, zenonia-3, nom-5]
+    env:
+      GAME: ${{ matrix.game }}
+      ALSOFT_DRIVERS: 'null'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52358449293
+          name: HyperHLE_Linux_x86_64
+          path: emulator
+      - run: |
+          chmod +x emulator/HyperHLE
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool imagemagick libsndio-dev
+          case "$GAME" in
+            mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
+            mega15) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
+            hybrid) url='https://archive.org/download/random-ipa-collection/random-ipa-collection/hybrid2_1.3_ios-3.0_hybrid2_14aa27e8.ipa';;
+            *) url=$(jq -r --arg g "$GAME" '.[]|select(.id==$g).url' dev-scripts/compatibility/games.json);;
+          esac
+          curl -fsSL --retry 2 --max-time 140 "$url" -o "$RUNNER_TEMP/game.ipa"
+          unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
+          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results --step 2:- --step 4:- --step 7:- --step 8:- --final-wait 5 -- --overlay=off --trace-gl-errors
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.game }}
+          path: results/
