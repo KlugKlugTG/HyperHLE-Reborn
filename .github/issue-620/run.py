@@ -109,13 +109,13 @@ bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|no
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
 print("--- trace")
-tl = [l for l in (out / "tap.log").read_text(errors="replace").splitlines() if not re.search(r"FPS|RUNTIME-PROFILE|FRAME-TIME|unhandled ext|unimplemented import|WARNING|Deprec", l)]
+tl = [l for l in log.splitlines() if not re.search(r"FPS|RUNTIME-PROFILE|FRAME-TIME|unhandled ext|unimplemented import|WARNING|Deprec", l)]
 prev = None; shown = 0
 for l in tl:
-    k = re.sub(r"0x[0-9a-f]+|\d+", "#", l[11:])[:60]
+    k = re.sub(r"0x[0-9a-f]+|\d+", "#", l)[:52]
     if k == prev: rep += 1; continue
-    prev = k; rep = 0; print(l[:330]); shown += 1
-    if shown > 900: break
+    prev = k; rep = 0; print(l[:300].replace('HyperHLE::dyld: D620 ','')); shown += 1
+    if shown > 1500: break
 print("--- tail"); print("\n".join(l[:260] for l in log.splitlines()[-18:]))
 print("--- tap tail"); print("\n".join((out / "tap.log").read_text(errors="replace").splitlines()[-14:]))
 import base64

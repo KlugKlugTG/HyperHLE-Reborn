@@ -1,10 +1,11 @@
-# Temporary diagnosis for issue 620. Removed before the pull request.
 name: Issue 620 diagnostics
-on:
+'on':
   push:
-    branches: ["fix/620-audio-input-storekit-freespace"]
+    branches:
+    - fix/620-audio-input-storekit-freespace
 permissions:
   contents: read
+  actions: read
 defaults:
   run:
     shell: bash
@@ -13,90 +14,44 @@ concurrency:
   cancel-in-progress: true
 env:
   CFLAGS: -std=gnu17
-  RUSTFLAGS: "-C link-arg=-latomic"
+  RUSTFLAGS: -C link-arg=-latomic
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: fixed, ref: "" }
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          ref: ${{ matrix.ref || github.sha }}
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-          shared-key: issue-620
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - run: cargo build --release --locked 2>&1 | grep -vE '^ +Compiling' ; exit ${PIPESTATUS[0]}
-      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
-      - uses: actions/upload-artifact@v4
-        with:
-          name: emulator-${{ matrix.name }}
-          path: emulator/
-  unit:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev xvfb
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - run: ALSOFT_DRIVERS=null xvfb-run -a cargo test --locked -- --skip test_app 2>&1 | grep -vE '^ +Compiling|\.\.\. ok$' ; exit ${PIPESTATUS[0]}
   games:
-    needs: build
-    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       max-parallel: 16
       matrix:
-        build: [fixed]
-        game: [larry, tom, roby, lila, ben-3, ginger]
+        build:
+        - fixed
+        game:
+        - larry
+        - tom
+        - roby
+        - lila
+        - ben-3
+        - ginger
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: emulator-${{ matrix.build }}
-          path: emulator
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils ffmpeg >/dev/null
-          chmod +x emulator/HyperHLE
-          python3 .github/issue-620/run.py ${{ matrix.game }} ${{ matrix.build }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: game-${{ matrix.game }}-${{ matrix.build }}
-          path: results/
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: emulator-${{ matrix.build }}
+        path: emulator
+        run-id: 52633687439
+        github-token: ${{ github.token }}
+    - run: 'sudo apt-get update -qq
+
+        sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+        pulseaudio pulseaudio-utils ffmpeg >/dev/null
+
+        chmod +x emulator/HyperHLE
+
+        python3 .github/issue-620/run.py ${{ matrix.game }} ${{ matrix.build }}
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: game-${{ matrix.game }}-${{ matrix.build }}
+        path: results/
