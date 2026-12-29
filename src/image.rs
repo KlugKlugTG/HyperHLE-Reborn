@@ -5,7 +5,7 @@
  */
 //! Image decoding.
 //!
-//! Currently, supports PNG (treated as 8-bit sRGB), JPEG, BMP, GIF, and TGA
+//! Currently, supports PNG (treated as 8-bit sRGB), TIFF, JPEG, BMP, GIF, and TGA
 //! files.
 //!
 //! Implemented as a wrapper around the C library stb_image, since it supports
@@ -42,6 +42,27 @@ enum PixelStore {
 
 const PNG_MAGIC_NUMBER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
+/// Some packed resources end after the last compressed byte, with only
+/// part of the IDAT checksum and no IEND. stb_image waits for IEND before
+/// inflating the stream. Restore only framing, never missing pixel data.
+/// https://www.w3.org/TR/png-3/#11IDAT
+fn complete_png_trailer(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut chunks = bytes.strip_prefix(&PNG_MAGIC_NUMBER)?;
+    loop {
+        let length = u32::from_be_bytes(chunks.get(..4)?.try_into().ok()?) as usize;
+        let end = 8usize.checked_add(length)?;
+        let payload = chunks.get(4..end)?;
+        let tail = &chunks[end..];
+        if tail.len() <= 4 && payload.starts_with(b"IDAT") {
+            let mut png = bytes[..bytes.len() - tail.len()].to_vec();
+            png.extend_from_slice(&crc32fast::hash(payload).to_be_bytes());
+            png.extend_from_slice(b"\0\0\0\0IEND\xae\x42\x60\x82");
+            return Some(png);
+        }
+        chunks = tail.get(4..)?;
+    }
+}
+
 impl Image {
     pub fn from_bytes(bytes: &[u8]) -> Result<Image, String> {
         Self::from_bytes_with_channels(bytes).map(|(image, _)| image)
@@ -52,7 +73,17 @@ impl Image {
         if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
             return Self::from_tiff(bytes).map_err(|err| err.to_string());
         }
-        let len: c_int = bytes.len().try_into().unwrap();
+        match Self::decode_stb(bytes) {
+            Err(error) => match complete_png_trailer(bytes) {
+                Some(png) => Self::decode_stb(&png),
+                None => Err(error),
+            },
+            result => result,
+        }
+    }
+
+    fn decode_stb(bytes: &[u8]) -> Result<(Image, c_int), String> {
+        let len: c_int = bytes.len().try_into().map_err(|_| "Image too large")?;
         let mut x: c_int = 0;
         let mut y: c_int = 0;
         let mut channels_in_file: c_int = 0;
@@ -463,6 +494,29 @@ pub fn decode_pvrtc_with_alpha(
 #[cfg(test)]
 mod tests {
     use super::{decode_pvrtc_with_alpha, icon_corner_radius};
+
+    #[test]
+    fn embedded_png_can_end_at_the_last_idat_payload() {
+        let mut png = super::PNG_MAGIC_NUMBER.to_vec();
+        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
+            png.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            let offset = png.len();
+            png.extend_from_slice(kind);
+            png.extend_from_slice(data);
+            let crc = crc32fast::hash(&png[offset..]);
+            png.extend_from_slice(&crc.to_be_bytes());
+        };
+        // One indexed pixel, palette entry 0, half opacity.
+        chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 3, 0, 0, 0]);
+        chunk(b"PLTE", &[255, 0, 0]);
+        chunk(b"tRNS", &[128]);
+        chunk(b"IDAT", &[120, 1, 1, 2, 0, 253, 255, 0, 0, 0, 2, 0, 1]);
+        for missing in 0..=4 {
+            let image = super::Image::from_bytes(&png[..png.len() - missing]).unwrap();
+            assert_eq!(image.pixels(), &[128, 0, 0, 128]);
+        }
+        assert!(super::Image::from_bytes(&png[..png.len() - 5]).is_err());
+    }
 
     #[test]
     fn tiff_alpha_is_premultiplied_exactly_once() {

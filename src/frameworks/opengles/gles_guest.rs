@@ -1264,8 +1264,21 @@ fn glMaterialxv(env: &mut Environment, face: GLenum, pname: GLenum, params: Cons
 fn glIsBuffer(env: &mut Environment, buffer: GLuint) -> GLboolean {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.IsBuffer(buffer) })
 }
+
+// Validate before converting to an unsigned byte length or touching the
+// guest array. An empty operation does not require a valid pointer.
+// https://registry.khronos.org/OpenGL-Refpages/es2.0/xhtml/glGenTextures.xml
+fn has_object_names(env: &mut Environment, count: GLsizei) -> bool {
+    if count < 0 {
+        with_ctx_mem_and_shadow(env, |_, _, shadow| {
+            shadow.record_error(gles11::INVALID_VALUE);
+        });
+    }
+    count > 0
+}
+
 fn glGenBuffers(env: &mut Environment, n: GLsizei, buffers: MutPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     if env
@@ -1287,7 +1300,7 @@ fn glGenBuffers(env: &mut Environment, n: GLsizei, buffers: MutPtr<GLuint>) {
     })
 }
 fn glDeleteBuffers(env: &mut Environment, n: GLsizei, buffers: ConstPtr<GLuint>) {
-    if n <= 0 || buffers.is_null() {
+    if !has_object_names(env, n) || buffers.is_null() {
         return;
     }
     with_ctx_mem_and_buffers(env, |gles, mem, shadow, objects| {
@@ -2308,7 +2321,7 @@ unsafe fn apply_software_vertex_array_state(
     );
 }
 fn glDeleteVertexArraysOES(env: &mut Environment, n: GLsizei, arrays: ConstPtr<GLuint>) {
-    if n <= 0 || arrays.is_null() {
+    if !has_object_names(env, n) || arrays.is_null() {
         return;
     }
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
@@ -2341,7 +2354,7 @@ fn glDeleteVertexArraysOES(env: &mut Environment, n: GLsizei, arrays: ConstPtr<G
     });
 }
 fn glGenVertexArraysOES(env: &mut Environment, n: GLsizei, arrays: MutPtr<GLuint>) {
-    if n <= 0 || arrays.is_null() {
+    if !has_object_names(env, n) || arrays.is_null() {
         return;
     }
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
@@ -3727,7 +3740,7 @@ fn glReadPixels(
     })
 }
 fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     if env
@@ -3749,7 +3762,7 @@ fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     })
 }
 fn glDeleteTextures(env: &mut Environment, n: GLsizei, textures: ConstPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
@@ -4657,7 +4670,7 @@ fn glMultiTexCoord4x(
 }
 
 fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     if env
@@ -4686,7 +4699,7 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
     })
 }
 fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     if env
@@ -4987,7 +5000,7 @@ fn glCheckFramebufferStatusOES(env: &mut Environment, target: GLenum) -> GLenum 
     status
 }
 fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: ConstPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
@@ -4997,10 +5010,7 @@ fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: Cons
     })
 }
 fn glDeleteRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: ConstPtr<GLuint>) {
-    if n < 0 {
-        with_ctx_and_mem(env, |gles, _| unsafe {
-            gles.DeleteRenderbuffersOES(n, std::ptr::null())
-        });
+    if !has_object_names(env, n) {
         return;
     }
     let deleted = (0..n as GuestUSize)
@@ -8186,6 +8196,9 @@ fn glStencilMaskSeparate(env: &mut Environment, face: GLenum, mask: GLuint) {
 /// mandatory because Core profile requires VAOs and the per-bind state is
 /// observable via uniform locations etc.
 fn glGenVertexArrays(env: &mut Environment, n: GLsizei, arrays: MutPtr<GLuint>) {
+    if !has_object_names(env, n) {
+        return;
+    }
     let is_es3 = with_ctx_and_mem(env, |gles, _mem| gles.is_es3());
     if is_es3 {
         with_ctx_and_mem(env, |gles, mem| unsafe {
@@ -8209,6 +8222,9 @@ fn glBindVertexArray(env: &mut Environment, array: GLuint) {
     }
 }
 fn glDeleteVertexArrays(env: &mut Environment, n: GLsizei, arrays: ConstPtr<GLuint>) {
+    if !has_object_names(env, n) {
+        return;
+    }
     let is_es3 = with_ctx_and_mem(env, |gles, _mem| gles.is_es3());
     if is_es3 {
         with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
@@ -8778,7 +8794,7 @@ fn glTexStorage3D(
 
 // -- Query objects --
 fn glGenQueries(env: &mut Environment, n: GLsizei, ids: MutPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     with_ctx_and_mem(env, |gles, mem| unsafe {
@@ -8788,7 +8804,7 @@ fn glGenQueries(env: &mut Environment, n: GLsizei, ids: MutPtr<GLuint>) {
 }
 
 fn glDeleteQueries(env: &mut Environment, n: GLsizei, ids: ConstPtr<GLuint>) {
-    if n == 0 {
+    if !has_object_names(env, n) {
         return;
     }
     with_ctx_and_mem(env, |gles, mem| unsafe {
@@ -8868,6 +8884,9 @@ fn glGetQueryObjectuivEXT(
 
 // -- Sampler objects --
 fn glGenSamplers(env: &mut Environment, count: GLsizei, samplers: MutPtr<GLuint>) {
+    if !has_object_names(env, count) {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at_mut(samplers.cast(), (count as GuestUSize) * 4);
         gles.GenSamplers(count, slice.as_mut_ptr().cast())
@@ -8875,6 +8894,9 @@ fn glGenSamplers(env: &mut Environment, count: GLsizei, samplers: MutPtr<GLuint>
 }
 
 fn glDeleteSamplers(env: &mut Environment, count: GLsizei, samplers: ConstPtr<GLuint>) {
+    if !has_object_names(env, count) {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at(samplers.cast(), (count as GuestUSize) * 4);
         gles.DeleteSamplers(count, slice.as_ptr().cast())
@@ -8919,6 +8941,9 @@ fn glBindTransformFeedback(env: &mut Environment, target: GLenum, id: GLuint) {
 }
 
 fn glDeleteTransformFeedbacks(env: &mut Environment, n: GLsizei, ids: ConstPtr<GLuint>) {
+    if !has_object_names(env, n) {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at(ids.cast(), (n as GuestUSize) * 4);
         gles.DeleteTransformFeedbacks(n, slice.as_ptr().cast())
@@ -8926,6 +8951,9 @@ fn glDeleteTransformFeedbacks(env: &mut Environment, n: GLsizei, ids: ConstPtr<G
 }
 
 fn glGenTransformFeedbacks(env: &mut Environment, n: GLsizei, ids: MutPtr<GLuint>) {
+    if !has_object_names(env, n) {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at_mut(ids.cast(), (n as GuestUSize) * 4);
         gles.GenTransformFeedbacks(n, slice.as_mut_ptr().cast())
