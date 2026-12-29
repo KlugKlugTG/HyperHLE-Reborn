@@ -34,6 +34,7 @@
 #include <math.h>
 #include <poll.h>
 #include <pthread.h>
+#include <sched.h>
 #include <semaphore.h>
 #include <setjmp.h>
 #include <signal.h>
@@ -4000,6 +4001,22 @@ static void *check_custom_stack(void *arg) {
       check_thread_stack(stack->size) != 0)
     return NULL;
   return arg;
+}
+
+int test_pthread_scheduling_attributes() {
+  pthread_attr_t attr;
+  struct sched_param input = {.sched_priority = 17}, output = {0};
+  int policy = -1;
+  if (pthread_attr_init(&attr) != 0)
+    return 1;
+  if (pthread_attr_setschedpolicy(&attr, SCHED_RR) ||
+      pthread_attr_getschedpolicy(&attr, &policy) || policy != SCHED_RR)
+    return 2;
+  if (pthread_attr_setschedparam(&attr, &input) ||
+      pthread_attr_getschedparam(&attr, &output) ||
+      input.sched_priority != output.sched_priority)
+    return 3;
+  return pthread_attr_destroy(&attr);
 }
 
 int test_pthread_custom_stack() {
@@ -9787,6 +9804,7 @@ struct {
     FUNC_DEF(test_synchronized),
     FUNC_DEF(test_read_directory_as_fd),
     FUNC_DEF(test_pthread_get_stacksize_np),
+    FUNC_DEF(test_pthread_scheduling_attributes),
     FUNC_DEF(test_pthread_custom_stack),
     FUNC_DEF(test_guest_priority),
     FUNC_DEF(test_sigsuspend),
