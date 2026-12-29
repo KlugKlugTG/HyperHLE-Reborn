@@ -968,6 +968,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, old);
 }
 
+// Cocoa doesn't give immutable arrays this method, but arrays that apps
+// expect to be mutable can end up on this private class (see the
+// NSMutableArray +arrayWithObject: note), so it is supported here too.
+- (())removeAllObjects {
+    // Take the Vec out first, so that a release that re-enters this array
+    // (e.g. an element's dealloc) sees it already empty.
+    let host_object: &mut ArrayHostObject = env.objc.borrow_mut(this);
+    let array = std::mem::take(&mut host_object.array);
+    for object in array {
+        release(env, object);
+    }
+}
+
 // Private helper: replaces every element with its -copyWithZone:nil result.
 // Only called on the immutable subclass from initWithArray:copyItems:.
 - (())_touchHLE_copyAllElements {
@@ -1026,6 +1039,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
     env.objc.borrow_mut::<ArrayHostObject>(this).array[index as usize] = obj;
+}
+
+- (())removeAllObjects {
+    // Elements aren't retained by this variant, so don't release them.
+    env.objc.borrow_mut::<ArrayHostObject>(this).array.clear();
 }
 
 @end
