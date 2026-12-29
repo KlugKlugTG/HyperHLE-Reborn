@@ -80,7 +80,7 @@ cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-afte
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
-env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "first", "TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game in ("ben-3", "ginger") else {"DIAG620": "audio"}))
+env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "first", "TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_TRACE_MSGS": "1"} if game in ("ben-3", "ginger") else {"DIAG620": "audio", "TOUCHHLE_TRACE_AUDIO": "1"}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
 os.killpg(voice.pid, 15)
@@ -109,6 +109,13 @@ bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|no
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
 print("--- trace")
+if game == "ben-3":
+    al = log.splitlines(); ix = max([k for k, l in enumerate(al) if "found existing dir path" in l] or [0])
+    seen = {}
+    for l in [l for l in al[ix:] if "FPS" not in l and "PROFILE" not in l][:4000]:
+        k = re.sub(r"0x[0-9a-f]+|\d+", "#", l); seen[k] = seen.get(k, 0) + 1
+        if seen[k] <= 3: print("AFTER", l[:260])
+    log = "\n".join(l for l in al if "MSGTRACE" not in l)
 tl = [l for l in log.splitlines() if not re.search(r"FPS|RUNTIME-PROFILE|FRAME-TIME|unhandled ext|unimplemented import|WARNING|Deprec", l)]
 prev = None; shown = 0
 for l in tl:

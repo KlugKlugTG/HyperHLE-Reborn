@@ -26,10 +26,7 @@ jobs:
         game:
         - larry
         - tom
-        - roby
-        - lila
         - ben-3
-        - ginger
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
