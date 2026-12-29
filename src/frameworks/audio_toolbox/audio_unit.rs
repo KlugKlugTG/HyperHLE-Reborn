@@ -1865,18 +1865,51 @@ fn fill_mic_input(
     let number_buffers: u32 = env.mem.read(io_data.cast());
     // buffers[0] follows the u32 count (sizeof(u32) = 4 bytes).
     let buf_ptr: MutPtr<AudioBuffer> = (io_data.cast::<u8>() + 4u32).cast();
+    let out = encode_mic_pcm(&resampled, &stream_format);
     for i in 0..number_buffers.min(8) {
-        let b: AudioBuffer = env.mem.read(buf_ptr + i);
-        if b.data.is_null() || b.data_byte_size == 0 {
+        let mut b: AudioBuffer = env.mem.read(buf_ptr + i);
+        if b.data.is_null() {
+            // The unit provides the memory if the app passes null buffers.
+            // https://developer.apple.com/documentation/audiotoolbox/1438430-audiounitrender
+            b.data = lend_mic_buffer(env, audio_unit, i as usize, out.len() as u32);
+            b.data_byte_size = out.len() as u32;
+            env.mem.write(buf_ptr + i, b);
+            b = env.mem.read(buf_ptr + i);
+        }
+        if b.data_byte_size == 0 {
             continue;
         }
-        let out = encode_mic_pcm(&resampled, &stream_format);
         let n = (b.data_byte_size as usize).min(out.len());
         let slice = env.mem.bytes_at_mut(b.data.cast(), b.data_byte_size);
         slice[..n].copy_from_slice(&out[..n]);
         // Zero the remainder rather than leaving stale guest memory.
         slice[n..].fill(0);
     }
+}
+
+/// Get at least `size` bytes of guest memory owned by the unit for buffer
+/// number `index` of an `AudioUnitRender` call.
+fn lend_mic_buffer(
+    env: &mut Environment,
+    audio_unit: AudioUnit,
+    index: usize,
+    size: u32,
+) -> MutVoidPtr {
+    let buffers = &mut audio_components::State::get(&mut env.framework_state)
+        .audio_component_instances
+        .get_mut(&audio_unit)
+        .expect("mic-enabled RemoteIO unit must exist")
+        .mic_buffers;
+    if buffers.len() <= index {
+        buffers.resize(index + 1, (MutVoidPtr::null(), 0));
+    }
+    if buffers[index].1 < size {
+        if !buffers[index].0.is_null() {
+            env.mem.free(buffers[index].0);
+        }
+        buffers[index] = (env.mem.alloc(size), size);
+    }
+    buffers[index].0
 }
 
 /// Linearly interpolate mono host samples to exactly `frames` guest frames.

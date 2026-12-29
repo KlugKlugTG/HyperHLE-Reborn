@@ -161,6 +161,9 @@ pub struct AudioComponentInstanceHostObject {
     /// scope of RemoteIO's input element (1).
     /// <https://developer.apple.com/library/archive/technotes/tn2091/>
     pub mic_stream_format: Option<AudioStreamBasicDescription>,
+    /// Guest memory (pointer, size) lent to apps that call `AudioUnitRender`
+    /// with null buffers, by buffer index. Valid until the next call.
+    pub mic_buffers: Vec<(MutVoidPtr, u32)>,
     /// `kAudioOutputUnitProperty_SetInputCallback`: tells the app that
     /// captured audio can be pulled. Not a playback callback.
     pub input_callback: Option<AURenderCallbackStruct>,
@@ -226,6 +229,7 @@ impl Default for AudioComponentInstanceHostObject {
             mic_input_enabled: false,
             mic_cursor: 0,
             mic_stream_format: None,
+            mic_buffers: Vec::new(),
             input_callback: None,
             last_input_time: None,
             input_sample_time: 0.0,
@@ -475,9 +479,14 @@ fn AudioComponentInstanceDispose(
 
     let state = State::get(&mut env.framework_state);
     let removed = state.audio_component_instances.remove(&in_instance);
-    if removed.is_some_and(|unit| unit.mic_input_enabled) {
-        // Balance the start from kAudioOutputUnitProperty_EnableIO.
-        crate::audio::mic::stop();
+    if let Some(unit) = removed {
+        if unit.mic_input_enabled {
+            // Balance the start from kAudioOutputUnitProperty_EnableIO.
+            crate::audio::mic::stop();
+        }
+        for (buffer, _) in unit.mic_buffers {
+            env.mem.free(buffer);
+        }
     }
     let state = State::get(&mut env.framework_state);
     state

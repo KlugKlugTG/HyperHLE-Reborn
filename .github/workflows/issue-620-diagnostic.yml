@@ -15,39 +15,6 @@ env:
   CFLAGS: -std=gnu17
   RUSTFLAGS: "-C link-arg=-latomic"
 jobs:
-  discover:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Find Outfit7 apps
-        run: |
-          python3 - <<'PY'
-          import json, urllib.request, urllib.parse
-          def get(u):
-              r = urllib.request.Request(u, headers={"User-Agent": "HyperHLE-CI"})
-              return urllib.request.urlopen(r, timeout=60).read()
-          ids = """talking-tom-cat-ipa talking-tom-cat-2-ipa talking-ben-the-dog-ipa talking-larry-the-bird-ipa
-          talking-roby-the-robot-ipa talking-lila-the-fairy-ipa talking-rex-the-dinosaur-ipa talking-santa-ipa
-          talking-ginger-ipa 402688503-2.0-talking-gina-the-giraffe-new-ap""".split()
-          for q in ("outfit7 AND ipa", "title:(talking) AND ipa", "talking larry ipa", "talking friends ios", "talking lila", "talking rex ipa", "talking ben ipa", "com.outfit7"):
-              u = "https://archive.org/advancedsearch.php?" + urllib.parse.urlencode({"q": q, "fl[]": "identifier", "rows": 40, "output": "json"})
-              try:
-                  found = [d["identifier"] for d in json.loads(get(u))["response"]["docs"]]
-                  print("QUERY", q, found)
-                  ids += [i for i in found if "talking" in i.lower() or "outfit" in i.lower()]
-              except Exception as e: print("QUERY", q, e)
-          for i in dict.fromkeys(ids):
-              try:
-                  files = json.loads(get("https://archive.org/metadata/" + i)).get("files", [])
-                  print("ITEM", i, [(f["name"], f.get("size")) for f in files if f["name"].lower().endswith(".ipa")][:12])
-              except Exception as e: print("ITEM", i, e)
-          for i in ("iOSObscura", "random-ipa-collection", "ios-ipa-collection", "Over700iOSGames", "over800iosgames", "ios_3_ipa", "ios_40_42_ipa"):
-              try:
-                  for f in json.loads(get("https://archive.org/metadata/" + i)).get("files", []):
-                      n = f["name"].lower()
-                      if n.endswith(".ipa") and ("outfit7" in n or "talking" in n): print("BIG", i, f["name"], f.get("size"))
-              except Exception as e: print("BIG", i, e)
-          PY
   build:
     strategy:
       fail-fast: false
@@ -107,3 +74,30 @@ jobs:
         with:
           cmakeVersion: "~3.29.0"
       - run: ALSOFT_DRIVERS=null xvfb-run -a cargo test --locked -- --skip test_app 2>&1 | grep -vE '^ +Compiling|\.\.\. ok$' ; exit ${PIPESTATUS[0]}
+  games:
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        build: [fixed, trunk]
+        game: [larry, larry-ipad, lila, rex, ben-1, ben-3, santa, ginger, gina, tom, tom2, roby, carl]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-${{ matrix.build }}
+          path: emulator
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0 pulseaudio pulseaudio-utils ffmpeg >/dev/null
+          chmod +x emulator/HyperHLE
+          python3 .github/issue-620/run.py ${{ matrix.game }} ${{ matrix.build }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-${{ matrix.game }}-${{ matrix.build }}
+          path: results/
