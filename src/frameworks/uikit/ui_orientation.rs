@@ -224,7 +224,13 @@ fn choose_orientation(
         let declared = env.bundle.supported_interface_orientations(env.device_family());
         // Pre-iOS 3.2 apps can express their entire policy through the
         // controller, without a UISupportedInterfaceOrientations array.
-        let candidates = if declared.is_empty() {
+        // Only probe alternatives to the implicit portrait launch. A
+        // legacy landscape launch may use a portrait controller with its
+        // own rotated GL projection. Preserve that fixed coordinate space.
+        let candidates = if declared.is_empty() && reason == Reason::Attach
+            && target == UIInterfaceOrientationPortrait
+            && env.framework_state.uikit.orientation.interface.is_none()
+        {
             PLACEMENTS.to_vec()
         } else {
             declared.into_iter().map(for_device).collect()
