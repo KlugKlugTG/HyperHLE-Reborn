@@ -80,7 +80,7 @@ cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-afte
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
-env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", TOUCHHLE_PROFILE_RUNTIME="1")
+env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "first", "TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game in ("ben-3", "ginger") else {"DIAG620": "audio"}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
 os.killpg(voice.pid, 15)
@@ -108,8 +108,14 @@ for l in log.splitlines():
 bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|not found|abort", re.I)
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
-print("--- audio/mic/store/movie lines")
-for l in [l for l in log.splitlines() if re.search(r"record|microphone|AlertView|AVAudio|SKP|SKProd|Movie|video|space|unzip|FRAME-TIME|FPS: [0-4]?[0-9][.]", l, re.I)][:70]: print("  ", l[:240])
+print("--- trace")
+tl = [l for l in (out / "tap.log").read_text(errors="replace").splitlines() if not re.search(r"FPS|RUNTIME-PROFILE|FRAME-TIME|unhandled ext|unimplemented import|WARNING|Deprec", l)]
+prev = None; shown = 0
+for l in tl:
+    k = re.sub(r"0x[0-9a-f]+|\d+", "#", l[11:])[:60]
+    if k == prev: rep += 1; continue
+    prev = k; rep = 0; print(l[:330]); shown += 1
+    if shown > 900: break
 print("--- tail"); print("\n".join(l[:260] for l in log.splitlines()[-18:]))
 print("--- tap tail"); print("\n".join((out / "tap.log").read_text(errors="replace").splitlines()[-14:]))
 import base64
