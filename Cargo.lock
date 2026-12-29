@@ -1651,6 +1651,7 @@ dependencies = [
  "cc",
  "cmake",
  "corosensei",
+ "crc32fast",
  "digest",
  "encoding_rs",
  "getrandom 0.2.17",
