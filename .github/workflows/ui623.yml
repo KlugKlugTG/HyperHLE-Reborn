@@ -37,15 +37,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in {1..48}; do
-            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52462888533/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
+          for attempt in {1..65}; do
+            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52463469560/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
             sleep 10
           done
           exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52462888533
+          run-id: 52463469560
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -79,7 +79,7 @@ jobs:
                   data=z.read(n)
                   print(n,len(data),data[:32].hex(),data.count(b'PNG'),data.count(b'IHDR'),data.count(b'IDAT'))
           PYMETA
-          export TOUCHHLE_TRACE_HOST_CALLS=5500000 TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
+          export TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
