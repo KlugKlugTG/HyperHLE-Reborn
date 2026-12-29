@@ -21,12 +21,40 @@ game, build = sys.argv[1:3]
 item, name = G[game]
 out = Path("results").resolve(); out.mkdir(exist_ok=True)
 sh = lambda *a, **k: subprocess.run(a, check=True, **k)
-if name is None:
-    sh("curl", "-fsSL", "--retry", "3", "-o", "/tmp/meta.json", "https://archive.org/metadata/" + item)
-    names = [f["name"] for f in json.load(open("/tmp/meta.json")).get("files", []) if f["name"].lower().endswith(".ipa")]
-    print("ipas:", names); name = names[0]
-sh("curl", "-fLsS", "--retry", "4", "--retry-all-errors", "--max-time", "600", "-o", "/tmp/game.ipa",
-   f"https://archive.org/download/{item}/{urllib.parse.quote(name)}")
+import zipfile, plistlib, urllib.request
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "HyperHLE-CI"}), timeout=60).read()
+def encrypted(ipa):
+    z = zipfile.ZipFile(ipa); pl = next(n for n in z.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n))
+    d = z.read(pl[:-10] + plistlib.loads(z.read(pl))["CFBundleExecutable"]); ofs = [0]
+    if d[:4] == b"\xca\xfe\xba\xbe": ofs = [struct.unpack_from(">5I", d, 8 + 20 * k)[2] for k in range(struct.unpack_from(">I", d, 4)[0])]
+    for o in ofs:
+        n = struct.unpack_from("<I", d, o + 16)[0]; p = o + 28
+        for _ in range(n):
+            c, l = struct.unpack_from("<2I", d, p)
+            if c == 0x21 and struct.unpack_from("<I", d, p + 16)[0]: return True
+            p += l
+    return False
+def candidates():
+    if name: yield item, name
+    more = [item]
+    for q in (f"talking {game.split('-')[0]} ipa", f"talking {game.split('-')[0]} ios"):
+        try: more += [x["identifier"] for x in json.loads(get("https://archive.org/advancedsearch.php?" + urllib.parse.urlencode({"q": q, "fl[]": "identifier", "rows": 40, "output": "json"})))["response"]["docs"]]
+        except Exception as e: print(q, e)
+    for i in dict.fromkeys(more):
+        try: fs = json.loads(get("https://archive.org/metadata/" + i)).get("files", [])
+        except Exception: continue
+        for f in fs:
+            n = f["name"]
+            if n.lower().endswith(".ipa") and game.split("-")[0] in n.lower() and "iap" not in n.lower() and int(f.get("size", 0)) < 140e6: yield i, n
+for k, (i, n) in enumerate(candidates()):
+    if k > 9: sys.exit("no unencrypted copy found")
+    try:
+        sh("curl", "-fLsS", "--retry", "3", "--retry-all-errors", "--max-time", "400", "-o", "/tmp/game.ipa", f"https://archive.org/download/{i}/{urllib.parse.quote(n)}")
+        e = encrypted("/tmp/game.ipa")
+    except Exception as x: print("skip", i, n, repr(x)[:120]); continue
+    print("candidate", i, n, "encrypted" if e else "usable")
+    if not e: item, name = i, n; break
+else: sys.exit("no unencrypted copy found")
 R = 44100
 BURST, PERIOD = 1.2, 9.0
 pcm = array("h")
@@ -47,7 +75,7 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = os.environ.get("STEPS") or "12:- 10:- 10:- 10:0.5,0.5 6:- 10:0.5,0.75 6:- 14:-"
+steps = os.environ.get("STEPS") or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "260s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
@@ -84,3 +112,7 @@ print("--- audio/mic/store/movie lines")
 for l in [l for l in log.splitlines() if re.search(r"record|microphone|Audio ?Unit|AudioQueue|AVAudio|SKP|SKProd|Movie|space|unzip|FPS", l, re.I)][:70]: print("  ", l[:240])
 print("--- tail"); print("\n".join(l[:260] for l in log.splitlines()[-18:]))
 print("--- tap tail"); print("\n".join((out / "tap.log").read_text(errors="replace").splitlines()[-14:]))
+import base64
+sh("bash", "-c", "cd results/shots && montage step0[0-6].png -tile 7x1 -geometry 190x285+2+2 -quality 55 /tmp/sheet.jpg")
+b = base64.b64encode(open("/tmp/sheet.jpg", "rb").read()).decode()
+print("SHEET-BEGIN"); print("\n".join(b[k:k + 4000] for k in range(0, len(b), 4000))); print("SHEET-END")

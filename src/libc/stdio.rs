@@ -513,6 +513,11 @@ fn getc(env: &mut Environment, file_ptr: MutPtr<FILE>) -> i32 {
     fgetc(env, file_ptr)
 }
 
+fn getchar(_env: &mut Environment) -> i32 {
+    // The standard input of an iOS app is /dev/null.
+    EOF
+}
+
 fn ungetc(env: &mut Environment, c: i32, file_ptr: MutPtr<FILE>) -> i32 {
     // POSIX: ungetc(EOF) is a no-op returning EOF; failed seeks leave the
     // stream unchanged and return EOF rather than aborting.
@@ -1113,6 +1118,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getline(_, _, _)),
     export_c_func!(__swbuf(_, _)),
     export_c_func!(getc(_)),
+    export_c_func!(getchar()),
     export_c_func!(ungetc(_, _)),
     export_c_func!(fgets(_, _, _)),
     export_c_func!(fputs(_, _)),

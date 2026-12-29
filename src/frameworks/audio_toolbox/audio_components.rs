@@ -468,6 +468,29 @@ pub fn create_audio_unit_instance(
     guest_instance
 }
 
+/// <https://developer.apple.com/documentation/audiotoolbox/audiocomponentgetdescription(_:_:)>
+fn AudioComponentGetDescription(
+    env: &mut Environment,
+    in_component: AudioComponent,
+    out_desc: MutPtr<AudioComponentDescription>,
+) -> OSStatus {
+    if in_component.is_null() || out_desc.is_null() {
+        return paramErr;
+    }
+    let component = env.mem.read(in_component);
+    env.mem.write(
+        out_desc,
+        AudioComponentDescription {
+            component_type: component.component_type,
+            component_sub_type: component.component_sub_type,
+            component_manufacturer: component.component_manufacturer,
+            component_flags: 0,
+            component_flags_mask: 0,
+        },
+    );
+    0
+}
+
 fn AudioComponentInstanceDispose(
     env: &mut Environment,
     in_instance: AudioComponentInstance,
@@ -499,6 +522,7 @@ fn AudioComponentInstanceDispose(
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioComponentFindNext(_, _)),
+    export_c_func!(AudioComponentGetDescription(_, _)),
     export_c_func!(AudioComponentInstanceNew(_, _)),
     export_c_func!(AudioComponentInstanceDispose(_)),
 ];

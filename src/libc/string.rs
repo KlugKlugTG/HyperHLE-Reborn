@@ -606,6 +606,16 @@ fn stpcpy(env: &mut Environment, dest: MutPtr<u8>, src: ConstPtr<u8>) -> MutPtr<
     }
 }
 
+fn __stpcpy_chk(
+    env: &mut Environment,
+    dest: MutPtr<u8>,
+    src: ConstPtr<u8>,
+    size: GuestUSize,
+) -> MutPtr<u8> {
+    __strcpy_chk(env, dest, src, size);
+    dest + strlen(env, dest.cast_const())
+}
+
 fn stpncpy(
     env: &mut Environment,
     dest: MutPtr<u8>,
@@ -854,6 +864,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(strverscmp(_, _)),
     export_c_func!(strchrnul(_, _)),
     export_c_func!(stpcpy(_, _)),
+    export_c_func!(__stpcpy_chk(_, _, _)),
     export_c_func!(stpncpy(_, _, _)),
     export_c_func!(strfry(_)),
     export_c_func!(explicit_bzero(_, _)),

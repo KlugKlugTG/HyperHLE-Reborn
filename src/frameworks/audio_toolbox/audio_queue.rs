@@ -1711,6 +1711,18 @@ pub fn decode_buffer(
     decode_buffer_from_bytes(format, data_slice, packet_descs)
 }
 
+/// Convert a 32-bit integer PCM sample. The format flags may say how many of
+/// its bits are a fraction: the canonical iOS `AudioUnitSampleType` is 8.24
+/// fixed point, where full scale is `1 << 24` rather than `1 << 31`.
+/// <https://developer.apple.com/documentation/coreaudiotypes/klinearpcmformatflagssamplefractionmask>
+fn pcm32_to_i16(sample: i32, format_flags: u32) -> i16 {
+    let fraction_bits = match (format_flags >> 7) & 0x3f {
+        bits @ 15..=31 => bits,
+        _ => 31,
+    };
+    (sample >> (fraction_bits - 15)).clamp(i16::MIN.into(), i16::MAX.into()) as i16
+}
+
 pub fn decode_buffer_from_bytes(
     format: &AudioStreamBasicDescription,
     data_slice: &[u8],
@@ -1845,7 +1857,7 @@ pub fn decode_buffer_from_bytes(
                         }
                         (false, 32, true) => {
                             let v = i32::from_be_bytes(sample.try_into().unwrap());
-                            (v >> 16) as i16
+                            pcm32_to_i16(v, format.format_flags)
                         }
                         (false, 8, _) => {
                             // OpenAL MONO8/STEREO8 is unsigned; 8-bit BE/LE is
@@ -1934,7 +1946,7 @@ pub fn decode_buffer_from_bytes(
                         // 32-bit signed integer PCM: shift down to 16-bit
                         for chunk in processed_data.chunks(4) {
                             let val: i32 = i32::from_le_bytes(chunk.try_into().unwrap());
-                            let new_val: i16 = (val >> 16) as i16;
+                            let new_val = pcm32_to_i16(val, format.format_flags);
                             new_processed_data.extend(new_val.to_le_bytes());
                         }
                     }
@@ -1963,7 +1975,7 @@ pub fn decode_buffer_from_bytes(
                         // 32-bit signed integer PCM: shift down to 16-bit
                         for chunk in processed_data.chunks(4) {
                             let val: i32 = i32::from_le_bytes(chunk.try_into().unwrap());
-                            let new_val: i16 = (val >> 16) as i16;
+                            let new_val = pcm32_to_i16(val, format.format_flags);
                             new_processed_data.extend(new_val.to_le_bytes());
                         }
                     }
@@ -3969,5 +3981,22 @@ mod offline_render_tests {
         let (al_fmt24, _, pcm24) = decode_buffer_from_bytes(&le24, &[0x99, 0x34, 0x12], &[]);
         assert_eq!(al_fmt24, al::AL_FORMAT_MONO16);
         assert_eq!(pcm24, [0x34, 0x12]);
+    }
+}
+
+#[cfg(test)]
+mod pcm32_tests {
+    use super::pcm32_to_i16;
+    use crate::frameworks::core_audio_types::kAudioFormatFlagIsSignedInteger;
+
+    #[test]
+    fn fixed_point_samples_keep_their_level() {
+        let plain = kAudioFormatFlagIsSignedInteger;
+        assert_eq!(pcm32_to_i16(1 << 30, plain), 16384);
+        let canonical = plain | (24 << 7);
+        assert_eq!(pcm32_to_i16(1 << 23, canonical), 16384);
+        assert_eq!(pcm32_to_i16(-(1 << 23), canonical), -16384);
+        // Headroom above full scale clips instead of wrapping around.
+        assert_eq!(pcm32_to_i16(3 << 24, canonical), i16::MAX);
     }
 }
