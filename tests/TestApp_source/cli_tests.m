@@ -568,6 +568,26 @@ int test_UIView_flexible_margins(void) {
 - (UIView *)superview;
 @end
 
+@interface LandscapeNavigationProbe : UIViewController
+@end
+@implementation LandscapeNavigationProbe
+- (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation {
+  return orientation == 4;
+}
+@end
+
+int test_UINavigationController_legacy_orientation(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  LandscapeNavigationProbe *child = [[LandscapeNavigationProbe alloc] initWithNibName:nil bundle:nil];
+  UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:child];
+  int result = [nav shouldAutorotateToInterfaceOrientation:1] ||
+               ![nav shouldAutorotateToInterfaceOrientation:4];
+  [nav release];
+  [child release];
+  [pool drain];
+  return result;
+}
+
 // Match the legacy navigation container contract, including presenting a
 // controller after its nib-sized child was already loaded. This catches the
 // clipped settings panel and missing Done button in early Minecraft PE.
@@ -9994,6 +10014,7 @@ struct {
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UIView_flexible_margins),
+    FUNC_DEF(test_UINavigationController_legacy_orientation),
     FUNC_DEF(test_UINavigationController_modal_layout),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
