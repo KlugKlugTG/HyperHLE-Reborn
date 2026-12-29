@@ -222,7 +222,14 @@ fn choose_orientation(
             return supported.then_some(target);
         }
         let declared = env.bundle.supported_interface_orientations(env.device_family());
-        return declared.into_iter().map(for_device).filter(|&pose| pose != target).find(|&pose| {
+        // Pre-iOS 3.2 apps can express their entire policy through the
+        // controller, without a UISupportedInterfaceOrientations array.
+        let candidates = if declared.is_empty() {
+            PLACEMENTS.to_vec()
+        } else {
+            declared.into_iter().map(for_device).collect()
+        };
+        return candidates.into_iter().filter(|&pose| pose != target).find(|&pose| {
             msg![env; controller shouldAutorotateToInterfaceOrientation:pose]
         });
     }
