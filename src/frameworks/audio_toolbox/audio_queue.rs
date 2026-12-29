@@ -664,6 +664,14 @@ pub fn AudioQueueEnqueueBuffer(
     }
 
     let buffer = env.mem.read(in_buffer);
+    // DIAG620 begin
+    if std::env::var_os("DIAG620").is_some() && !host_object.is_input {
+        let (ptr, size) = (buffer.audio_data, buffer.audio_data_byte_size);
+        let peak = env.mem.bytes_at(ptr.cast::<u8>(), size).chunks_exact(2)
+            .map(|c| (i16::from_le_bytes([c[0], c[1]]) as i32).abs()).max().unwrap_or(0);
+        log!("D620 ENQUEUE-OUT aq={:?} buf={:?} size={} peak={} running={:?}", in_aq, in_buffer, size, peak, host_object.is_running == AudioQueueIsRunning::Running);
+    }
+    // DIAG620 end
     let (count, descs) = if !host_object.is_input && buffer.packet_description_capacity != 0 {
         if buffer.packet_description_count > buffer.packet_description_capacity {
             return paramErr;
@@ -2719,6 +2727,18 @@ fn handle_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             mic::take_samples(delivery.from_host, delivery.host_sample_count);
         let num_packets =
             fill_input_buffer(env, delivery.buffer_ref, &format, &host_samples);
+        // DIAG620 begin
+        if std::env::var_os("DIAG620").is_some() {
+            let host = host_samples.iter().map(|&s| (s as i32).abs()).max().unwrap_or(0);
+            if host > 300 {
+                let b = env.mem.read(delivery.buffer_ref);
+                let (ptr, size) = (b.audio_data, b.audio_data_byte_size);
+                let peak = env.mem.bytes_at(ptr.cast::<u8>(), size).chunks_exact(2)
+                    .map(|c| (i16::from_le_bytes([c[0], c[1]]) as i32).abs()).max().unwrap_or(0);
+                log!("D620 DELIVER-IN size={} packets={} host-peak={} guest-peak={}", size, num_packets, host, peak);
+            }
+        }
+        // DIAG620 end
         let timestamp = alloc_render_timestamp(env, delivery.sample_time);
         let () = callback_proc.call_from_host(
             env,

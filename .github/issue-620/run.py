@@ -80,7 +80,7 @@ cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-afte
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
-env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "first", "TOUCHHLE_TRACE_OPEN": "1", "TOUCHHLE_TRACE_MSGS": "1"} if game in ("ben-3", "ginger") else {"DIAG620": "audio", "TOUCHHLE_TRACE_AUDIO": "1"}))
+env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
 os.killpg(voice.pid, 15)
