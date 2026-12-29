@@ -349,6 +349,11 @@ fn objc_msgSend_inner(
             static SEEN: Mutex<Option<std::collections::HashSet<(Class, SEL)>>> = Mutex::new(None);
             let class = ObjC::read_isa(receiver, &env.mem);
             let sel_name = selector.as_str(&env.mem);
+            static SITES: Mutex<Option<std::collections::HashSet<(u32,Class,SEL)>>> = Mutex::new(None);
+            let lr=env.cpu.regs()[14];
+            if SITES.lock().unwrap().get_or_insert_with(std::collections::HashSet::new).insert((lr,class,selector)){
+                log!("OBJC-SITE {lr:#x} [{} {}]",env.objc.get_class_name(class),sel_name);
+            }
             if crate::env_flag_cached!("TOUCHHLE_TRACE_IVARS")
                 && sel_name == "execute"
                 && env.objc.get_class_name(class).contains("CallFunc")

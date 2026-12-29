@@ -4168,6 +4168,7 @@ fn glTexImage2D(
             }
         }
     }
+    let lr = env.cpu.regs()[14];
     let guest_pixels = pixels;
     let fix_filter = env.options.fix_texture_min_filter && level == 0;
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
@@ -4184,6 +4185,10 @@ fn glTexImage2D(
             let size = image_size_estimate(pixel_count, format, type_);
             mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
+        if format==0x1908 && type_==0x1401 && !pixels.is_null() {
+            let bytes=std::slice::from_raw_parts(pixels.cast::<u8>(),(width*height*4) as usize);
+            log!("TEX-DATA lr={lr:#x} name={bound_texture:?} size={width}x{height} visible={}",bytes.chunks_exact(4).filter(|p|p[3]!=0).count());
+        } else { log!("TEX-OTHER lr={lr:#x} name={bound_texture:?} size={width}x{height} fmt={format:#x} type={type_:#x}"); }
         gles.TexImage2D(
             target,
             level,

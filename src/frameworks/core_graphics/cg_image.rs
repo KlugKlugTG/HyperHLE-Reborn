@@ -383,6 +383,7 @@ fn CGImageCreateWithPNGDataProvider(
     assert!(decode.is_null());
 
     let bytes = cg_data_provider::borrow_bytes(env, source);
+    if let Err(reason)=Image::from_bytes_with_channels(bytes){log!("PNG-FAIL {:?} length={} header={:x?}",reason,bytes.len(),&bytes[..bytes.len().min(32)]);}
     let Ok(image) = Image::from_bytes_with_channels(bytes) else {
         return nil;
     };
