@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [maple, maplegl]
+        game: [maple]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -71,19 +71,15 @@ jobs:
             args+=(--gles1=gles1_native)
             export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so
           fi
-          export TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
+          export TOUCHHLE_TRACE_HOST_CALLS=1800000 TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
           export TOUCHHLE_DUMP_LAYER_TREE=1
           xvfb-run -a -s "-screen 0 1500x1400x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
-          if [[ $GAME == maple* ]]; then
-            mv results first
-            taps=()
-            for step in 5:0.73,0.55 2:0.91,0.12 4:0.85,0.06 3:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 1:0.85,0.88 1:0.07,0.11 1:0.97,0.06 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 2:0.25,0.75>0.26,0.75@2 2:-; do taps+=(--step "$step"); done
-            xvfb-run -a -s "-screen 0 1500x1400x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
-            mv first results/
-          fi
+          grep -B45 -A15 -E 'READ at 0x00000003|attempted to call free' results/emulator.log > results/events.log || true
+          grep 'HOSTCALL' results/emulator.log | cut -d' ' -f5- | sort | uniq -c | sort -nr | head -300 > results/calls.log || true
+          sed -i '/HOSTCALL/d' results/emulator.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
