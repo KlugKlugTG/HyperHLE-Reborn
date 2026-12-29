@@ -20,19 +20,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Wait for the matching Linux build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for attempt in {1..24}; do
-            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52389911399/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
-            sleep 10
-          done
           exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52389911399
+          run-id: 52460716342
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -52,20 +44,27 @@ jobs:
             steps="6:0.5,0.5 9:0.75,0.14 3:0.72,0.12 3:0.5,0.5 4:0.88,0.82 4:0.09,0.82 4:-"
           else
             url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplecygnus_1.0_ios-4.0_maplecygnus_cbbdeded.ipa'
-            steps="6:0.73,0.55 2:0.9,0.32 2:0.28,0.45 2:0.5,0.88 2:0.4,0.6 2:0.9,0.2 3:0.92,0.05 4:0.92,0.05 4:-"
+            steps="6:0.73,0.55 2:0.9,0.32 2:0.75,0.45 1:0.75,0.45 4:0.85,0.06 3:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 3:-"
           fi
           if [[ $GAME != maplegl ]]; then
             args+=(--gles1=gles1_native)
             export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so
           fi
           curl -fsSL --retry 3 --max-time 200 "$url" -o "$RUNNER_TEMP/game.ipa"
-          unzip -Z1 "$RUNNER_TEMP/game.ipa" | head -40 || true
+          python3 -c "import plistlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); info=plistlib.loads(z.read(next(x for x in z.namelist() if x.endswith('.app/Info.plist')))); print({k:v for k,v in info.items() if 'Orientation' in k}); print([x for x in z.read('Payload/'+info['CFBundleExecutable']+'.app/'+info['CFBundleExecutable']).split(bytes([0])) if x.startswith(b'shouldAutorotate')])" "$RUNNER_TEMP/game.ipa" || true
           export TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
           export TOUCHHLE_DUMP_LAYER_TREE=1
           xvfb-run -a -s "-screen 0 1500x1400x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
+          if [[ $GAME == maple* ]]; then
+            mv results first
+            taps=()
+            for step in 5:0.73,0.55 2:0.9,0.22 4:0.85,0.06 3:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 3:-; do taps+=(--step "$step"); done
+            xvfb-run -a -s "-screen 0 1500x1400x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
+            mv first results/
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
