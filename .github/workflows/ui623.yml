@@ -29,7 +29,7 @@ jobs:
             steps="6:0.5,0.5 9:0.75,0.14 2:- 2:0.73,0.18 3:0.73,0.18 3:0.5,0.5 5:0.92,0.74 1:0.08,0.74 2:0.84,0.91 1:0.16,0.91 3:0.95,0.06 3:-"
           else
             url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplecygnus_1.0_ios-4.0_maplecygnus_cbbdeded.ipa'
-            steps="7:0.73,0.55 3:0.9,0.32 3:0.75,0.45 1:0.75,0.45 10:0.85,0.06 4:0.85,0.06 3:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 1:0.85,0.88 1:0.07,0.11 1:0.97,0.06 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 2:0.25,0.75>0.26,0.75@2 2:-"
+            steps="15:0.73,0.55 3:0.9,0.32 3:0.75,0.45 2:0.75,0.45 13:0.85,0.06 6:0.85,0.06 4:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.07,0.1 1:0.97,0.07 1:0.86,0.91 1:-"
           fi
           curl -fsSL --retry 3 --max-time 200 "$url" -o "$RUNNER_TEMP/game.ipa"
           python3 -c "import plistlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); info=plistlib.loads(z.read(next(x for x in z.namelist() if x.endswith('.app/Info.plist')))); print({k:v for k,v in info.items() if 'Orientation' in k}); print([x for x in z.read('Payload/'+info['CFBundleExecutable']+'.app/'+info['CFBundleExecutable']).split(bytes([0])) if x.startswith(b'shouldAutorotate')])" "$RUNNER_TEMP/game.ipa" || true
@@ -37,15 +37,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in {1..65}; do
-            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52463469560/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
+          for attempt in {1..48}; do
+            if gh api repos/$GITHUB_REPOSITORY/actions/runs/52462888533/artifacts --jq '.artifacts[].name' | grep -q HyperHLE_Linux_ARM64_diagnostic; then exit 0; fi
             sleep 10
           done
           exit 1
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52463469560
+          run-id: 52462888533
           name: HyperHLE_Linux_ARM64_diagnostic
           path: emulator
       - uses: actions/download-artifact@v4
@@ -65,7 +65,7 @@ jobs:
             steps="6:0.5,0.5 9:0.75,0.14 2:- 2:0.73,0.18 3:0.73,0.18 3:0.5,0.5 5:0.92,0.74 1:0.08,0.74 2:0.84,0.91 1:0.16,0.91 3:0.95,0.06 3:-"
           else
             url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplecygnus_1.0_ios-4.0_maplecygnus_cbbdeded.ipa'
-            steps="7:0.73,0.55 3:0.9,0.32 3:0.75,0.45 1:0.75,0.45 10:0.85,0.06 4:0.85,0.06 3:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 2:0.85,0.88 1:0.85,0.88 1:0.07,0.11 1:0.97,0.06 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 1:0.86,0.88 2:0.25,0.75>0.26,0.75@2 2:-"
+            steps="15:0.73,0.55 3:0.9,0.32 3:0.75,0.45 2:0.75,0.45 13:0.85,0.06 6:0.85,0.06 4:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.86,0.91 1:0.07,0.1 1:0.97,0.07 1:0.86,0.91 1:-"
           fi
           if [[ $GAME != maplegl ]]; then
             args+=(--gles1=gles1_native)
@@ -79,7 +79,7 @@ jobs:
                   data=z.read(n)
                   print(n,len(data),data[:32].hex(),data.count(b'PNG'),data.count(b'IHDR'),data.count(b'IDAT'))
           PYMETA
-          export TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
+          export TOUCHHLE_TRACE_HOST_CALLS=5500000 TOUCHHLE_TRACE_NULL_READS=1 TOUCHHLE_TRACE_OPEN=1 TOUCHHLE_TRACE_TOUCH_REMAP=1 TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
