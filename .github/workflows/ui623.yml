@@ -40,7 +40,7 @@ jobs:
               if not n.endswith(('/npc/56.skysprprj','/hero/0.skysprprj','/1.skymapprj','/mapback1.spng','/npc/2.skysprprj')):continue
               data=z.read(n)
               if data[0]==6:
-                  data=lzma.decompress(data[8:],format=lzma.FORMAT_ALONE)
+                  data=lzma.LZMADecompressor(format=lzma.FORMAT_ALONE).decompress(data[8:])
               print(n,len(data),data.count(b'PNG'),data.count(b'IHDR'),data.count(b'IDAT'),data.count(b'IEND'))
               i=0
               for rep in range(3):
@@ -52,7 +52,7 @@ jobs:
                       if j+8>len(data): print('eof',j-i);break
                       size,kind=struct.unpack('>I4s',data[j:j+8])
                       if size>len(data)-j-8:print('end',j-i,kind,size);break
-                      print(kind,size,'crc',zlib.crc32(data[j+4:j+8+size])==int.from_bytes(data[j+8+size:j+12+size],'big'))
+                      print(kind,size,"end",j+size+12-i,'crc',zlib.crc32(data[j+4:j+8+size])==int.from_bytes(data[j+8+size:j+12+size],'big'))
                       j+=size+12
                       if kind==b'IEND':print('length',j-i);break
                   i+=8
