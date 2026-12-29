@@ -608,6 +608,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, array)
 }
 
++ (id)arrayWithObject:(id)object {
+    let objects = if object == nil {
+        vec![]
+    } else {
+        retain(env, object);
+        vec![object]
+    };
+    let array = mutable_from_vec(env, objects);
+    autorelease(env, array)
+}
+
 // These probably comes from some category related to plists.
 - (id)initWithContentsOfFile:(id)path { // NSString*
     release(env, this);
@@ -935,6 +946,28 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<ArrayHostObject>(this).array.push(object);
 }
 
+// Cocoa doesn't give immutable arrays this method, but arrays that apps
+// expect to be mutable can end up on this private class (see the
+// NSMutableArray +arrayWithObject: note), so it is supported here too.
+- (())replaceObjectAtIndex:(NSUInteger)index withObject:(id)obj {
+    if obj == nil {
+        log!("Warning: NSArray replaceObjectAtIndex:withObject: nil object ignored");
+        return;
+    }
+    let len = env.objc.borrow::<ArrayHostObject>(this).array.len();
+    if index as usize >= len {
+        log!("Warning: NSArray replaceObjectAtIndex:withObject: index out of bounds (index {}, len {})", index, len);
+        return;
+    }
+    // Retain first: `obj` may be the very object being replaced.
+    retain(env, obj);
+    let old = std::mem::replace(
+        &mut env.objc.borrow_mut::<ArrayHostObject>(this).array[index as usize],
+        obj,
+    );
+    release(env, old);
+}
+
 // Private helper: replaces every element with its -copyWithZone:nil result.
 // Only called on the immutable subclass from initWithArray:copyItems:.
 - (())_touchHLE_copyAllElements {
@@ -984,6 +1017,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())dealloc {
     env.objc.dealloc_object(this, &mut env.mem)
+}
+
+- (())replaceObjectAtIndex:(NSUInteger)index withObject:(id)obj {
+    let len = env.objc.borrow::<ArrayHostObject>(this).array.len();
+    if index as usize >= len {
+        log!("Warning: NSArray_non_retaining replaceObjectAtIndex:withObject: index out of bounds");
+        return;
+    }
+    env.objc.borrow_mut::<ArrayHostObject>(this).array[index as usize] = obj;
 }
 
 @end
