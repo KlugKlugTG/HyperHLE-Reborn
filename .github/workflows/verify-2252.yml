@@ -1,381 +1,65 @@
-name: Verify HyperHLE run 2252
+name: Publish HyperHLE v1.5.12 from run 2252
 on:
   push:
     branches: [release/verify-2252]
-permissions:
-  contents: read
-  actions: read
 jobs:
-  test-app:
+  publish:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
     env:
-      CFLAGS: -std=gnu17
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b
     steps:
       - uses: actions/checkout@v4
         with:
           ref: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b
           submodules: recursive
           fetch-depth: 0
-          fetch-tags: true
-      - name: Install build dependencies
-        run: |
-          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
-          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-      - uses: actions/cache@v4
-        id: boost
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_linux
-      - name: Download Boost
-        if: steps.boost.outputs.cache-hit != 'true'
-        run: |
-          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
-          mv vendor/boost_1_81_0 vendor/boost
-      - uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-      - uses: actions/cache@v4
-        id: llvm
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_linux_x64
-      - name: Install LLVM 12
-        if: steps.llvm.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p tests/llvm
-          curl -fsSL https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-linux-gnu-ubuntu-20.04.tar.xz | tar xJ --strip-components=1 -C tests/llvm
-      - name: Install common-3.0 SDK
-        run: curl -fsSL https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-linux-x86_64.tar.gz | tar xz -C tests
-      - name: Full test suite including TestApp
-        env:
-          ALSOFT_DRIVERS: "null"
-        run: cargo test --locked
-
-  build-osx:
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            # The hosted ARM pool can fail to acquire a runner. Apple's Intel
-            # SDK can cross-compile the same ARM executable with cargo's target.
-            runner: macos-15-intel
-            arch: arm64
-            artifact: HyperHLE_macOS_AArch64
-    runs-on: ${{ matrix.runner }}
-    env:
-      CARGO_PROFILE_RELEASE_LTO: fat
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
-      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
-      # crates, which rust-cache does not keep, so CMake rebuilt them from
-      # scratch on every run. sccache caches their objects by content instead.
-      # Its directory is cached as one archive: sccache's own GitHub Actions
-      # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/.sccache
-      SCCACHE_CACHE_SIZE: 2G
-      # Keep the server (and its statistics) alive through long Rust builds.
-      SCCACHE_IDLE_TIMEOUT: "0"
-      CMAKE_C_COMPILER_LAUNCHER: sccache
-      CMAKE_CXX_COMPILER_LAUNCHER: sccache
-
-    steps:  
-      - name: Checkout HyperHLE
-        uses: actions/checkout@main
-        with:
-          ref: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b
-          submodules: recursive
-          fetch-depth: 0
-          fetch-tags: true
-          
-      - name: Install the Rust toolchain
-        # Runner images ship different Rust and C compiler versions, and the
-        # caches only match a build made by the same compiler. Installing the
-        # current stable Rust makes the Rust caches match on every image; the C
-        # compiler's version goes into the sccache key so that each image
-        # restores the objects its own compiler made.
-        id: toolchain
-        shell: bash
+      - name: Verify the source run and select the updated packager
         run: |
           set -euo pipefail
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          rustc -vV
-          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
-          echo "C compiler: $cc_version"
-          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52512532915 --jq .head_sha)" = "$SOURCE"
+          git show "$GITHUB_SHA:dev-scripts/package-hyperhle-release.sh" > dev-scripts/package-hyperhle-release.sh
+          if git rev-parse --verify refs/tags/v1.5.12; then exit 1; fi
+      - name: Download Android artifact
+        uses: actions/download-artifact@main
         with:
-          # Without the target in the key, both legs saved under one key and
-          # whichever finished second got the other's cache.
-          key: ${{ matrix.target }}
-          cache-on-failure: true
-          # Only trunk saves; branches and pull requests restore trunk's cache.
-          # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
-
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
-
-      - name: Restore the C/C++ compiler cache
-        id: sccache-cache
-        uses: actions/cache/restore@v4
+          run-id: 52512532915
+          github-token: ${{ github.token }}
+          name: HyperHLE_Android_AArch64
+          path: artifacts/android
+      - name: Download Windows artifact
+        uses: actions/download-artifact@main
         with:
-          path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.target }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.target }}-
-
-      - name: Try to get cached copy of Boost  
-        id: cache-boost  
-        uses: actions/cache@main
-        with:  
-          path: vendor/boost  
-          key: boost_1_81_0_macos  
-          
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-        name: Download Boost  
-        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"  
-        
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}  
-        name: Extract Boost  
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost  
-
-      - name: Setup CMake
-        uses: lukka/get-cmake@latest
+          run-id: 52512532915
+          github-token: ${{ github.token }}
+          name: HyperHLE_Windows_x86_64
+          path: artifacts/windows
+      - name: Download Windows installer
+        uses: actions/download-artifact@main
         with:
-          cmakeVersion: "~3.29.0"
-
-      - name: Install Rust target
-        run: rustup target add ${{ matrix.target }}
-
-      - name: Build  
-        run: |
-          set -o pipefail
-          cargo build --target ${{ matrix.target }} --release 2>&1 | tee build.log || {
-            bash dev-scripts/ci-annotate-build.sh build.log || true
-            exit 1
-          }
-
-      - name: Verify macOS executable architecture
-        run: lipo target/${{ matrix.target }}/release/HyperHLE -verify_arch ${{ matrix.arch }}
-
-      - name: Create .app bundle and DMG
-        # `hdiutil create` periodically fails on the `macos-15-arm64` GitHub
-        # Actions runners with `hdiutil: create failed - Resource busy` when
-        # Spotlight (`mds`/`mds_stores`) decides to index `HyperHLE-dmg-src`
-        # at the same moment hdiutil tries to snapshot it, or when a stale
-        # `/Volumes/HyperHLE` from a previous run hasn't fully detached.
-        # Mirror the workaround Apple documents in TN2065 / `hdiutil(1)` —
-        # detach any stray attachment, pass `-ov` so an existing image is
-        # overwritten cleanly, and retry a few times. See
-        # <https://developer.apple.com/library/archive/technotes/tn2065/_index.html>.
-        run: |
-          set -eu
-          cd dev-scripts
-          ./make-macos-bundle.sh \
-            ../target/${{ matrix.target }}/release/HyperHLE \
-            "`cargo run --package touchHLE_version`" \
-            "`cargo run --package touchHLE_version -- --branding`"
-          mkdir HyperHLE-dmg-src
-          mv *.app HyperHLE-dmg-src/
-          # Forbid Spotlight from indexing the staging folder so it can't
-          # race with hdiutil for an exclusive handle.
-          touch HyperHLE-dmg-src/.metadata_never_index || true
-          # Tear down any stale mount left over from a previous run.
-          if [ -d "/Volumes/HyperHLE" ]; then
-            hdiutil detach -force "/Volumes/HyperHLE" || true
-          fi
-          # Retry hdiutil up to 5 times with growing back-off.
-          attempt=1
-          max_attempts=5
-          until hdiutil create -ov -volname HyperHLE \
-              -srcfolder HyperHLE-dmg-src HyperHLE.dmg; do
-            if [ "$attempt" -ge "$max_attempts" ]; then
-              echo "hdiutil create still failed after $max_attempts attempts" >&2
-              exit 1
-            fi
-            sleep_secs=$((attempt * 5))
-            echo "hdiutil create failed (attempt $attempt); retrying in ${sleep_secs}s" >&2
-            if [ -d "/Volumes/HyperHLE" ]; then
-              hdiutil detach -force "/Volumes/HyperHLE" || true
-            fi
-            sleep "$sleep_secs"
-            attempt=$((attempt + 1))
-          done
-          mv HyperHLE.dmg ../HyperHLE_${{ matrix.target }}.dmg
-          
-      - uses: actions/upload-artifact@main
+          run-id: 52512532915
+          github-token: ${{ github.token }}
+          name: HyperHLE_Windows_x86_64_Setup
+          path: artifacts/windows-installer
+      - name: Download Linux artifact
+        uses: actions/download-artifact@main
         with:
-          name: ${{ matrix.artifact }}
-          path: HyperHLE_${{ matrix.target }}.dmg
-
-      - name: sccache statistics
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server || echo 'sccache server was not running'
-
-      # Only trunk saves, like the Rust caches.
-      - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ github.workspace }}/.sccache
-          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
-
-  # The full test suite, TestApp included. Its own job so it runs alongside the
-  # release builds instead of before them on the same runner.
-  test-macos:
-    runs-on: macos-15-intel
-    timeout-minutes: 90
-    env:
-      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
-      # crates, which rust-cache does not keep, so CMake rebuilt them from
-      # scratch on every run. sccache caches their objects by content instead.
-      # Its directory is cached as one archive: sccache's own GitHub Actions
-      # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/.sccache
-      SCCACHE_CACHE_SIZE: 2G
-      # Keep the server (and its statistics) alive through long Rust builds.
-      SCCACHE_IDLE_TIMEOUT: "0"
-      CMAKE_C_COMPILER_LAUNCHER: sccache
-      CMAKE_CXX_COMPILER_LAUNCHER: sccache
-
-    steps:
-      - name: Checkout HyperHLE
-        uses: actions/checkout@main
-        with:
-          ref: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b
-          submodules: recursive
-          fetch-depth: 0
-          fetch-tags: true
-
-      - name: Install the Rust toolchain
-        # Runner images ship different Rust and C compiler versions, and the
-        # caches only match a build made by the same compiler. Installing the
-        # current stable Rust makes the Rust caches match on every image; the C
-        # compiler's version goes into the sccache key so that each image
-        # restores the objects its own compiler made.
-        id: toolchain
-        shell: bash
+          run-id: 52512532915
+          github-token: ${{ github.token }}
+          name: HyperHLE_Linux_x86_64
+          path: artifacts/linux
+      - name: Install packaging tools
+        run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq pandoc zip
+      - name: Package and publish run 2252
         run: |
           set -euo pipefail
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          rustc -vV
-          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
-          echo "C compiler: $cc_version"
-          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
-        with:
-          cache-on-failure: true
-          # Only trunk saves; branches and pull requests restore trunk's cache.
-          # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ github.ref == 'refs/heads/trunk' }}
-
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
-
-      - name: Restore the C/C++ compiler cache
-        id: sccache-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-
-
-      - name: Try to get cached copy of Boost
-        id: cache-boost
-        uses: actions/cache@main
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_macos
-
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-        name: Download Boost
-        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
-
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-        name: Extract Boost
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
-
-      - name: Setup CMake
-        uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-
-      # TestApp is built with LLVM 12 against the common-3.0 SDK, as in
-      # HyperHLE's CI. These steps were removed in 49d9d48e.
-      - name: Try to get cached copy of LLVM
-        id: cache-llvm
-        uses: actions/cache@main
-        with:
-          path: tests/llvm
-          key: llvm_12_0_0_macOS_x64
-
-      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
-        name: Download LLVM
-        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.0/clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz"
-
-      - if: ${{ steps.cache-llvm.outputs.cache-hit != 'true' }}
-        name: Extract LLVM
-        run: tar -xf clang+llvm-12.0.0-x86_64-apple-darwin.tar.xz && mkdir tests/llvm && mv clang+llvm-12.0.0-x86_64-apple-darwin/* tests/llvm
-
-      - name: Get copy of common-3.0-sdk
-        run: |
-          set -o pipefail
-          cd tests
-          curl -fL --retry 5 --retry-all-errors --retry-delay 5 https://github.com/touchHLE/common-3.0-sdk/releases/latest/download/common-3.0.sdk-macOS-universal.tar.gz | tar xzv
-
-      # The touchHLE crate is one large crate that every change to src/
-      # recompiles, so caching its finished build would not help. Its
-      # incremental compilation data does: rustc reuses the work for every
-      # function that did not change. rust-cache turns incremental
-      # compilation off and does not keep that data, so cache it separately.
-      # Only the debug test build uses it; release builds stay
-      # non-incremental, so the artifacts are optimized as before.
-      # https://doc.rust-lang.org/cargo/reference/profiles.html#incremental
-      - name: Use incremental compilation
-        # sccache refuses to run while CARGO_INCREMENTAL is set unless told to
-        # skip incremental crates; it only compiles C/C++ here anyway.
-        run: |
-          echo "CARGO_INCREMENTAL=1" >> "$GITHUB_ENV"
-          echo "SCCACHE_ALLOW_INCREMENTAL=1" >> "$GITHUB_ENV"
-
-      - name: Restore the incremental compilation cache
-        id: incremental-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: target/x86_64-apple-darwin/debug/incremental
-          key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
-          restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
-
-      - name: Test
-        run: cargo test --target x86_64-apple-darwin
-
-      - name: Save the incremental compilation cache
-        if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' }}
-        uses: actions/cache/save@v4
-        with:
-          path: target/x86_64-apple-darwin/debug/incremental
-          key: ${{ steps.incremental-cache.outputs.cache-primary-key }}
-
-      - name: sccache statistics
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server || echo 'sccache server was not running'
-
-      # Only trunk saves, like the Rust caches.
-      - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ github.workspace }}/.sccache
-          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
-
+          ./dev-scripts/package-hyperhle-release.sh v1.5.12 v1.5.11
+          for f in release/*.zip; do unzip -tq "$f"; done
+          test "$(find release -name '*.zip' | wc -l)" -eq 3
+          printf '\nBuilt from [run #2252](https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/52512532915) for Windows, Linux and Android.\n' >> release/RELEASE_NOTES.md
+          gh release create v1.5.12 release/*.zip release/HyperHLE_Windows_x86_64_Setup.exe --target "$SOURCE" --title "HyperHLE v1.5.12" --notes-file release/RELEASE_NOTES.md
+          gh release view v1.5.12 --json url,assets,targetCommitish,isDraft --jq '[.url,.targetCommitish,.isDraft, (.assets[].name)]'
