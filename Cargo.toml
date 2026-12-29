@@ -60,6 +60,8 @@ mach_object = "0.1.17"
 getrandom = "0.2.17"
 plist = "1.8.0"
 zip = { version = "0.6.4", default-features = false, features = ["deflate"] }
+tiff = "0.11"
+crc32fast = "1.5"
 rusttype = "0.9.3"
 # While most Symphonia codecs are (likely) unpatented/have freely licenseable 
 # patents as of 2024, all of the AAC profiles except AAC-LC (likely) have 

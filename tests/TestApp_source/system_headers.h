@@ -98,6 +98,8 @@ SEL sel_registerName(const char *name);
 + (instancetype)bundleWithPath:(id)path;
 + (instancetype)bundleWithIdentifier:(id)identifier;
 - (id)bundleIdentifier;
+- (id)bundlePath;
++ (id)pathForResource:(id)name ofType:(id)extension inDirectory:(id)directory;
 - (id)pathForResource:(id)name ofType:(id)extension;
 - (id)loadNibNamed:(id)name owner:(id)owner options:(id)options;
 @end

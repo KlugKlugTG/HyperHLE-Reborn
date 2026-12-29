@@ -302,6 +302,22 @@ static int glk_graphics_error;
 }
 @end
 
+static int test_gl_name_counts(void) {
+  void (*generate)(int, unsigned *) = dlsym(RTLD_DEFAULT, "glGenTextures");
+  void (*remove_names)(int, const unsigned *) = dlsym(RTLD_DEFAULT, "glDeleteTextures");
+  if (!generate || !remove_names)
+    return -1;
+  generate(0, NULL);
+  remove_names(0, NULL);
+  if (glGetError())
+    return -2;
+  generate(-1, NULL);
+  if (glGetError() != 0x0501)
+    return -3;
+  remove_names(-1, NULL);
+  return glGetError() == 0x0501 ? 0 : -4;
+}
+
 // https://registry.khronos.org/OpenGL/extensions/EXT/EXT_discard_framebuffer.txt
 static int test_framebuffer_hints(void) {
   void (*discard)(unsigned, int, const unsigned *) =
@@ -344,6 +360,8 @@ int test_GLKView_drawable_graphics(void) {
     result = -10;
   if (test_framebuffer_hints())
     result = -11;
+  if (test_gl_name_counts())
+    result = -12;
   const int configurations[][4] = {
       {0, 0, 0, 0}, {0, 1, 0, 0}, {0, 2, 1, 0},
       {0, 2, 1, 1}, {1, 0, 0, 1}, {2, 0, 0, 1},

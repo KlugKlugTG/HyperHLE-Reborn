@@ -5,7 +5,7 @@
  */
 //! Image decoding.
 //!
-//! Currently, supports PNG (treated as 8-bit sRGB), JPEG, BMP, GIF, and TGA
+//! Currently, supports PNG (treated as 8-bit sRGB), TIFF, JPEG, BMP, GIF, and TGA
 //! files.
 //!
 //! Implemented as a wrapper around the C library stb_image, since it supports
@@ -42,6 +42,27 @@ enum PixelStore {
 
 const PNG_MAGIC_NUMBER: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 
+/// Some packed resources end after the last compressed byte, with only
+/// part of the IDAT checksum and no IEND. stb_image waits for IEND before
+/// inflating the stream. Restore only framing, never missing pixel data.
+/// https://www.w3.org/TR/png-3/#11IDAT
+fn complete_png_trailer(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut chunks = bytes.strip_prefix(&PNG_MAGIC_NUMBER)?;
+    loop {
+        let length = u32::from_be_bytes(chunks.get(..4)?.try_into().ok()?) as usize;
+        let end = 8usize.checked_add(length)?;
+        let payload = chunks.get(4..end)?;
+        let tail = &chunks[end..];
+        if tail.len() <= 4 && payload.starts_with(b"IDAT") {
+            let mut png = bytes[..bytes.len() - tail.len()].to_vec();
+            png.extend_from_slice(&crc32fast::hash(payload).to_be_bytes());
+            png.extend_from_slice(b"\0\0\0\0IEND\xae\x42\x60\x82");
+            return Some(png);
+        }
+        chunks = tail.get(4..)?;
+    }
+}
+
 impl Image {
     pub fn from_bytes(bytes: &[u8]) -> Result<Image, String> {
         Self::from_bytes_with_channels(bytes).map(|(image, _)| image)
@@ -49,7 +70,20 @@ impl Image {
 
     /// The channel count describes the decoded source before expansion to RGBA.
     pub fn from_bytes_with_channels(bytes: &[u8]) -> Result<(Image, c_int), String> {
-        let len: c_int = bytes.len().try_into().unwrap();
+        if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
+            return Self::from_tiff(bytes).map_err(|err| err.to_string());
+        }
+        match Self::decode_stb(bytes) {
+            Err(error) => match complete_png_trailer(bytes) {
+                Some(png) => Self::decode_stb(&png),
+                None => Err(error),
+            },
+            result => result,
+        }
+    }
+
+    fn decode_stb(bytes: &[u8]) -> Result<(Image, c_int), String> {
+        let len: c_int = bytes.len().try_into().map_err(|_| "Image too large")?;
         let mut x: c_int = 0;
         let mut y: c_int = 0;
         let mut channels_in_file: c_int = 0;
@@ -104,6 +138,53 @@ impl Image {
             },
             channels_in_file,
         ))
+    }
+
+    // stb_image does not support TIFF. Decode the first directory with
+    // bounded allocations and keep the same RGBA contract as the PNG path.
+    fn from_tiff(bytes: &[u8]) -> Result<(Image, c_int), Box<dyn std::error::Error>> {
+        use tiff::decoder::{Decoder, DecodingResult};
+        use tiff::tags::Tag;
+        use tiff::ColorType;
+
+        let mut decoder = Decoder::new(std::io::Cursor::new(bytes))?;
+        let dimensions = decoder.dimensions()?;
+        let color = decoder.colortype()?;
+        let channels = match color {
+            ColorType::Gray(8) => 1,
+            ColorType::GrayA(8) => 2,
+            ColorType::RGB(8) => 3,
+            ColorType::RGBA(8) => 4,
+            _ => return Err(format!("Unsupported TIFF color type {color:?}").into()),
+        };
+        let associated = decoder.find_tag_unsigned::<u16>(Tag::ExtraSamples)? == Some(1);
+        let count = (dimensions.0 as usize)
+            .checked_mul(dimensions.1 as usize)
+            .filter(|&n| n > 0 && n <= 64 * 1024 * 1024)
+            .ok_or("Invalid or excessive TIFF dimensions")?;
+        let DecodingResult::U8(data) = decoder.read_image()? else {
+            return Err("Unsupported TIFF sample format".into());
+        };
+        if data.len() != count * channels {
+            return Err("Expected interleaved TIFF samples".into());
+        }
+        let mut pixels = Vec::with_capacity(count * 4);
+        for sample in data.chunks_exact(channels) {
+            let [r, g, b, a] = match *sample {
+                [y] => [y, y, y, 255],
+                [y, a] => [y, y, y, a],
+                [r, g, b] => [r, g, b, 255],
+                [r, g, b, a] => [r, g, b, a],
+                _ => unreachable!(),
+            };
+            if associated || a == 255 {
+                pixels.extend_from_slice(&[r, g, b, a]);
+            } else {
+                let scale = |c: u8| (u16::from(c) * u16::from(a) / 255) as u8;
+                pixels.extend_from_slice(&[scale(r), scale(g), scale(b), a]);
+            }
+        }
+        Ok((Self::from_pixel_vec(pixels, dimensions), channels as c_int))
     }
 
     /// TODO: This shouldn't really exist, it's a workaround for `CGImage`
@@ -413,6 +494,47 @@ pub fn decode_pvrtc_with_alpha(
 #[cfg(test)]
 mod tests {
     use super::{decode_pvrtc_with_alpha, icon_corner_radius};
+
+    #[test]
+    fn embedded_png_can_end_at_the_last_idat_payload() {
+        let mut png = super::PNG_MAGIC_NUMBER.to_vec();
+        let mut chunk = |kind: &[u8; 4], data: &[u8]| {
+            png.extend_from_slice(&(data.len() as u32).to_be_bytes());
+            let offset = png.len();
+            png.extend_from_slice(kind);
+            png.extend_from_slice(data);
+            let crc = crc32fast::hash(&png[offset..]);
+            png.extend_from_slice(&crc.to_be_bytes());
+        };
+        // One indexed pixel, palette entry 0, half opacity.
+        chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 3, 0, 0, 0]);
+        chunk(b"PLTE", &[255, 0, 0]);
+        chunk(b"tRNS", &[128]);
+        chunk(b"IDAT", &[120, 1, 1, 2, 0, 253, 255, 0, 0, 0, 2, 0, 1]);
+        for missing in 0..=4 {
+            let image = super::Image::from_bytes(&png[..png.len() - missing]).unwrap();
+            assert_eq!(image.pixels(), &[128, 0, 0, 128]);
+        }
+        assert!(super::Image::from_bytes(&png[..png.len() - 5]).is_err());
+    }
+
+    #[test]
+    fn tiff_alpha_is_premultiplied_exactly_once() {
+        use tiff::encoder::{colortype::RGBA8, TiffEncoder};
+        use tiff::tags::Tag;
+
+        for (tag, red) in [(1u16, 128u8), (2, 255)] {
+            let mut file = std::io::Cursor::new(Vec::new());
+            let mut encoder = TiffEncoder::new(&mut file).unwrap();
+            let mut page = encoder.new_image::<RGBA8>(1, 1).unwrap();
+            page.encoder().write_tag(Tag::ExtraSamples, tag).unwrap();
+            page.write_data(&[red, 0, 0, 128]).unwrap();
+            let (image, channels) = super::Image::from_bytes_with_channels(file.get_ref()).unwrap();
+            assert_eq!(channels, 4);
+            assert_eq!(image.pixels(), &[128, 0, 0, 128]);
+        }
+        assert!(super::Image::from_bytes(b"MM\0*").is_err());
+    }
 
     #[test]
     fn icon_corner_radius_scales_with_resolution() {

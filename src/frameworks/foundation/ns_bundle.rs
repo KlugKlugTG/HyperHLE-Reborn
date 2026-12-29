@@ -155,19 +155,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)bundleURL {
-    if let Some(url) = env.objc.borrow::<NSBundleHostObject>(this).bundle_url {
-        url
-    } else {
-        let bundle_path: id = msg![env; this bundlePath];
-        let new: id = msg_class![env; NSURL alloc];
-        let new: id = msg![env; new initFileURLWithPath:bundle_path];
-        env.objc.borrow_mut::<NSBundleHostObject>(this).bundle_url = Some(new);
-        new
-    }
+    let main: id = msg_class![env; NSBundle mainBundle];
+    msg![env; main bundleURL]
 }
 
 + (id)bundlePath {
-    env.objc.borrow::<NSBundleHostObject>(this).bundle_path
+    let main: id = msg_class![env; NSBundle mainBundle];
+    msg![env; main bundlePath]
 }
 
 + (id)resourcePath {
@@ -197,7 +191,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)pathForResource:(id)name          // NSString*
                ofType:(id)extension     // NSString*
           inDirectory:(id)directory {   // NSString*
-    path_for_resource(env, this, name, directory, extension)
+    // The class method receives a bundle root, not a subdirectory.
+    if directory == nil {
+        return nil;
+    }
+    let root = ns_string::to_rust_string(env, directory);
+    if !env.fs.is_dir(crate::fs::GuestPath::new(&root)) {
+        return nil;
+    }
+    let bundle: id = msg_class![env; NSBundle bundleWithPath:directory];
+    path_for_resource(env, bundle, name, nil, extension)
 }
 
 + (id)allBundles {

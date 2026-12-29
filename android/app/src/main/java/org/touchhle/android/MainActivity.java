@@ -342,6 +342,11 @@ public class MainActivity extends SDLActivity {
         withWebOverlay(id, new Runnable() {
             public void run() {
                 android.webkit.WebView wv = webOverlays.get(id);
+                if (w == 0 && h == 0) {
+                    wv.setVisibility(android.view.View.INVISIBLE);
+                    return;
+                }
+                wv.setVisibility(android.view.View.VISIBLE);
                 android.view.ViewGroup.LayoutParams lp0 = wv.getLayoutParams();
                 int width = w > 0 ? w : lp0.width;
                 int height = h > 0 ? h : lp0.height;

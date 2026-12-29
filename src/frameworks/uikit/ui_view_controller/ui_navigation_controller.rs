@@ -9,6 +9,7 @@ use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_graphics::{CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{ns_array, NSUInteger};
+use crate::frameworks::uikit::ui_application::UIInterfaceOrientation;
 use crate::mem::{ConstVoidPtr, MutPtr};
 use crate::objc::{
     autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
@@ -134,6 +135,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     let this: id = msg![env; this init];
     let _: () = msg![env; this pushViewController:root_vc animated:false];
     this
+}
+
+// Prior to iOS 6 each navigation level supplies its own orientation policy.
+// https://developer.apple.com/library/archive/qa/qa1688/_index.html
+- (bool)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    let top: id = msg![env; this topViewController];
+    if top == nil {
+        msg_super![env; this shouldAutorotateToInterfaceOrientation:orientation]
+    } else {
+        msg![env; top shouldAutorotateToInterfaceOrientation:orientation]
+    }
 }
 
 - (())loadView {

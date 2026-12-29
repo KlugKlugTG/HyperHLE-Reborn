@@ -284,6 +284,17 @@ fn pthread_attr_setinheritsched(
     0
 }
 
+fn pthread_attr_getschedpolicy(
+    env: &mut Environment,
+    attr: ConstPtr<pthread_attr_t>,
+    policy: MutPtr<i32>,
+) -> i32 {
+    check_magic!(env, attr, MAGIC_ATTR);
+    let value = env.mem.read(attr).sched_policy;
+    env.mem.write(policy, value);
+    0
+}
+
 fn pthread_attr_setschedpolicy(
     env: &mut Environment,
     attr: MutPtr<pthread_attr_t>,
@@ -296,6 +307,17 @@ fn pthread_attr_setschedpolicy(
     env.mem.write(attr, attr_copy);
 
     log_dbg!("pthread_attr_setschedpolicy({:?}, {})", attr, policy);
+    0
+}
+
+fn pthread_attr_getschedparam(
+    env: &mut Environment,
+    attr: ConstPtr<pthread_attr_t>,
+    param: MutPtr<sched_param>,
+) -> i32 {
+    check_magic!(env, attr, MAGIC_ATTR);
+    let value = env.mem.read(attr).sched_param;
+    env.mem.write(param, value);
     0
 }
 
@@ -932,7 +954,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(pthread_attr_getstackaddr(_, _)),
     export_c_func!(pthread_attr_setstackaddr(_, _)),
     export_c_func!(pthread_attr_setinheritsched(_, _)),
+    export_c_func!(pthread_attr_getschedpolicy(_, _)),
     export_c_func!(pthread_attr_setschedpolicy(_, _)),
+    export_c_func!(pthread_attr_getschedparam(_, _)),
     export_c_func!(pthread_attr_setschedparam(_, _)),
     export_c_func!(pthread_attr_setscope(_, _)),
     export_c_func!(pthread_attr_destroy(_)),
