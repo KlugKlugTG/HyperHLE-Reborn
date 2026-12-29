@@ -3153,9 +3153,6 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
     // reference), so only acquire the stream once per Stop..Start cycle.
     host_object.is_running = AudioQueueIsRunning::Running;
     host_object.device_epoch = Some(std::time::Instant::now());
-    // Recording starts "now": skip anything captured before this moment.
-    host_object.input_host_cursor =
-        mic::total_samples() as f64 + f64::from(host_object.input_delay);
     if !host_object.input_capture_ref {
         host_object.input_capture_ref = true;
         if !mic::start() {
@@ -3166,6 +3163,9 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
             );
         }
     }
+    // Recording starts "now": skip anything captured before this moment.
+    host_object.input_host_cursor =
+        mic::total_samples() as f64 + f64::from(host_object.input_delay);
 
     // The state borrow ends with the last use of host_object, so guest
     // code (the property listeners) can run now.

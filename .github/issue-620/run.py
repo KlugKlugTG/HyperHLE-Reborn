@@ -75,7 +75,7 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = os.environ.get("STEPS") or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
+steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 12:- 14:- 14:- 6:0.5,0.55 14:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "260s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
@@ -109,7 +109,7 @@ bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|no
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
 print("--- audio/mic/store/movie lines")
-for l in [l for l in log.splitlines() if re.search(r"record|microphone|Audio ?Unit|AudioQueue|AVAudio|SKP|SKProd|Movie|space|unzip|FPS", l, re.I)][:70]: print("  ", l[:240])
+for l in [l for l in log.splitlines() if re.search(r"record|microphone|AlertView|AVAudio|SKP|SKProd|Movie|video|space|unzip|FRAME-TIME|FPS: [0-4]?[0-9][.]", l, re.I)][:70]: print("  ", l[:240])
 print("--- tail"); print("\n".join(l[:260] for l in log.splitlines()[-18:]))
 print("--- tap tail"); print("\n".join((out / "tap.log").read_text(errors="replace").splitlines()[-14:]))
 import base64

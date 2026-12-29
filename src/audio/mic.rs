@@ -66,7 +66,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Ring {
     /// Most recent samples, newest last (mono 16-bit).
     data: Vec<i16>,
-    /// Total samples appended since the stream last (re)started.
+    /// Total samples appended in all capture sessions.
     total: u64,
     /// Fractional-sample accumulator used when synthesising silence.
     silence_frac: f64,
@@ -219,8 +219,10 @@ pub fn start() -> bool {
     // First consumer: (re)initialise the stream.
     {
         let mut ring = lock(&RING);
+        // Keep counting from the previous session: a cursor taken before a
+        // restart would otherwise point into the future, and its owner would
+        // get nothing until the new session outlasts the previous one.
         ring.data.clear();
-        ring.total = 0;
         ring.silence_frac = 0.0;
     }
 
@@ -422,7 +424,7 @@ pub fn take_samples(from: u64, count: usize) -> Vec<i16> {
 }
 
 /// The absolute sample counter: how many samples have been "captured" since
-/// the stream last (re)started. Monotonic within a capture session.
+/// the emulator started. It never goes back, also not when capture restarts.
 pub fn total_samples() -> u64 {
     lock(&RING).total
 }
@@ -463,6 +465,17 @@ pub fn levels_db() -> (f32, f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sample_counter_survives_a_restart() {
+        append_samples(&[1; 100]);
+        let before = total_samples();
+        assert!(before >= 100);
+        start();
+        assert!(total_samples() >= before);
+        stop();
+        assert!(total_samples() >= before);
+    }
 
     #[test]
     fn short_gaps_between_host_chunks_are_not_padded() {
