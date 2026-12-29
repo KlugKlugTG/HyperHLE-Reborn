@@ -1265,6 +1265,9 @@ fn glIsBuffer(env: &mut Environment, buffer: GLuint) -> GLboolean {
     with_ctx_and_mem(env, |gles, _mem| unsafe { gles.IsBuffer(buffer) })
 }
 fn glGenBuffers(env: &mut Environment, n: GLsizei, buffers: MutPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     if env
         .framework_state
         .opengles
@@ -3724,6 +3727,9 @@ fn glReadPixels(
     })
 }
 fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     if env
         .framework_state
         .opengles
@@ -3743,6 +3749,9 @@ fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     })
 }
 fn glDeleteTextures(env: &mut Environment, n: GLsizei, textures: ConstPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         // Copy the names out with unaligned reads: the guest array needn't be
@@ -4648,6 +4657,9 @@ fn glMultiTexCoord4x(
 }
 
 fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     if env
         .framework_state
         .opengles
@@ -4674,6 +4686,9 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
     })
 }
 fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     if env
         .framework_state
         .opengles
@@ -4972,6 +4987,9 @@ fn glCheckFramebufferStatusOES(env: &mut Environment, target: GLenum) -> GLenum 
     status
 }
 fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: ConstPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at(framebuffers, n_usize);
@@ -8760,6 +8778,9 @@ fn glTexStorage3D(
 
 // -- Query objects --
 fn glGenQueries(env: &mut Environment, n: GLsizei, ids: MutPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at_mut(ids.cast(), (n as GuestUSize) * 4);
         gles.GenQueries(n, slice.as_mut_ptr().cast())
@@ -8767,6 +8788,9 @@ fn glGenQueries(env: &mut Environment, n: GLsizei, ids: MutPtr<GLuint>) {
 }
 
 fn glDeleteQueries(env: &mut Environment, n: GLsizei, ids: ConstPtr<GLuint>) {
+    if n == 0 {
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let slice = mem.bytes_at(ids.cast(), (n as GuestUSize) * 4);
         gles.DeleteQueries(n, slice.as_ptr().cast())
