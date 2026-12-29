@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       capture_interface:
-        description: Exercise the picker and iOS host and upload screenshots against iOS 6 UIKit
+        description: Capture Linux picker screenshots
         type: boolean
         default: false
       publish_hyperhle_release:
@@ -21,6 +21,8 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # A [release] commit on trunk requests the same release as a manual dispatch.
+  FORCE_HYPERHLE_RELEASE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.publish_hyperhle_release) || (github.event_name == 'push' && github.ref == 'refs/heads/trunk' && startsWith(github.event.head_commit.message, '[release] '))) && 'true' || '' }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,9 +48,7 @@ jobs:
             arch: x86_64
             artifact: HyperHLE_macOS_x86_64
           - target: aarch64-apple-darwin
-            # The hosted ARM pool can fail to acquire a runner. Apple's Intel
-            # SDK can cross-compile the same ARM executable with cargo's target.
-            runner: macos-15-intel
+            runner: macos-15
             arch: arm64
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
@@ -218,7 +218,7 @@ jobs:
   # The full test suite, TestApp included. Its own job so it runs alongside the
   # release builds instead of before them on the same runner.
   test-macos:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
@@ -344,6 +344,12 @@ jobs:
           path: target/x86_64-apple-darwin/debug/incremental
           key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
           restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
+
+      # LLVM 12 and the test executable both need Rosetta on Apple Silicon.
+      - name: Prepare x86_64 test tools
+        run: |
+          arch -x86_64 /usr/bin/true
+          rustup target add x86_64-apple-darwin
 
       - name: Test
         run: cargo test --target x86_64-apple-darwin
@@ -840,286 +846,8 @@ jobs:
             --latest=false
         fi
 
-  build-ios:
-    # The iOS app (platform/ios) and its packaging come from Applesauce
-    # (https://github.com/johnny901901901/Applesauce). This builds the three
-    # unsigned/fakesigned IPAs it ships and uploads each one on its own.
-    #
-    # It waits for check-hyperhle-release only to learn the version a release
-    # build will be tagged with; that job is skipped outside trunk pushes and
-    # manual runs, and the iOS build runs regardless.
-    needs: [check-hyperhle-release]
-    if: ${{ !cancelled() }}
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: ${{ fromJSON(inputs.capture_interface && '["iphoneos","iphonesimulator"]' || '["iphoneos"]') }}
-    # GitHub's macOS arm64 runners (macos-latest) are short on capacity: the
-    # last six trunk runs and three of nine runs on one pull request ended
-    # with "The job was not acquired by Runner of type hosted even after
-    # multiple attempts", which also blocks releases. The Intel runners are
-    # always acquired, and capture_interface runs already built here.
-    runs-on: macos-15-intel
-    timeout-minutes: 90
-    env:
-      HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
-      # Fat LTO with one codegen unit is mostly single-threaded and doubles the
-      # build time. Use it only for builds that become a GitHub release; every
-      # other run (pull requests, ordinary trunk pushes) uses thin LTO.
-      CARGO_PROFILE_RELEASE_LTO: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && 'fat' || 'thin' }}
-      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: ${{ (needs.check-hyperhle-release.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')) && '1' || '16' }}
-      # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
-      # crates, which rust-cache does not keep, so CMake rebuilt them from
-      # scratch on every run. sccache caches their objects by content instead.
-      # Its directory is cached as one archive: sccache's own GitHub Actions
-      # backend writes one cache entry per object and gets rate-limited.
-      SCCACHE_DIR: ${{ github.workspace }}/.sccache
-      SCCACHE_CACHE_SIZE: 2G
-      # Keep the server (and its statistics) alive through long Rust builds.
-      SCCACHE_IDLE_TIMEOUT: "0"
-      CMAKE_C_COMPILER_LAUNCHER: sccache
-      CMAKE_CXX_COMPILER_LAUNCHER: sccache
-
-    steps:
-      - name: Checkout HyperHLE
-        uses: actions/checkout@main
-        with:
-          ref: ${{ github.sha }}
-          submodules: recursive
-          # Full history and tags: the app version comes from the latest
-          # release tag and the build number from the commit count.
-          fetch-depth: 0
-          fetch-tags: true
-
-      - name: Select Xcode for the device or simulator
-        run: |
-          set -eu
-          xcode=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1 || true)
-          if [[ "${{ matrix.sdk }}" == iphonesimulator && -d /Applications/Xcode_16.4.app ]]; then
-            xcode=/Applications/Xcode_16.4.app
-          fi
-          if [ -n "$xcode" ]; then
-            sudo xcode-select -s "$xcode/Contents/Developer"
-          fi
-          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
-          xcodebuild -version
-
-      - name: Install build tools
-        run: |
-          # The Intel runner can have OpenSSL 1.1 linked in Homebrew's bin
-          # directory. The OpenSSL 3 dependency of ldid needs that link.
-          if [[ -n "$(brew list --versions openssl@1.1)" ]]; then
-            brew unlink openssl@1.1
-          fi
-          # Some runner images retain the link after the keg was removed.
-          openssl_link="$(brew --prefix)/bin/openssl"
-          if [[ -L "$openssl_link" && "$(readlink "$openssl_link")" == */openssl@1.1/* ]]; then
-            unlink "$openssl_link"
-          fi
-          brew install ninja ldid
-
-      - name: Install the iOS Rust target
-        run: |
-          if [[ "${{ matrix.sdk }}" == iphoneos ]]; then
-            rustup target add aarch64-apple-ios
-          elif [[ $(uname -m) == x86_64 ]]; then
-            rustup target add x86_64-apple-ios
-          else
-            rustup target add aarch64-apple-ios-sim
-          fi
-
-      - name: Type-check the iOS 15 host
-        if: matrix.sdk == 'iphonesimulator'
-        run: |
-          xcrun --sdk iphonesimulator swiftc -typecheck -target "$(uname -m)-apple-ios15.0-simulator" \
-            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
-            -import-objc-header platform/ios/Sources/TouchHLEHost-Bridging-Header.h platform/ios/Sources/*.swift
-
-      - name: Install the Rust toolchain
-        # Runner images ship different Rust and C compiler versions, and the
-        # caches only match a build made by the same compiler. Installing the
-        # current stable Rust makes the Rust caches match on every image; the C
-        # compiler's version goes into the sccache key so that each image
-        # restores the objects its own compiler made.
-        id: toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          rustc -vV
-          cc_version=$(cc --version 2>/dev/null | head -n 1 || echo none)
-          echo "C compiler: $cc_version"
-          echo "cc=$(printf '%s' "$cc_version" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          echo "rustc=$(rustc -V | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@master
-        with:
-          key: ${{ matrix.sdk }}
-          workspaces: ". -> build/rust-ios-native"
-          # Only trunk saves; branches and pull requests restore trunk's cache.
-          # This keeps per-branch copies from evicting it from the 10 GB limit.
-          save-if: ${{ github.ref == 'refs/heads/trunk' && env.CARGO_PROFILE_RELEASE_LTO != 'fat' }}
-
-      - name: Set up sccache
-        uses: mozilla-actions/sccache-action@v0.0.9
-
-      - name: Restore the C/C++ compiler cache
-        id: sccache-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ github.workspace }}/.sccache
-          key: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.sdk }}-${{ github.run_id }}
-          restore-keys: sccache-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.cc }}-${{ matrix.sdk }}-
-
-      - name: Try to get cached copy of Boost
-        id: cache-boost
-        uses: actions/cache@main
-        with:
-          path: vendor/boost
-          key: boost_1_81_0_macos
-
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-        name: Download Boost
-        run: curl -fL --retry 5 --retry-all-errors --retry-delay 5 -O "https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz"
-
-      - if: ${{ steps.cache-boost.outputs.cache-hit != 'true' }}
-        name: Extract Boost
-        run: mkdir -p vendor && tar xzf boost_1_81_0.tar.gz -C vendor && mv vendor/boost_1_81_0 vendor/boost
-
-      - name: Setup CMake
-        uses: lukka/get-cmake@latest
-        with:
-          cmakeVersion: "~3.29.0"
-
-      - name: Build shared SDL2 for iOS
-        run: sh platform/ios/scripts/build-sdl-shared.sh ${{ matrix.sdk }}
-
-      - name: Build the iOS app
-        run: |
-          set -o pipefail
-          sh platform/ios/scripts/build-host.sh ${{ matrix.sdk }} Release 2>&1 | tee build.log || {
-            bash dev-scripts/ci-annotate-build.sh build.log || true
-            exit 1
-          }
-
-      - name: sccache statistics
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' }}
-        run: sccache --stop-server || echo 'sccache server was not running'
-
-      # Only trunk saves, like the Rust caches.
-      - name: Save the C/C++ compiler cache
-        if: ${{ !cancelled() && steps.sccache-cache.outcome == 'success' && github.ref == 'refs/heads/trunk' }}
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ github.workspace }}/.sccache
-          key: ${{ steps.sccache-cache.outputs.cache-primary-key }}
-
-      - name: Package the IPAs
-        if: matrix.sdk == 'iphoneos'
-        run: |
-          set -eu
-          sh platform/ios/scripts/package-ipa.sh
-          sh platform/ios/scripts/package-ipa.sh --trollstore
-          sh platform/ios/scripts/package-ipa.sh --trollstore-permanent-jit
-
-      - name: Verify the IPAs
-        if: matrix.sdk == 'iphoneos'
-        run: |
-          set -eu
-          sh platform/ios/scripts/verify-ipa.sh dist/HyperHLE-iOS-unsigned.ipa
-          sh platform/ios/scripts/verify-ipa.sh --trollstore dist/HyperHLE-iOS-trollstore.ipa
-          sh platform/ios/scripts/verify-ipa.sh --trollstore-permanent-jit dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
-
-      # Each IPA is uploaded as-is rather than wrapped in a zip.
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          path: dist/HyperHLE-iOS-unsigned.ipa
-          archive: false
-
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          path: dist/HyperHLE-iOS-trollstore.ipa
-          archive: false
-
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          path: dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
-          archive: false
-
-      # nightly.link only serves zipped artifacts, so each IPA is uploaded a
-      # second time in a zip for the run summary's download links.
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          name: HyperHLE-iOS-unsigned
-          path: dist/HyperHLE-iOS-unsigned.ipa
-          compression-level: 0
-
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          name: HyperHLE-iOS-trollstore
-          path: dist/HyperHLE-iOS-trollstore.ipa
-          compression-level: 0
-
-      - uses: actions/upload-artifact@main
-        if: matrix.sdk == 'iphoneos'
-        with:
-          name: HyperHLE-iOS-trollstore-permanent-jit
-          path: dist/HyperHLE-iOS-trollstore-permanent-jit.ipa
-          compression-level: 0
-
-      - name: Capture the native iOS host
-        if: matrix.sdk == 'iphonesimulator'
-        run: bash dev-scripts/interface/ios.sh ui-capture/ios
-
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && matrix.sdk == 'iphonesimulator' }}
-        with:
-          name: Native-iOS-screenshots
-          path: ui-capture/ios
-          if-no-files-found: error
-
-  ios6-reference:
-    if: inputs.capture_interface
-    uses: ./.github/workflows/ios6-reference.yml
-
-  compare-interface:
-    if: inputs.capture_interface
-    needs: [build-linux, build-ios, ios6-reference]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: Picker-screenshots
-          path: ui-capture/picker
-      - uses: actions/download-artifact@v4
-        with:
-          name: Native-iOS-screenshots
-          path: ui-capture/ios
-      - uses: actions/download-artifact@v4
-        with:
-          name: iOS-6-UIKit-reference
-          path: ui-capture/reference
-      - run: |
-          sudo apt-get install -y python3-pil
-          set -o pipefail
-          /usr/bin/python3 dev-scripts/interface/compare.py ui-capture | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: iOS6-interface-comparison
-          path: ui-capture/comparison
-          if-no-files-found: error
-
   build-win:
-    # Like build-ios, this waits for check-hyperhle-release only to learn the
+    # Wait for check-hyperhle-release only to learn the
     # version a release build will be tagged with (for the installer), and
     # runs regardless.
     needs: [check-hyperhle-release]
@@ -1245,7 +973,7 @@ jobs:
         compression-level: 0
 
   artifact-links:
-    needs: [build-osx, build-linux, build-android, build-ios, build-win]
+    needs: [build-osx, build-linux, build-android, build-win]
     # Also after a failed build, so the builds that did succeed can still be
     # downloaded.
     if: ${{ !cancelled() }}
@@ -1290,12 +1018,10 @@ jobs:
           fetch-tags: true
       - name: Check whether a HyperHLE release is due
         id: check
-        env:
-          FORCE_HYPERHLE_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_hyperhle_release && 'true' || '' }}
         run: ./dev-scripts/hyperhle-should-release.sh
 
   publish-hyperhle-release:
-    needs: [check-hyperhle-release, build-osx, test-macos, build-linux, build-android, build-win, build-ios]
+    needs: [check-hyperhle-release, build-osx, test-macos, build-linux, build-android, build-win]
     if: >-
       needs.check-hyperhle-release.result == 'success' &&
       needs.check-hyperhle-release.outputs.should_release == 'true' &&
@@ -1303,8 +1029,7 @@ jobs:
       needs.test-macos.result == 'success' &&
       needs.build-linux.result == 'success' &&
       needs.build-android.result == 'success' &&
-      needs.build-win.result == 'success' &&
-      needs.build-ios.result == 'success'
+      needs.build-win.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -1345,23 +1070,6 @@ jobs:
         with:
           name: HyperHLE_Linux_x86_64
           path: artifacts/linux
-      # Unzipped artifacts (upload-artifact archive: false) are documented to
-      # download by their exact file name, so fetch each IPA by name.
-      - name: Download iOS unsigned IPA
-        uses: actions/download-artifact@main
-        with:
-          name: HyperHLE-iOS-unsigned.ipa
-          path: artifacts/ios
-      - name: Download iOS TrollStore IPA
-        uses: actions/download-artifact@main
-        with:
-          name: HyperHLE-iOS-trollstore.ipa
-          path: artifacts/ios
-      - name: Download iOS TrollStore permanent-JIT IPA
-        uses: actions/download-artifact@main
-        with:
-          name: HyperHLE-iOS-trollstore-permanent-jit.ipa
-          path: artifacts/ios
       - name: Install packaging tools
         run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq pandoc zip
       - name: Package HyperHLE release files
@@ -1369,7 +1077,6 @@ jobs:
           # Lets the changelog look up each commit author's GitHub username.
           GH_TOKEN: ${{ github.token }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
-          FORCE_HYPERHLE_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_hyperhle_release && 'true' || '' }}
           VERSION: ${{ needs.check-hyperhle-release.outputs.version }}
           CHANGELOG_FROM: ${{ needs.check-hyperhle-release.outputs.changelog_from }}
           CHANGELOG_LIMIT: ${{ needs.check-hyperhle-release.outputs.changelog_limit }}
@@ -1385,5 +1092,4 @@ jobs:
           files: |
             release/HyperHLE_*.zip
             release/HyperHLE_Windows_x86_64_Setup.exe
-            release/HyperHLE-iOS-*.ipa
           fail_on_unmatched_files: true
