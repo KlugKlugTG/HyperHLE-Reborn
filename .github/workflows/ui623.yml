@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [hybridplay, hybridhelp, hybridabout, mega15, mega10, mega15desktop, nom-5, zenonia-3]
+        game: [red, redphone, maple, maplegl]
     env:
       GAME: ${{ matrix.game }}
       ALSOFT_DRIVERS: 'null'
@@ -45,43 +45,44 @@ jobs:
           chmod +x emulator/HyperHLE
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xdotool x11-utils libegl-dev libgles-dev imagemagick libsndio-dev libgles1 mesa-vulkan-drivers
-          if [[ $GAME != mega* && $GAME != hybridplay ]]; then
-            python3 -m venv /tmp/web
-            /tmp/web/bin/pip install -q playwright
-            /tmp/web/bin/playwright install --with-deps --only-shell chromium
-            export TOUCHHLE_CHROMIUM=$(find ~/.cache/ms-playwright -type f \( -name chrome-headless-shell -o -name headless_shell \) | head -1)
-          fi
-          case "$GAME" in
-            mega10) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.0-(iOS_2.2)-163e328b1403070c1ab72812f811f91a.ipa';;
-            mega15*) url='https://archive.org/download/iOSObscura/iPhoneOS%202/com.yourcompany.MegaMan2/Mega%20Man%20II-(com.yourcompany.MegaMan2)-1.5.0-(iOS_2.2)-c8097ef8081cc80d8c3c5a0b168cf245.ipa';;
-            hybrid*) url='https://archive.org/download/random-ipa-collection/random-ipa-collection/hybrid2_1.3_ios-3.0_hybrid2_14aa27e8.ipa';;
-            *) url=$(jq -r --arg g "$GAME" '.[]|select(.id==$g).url' dev-scripts/compatibility/games.json);;
-          esac
-          curl -fsSL --retry 2 --max-time 140 "$url" -o "$RUNNER_TEMP/game.ipa"
-          unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei 'html|nag|pad|help|about|stick|\.nib' | head -100 || true
           args=()
-          case "$GAME" in
-            mega15desktop) steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 5:0.265,0.81>0.265,0.72@0.5 1:0.85,0.84 4:0.85,0.84 6:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
-            mega*) args+=(--gles1=gles1_native); export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so; steps="3:- 3:0.5,0.909 4:- 5:0.85,0.84 6:0.85,0.84 4:0.85,0.84 5:0.85,0.84 5:0.85,0.84 5:0.265,0.81>0.265,0.72@0.5 1:0.85,0.84 4:0.85,0.84 6:- 9:- 3:0.266,0.822>0.38,0.822@2 2:-";;
-            hybridabout) steps="11:0.50,0.93 5:0.1,0.72 2:0.5,0.85 4:-";;
-            hybridhelp) steps="11:0.50,0.93 5:0.9,0.72 2:0.9,0.72 2:0.9,0.72 2:0.5,0.85 4:- 1:0.50,0.60>0.50,0.26@1 2:-";;
-            hybridplay) steps="10:0.50,0.93 5:0.5,0.85 14:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 4:0.94,0.94 6:0.18,0.75>0.28,0.75@2 2:0.18,0.75>0.08,0.75@2 2:0.96,0.05 3:-";;
-            nom-5) steps="10:0.50,0.93 7:0.33,0.45 3:0.92,0.96 3:0.92,0.96 4:-";;
-            zenonia-3) steps="10:0.50,0.93 4:0.50,0.5 10:0.85,0.63>0.85,0.63@0.4 6:0.85,0.42>0.85,0.42@0.4 4:-";;
-          esac
-          if [[ $GAME == hybrid* ]]; then
-            unzip -Z1 "$RUNNER_TEMP/game.ipa" | grep -Ei "10_[0-9]+.png|10.png|circle.png" | head -25 || true
-            unzip -p "$RUNNER_TEMP/game.ipa" '*/Hybrid2' | strings | grep -Ei 'pad|stick|webview|html|direction|joystick|dkey|arrow|cursor|\.png' | head -150 || true
-            unzip -p "$RUNNER_TEMP/game.ipa" '*/GameUIController.nib' | strings | head -120 || true
-            unzip -p "$RUNNER_TEMP/game.ipa" '*/help(e).html' | head -c 350 || true
+          if [[ $GAME == red* ]]; then
+            url='https://archive.org/download/iOSObscura/iPhoneOS%203/com.redbull.bcone/Red%20Bull%20BC1-(com.redbull.bcone)-0.1.2316-(iOS_3.0)-5ecb123f46161b5de0ddae7fc73b17ec.ipa'
+            if [[ $GAME == red ]]; then args+=(--device-family=ipad); fi
+            steps="3:- 5:- 8:- 8:-"
+          else
+            url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplecygnus_1.0_ios-4.0_maplecygnus_cbbdeded.ipa'
+            steps="3:- 5:- 8:- 8:-"
           fi
+          if [[ $GAME != maplegl ]]; then
+            args+=(--gles1=gles1_native)
+            export ANGLE_DEFAULT_PLATFORM=vulkan LD_LIBRARY_PATH=$PWD/angle SDL_VIDEO_X11_FORCE_EGL=1 SDL_VIDEO_EGL_DRIVER=$PWD/angle/libEGL.so SDL_VIDEO_GL_DRIVER=$PWD/angle/libGLESv1_CM.so
+          fi
+          curl -fsSL --retry 3 --max-time 200 "$url" -o "$RUNNER_TEMP/game.ipa"
+          export TOUCHHLE_TRACE_ROTATION=1 TOUCHHLE_TRACE_MSGS=1 TOUCHHLE_TRACE_PRESENT_ROUTE=1
           taps=()
           for step in $steps; do taps+=(--step "$step"); done
           sed -i '/^            time.sleep(duration/i\            if index == 40: screenshot(hwnd, Path("results/held" + str(time.time()) + ".png"))' dev-scripts/ai-tap-sequence.py
           export TOUCHHLE_DUMP_LAYER_TREE=1
-          xvfb-run -a python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
+          xvfb-run -a -s "-screen 0 1500x1400x24" python3 dev-scripts/ai-tap-sequence.py "$RUNNER_TEMP/game.ipa" --exe emulator/HyperHLE --cwd emulator --out results "${taps[@]}" --final-wait 5 -- "${args[@]}" --overlay=off --trace-gl-errors
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.game }}
           path: results/
+  evidence:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          mkdir clips
+          for n in 616 614; do
+            if [[ $n == 616 ]]; then url='https://github.com/user-attachments/assets/7ca9e5a7-4a57-4bb0-87bc-748712c3b940'; else url='https://github.com/user-attachments/assets/cc714054-ad98-4279-a040-4b833ad18bdc'; fi
+            curl -fsSL "$url" -o /tmp/video.mp4
+            ffmpeg -loglevel error -i /tmp/video.mp4 -vf 'fps=2,scale=480:-2' -an -crf 28 clips/$n.mp4
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: references
+          path: clips/
