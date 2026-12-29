@@ -581,15 +581,6 @@ pub(crate) use imp::{
 pub fn has_microphone() -> bool {
     crate::audio::mic::has_microphone()
 }
-pub fn start_mic() -> bool {
-    crate::audio::mic::start()
-}
-pub fn stop_mic() {
-    crate::audio::mic::stop()
-}
-pub fn read_mic_chunk() -> Vec<i16> {
-    crate::audio::mic::read_mic_chunk()
-}
 
 /// Sample rate of the shared host capture stream (mono 16-bit PCM); matches
 /// `HostMedia.MIC_SAMPLE_RATE` on Android.

@@ -152,10 +152,21 @@ pub struct AudioComponentInstanceHostObject {
 
     /// Absolute host-sample cursor into the shared microphone ring (see
     /// `crate::audio::mic`), consumed by this unit's `AudioUnitRender` calls.
-    /// Unlike `read_mic_chunk()`'s process-wide cursor, every input unit
-    /// consumes its own timeline so neighbouring render callbacks cannot
+    /// Every input unit consumes its own timeline so neighbouring render
+    /// callbacks cannot
     /// steal each other's samples.
     pub mic_cursor: u64,
+
+    /// Client format of captured audio: the stream format of the *output*
+    /// scope of RemoteIO's input element (1).
+    /// <https://developer.apple.com/library/archive/technotes/tn2091/>
+    pub mic_stream_format: Option<AudioStreamBasicDescription>,
+    /// `kAudioOutputUnitProperty_SetInputCallback`: tells the app that
+    /// captured audio can be pulled. Not a playback callback.
+    pub input_callback: Option<AURenderCallbackStruct>,
+    /// When `input_callback` was last due, and frames announced so far.
+    pub last_input_time: Option<Instant>,
+    pub input_sample_time: f64,
 
     /// Описание компонента (type, subtype, manufacturer), с которым был
     /// создан инстанс (из `AudioComponentFindNext` или узла AUGraph).
@@ -214,6 +225,10 @@ impl Default for AudioComponentInstanceHostObject {
             mixer_buses: HashMap::new(),
             mic_input_enabled: false,
             mic_cursor: 0,
+            mic_stream_format: None,
+            input_callback: None,
+            last_input_time: None,
+            input_sample_time: 0.0,
             component_desc: None,
             audio_channel_layouts: HashMap::new(),
             should_allocate_buffers: HashMap::new(),
@@ -459,7 +474,12 @@ fn AudioComponentInstanceDispose(
     }
 
     let state = State::get(&mut env.framework_state);
-    state.audio_component_instances.remove(&in_instance);
+    let removed = state.audio_component_instances.remove(&in_instance);
+    if removed.is_some_and(|unit| unit.mic_input_enabled) {
+        // Balance the start from kAudioOutputUnitProperty_EnableIO.
+        crate::audio::mic::stop();
+    }
+    let state = State::get(&mut env.framework_state);
     state
         .connections
         .retain(|&(dest, _), src| dest != in_instance && *src != in_instance);

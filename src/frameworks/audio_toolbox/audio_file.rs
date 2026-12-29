@@ -154,9 +154,9 @@ pub const kAudioFileReadPermission: AudioFilePermissions = 1;
 pub const kAudioFileWritePermission: AudioFilePermissions = 2;
 pub const kAudioFileReadWritePermission: AudioFilePermissions = 3;
 
-type AudioFileTypeID = u32;
+pub type AudioFileTypeID = u32;
 pub const kAudioFileCAFType: AudioFileTypeID = fourcc(b"caff");
-const kAudioFileWaveType: AudioFileTypeID = fourcc(b"WAVE");
+pub const kAudioFileWaveType: AudioFileTypeID = fourcc(b"WAVE");
 const kAUdioFileAIFFType: AudioFileTypeID = fourcc(b"AIFF");
 
 type AudioFilePropertyID = u32;

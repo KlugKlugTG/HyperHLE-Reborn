@@ -45,17 +45,31 @@ pub struct statfs {
 }
 unsafe impl SafeRead for statfs {}
 
+const BLOCK_SIZE: u32 = 4096;
+/// Capacity of the fake filesystem, about that of a 16 GB device.
+///
+/// Many 32-bit apps read these sizes with `-intValue` or multiply the
+/// `statfs` fields as 32-bit integers, and then compare the result with the
+/// space they need. A multiple of 4 GiB truncates to 0 bytes and other values
+/// can turn negative, so that apps report a full device. Both sizes are
+/// chosen so that their low 32 bits are a large positive `i32` too.
+pub const FILESYSTEM_SIZE: u64 = 0x3_7000_0000;
+/// Free space on the fake filesystem. See [FILESYSTEM_SIZE].
+pub const FILESYSTEM_FREE_SIZE: u64 = 0x2_6000_0000;
+pub const FILESYSTEM_NODES: u64 = FILESYSTEM_SIZE / BLOCK_SIZE as u64;
+pub const FILESYSTEM_FREE_NODES: u64 = FILESYSTEM_FREE_SIZE / BLOCK_SIZE as u64;
+
 /// A plausible `statfs` for the (single, fake) filesystem we present to apps.
-/// Values are taken from a test run of iOS 4.3 Simulator.
+/// Values other than the sizes are taken from a test run of iOS 4.3 Simulator.
 fn fake_statfs() -> statfs {
     let mut statfs = statfs {
-        f_bsize: 4096,
+        f_bsize: BLOCK_SIZE,
         f_iosize: 1048576,
-        f_blocks: 16567314,
-        f_bfree: 12461147,
-        f_bavail: 12397147,
-        f_files: 16567312,
-        f_ffree: 12397147,
+        f_blocks: FILESYSTEM_SIZE / u64::from(BLOCK_SIZE),
+        f_bfree: FILESYSTEM_FREE_SIZE / u64::from(BLOCK_SIZE),
+        f_bavail: FILESYSTEM_FREE_SIZE / u64::from(BLOCK_SIZE),
+        f_files: FILESYSTEM_NODES,
+        f_ffree: FILESYSTEM_FREE_NODES,
         f_fsid: fsid_t {
             val: [234881026, 17],
         },
@@ -175,3 +189,20 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getfsstat(_, _, _)),
     export_c_func!(fsctl(_, _, _, _)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_space_survives_32_bit_arithmetic() {
+        let stats = fake_statfs();
+        let (block, available, total) = (stats.f_bsize, stats.f_bavail, stats.f_blocks);
+        assert_eq!(available * u64::from(block), FILESYSTEM_FREE_SIZE);
+        assert_eq!(total * u64::from(block), FILESYSTEM_SIZE);
+        for size in [FILESYSTEM_FREE_SIZE, FILESYSTEM_SIZE] {
+            assert!(size as i32 > 1024 * 1024 * 1024);
+        }
+        assert!((available as i32).wrapping_mul(block as i32) > 1024 * 1024 * 1024);
+    }
+}
