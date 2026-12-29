@@ -49,10 +49,10 @@ jobs:
           if [[ $GAME == red* ]]; then
             url='https://archive.org/download/iOSObscura/iPhoneOS%203/com.redbull.bcone/Red%20Bull%20BC1-(com.redbull.bcone)-0.1.2316-(iOS_3.0)-5ecb123f46161b5de0ddae7fc73b17ec.ipa'
             if [[ $GAME == red ]]; then args+=(--device-family=ipad); fi
-            steps="3:- 5:- 8:- 8:-"
+            steps="6:0.5,0.5 7:0.75,0.1 3:- 5:- 6:-"
           else
             url='https://archive.org/download/random-ipa-collection/random-ipa-collection/com.nexonmobile.maplecygnus_1.0_ios-4.0_maplecygnus_cbbdeded.ipa'
-            steps="3:- 5:- 8:- 8:-"
+            steps="6:0.73,0.55 2:0.88,0.42 2:0.88,0.23 3:0.5,0.5 4:0.92,0.06 4:- 6:-"
           fi
           if [[ $GAME != maplegl ]]; then
             args+=(--gles1=gles1_native)
@@ -70,19 +70,3 @@ jobs:
         with:
           name: ${{ matrix.game }}
           path: results/
-  evidence:
-    runs-on: ubuntu-24.04
-    steps:
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          mkdir clips
-          for n in 616 614; do
-            if [[ $n == 616 ]]; then url='https://github.com/user-attachments/assets/7ca9e5a7-4a57-4bb0-87bc-748712c3b940'; else url='https://github.com/user-attachments/assets/cc714054-ad98-4279-a040-4b833ad18bdc'; fi
-            curl -fsSL "$url" -o /tmp/video.mp4
-            ffmpeg -loglevel error -i /tmp/video.mp4 -vf 'fps=2,scale=480:-2' -an -crf 28 clips/$n.mp4
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: references
-          path: clips/
