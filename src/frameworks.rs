@@ -59,6 +59,7 @@ pub mod gl_kit;
 pub mod image_io;
 pub mod javascript_core;
 pub mod libbz2;
+pub mod libz;
 pub mod icu_regex;
 pub mod libicucore;
 pub mod libsqlite3;

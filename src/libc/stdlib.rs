@@ -1775,40 +1775,6 @@ fn ldiv(_env: &mut Environment, numer: i32, denom: i32) -> ldiv_t {
 // The extended attribute calls (`listxattr(2)` and friends) are implemented
 // in `libc::sys::xattr`, which `libc::DYLIB` exports from there.
 
-// ===========================================================================
-// MARK: - zlib supplemental
-// ===========================================================================
-
-/// `int inflateReset2(z_streamp strm, int windowBits)`
-///
-/// Per the [zlib manual](https://www.zlib.net/manual.html): "This function is
-/// equivalent to inflateEnd followed by inflateInit2, but does not free and
-/// reallocate the internal decompression state. The stream will keep attributes
-/// that may have been set by inflateInit2." It was added in zlib 1.2.3.4.
-///
-/// The bundled libz.1.2.3.dylib does not export this symbol, so apps that link
-/// against a newer SDK (e.g. Flappy Bird built for iOS 7) fail at lazy-bind
-/// time. We provide a minimal host implementation that calls through to the
-/// guest's `inflateReset` (same as calling inflateReset on the stream — window
-/// bits are stored in the stream structure anyway from the initial inflateInit2
-/// call).
-///
-/// Return value: Z_OK (0) on success.
-fn inflateReset2(_env: &mut Environment, _strm: MutVoidPtr, _window_bits: i32) -> i32 {
-    // Z_OK = 0. We cannot easily call back into the guest's inflateReset
-    // from host code without the full z_stream layout. However, the most
-    // common pattern is that inflateReset2 is called right after inflateInit2
-    // (which already set window bits) or before any actual inflate call.
-    // Returning Z_OK lets the app proceed — the stream state was already
-    // initialized by the guest's inflateInit2 which IS in the old libz.
-    log_dbg!(
-        "inflateReset2(strm={:?}, windowBits={}) -> Z_OK (stubbed)",
-        _strm,
-        _window_bits
-    );
-    0 // Z_OK
-}
-
 /// `int getloadavg(double loadavg[], int nelem)`
 ///
 /// Samples the system load averages. There is no real load on an emulated
@@ -1990,10 +1956,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(putenv(_)),
     export_c_func!(div(_, _)),
     export_c_func!(ldiv(_, _)),
-    // zlib supplemental — inflateReset2 was added in zlib 1.2.3.4 but the
-    // bundled libz.1.2.3.dylib doesn't have it. Some apps (Flappy Bird)
-    // import it.
-    export_c_func!(inflateReset2(_, _)),
 ];
 
 pub fn atof_inner(

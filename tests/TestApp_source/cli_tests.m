@@ -454,6 +454,72 @@ int test_UIAlertView(void) {
 
 // Without a setter, key-value coding stores the unwrapped value.
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/SearchImplementation.html
+// libpng 1.6 opens its stream with windowBits 0 and reuses it for the next
+// image with inflateReset2.
+// https://github.com/madler/zlib/blob/v1.2.5/zlib.h
+int test_inflate_window_from_header(void) {
+  struct {
+    const unsigned char *next_in;
+    unsigned avail_in;
+    unsigned long total_in;
+    unsigned char *next_out;
+    unsigned avail_out;
+    unsigned long total_out;
+    const char *msg;
+    void *state;
+    void *(*zalloc)(void *, unsigned, unsigned);
+    void (*zfree)(void *, void *);
+    void *opaque;
+    int data_type;
+    unsigned long adler, reserved;
+  } stream;
+  void *zlib = dlopen("/usr/lib/libz.dylib", RTLD_LAZY);
+  if (!zlib)
+    return -1;
+  int (*compress)(void *, unsigned long *, const void *, unsigned long) =
+      dlsym(zlib, "compress");
+  int (*init)(void *, int, const char *, int) = dlsym(zlib, "inflateInit2_");
+  int (*reset)(void *, int) = dlsym(zlib, "inflateReset2");
+  int (*inflate)(void *, int) = dlsym(zlib, "inflate");
+  int (*end)(void *) = dlsym(zlib, "inflateEnd");
+  if (!compress || !init || !reset || !inflate || !end)
+    return -2;
+
+  static unsigned char data[5000], packed[6000], unpacked[5000];
+  for (int i = 0; i < sizeof(data); i++)
+    data[i] = i * i >> 5;
+  unsigned long packed_size = sizeof(packed);
+  if (compress(packed, &packed_size, data, sizeof(data)))
+    return -3;
+
+  memset(&stream, 0, sizeof(stream));
+  if (init(&stream, 0, "1.2.5", sizeof(stream)))
+    return -4;
+  // zlib stream, the same again, raw deflate, zlib stream
+  const int window_bits[] = {0, 0, -12, 0};
+  for (int i = 0; i < 4; i++) {
+    if (i && reset(&stream, window_bits[i]))
+      return -5;
+    int raw = window_bits[i] < 0;
+    memset(unpacked, 0, sizeof(unpacked));
+    stream.next_in = packed + (raw ? 2 : 0);
+    stream.avail_in = packed_size - (raw ? 2 : 0);
+    stream.next_out = unpacked;
+    // In two steps, so that the stream needs its window.
+    stream.avail_out = 1000;
+    if (inflate(&stream, 0))
+      return -6;
+    stream.avail_out = sizeof(unpacked) - 1000;
+    if (inflate(&stream, 0) != 1 || stream.total_out != sizeof(data))
+      return -7;
+    if (memcmp(data, unpacked, sizeof(data)))
+      return -8;
+  }
+  if (reset(&stream, 7) != -2 || reset(NULL, 0) != -2)
+    return -9;
+  return end(&stream);
+}
+
 int test_KVC_instance_variables(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   IvarCoding *coding = [IvarCoding new];
@@ -10740,6 +10806,7 @@ struct {
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
     FUNC_DEF(test_UIAlertView),
+    FUNC_DEF(test_inflate_window_from_header),
     FUNC_DEF(test_KVC_instance_variables),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),

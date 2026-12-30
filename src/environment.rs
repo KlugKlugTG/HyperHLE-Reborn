@@ -793,6 +793,9 @@ impl Environment {
                     }
                 }
                 .map_err(|e| format!("Could not load bundled dylib: {e}"))?;
+                if canonicalize_dylib_path(dylib) == crate::frameworks::libz::DYLIB.path {
+                    crate::frameworks::libz::prepare_bundled_library(&mut binary);
+                }
                 let inherited = inherited_run_paths
                     .remove(&canonicalize_dylib_path(dylib))
                     .unwrap_or_default();

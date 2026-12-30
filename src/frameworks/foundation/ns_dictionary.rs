@@ -834,6 +834,56 @@ pub const CLASSES: ClassExports = objc_classes! {
     let file_type_key = get_static_str(env, NSFileType);
     msg![env; this objectForKey:file_type_key]
 }
+- (id)fileCreationDate {
+    let key = get_static_str(env, "NSFileCreationDate");
+    msg![env; this objectForKey:key]
+}
+- (id)fileOwnerAccountName {
+    let key = get_static_str(env, "NSFileOwnerAccountName");
+    msg![env; this objectForKey:key]
+}
+- (id)fileGroupOwnerAccountName {
+    let key = get_static_str(env, "NSFileGroupOwnerAccountName");
+    msg![env; this objectForKey:key]
+}
+- (id)fileOwnerAccountID {
+    let key = get_static_str(env, "NSFileOwnerAccountID");
+    msg![env; this objectForKey:key]
+}
+- (id)fileGroupOwnerAccountID {
+    let key = get_static_str(env, "NSFileGroupOwnerAccountID");
+    msg![env; this objectForKey:key]
+}
+- (NSUInteger)filePosixPermissions {
+    let key = get_static_str(env, "NSFilePosixPermissions");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value unsignedIntegerValue]
+}
+- (super::NSInteger)fileSystemNumber {
+    let key = get_static_str(env, "NSFileSystemNumber");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value integerValue]
+}
+- (NSUInteger)fileSystemFileNumber {
+    let key = get_static_str(env, "NSFileSystemFileNumber");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value unsignedIntegerValue]
+}
+- (bool)fileIsImmutable {
+    let key = get_static_str(env, "NSFileImmutable");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
+}
+- (bool)fileIsAppendOnly {
+    let key = get_static_str(env, "NSFileAppendOnly");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
+}
+- (bool)fileExtensionHidden {
+    let key = get_static_str(env, "NSFileExtensionHidden");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
+}
 
 // Apple's
 // <https://developer.apple.com/documentation/foundation/nsdictionary/1415900-enumeratekeysandobjectsusingblo>:

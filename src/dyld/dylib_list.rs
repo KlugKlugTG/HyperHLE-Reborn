@@ -256,6 +256,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::libsqlite3::DYLIB,
     &frameworks::libxml2::DYLIB,
     &frameworks::libbz2::DYLIB,
+    &frameworks::libz::DYLIB,
     &frameworks::common_crypto::DYLIB,
     &frameworks::core_surface::DYLIB,
     &frameworks::core_video::DYLIB,

@@ -183,16 +183,26 @@ fn dlopen(env: &mut Environment, path: ConstPtr<u8>, mode: i32) -> MutVoidPtr {
     handle
 }
 
+/// The image loaded from `path`, or from another name of that library: an app
+/// may link `libz.1.dylib` and open `libz.dylib`.
+fn loaded_image<'a>(env: &'a Environment, path: &str) -> Option<&'a crate::mach_o::MachO> {
+    let find = |matches: &dyn Fn(&str) -> bool| {
+        env.bins
+            .iter()
+            .find(|image| matches(image.loaded_path.as_str()))
+    };
+    find(&|loaded| loaded == path).or_else(|| {
+        let library = HostDylib::for_path(path)?;
+        find(&|loaded| library.matches_path(loaded))
+    })
+}
+
 /// An image's lookup scope, including its loaded dependencies.
 fn image_scope(env: &Environment, path: String, first: bool) -> Vec<String> {
     let mut paths = vec![path];
     let mut index = 0;
     while !first && index < paths.len() {
-        if let Some(image) = env
-            .bins
-            .iter()
-            .find(|image| image.loaded_path == paths[index])
-        {
+        if let Some(image) = loaded_image(env, &paths[index]) {
             for dependency in &image.dynamic_libraries {
                 let dependency = HostDylib::for_path(dependency)
                     .map(|library| library.path.to_owned())
@@ -261,7 +271,7 @@ fn dlsym(env: &mut Environment, handle: MutVoidPtr, symbol: ConstPtr<u8>) -> Mut
     // Search the requested image before its dependencies. The loader's order
     // can put a dependency first, but that must not shadow the handle's image.
     for path in paths {
-        if let Some(image) = env.bins.iter().find(|image| image.loaded_path == path) {
+        if let Some(image) = loaded_image(env, &path) {
             if let Some(&address) = image.external_symbols.get(&symbol) {
                 // MachO preserves Thumb bits on function symbols.
                 return Ptr::from_bits(address);
