@@ -80,7 +80,7 @@ cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-afte
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
-env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {"TOUCHHLE_PROFILE_RUNTIME": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game == "ben-3" else {}))
+env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {"TOUCHHLE_PROFILE_RUNTIME": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game in ("ben-3", "rex", "tom2") else {}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
 os.killpg(voice.pid, 15)
@@ -108,13 +108,14 @@ for l in log.splitlines():
 bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|not found|abort", re.I)
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
-if game == "ben-3":
+print("FPS", re.findall(r"FPS: ([0-9.]+)", log)[-90:])
+if game in ("ben-3", "rex", "tom2"):
     tot = {}
     for l in log.splitlines():
         m = re.search(r"category=(\S+) calls=(\d+) self_ms=([\d.]+)", l)
         if m: x = tot.setdefault(m[1], [0, 0.0]); x[0] += int(m[2]); x[1] += float(m[3])
     print("--- profile totals")
-    for k, v in sorted(tot.items(), key=lambda x: -x[1][1])[:25]: print(f"{v[1]:10.0f} ms {v[0]:9} {k}")
+    for k, v in sorted(tot.items(), key=lambda x: -x[1][1])[:32]: print(f"{v[1]:10.0f} ms {v[0]:9} {k}")
     sd = [l for l in log.splitlines() if "STALL-DIAG" in l or re.match(r"\s*(#|\d+\.|Thread|Stack|0x)", l)]
     print("--- stall diag"); print("\n".join(x[:220] for x in sd[len(sd) // 2:len(sd) // 2 + 120]))
 print("--- DIAG"); print("\n".join(l[:330] for l in log.splitlines() if "DIAG620" in l)[:30000])
