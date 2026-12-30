@@ -9820,6 +9820,7 @@ int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
 int test_UIWindow_lazy_root_view(void);
+int test_status_bar_orientation_during_autorotation(void);
 int test_CFDate(void);
 int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
@@ -10456,6 +10457,7 @@ struct {
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
     FUNC_DEF(test_UIWindow_lazy_root_view),
+    FUNC_DEF(test_status_bar_orientation_during_autorotation),
     FUNC_DEF(test_CFDate),
     FUNC_DEF(test_NSBundle_class_paths_for_resources),
     FUNC_DEF(test_MPVolumeSettingsAlert),
@@ -11270,6 +11272,47 @@ int test_UIWindow_lazy_root_view(void) {
   [controller release];
   [originalWindow makeKeyAndVisible];
   [originalWindow release];
+  [pool drain];
+  return result;
+}
+
+// Like cocos2d games with their own rotation: refuse every orientation, but
+// turn the scene and the status bar to the one that UIKit asks about.
+@interface SelfRotatingController : UIViewController {
+ @public
+  NSInteger asked;
+}
+@end
+@implementation SelfRotatingController
+- (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation {
+  asked = orientation;
+  [[UIApplication sharedApplication] setStatusBarOrientation:orientation];
+  return NO;
+}
+@end
+
+int test_status_bar_orientation_during_autorotation(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIApplication *app = [UIApplication sharedApplication];
+  NSInteger originalStatus = [app statusBarOrientation];
+  UIWindow *originalWindow = [[app keyWindow] retain];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  SelfRotatingController *controller =
+      [[SelfRotatingController alloc] initWithNibName:nil bundle:nil];
+  // Start from an orientation that is not the one of the device.
+  [app setStatusBarOrientation:originalStatus == 3 ? 4 : 3];
+  [window addSubview:[controller view]];
+  [window makeKeyAndVisible];
+  int result = 0;
+  if (controller->asked == 0)
+    result = -1;
+  else if ([app statusBarOrientation] != controller->asked)
+    result = -2;
+  [window release];
+  [controller release];
+  [originalWindow makeKeyAndVisible];
+  [originalWindow release];
+  [app setStatusBarOrientation:originalStatus];
   [pool drain];
   return result;
 }
