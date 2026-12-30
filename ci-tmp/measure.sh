@@ -13,3 +13,4 @@ timeout 100 python3 dev-scripts/ai-tap-sequence.py $W/tom.ipa --exe $exe --cwd $
 wait
 { cat $o/cpu.txt; python3 -I ci-tmp/gp.py 17 $o/emulator.log | cut -d' ' -f2-; python3 -I ci-tmp/tl.py $o/emulator.log | tail -1 | cut -c1-400; grep -aE "^\[.{8,10}\] (Total: .*MarkObj|Shader warmup)" $o/emulator.log | sed 's/FindLive.*MarkObjects/MarkObjects/'; } | tee $o/summary.txt
 [ -n "$PERF" ] && for f in perf load; do sudo chmod 644 $o/$f.data; sudo $PERFEXE script -i $o/$f.data -F comm,time,ip,sym,dso 2>/dev/null | c++filt | gzip > $o/$f.txt.gz; done; rm -f $o/*.data
+# 1798626233
