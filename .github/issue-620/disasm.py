@@ -1,6 +1,6 @@
 """Temporary: disassemble parts of the app around the playback calls."""
 import re, struct, sys, zipfile, plistlib
-from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB
+from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM
 z = zipfile.ZipFile("/tmp/game.ipa"); pl = next(n for n in z.namelist() if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", n))
 d = z.read(pl[:-10] + plistlib.loads(z.read(pl))["CFBundleExecutable"]); o = 0
 if d[:4] == b"\xca\xfe\xba\xbe":
@@ -48,7 +48,7 @@ for nm, addr, size, *_ in secs:
                 if es != 12 or ct > 2000: continue
                 for j in range(ct): meth[u32(ml + 8 + 12 * j + 8) & ~1] = f"{sign}[{cn} {cs(u32(ml + 8 + 12 * j))}]"
 starts = sorted(meth); print("methods", len(starts))
-md = Cs(CS_ARCH_ARM, CS_MODE_THUMB); md.skipdata = True
+md = Cs(CS_ARCH_ARM, CS_MODE_ARM); md.skipdata = True
 def note(v):
     if v in names: return names[v]
     if v in meth or v - 1 in meth: return meth.get(v) or meth[v - 1]
@@ -63,12 +63,12 @@ def dump(a, b):
         if i.address in meth: print("\n" + meth[i.address]); regs = {}
         ex = ""; op = i.op_str
         g = re.match(r"(\w+), \[pc, #(0x[0-9a-f]+|\d+)\]", op)
-        if i.mnemonic.startswith("ldr") and g: v = u32(((i.address + 4) & ~3) + int(g[2], 0)); regs[g[1]] = v; ex = f"={v:#x} {note(v)}"
+        if i.mnemonic.startswith("ldr") and g: v = u32(i.address + 8 + int(g[2], 0)); regs[g[1]] = v; ex = f"={v:#x} {note(v)}"
         g = re.match(r"(\w+), #(0x[0-9a-f]+|\d+)$", op)
         if i.mnemonic == "movw" and g: regs[g[1]] = int(g[2], 0)
         if i.mnemonic == "movt" and g and g[1] in regs: regs[g[1]] |= int(g[2], 0) << 16
         g = re.match(r"(\w+), pc$", op)
-        if i.mnemonic == "add" and g and g[1] in regs: v = (regs[g[1]] + i.address + 4) & 0xffffffff; regs[g[1]] = v; ex = f"={v:#x} {note(v)}"
+        if i.mnemonic == "add" and g and g[1] in regs: v = (regs[g[1]] + i.address + 8) & 0xffffffff; regs[g[1]] = v; ex = f"={v:#x} {note(v)}"
         g = re.match(r"#(0x[0-9a-f]+)$", op)
         if i.mnemonic in ("bl", "blx") and g: ex = note(int(g[1], 16))
         print(f"{i.address:#x} {i.mnemonic} {op}  {ex}".rstrip())
@@ -76,14 +76,10 @@ tx = next(x for x in secs if x[0] == "__text")
 def enc(a): return max([x for x in starts if x <= a] or [0])
 imp = re.compile(sys.argv[1]); hit = {}
 stub = {a for a, n in names.items() if imp.search(n)}
-for a in range(tx[1], tx[1] + tx[2] - 4, 2):
-    h1, h2 = struct.unpack_from("<2H", m, off(a))
-    if h1 & 0xf800 == 0xf000 and h2 & 0xc000 == 0xc000:
-        S = h1 >> 10 & 1; J1 = h2 >> 13 & 1; J2 = h2 >> 11 & 1; I1 = 1 - (J1 ^ S); I2 = 1 - (J2 ^ S)
-        im = S << 24 | I1 << 23 | I2 << 22 | (h1 & 0x3ff) << 12 | (h2 & 0x7ff) << 1
-        if im & 1 << 24: im -= 1 << 25
-        t = a + 4 + im
-        if not h2 & 0x1000: t = (a + 4 & ~3) + im & ~3
+for a in range(tx[1], tx[1] + tx[2], 4):
+    w = struct.unpack_from("<I", m, off(a))[0]
+    if w >> 24 & 15 == 11:
+        d = w & 0xffffff; d -= (d >> 23) << 24; t = a + 8 + d * 4
         if t in stub: hit.setdefault(names[t], []).append((hex(a), meth.get(enc(a))))
 for k, v in hit.items(): print("###", k, v)
 for r in sys.argv[2:]:
