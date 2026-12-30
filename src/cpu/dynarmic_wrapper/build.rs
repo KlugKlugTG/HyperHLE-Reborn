@@ -51,6 +51,9 @@ fn main() {
     build.define("DYNARMIC_TESTS", "OFF");
     build.define("DYNARMIC_USE_BUNDLED_EXTERNALS", "ON");
     build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
+    let unity_build = package_root.join("unity_build.cmake");
+    rerun_if_changed(&unity_build);
+    build.define("CMAKE_PROJECT_dynarmic_INCLUDE", &unity_build);
     // Compiler caches such as sccache cannot cache a translation unit that
     // uses a precompiled header, so with a CMake compiler launcher set (as CI
     // does) every dynarmic source would miss the cache. Build without the
