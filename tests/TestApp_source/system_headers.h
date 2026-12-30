@@ -386,6 +386,7 @@ typedef struct _CGContext *CGContextRef;
 
 #define kCGImageAlphaNone 0
 #define kCGImageAlphaPremultipliedLast 1
+#define kCGImageAlphaNoneSkipLast 5
 
 CGContextRef CGBitmapContextCreate(void *data, size_t width, size_t height,
                                    size_t bitsPerComponent, size_t bytesPerRow,

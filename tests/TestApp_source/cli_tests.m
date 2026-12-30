@@ -5572,6 +5572,43 @@ int test_CGImage_JPEG() {
   return 0;
 }
 
+// A JPEG file has no alpha channel. cocos2d draws such an image into a bitmap
+// without alpha and then uses it as an RGBA texture, so its fourth byte has to
+// become opaque.
+// https://developer.apple.com/documentation/coregraphics/cgimage/alphainfo
+// https://github.com/cocos2d/cocos2d-objc/blob/develop/cocos2d/CCTexture.m
+int test_CGImage_without_alpha() {
+  CGImageRef image = [[UIImage imageNamed:@"test_1x1_black_pixel.jpg"] CGImage];
+  if (!image || CGImageGetAlphaInfo(image) != kCGImageAlphaNoneSkipLast)
+    return -1;
+  CGImageRef cropped =
+      CGImageCreateWithImageInRect(image, CGRectMake(0, 0, 1, 1));
+  unsigned alpha_info = CGImageGetAlphaInfo(cropped);
+  CGImageRelease(cropped);
+  if (alpha_info != kCGImageAlphaNoneSkipLast)
+    return -2;
+
+  unsigned infos[] = {kCGImageAlphaNoneSkipLast, kCGImageAlphaPremultipliedLast};
+  for (int i = 0; i < 2; i++) {
+    unsigned char pixels[8] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context =
+        CGBitmapContextCreate(pixels, 2, 1, 8, 8, space, infos[i]);
+    CGColorSpaceRelease(space);
+    // This only covers the first pixel.
+    CGContextDrawImage(context, CGRectMake(0, 0, 1, 1), image);
+    CGImageRef result = CGBitmapContextCreateImage(context);
+    alpha_info = CGImageGetAlphaInfo(result);
+    CGImageRelease(result);
+    CGContextRelease(context);
+    if (pixels[3] != 255 || pixels[7] != 0)
+      return -3;
+    if (alpha_info != infos[i])
+      return -4;
+  }
+  return 0;
+}
+
 int test_CGImage_grayscale_PNG() {
   // An 8-bit grayscale PNG with two rows of two distinct samples.
   static const unsigned char png[] = {
@@ -10573,6 +10610,7 @@ struct {
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
     FUNC_DEF(test_CGImage_grayscale_PNG),
+    FUNC_DEF(test_CGImage_without_alpha),
     FUNC_DEF(test_NSRange_functions),
     FUNC_DEF(test_timegm_utc_conversion),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),

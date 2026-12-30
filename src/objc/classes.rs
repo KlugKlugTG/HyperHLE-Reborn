@@ -3968,12 +3968,13 @@ mod class_registration_tests {
         let classes: [Class; 2] = [Ptr::from_bits(0x2000), Ptr::from_bits(0x2004)];
         let out_count: crate::mem::MutPtr<u32> = mem.alloc(guest_size_of::<u32>()).cast();
 
-        let buffer = copy_class_list_to_guest(&mut mem, &classes, out_count);
+        let buffer = copy_list_to_guest(&mut mem, &classes, out_count);
 
         assert_eq!(mem.read(out_count), classes.len() as u32);
         assert_eq!(mem.read(buffer), classes[0]);
         assert_eq!(mem.read(buffer + 1), classes[1]);
-        assert!(copy_class_list_to_guest(&mut mem, &[], out_count).is_null());
+        assert_eq!(mem.read(buffer + 2), nil);
+        assert!(copy_list_to_guest::<_, true>(&mut mem, &classes[..0], out_count).is_null());
         assert_eq!(mem.read(out_count), 0);
     }
 }

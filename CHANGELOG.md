@@ -61,6 +61,8 @@ Compatibility:
 - View controllers whose view is part of the same nib get `-viewDidLoad`. Apps that set up their first screen there stayed black, for example Helsing's Fire.
 - The lists returned by `class_copyMethodList()` and similar functions end with `NULL`. Apps that rely on it (e.g. the AppsFlyer SDK) corrupted memory. (Om Nom Run, #661)
 - `+[NSJSONSerialization JSONObjectWithData:options:error:]` no longer over-releases the parsed object or leaks its strings.
+- `CGImageGetAlphaInfo()` and `CGImageGetBitmapInfo()` report that images such as JPEG files have no alpha channel. Fieldrunners uses this to find the separate transparency masks of its images, so its map selection was black. Bitmap contexts without alpha now make the unused byte of the pixels they draw opaque.
+- `CGImageSourceCreateWithData()` no longer leaks the image.
 - `-[NSEnumerator allObjects]` is implemented, and `NSDirectoryEnumerator` is an `NSEnumerator`. (Cut the Buttons)
 - `autorelease` works for blocks instead of leaking them.
 - Weak references to an object that is being deallocated, or to a deallocated block, read as `nil`.
