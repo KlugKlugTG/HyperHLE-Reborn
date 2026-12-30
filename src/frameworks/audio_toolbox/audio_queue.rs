@@ -3563,6 +3563,24 @@ fn queue_timeline_sample_time(
     }
 }
 
+/// How many seconds the queue has played since its first start.
+pub fn queue_played_seconds(env: &mut Environment, in_aq: AudioQueueRef) -> f64 {
+    let Some(host_object) = State::get(&mut env.framework_state)
+        .audio_queues
+        .get(&in_aq)
+        .filter(|host_object| host_object.format.sample_rate > 0.0)
+    else {
+        return 0.0;
+    };
+    let sample_time = queue_timeline_sample_time(
+        host_object.device_epoch,
+        host_object.device_epoch_sample_time,
+        host_object.format.sample_rate,
+        host_object.play_rate,
+    );
+    sample_time / host_object.format.sample_rate
+}
+
 /// Freeze a running queue's timeline at its current position (Pause).
 fn freeze_queue_timeline(host_object: &mut AudioQueueHostObject) {
     let sample_time = queue_timeline_sample_time(

@@ -1482,6 +1482,92 @@ int test_keyboard_notification_order(void) {
   return !complete ? -1 : !interrupted ? -2 : !info ? -3 : 0;
 }
 
+// A player finishes when the sound has been played, not when the file has been
+// read, and only once. Stopping keeps the position.
+// https://developer.apple.com/documentation/avfaudio/avaudioplayer/stop()
+// https://developer.apple.com/documentation/avfaudio/avaudioplayerdelegate
+@interface NSObject (AudioPlayerTest)
+- (id)initWithData:(NSData *)data error:(id *)error;
+- (BOOL)prepareToPlay;
+- (BOOL)play;
+- (void)stop;
+- (BOOL)isPlaying;
+- (double)currentTime;
+- (void)setCurrentTime:(double)time;
+- (double)duration;
+- (int)numberOfLoops;
+- (void)setNumberOfLoops:(int)loops;
+@end
+@interface AudioPlayerProbe : NSObject {
+@public
+  int finished;
+}
+@end
+@implementation AudioPlayerProbe
+- (void)audioPlayerDidFinishPlaying:(id)player successfully:(BOOL)success {
+  finished += success ? 1 : 100;
+}
+@end
+
+int test_AVAudioPlayer_end_and_position(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // 0.3 seconds of silence: 8 kHz, mono, 16-bit.
+  struct {
+    char riff[4];
+    unsigned riff_size;
+    char wave[8];
+    unsigned fmt_size;
+    unsigned short format, channels;
+    unsigned rate, byte_rate;
+    unsigned short block, bits;
+    char data[4];
+    unsigned data_size;
+    short samples[2400];
+  } wav = {{'R', 'I', 'F', 'F'}, 36 + 4800,
+           {'W', 'A', 'V', 'E', 'f', 'm', 't', ' '}, 16, 1, 1,
+           8000, 16000, 2, 16, {'d', 'a', 't', 'a'}, 4800, {0}};
+  AudioPlayerProbe *probe = [[AudioPlayerProbe new] autorelease];
+  id player = [[objc_getClass("AVAudioPlayer") alloc]
+      initWithData:[NSData dataWithBytes:&wav length:sizeof(wav)]
+             error:0];
+  [player setDelegate:probe];
+  double duration = [player duration];
+  BOOL prepared = [player prepareToPlay] && probe->finished == 0 &&
+                  duration > 0.29 && duration < 0.31 &&
+                  [player currentTime] == 0.0;
+
+  BOOL started = [player play];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+  double time = [player currentTime];
+  BOOL playing = started && [player isPlaying] && probe->finished == 0 &&
+                 time > 0.05 && time < 0.3;
+
+  [player stop];
+  double stopped = [player currentTime];
+  BOOL kept = ![player isPlaying] && stopped >= time && stopped < 0.3;
+  [player play];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1.0, false);
+  BOOL finished = probe->finished == 1 && ![player isPlaying] &&
+                  [player currentTime] == 0.0;
+
+  // A repeated sound is one sound, and can be played again in the same way.
+  [player setNumberOfLoops:1];
+  [player play];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  BOOL looped = [player isPlaying] && probe->finished == 1 &&
+                [player currentTime] < 0.3;
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1.0, false);
+  looped = looped && probe->finished == 2 && [player numberOfLoops] == 1;
+
+  [player setCurrentTime:0.2];
+  time = [player currentTime];
+  BOOL moved = time > 0.19 && time < 0.21 && ![player isPlaying];
+  [player release];
+  [pool drain];
+  return !prepared ? -1 : !playing ? -2 : !kept ? -3 : !finished ? -4 :
+         !looped ? -5 : !moved ? -6 : 0;
+}
+
 // URL loading reports in the delegate queue, whichever thread started it and
 // whether or not that thread has a run loop. Unity's UnityWebRequest starts on
 // a worker thread and waits for the response before it accepts any data.
@@ -11175,6 +11261,7 @@ struct {
     FUNC_DEF(test_AutoreleasePool),
     FUNC_DEF(test_UIColor_equality),
     FUNC_DEF(test_NSNumber_shares_small_integers),
+    FUNC_DEF(test_AVAudioPlayer_end_and_position),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_method_signature_of_missing_method),

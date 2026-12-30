@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- `AVAudioPlayer` now reports the end of a sound when it has been heard, not up to a second earlier when its file has been read, and only once. Games that release the player at that point no longer cut off the end. `currentTime` is what is audible now, `setCurrentTime:` takes effect immediately, `stop` keeps the position and `numberOfLoops` no longer changes while playing.
 - There is now only one `NSNumber` per boolean and per integer from -1 to 12, and it is never deallocated, like in Core Foundation. SpongeBob Tickler 2.0 stayed black after leaving the first scene. (#409)
 - Audio File Services now give games the original IMA4 packets of CAF and AIFF-C files instead of converted samples. Games with a decoder of their own waited forever at start-up, such as SpongeBob Diner Dash and SpongeBob Diner Dash Deluxe. (#409)
 - iOS: game icons in the library are now ordinary buttons, so that tapping one launches the game on iOS 15 as well. (#674)
