@@ -16,7 +16,8 @@ function(touchHLE_patch_arm64_backend)
     set(patch_files
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fast_dispatch.patch"
         "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpsr.patch"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpcr.patch")
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpcr.patch"
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_halt_reason.patch")
     set(staging "${CMAKE_BINARY_DIR}/touchHLE_patching")
     set(patched "${CMAKE_BINARY_DIR}/touchHLE_patched")
     set(files
