@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Characters animated with `GL_OES_matrix_palette` no longer have parts stretched across the screen on desktop computers, and are lit from the right side. Fixes Assassin's Creed II: Discovery. (#676)
 - Audio units no longer ask an app for several buffers in a row without letting its other threads run. FMOD, which most Unity games use, then repeated 43 ms of sound, which was audible as stuttering voices and music in Stargate SG-1: Unleashed Ep 2. (#573)
 - `AVAudioPlayer` now reports the end of a sound when it has been heard, not up to a second earlier when its file has been read, and only once. Games that release the player at that point no longer cut off the end. `currentTime` is what is audible now, `setCurrentTime:` takes effect immediately, `stop` keeps the position and `numberOfLoops` no longer changes while playing.
 - There is now only one `NSNumber` per boolean and per integer from -1 to 12, and it is never deallocated, like in Core Foundation. SpongeBob Tickler 2.0 stayed black after leaving the first scene. (#409)
