@@ -68,7 +68,7 @@ Compatibility:
 
 Quality and performance:
 
-- Unity games and other apps with a pool of worker threads run much faster. `pthread_cond_timedwait_relative_np` dropped the sub-second part of its timeout, so workers that meant to sleep for a few milliseconds never slept at all and took CPU time from the thread that draws the game. Talking Tom Gold Run needs about half the CPU time per frame.
+- Unity games and other apps with a pool of worker threads run much faster. `pthread_cond_timedwait_relative_np` dropped the sub-second part of its timeout, so workers that meant to sleep for a few milliseconds never slept at all and took CPU time from the thread that draws the game. In Talking Tom Gold Run the main thread needs roughly a quarter less CPU time while playing, and almost half less in quiet scenes.
 - Short host functions (mutexes, `memcpy` and other string functions, `malloc`, clocks, maths, OpenGL ES state changes) are called without leaving the JIT.
 - Apps that switch between several `EAGLContext`s no longer look up all OpenGL functions by name on every switch.
 - Guest code is compiled faster, which shortens loading and the pauses when a game runs new code for the first time.
