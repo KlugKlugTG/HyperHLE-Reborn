@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Converting more characters than a string has with `-[NSString getBytes:maxLength:…]` or `CFStringGetBytes()` now also copies the terminating zero, like on a real device. The Chronicles of Inotia 2 made the key for its saved games from what followed the device ID, so it couldn't load them again. Games that were saved with an older version stay unreadable. (#416)
 - H.264 movies with start codes and access unit delimiters within their samples are no longer black, a damaged picture no longer ends a movie, and `AVPlayerLayer` keeps the proportions of the video as set with `videoGravity`. Fixes the intro of Liberation Maiden. (#675)
 - Games which need `GL_OES_matrix_palette` use the translator when the native OpenGL ES driver lacks it, even if the native driver is chosen in the settings. This concerns Assassin's Creed II: Discovery on Android. (#540)
 - Characters animated with `GL_OES_matrix_palette` no longer have parts stretched across the screen on desktop computers, and are lit from the right side. Fixes Assassin's Creed II: Discovery. (#676)

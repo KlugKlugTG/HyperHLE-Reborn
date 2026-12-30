@@ -11040,6 +11040,42 @@ int test_CTFontCreateForString(void);
 int test_NSString_boundingRectWithSize(void);
 int test_CTTypesetter_ranges_utf16_metrics(void);
 
+// CoreFoundation doesn't check the range, and copies the terminating zero.
+// https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFStringEncodings.c
+static int test_NSString_getBytes_past_end(void) {
+  char buf[12];
+  memset(buf, 'x', sizeof(buf));
+  NSString *string = @"device";
+  if (![string getBytes:buf
+               maxLength:10
+              usedLength:NULL
+                encoding:4
+                 options:0
+                   range:NSMakeRange(0, 10)
+          remainingRange:NULL])
+    return 1;
+  if (strcmp(buf, "device") || buf[10] != 'x')
+    return 2;
+  // A range within the string doesn't get a terminator.
+  memset(buf, 'x', sizeof(buf));
+  [string getBytes:buf
+           maxLength:10
+          usedLength:NULL
+            encoding:4
+             options:0
+               range:NSMakeRange(0, 6)
+      remainingRange:NULL];
+  if (memcmp(buf, "devicexx", 8))
+    return 3;
+  if (CFStringGetBytes((CFStringRef)string, CFRangeMake(2, 8),
+                       kCFStringEncodingUTF8, 0, false, (UInt8 *)buf, 10,
+                       NULL) < 4)
+    return 4;
+  if (strcmp(buf, "vice"))
+    return 5;
+  return 0;
+}
+
 // https://github.com/apple-oss-distributions/Libc/blob/main/string/FreeBSD/memccpy.3
 // https://github.com/apple-oss-distributions/Libinfo/blob/main/gen.subproj/getprotoent.3
 static int test_memccpy_and_protocols(void) {
@@ -11120,6 +11156,7 @@ struct {
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
     FUNC_DEF(test_CTFont_descriptor_attribute_merging),
     FUNC_DEF(test_NSString_boundingRectWithSize),
+    FUNC_DEF(test_NSString_getBytes_past_end),
     FUNC_DEF(test_CTFontCreateForString),
     FUNC_DEF(test_CTTypesetter_ranges_utf16_metrics),
     FUNC_DEF(test_NSScanner_case_sensitivity),

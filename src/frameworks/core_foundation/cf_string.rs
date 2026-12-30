@@ -927,19 +927,27 @@ fn CFStringGetBytes(
         return 0;
     }
 
-    let ns_range = match safe_cf_range_to_ns_range(range) {
-        Some(r) => r,
-        None => return 0,
-    };
+    if safe_cf_range_to_ns_range(range).is_none() {
+        return 0;
+    }
     let length = CFStringGetLength(env, the_string);
     // Use checked arithmetic so a hostile range cannot overflow CFIndex
     // (which panics in debug builds).
     let Some(range_end) = range.location.checked_add(range.length) else {
         return 0;
     };
-    if range_end > length {
+    if range.location > length {
         return 0;
     }
+    // The real function doesn't check this: see `-[NSString getBytes:...]`.
+    let past_end = range_end > length;
+    let range = CFRange {
+        location: range.location,
+        length: range.length.min(length - range.location),
+    };
+    let Some(ns_range) = safe_cf_range_to_ns_range(range) else {
+        return 0;
+    };
 
     // EUC-KR has no byte order mark, including for external data.
     if encoding == kCFStringEncodingEUC_KR {
@@ -992,6 +1000,9 @@ fn CFStringGetBytes(
             .mem
             .bytes_at_mut(buffer, total_bytes.try_into().unwrap_or(0));
         dest.copy_from_slice(&bytes);
+        if past_end && total_bytes < max_len_u {
+            env.mem.write(buffer + total_bytes, 0);
+        }
         if !used_buf_len.is_null() {
             env.mem
                 .write(used_buf_len, total_bytes.try_into().unwrap_or(0));

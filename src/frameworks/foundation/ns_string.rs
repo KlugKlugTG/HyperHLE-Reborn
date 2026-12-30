@@ -1550,6 +1550,16 @@ pub const CLASSES: ClassExports = objc_classes! {
             .bytes_at_mut(buffer.cast::<u8>(), copy_len as u32)
             .copy_from_slice(&slice[..copy_len]);
     }
+    // CoreFoundation doesn't check the range, so it also copies the zero that
+    // ends the string's characters. Some apps rely on this for a C string.
+    // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFStringEncodings.c
+    if suffix_start_unit > units_seen
+        && copy_len == slice.len()
+        && copy_len < max_buffer_count as usize
+        && !buffer.is_null()
+    {
+        env.mem.write(buffer.cast::<u8>() + copy_len as GuestUSize, 0);
+    }
 
     if !used_length.is_null() {
         env.mem.write(used_length, copy_len as NSUInteger);
