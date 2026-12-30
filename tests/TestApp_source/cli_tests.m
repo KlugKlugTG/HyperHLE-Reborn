@@ -66,6 +66,7 @@ int test_ObjC_exception_nested_message_dispatch(void);
 int test_GLKViewController_render_loop(void);
 int test_CFHost_result_ownership(void);
 int test_CFBitVector_operations(void);
+int test_CGFontGetFontBBox(void);
 
 @interface NSObject (PerformSelectorOnMainThreadTest)
 - (void)performSelector:(SEL)selector withObject:(id)object afterDelay:(NSTimeInterval)delay;
@@ -5567,6 +5568,48 @@ int test_CGImage_grayscale_PNG() {
   return 0;
 }
 
+// Functions with "Create" in their name return an object that the caller owns,
+// so it must outlive the autorelease pool that it was created in.
+// https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFMemoryMgmt/Concepts/Ownership.html
+int test_CFString_create_rule(void) {
+  CFStringRef source = CFSTR("a long enough first part,the second part");
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  CFStringRef sub =
+      CFStringCreateWithSubstring(NULL, source, CFRangeMake(2, 16));
+  CFArrayRef parts =
+      CFStringCreateArrayBySeparatingStrings(NULL, source, CFSTR(","));
+  CFStringRef joined =
+      CFStringCreateByCombiningStrings(NULL, parts, CFSTR(" and "));
+  CFStringRef empty = CFStringCreateWithCharacters(NULL, (const UniChar *)L"", 0);
+  [pool drain];
+
+  // Reuse the memory of anything that was freed too early.
+  NSMutableArray *filler = [NSMutableArray new];
+  int i;
+  for (i = 0; i < 64; i++) {
+    NSObject *object = [NSObject new];
+    [filler addObject:object];
+    [object release];
+  }
+
+  int result = 0;
+  if (![(NSString *)sub isEqualToString:@"long enough firs"])
+    result = -1;
+  else if (CFArrayGetCount(parts) != 2)
+    result = -2;
+  else if (![(NSString *)joined
+               isEqualToString:@"a long enough first part and the second part"])
+    result = -3;
+  else if (CFStringGetLength(empty) != 0)
+    result = -4;
+  CFRelease(sub);
+  CFRelease(parts);
+  CFRelease(joined);
+  CFRelease(empty);
+  [filler release];
+  return result;
+}
+
 int test_CFStringFind() {
   CFStringRef a =
       CFStringCreateWithCString(NULL, "/a/b/c/b", kCFStringEncodingASCII);
@@ -10155,6 +10198,8 @@ struct {
     FUNC_DEF(test_custom_input_view),
     FUNC_DEF(test_keyboard_notification_order),
     FUNC_DEF(test_url_loading_delegate_queue),
+    FUNC_DEF(test_CFString_create_rule),
+    FUNC_DEF(test_CGFontGetFontBBox),
     FUNC_DEF(test_attributed_string_drawing),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),

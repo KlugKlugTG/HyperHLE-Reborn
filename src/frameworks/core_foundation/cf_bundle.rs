@@ -158,7 +158,7 @@ fn CFBundleCreateBundlesFromDirectory(
     // the result unconditionally, so return an empty array instead of nil
     // to keep that iteration safe.
     log_dbg!("CFBundleCreateBundlesFromDirectory: scan not implemented, returning empty array");
-    let empty: CFArrayRef = msg_class![env; NSArray array];
+    let empty: CFArrayRef = msg_class![env; NSArray new];
     empty
 }
 
@@ -475,7 +475,9 @@ fn CFBundleCopyResourceURLsOfType(
     if bundle == nil {
         return nil;
     }
-    msg![env; bundle URLsForResourcesWithExtension:resource_type subdirectory:sub_dir_name]
+    let urls: id =
+        msg![env; bundle URLsForResourcesWithExtension:resource_type subdirectory:sub_dir_name];
+    retain(env, urls)
 }
 
 fn CFBundleCopyResourceURLForLocalization(
@@ -509,9 +511,10 @@ fn CFBundleCopyResourceURLsOfTypeForLocalization(
     if bundle == nil {
         return nil;
     }
-    msg![env; bundle URLsForResourcesWithExtension:resource_type
+    let urls: id = msg![env; bundle URLsForResourcesWithExtension:resource_type
                                       subdirectory:sub_dir_name
-                                      localization:localization_name]
+                                      localization:localization_name];
+    retain(env, urls)
 }
 
 // =========================================================================
@@ -595,7 +598,7 @@ fn CFBundleCopyLocalizedString(
     table_name: CFStringRef,
 ) -> CFStringRef {
     if bundle == nil || key == nil {
-        return if value != nil { value } else { key };
+        return retain(env, if value != nil { value } else { key });
     }
     let res = msg![env; bundle localizedStringForKey:key value:value table:table_name];
     msg![env; res copy]
