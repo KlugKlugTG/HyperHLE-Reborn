@@ -6390,9 +6390,8 @@ fn device_model_dropdown_spec(language: Language) -> DropdownSpec {
 
 /// The languages offered by the "Language" dropdown, as `(title, value)`.
 /// `value` is what `--preferred-languages=` gets. `None` means "Auto": no
-/// override, so the game sees the host's own language settings. Only codes
-/// that ns_bundle.rs maps to `.lproj` folders are listed, with English as a
-/// fallback.
+/// override, so the game sees the host's own language settings. English is
+/// the fallback.
 const LANGUAGE_CHOICES: &[(Text, Option<&str>)] = &[
     (Text::Auto, None),
     (Text::English, Some("en")),
