@@ -45,3 +45,4 @@ P
   } | tee -a $out/summary.txt
 done
 adb shell ls -la $D | grep -a shader_cache | tee -a $out/summary.txt; true
+# 1798626669
