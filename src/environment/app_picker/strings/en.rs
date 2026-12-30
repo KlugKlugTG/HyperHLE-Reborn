@@ -59,6 +59,8 @@ english! {
     Emulation = "Emulation",
     RamLimiter = "RAM Limiter",
     Custom = "Custom…",
+    Date = "Date",
+    DateHint = "Year, month, day. Apps see this date.",
     RamSizeHint = "Size in MB: 10 = 10 MB, 3000 = 3 GB",
     Backspace = "Del",
     Set = "Set",

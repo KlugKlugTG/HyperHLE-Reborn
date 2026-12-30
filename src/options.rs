@@ -6,7 +6,7 @@
 //! Parsing and management of user-configurable options, e.g. for input methods.
 
 use crate::gles::GLESImplementation;
-use crate::guest_clock::Speed;
+use crate::guest_clock::{GuestDate, Speed};
 use crate::window::{DeviceFamily, DeviceOrientation};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
@@ -363,6 +363,8 @@ pub struct Options {
     pub performance_overlay_corner: PerformanceOverlayCorner,
     pub fps_limit: Option<f64>,
     pub game_speed: Speed,
+    /// The date that apps see at launch, instead of the host's.
+    pub guest_date: Option<GuestDate>,
     /// `--memory-limit=...`: cap on the emulated app's heap (its `malloc`
     /// pool), in MiB. `None` is the default and means "let the Device model
     /// decide": half of its RAM, like iOS's jetsam limit (see
@@ -497,13 +499,13 @@ pub struct Options {
     /// a crash in the emulator. Opt-in so emulator behaviour stays faithful by
     /// default.
     pub ignore_main_runloop_stop: bool,
-    /// Wrap every guest GL entry point with a `glGetError()` check after the
-    /// call and log the source location (in `gles_guest.rs`) of any non-zero
     /// Report a network route through `SCNetworkReachability` even though
     /// network access is disabled: connections still fail. This is what an
     /// iPhone with a working network but a long-dead server looks like, for
     /// apps that never recover from being told there is no network at all.
     pub report_network_reachable: bool,
+    /// Wrap every guest GL entry point with a `glGetError()` check after the
+    /// call and log the source location (in `gles_guest.rs`) of any non-zero
     /// error. Useful when an app silently misrenders (e.g. a black screen
     /// despite an alive render loop) because earlier calls are emitting
     /// `GL_INVALID_ENUM` / `GL_INVALID_VALUE` etc. that the app never polls
@@ -637,6 +639,7 @@ impl Default for Options {
             performance_overlay_corner: PerformanceOverlayCorner::TopRight,
             fps_limit: Some(60.0),
             game_speed: Speed::Normal,
+            guest_date: None,
             memory_limit_mb: None,
             zero_memory_on_alloc: true,
             force_composition: false,
@@ -680,10 +683,10 @@ impl Default for Options {
             dumping_file: crate::paths::user_data_base_path().join("DUMP.txt"),
             ignore_gl_errors: false,
             ignore_main_runloop_stop: false,
+            report_network_reachable: false,
             trace_gl_errors: false,
             verbose_gles: false,
             gles_native: false,
-            report_network_reachable: false,
             // On Android the host GLES driver is essentially always
             // ARM Mali / Qualcomm Adreno / something equally strict,
             // and apps shipped for iOS overwhelmingly upload PVRTC and
@@ -978,6 +981,13 @@ impl Options {
         } else if let Some(value) = arg.strip_prefix("--game-speed=") {
             self.game_speed = Speed::from_label(value)
                 .ok_or_else(|| "Expected --game-speed=0.25x, 0.5x, 1x, 1.5x, 2x or 4x".to_string())?;
+        } else if let Some(value) = arg.strip_prefix("--date=") {
+            self.guest_date = match value {
+                "default" => None,
+                _ => Some(GuestDate::parse(value).ok_or_else(|| {
+                    "Expected --date=YYYY-MM-DD (2007 to 2037) or --date=default".to_string()
+                })?),
+            };
         } else if let Some(value) = arg.strip_prefix("--fps-limit=") {
             if value == "off" {
                 self.fps_limit = None;
@@ -1084,6 +1094,10 @@ impl Options {
             self.ignore_main_runloop_stop = true;
         } else if arg == "--no-ignore-main-runloop-stop" {
             self.ignore_main_runloop_stop = false;
+        } else if arg == "--report-network-reachable" {
+            self.report_network_reachable = true;
+        } else if arg == "--no-report-network-reachable" {
+            self.report_network_reachable = false;
         } else if arg == "--trace-gl-errors" {
             self.trace_gl_errors = true;
         } else if arg == "--no-trace-gl-errors" {
@@ -1094,10 +1108,6 @@ impl Options {
             self.gles_native = true;
         } else if arg == "--no-gles-native" {
             self.gles_native = false;
-        } else if arg == "--report-network-reachable" {
-            self.report_network_reachable = true;
-        } else if arg == "--no-report-network-reachable" {
-            self.report_network_reachable = false;
         } else if arg == "--fix-texture-min-filter" {
             self.fix_texture_min_filter = true;
             // GLES1Native reads this as its source of truth (it has no
@@ -1256,6 +1266,17 @@ mod option_parsing_tests {
         assert!(!options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn guest_date_can_be_set_and_reset() {
+        let mut options = Options::default();
+        assert_eq!(options.guest_date, None);
+        assert!(options.parse_argument("--date=2012-12-25").unwrap());
+        assert_eq!(options.guest_date, GuestDate::new(2012, 12, 25));
+        assert!(options.parse_argument("--date=2012-02-30").is_err());
+        assert!(options.parse_argument("--date=default").unwrap());
+        assert_eq!(options.guest_date, None);
     }
 
     #[test]

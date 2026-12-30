@@ -84,6 +84,11 @@ fn time(env: &mut Environment, out: MutPtr<time_t>) -> time_t {
     time
 }
 
+/// Seconds that local time is ahead of UTC.
+pub(crate) fn host_utc_offset() -> i64 {
+    -i64::from(query_host_timezone().0)
+}
+
 fn tzset(env: &mut Environment) {
     let (offset_sec, dst, std_name, dst_name) = query_host_timezone();
 

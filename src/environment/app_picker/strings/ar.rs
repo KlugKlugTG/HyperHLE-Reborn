@@ -50,6 +50,8 @@ arabic! {
     Emulation = "المحاكاة",
     RamLimiter = "حد الذاكرة",
     Custom = "مخصص…",
+    Date = "التاريخ",
+    DateHint = "السنة ثم الشهر ثم اليوم. ترى التطبيقات هذا التاريخ.",
     RamSizeHint = "أدخل الحجم بالميغابايت",
     Backspace = "حذف",
     Set = "تعيين",

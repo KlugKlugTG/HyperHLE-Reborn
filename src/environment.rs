@@ -1120,6 +1120,12 @@ impl Environment {
             asphalt8_workarounds,
         };
 
+        if let Some(date) = env.options.guest_date {
+            let now = env.guest_clock.system_time();
+            let time = date.at_time_of_day(now, crate::libc::time::host_utc_offset());
+            env.guest_clock.set_system_time(time);
+            log!("The app sees the date {date} because of --date=.");
+        }
         env.guest_clock.set_speed(env.options.game_speed);
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
         env.set_tpidruro_for_current_thread();

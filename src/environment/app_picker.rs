@@ -8,7 +8,7 @@ mod software_update;
 
 use self::localization::{Language, LanguagePreference, LocalizedViews, Text};
 use crate::bundle::Bundle;
-use crate::guest_clock::Speed;
+use crate::guest_clock::{GuestDate, Speed};
 use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
@@ -633,6 +633,12 @@ struct AppPickerDelegateHostObject {
     memory_limit_custom_key: Option<i32>,
     memory_limit_custom_confirm: bool,
     memory_limit_custom_cancel: bool,
+    date_tag: Option<i32>,
+    date_toggle: bool,
+    /// Like `memory_limit_custom_key`, for the date keypad.
+    date_custom_key: Option<i32>,
+    date_custom_confirm: bool,
+    date_custom_cancel: bool,
     preserve_aspect_ratio: Option<bool>,
     show_lock_screen: Option<bool>,
     force_composition: Option<bool>,
@@ -804,6 +810,26 @@ fn custom_memory_limit_display(input: &str) -> String {
     }
 }
 
+const DATE_DEFAULT_TAG: i32 = 0;
+const DATE_CUSTOM_TAG: i32 = 1;
+/// The date keypad takes the eight digits of YYYYMMDD.
+const DATE_DIGITS: usize = 8;
+
+fn date_tag(date: Option<GuestDate>) -> i32 {
+    if date.is_some() { DATE_CUSTOM_TAG } else { DATE_DEFAULT_TAG }
+}
+
+fn date_label(language: Language, date: Option<GuestDate>) -> String {
+    date.map_or_else(|| language.text(Text::Default).to_owned(), |date| date.to_string())
+}
+
+/// What the date keypad shows above the digits: the date typed so far, with
+/// the letters of the format in the places of the missing digits.
+fn date_input_display(input: &str) -> String {
+    let digits: String = input.chars().chain("YYYYMMDD".chars().skip(input.len())).collect();
+    format!("{}-{}-{}", &digits[..4], &digits[4..6], &digits[6..])
+}
+
 #[derive(Clone, PartialEq)]
 struct PickerSettings {
     scale_hack: Option<NonZeroU32>,
@@ -847,6 +873,8 @@ struct PickerSettings {
     /// section, which is re-emitted on every later launch.
     fps_limit: Option<FpsLimit>,
     game_speed: Option<Speed>,
+    /// `None` is the date of the host.
+    guest_date: Option<GuestDate>,
     /// `None` is "Default" (the Device model decides, unless an options file
     /// sets the cap).
     /// `Some(..)` is an explicit "RAM Limiter" choice, in MiB.
@@ -895,6 +923,7 @@ impl PickerSettings {
             // settings file below can make these explicit.
             fps_limit: None,
             game_speed: None,
+            guest_date: None,
             memory_limit_mb: None,
             cheat_engine: quick_options_trainer_enabled(options),
             quick_menu: options.quick_menu,
@@ -959,6 +988,7 @@ impl PickerSettings {
                     set_bool_override(value, &mut settings.legacy_gles_buffers)
                 }
                 "game_speed" => settings.game_speed = Speed::from_label(value),
+                "guest_date" => settings.guest_date = GuestDate::parse(value),
                 "fps_limit" => {
                     settings.fps_limit = FpsLimit::from_short_name(value);
                 }
@@ -1019,6 +1049,7 @@ impl PickerSettings {
              no_gles3={}\n\
              legacy_gles_buffers={}\n\
              game_speed={}\n\
+             guest_date={}\n\
              fps_limit={}\n\
              memory_limit_mb={}\n\
              cheat_engine={}\n\
@@ -1050,6 +1081,7 @@ impl PickerSettings {
             optional_bool(self.no_gles3),
             optional_bool(self.legacy_gles_buffers),
             self.game_speed.map_or("default", Speed::label),
+            self.guest_date.map_or_else(|| "default".to_string(), |date| date.to_string()),
             self.fps_limit.map_or("default", |limit| limit.short_name()),
             self.memory_limit_mb
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
@@ -1388,6 +1420,23 @@ const CLASSES: ClassExports = objc_classes! {
 }
 - (())memoryLimitCustomCancel {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).memory_limit_custom_cancel = true;
+}
+- (())date:(id)sender { // UIButton*
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_tag = Some(tag as i32);
+}
+- (())dateToggle {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_toggle = true;
+}
+- (())dateCustomKey:(id)sender { // UIButton*
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_key = Some(tag as i32);
+}
+- (())dateCustomConfirm {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_confirm = true;
+}
+- (())dateCustomCancel {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_cancel = true;
 }
 - (())showFPS:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -1811,6 +1860,10 @@ fn app_picker_inner(
         selected: Some(speed_tag(picker_settings.game_speed)),
         ..Default::default()
     };
+    let mut date_state = DropdownState {
+        selected: Some(date_tag(picker_settings.guest_date)),
+        ..Default::default()
+    };
     let mut log_filter_state = DropdownState {
         selected: Some(picker_settings.log_filter as i32),
         ..Default::default()
@@ -1854,13 +1907,17 @@ fn app_picker_inner(
     );
 
     refresh_speed(env, &settings, ui_language, &speed_state);
+    refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
     refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
 
     // Built after the settings screen, so that it is drawn on top of it.
     let delete_dialog = make_delete_dialog(env, delegate, main_view, app_frame.size, &mut localized);
     // Same for the RAM limiter's "Custom…" keypad.
     let custom_limit_dialog =
-        make_custom_limit_dialog(env, delegate, main_view, app_frame.size, &mut localized);
+        make_keypad_dialog(env, delegate, main_view, app_frame.size, &mut localized, &RAM_KEYPAD);
+    let date_dialog =
+        make_keypad_dialog(env, delegate, main_view, app_frame.size, &mut localized, &DATE_KEYPAD);
+    let mut date_input = String::new();
     // What has been typed into the keypad so far, in decimal digits.
     let mut custom_limit_input = String::new();
 
@@ -2223,6 +2280,10 @@ fn app_picker_inner(
                 speed_state.open = false;
                 refresh_speed(env, &settings, ui_language, &speed_state);
             }
+            if date_state.open {
+                date_state.open = false;
+                refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+            }
             if log_filter_state.open {
                 log_filter_state.open = false;
                 refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
@@ -2322,6 +2383,39 @@ fn app_picker_inner(
         } else if std::mem::take(&mut host_obj.fps_limit_off) {
             quick_options_fps_limit = Some(FpsLimit::Off);
             update_fps_limit_buttons(env, &settings.fps_limit_buttons, quick_options_fps_limit);
+        } else if let Some(tag) = host_obj.date_tag.take() {
+            date_state.open = false;
+            if tag == DATE_CUSTOM_TAG {
+                date_input = picker_settings
+                    .guest_date
+                    .map(|date| date.to_string().replace('-', ""))
+                    .unwrap_or_default();
+                show_keypad_dialog(env, &date_dialog, &date_input_display(&date_input));
+            } else {
+                picker_settings.guest_date = None;
+            }
+            date_state.selected = Some(date_tag(picker_settings.guest_date));
+            refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+        } else if std::mem::take(&mut host_obj.date_toggle) {
+            date_state.open = !date_state.open;
+            refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+        } else if let Some(key) = host_obj.date_custom_key.take() {
+            if key == CUSTOM_LIMIT_BACKSPACE_KEY {
+                let _ = date_input.pop();
+            } else if (0..=9).contains(&key) && date_input.len() < DATE_DIGITS {
+                date_input.push(char::from(b'0' + key as u8));
+            }
+            set_keypad_dialog_text(env, &date_dialog, &date_input_display(&date_input));
+        } else if std::mem::take(&mut host_obj.date_custom_confirm) {
+            // Anything but a complete, existing date leaves the keypad open.
+            if let Some(date) = GuestDate::parse(&date_input) {
+                picker_settings.guest_date = Some(date);
+                date_state.selected = Some(DATE_CUSTOM_TAG);
+                hide_keypad_dialog(env, &date_dialog);
+                refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+            }
+        } else if std::mem::take(&mut host_obj.date_custom_cancel) {
+            hide_keypad_dialog(env, &date_dialog);
         } else if let Some(tag) = std::mem::take(&mut host_obj.memory_limit_tag) {
             memory_limit_state.selected = Some(tag);
             memory_limit_state.open = false;
@@ -2332,7 +2426,11 @@ fn app_picker_inner(
                 custom_limit_input = quick_options_memory_limit_mb
                     .map(|mb| mb.to_string())
                     .unwrap_or_default();
-                show_custom_limit_dialog(env, &custom_limit_dialog, &custom_limit_input);
+                show_keypad_dialog(
+                    env,
+                    &custom_limit_dialog,
+                    &custom_memory_limit_display(&custom_limit_input),
+                );
             } else {
                 quick_options_memory_limit_mb = memory_limit_choice(Some(tag));
                 refresh_dropdown(
@@ -2352,12 +2450,16 @@ fn app_picker_inner(
             {
                 custom_limit_input.push(char::from(b'0' + key as u8));
             }
-            set_custom_limit_dialog_text(env, &custom_limit_dialog, &custom_limit_input);
+            set_keypad_dialog_text(
+                env,
+                &custom_limit_dialog,
+                &custom_memory_limit_display(&custom_limit_input),
+            );
         } else if std::mem::take(&mut host_obj.memory_limit_custom_confirm) {
             if let Some(mb) = custom_memory_limit_mb(&custom_limit_input) {
                 quick_options_memory_limit_mb = Some(mb);
                 memory_limit_state.selected = Some(MEMORY_LIMIT_CUSTOM_TAG);
-                hide_custom_limit_dialog(env, &custom_limit_dialog);
+                hide_keypad_dialog(env, &custom_limit_dialog);
                 refresh_dropdown(
                     env,
                     &settings.memory_limit_dropdown,
@@ -2368,7 +2470,7 @@ fn app_picker_inner(
             // An empty or zero size leaves the dialog open: there is nothing
             // to apply, and closing it would look like it had been applied.
         } else if std::mem::take(&mut host_obj.memory_limit_custom_cancel) {
-            hide_custom_limit_dialog(env, &custom_limit_dialog);
+            hide_keypad_dialog(env, &custom_limit_dialog);
             memory_limit_state.selected = Some(memory_limit_tag(quick_options_memory_limit_mb));
             refresh_dropdown(
                 env,
@@ -2706,6 +2808,8 @@ fn app_picker_inner(
             );
             update_dropdown_titles(env, &settings.speed_dropdown, speed_dropdown_spec(language));
             refresh_speed(env, &settings, language, &speed_state);
+            update_dropdown_titles(env, &settings.date_dropdown, date_dropdown_spec(language));
+            refresh_date(env, &settings, language, picker_settings.guest_date, &date_state);
             update_dropdown_titles(env, &settings.log_filter_dropdown, log_filter_dropdown_spec(language));
             refresh_log_filter_dropdown(env, &settings, language, picker_settings.log_filter, &log_filter_state);
             if let Some(dropdown) = &settings.ui_language_dropdown {
@@ -2845,6 +2949,9 @@ fn app_picker_inner(
 
     if let Some(speed) = picker_settings.game_speed {
         option_args.push(format!("--game-speed={}", speed.label()));
+    }
+    if let Some(date) = picker_settings.guest_date {
+        option_args.push(format!("--date={date}"));
     }
     option_args.extend(quick_options_limiter_arguments(
         quick_options_fps_limit,
@@ -5467,6 +5574,8 @@ enum SettingsRow {
     UiLanguageDropdown,
     SpeedDropdown,
     LogFilterDropdown,
+    /// The date that apps see.
+    DateDropdown,
     /// The "RAM Limiter" row (its dropdown is a root-level overlay).
     MemoryLimitDropdown,
     /// Label and switch: (label, selector, initial state, enabled).
@@ -5520,6 +5629,7 @@ struct SettingsStuff {
     language_dropdown: SettingsDropdown,
     ui_language_dropdown: Option<SettingsDropdown>,
     log_filter_dropdown: SettingsDropdown,
+    date_dropdown: SettingsDropdown,
     /// The "RAM Limiter" dropdown.
     memory_limit_dropdown: SettingsDropdown,
 }
@@ -5916,6 +6026,7 @@ fn setup_settings(
         vec![
             SettingsRow::DeviceDropdown,
             SettingsRow::LanguageDropdown,
+            SettingsRow::DateDropdown,
         ],
     ));
     sections.push((
@@ -5971,6 +6082,7 @@ fn setup_settings(
     let mut ui_language_dropdown = None;
     let mut speed_dropdown = None;
     let mut log_filter_dropdown = None;
+    let mut date_dropdown = None;
     let mut memory_limit_dropdown: Option<SettingsDropdown> = None;
     let mut overlay_mode_buttons = Vec::new();
     let mut overlay_corner_buttons = Vec::new();
@@ -6049,6 +6161,7 @@ fn setup_settings(
                 | SettingsRow::MemoryLimitDropdown
                 | SettingsRow::UiLanguageDropdown
                 | SettingsRow::SpeedDropdown
+                | SettingsRow::DateDropdown
                 | SettingsRow::LogFilterDropdown => {
                     let (key, spec, dropdown) = match *row {
                         SettingsRow::DeviceDropdown => (
@@ -6070,6 +6183,11 @@ fn setup_settings(
                             Text::GameSpeed,
                             speed_dropdown_spec(language),
                             &mut speed_dropdown,
+                        ),
+                        SettingsRow::DateDropdown => (
+                            Text::Date,
+                            date_dropdown_spec(language),
+                            &mut date_dropdown,
                         ),
                         SettingsRow::LogFilterDropdown => (
                             Text::SelectLog,
@@ -6223,6 +6341,7 @@ fn setup_settings(
         ui_language_dropdown,
         speed_dropdown: speed_dropdown.expect("Display has a game speed row"),
         log_filter_dropdown: log_filter_dropdown.expect("Emulation has a Select log row"),
+        date_dropdown: date_dropdown.expect("Device has a date row"),
         memory_limit_dropdown: memory_limit_dropdown
             .expect("the settings screen always has a RAM limiter row"),
     }
@@ -6327,6 +6446,28 @@ fn speed_dropdown_spec(language: Language) -> DropdownSpec {
         item_selector: "gameSpeed:",
         scroll_selector: Some("gameSpeedScroll:forEvent:"),
     }
+}
+
+fn date_dropdown_spec(language: Language) -> DropdownSpec {
+    DropdownSpec {
+        entries: vec![
+            (language.text(Text::Default).to_owned(), DATE_DEFAULT_TAG as NSInteger),
+            (language.text(Text::Custom).to_owned(), DATE_CUSTOM_TAG as NSInteger),
+        ],
+        toggle_selector: "dateToggle",
+        item_selector: "date:",
+        scroll_selector: None,
+    }
+}
+
+fn refresh_date(
+    env: &mut Environment,
+    settings: &SettingsStuff,
+    language: Language,
+    date: Option<GuestDate>,
+    state: &DropdownState,
+) {
+    refresh_dropdown(env, &settings.date_dropdown, &date_label(language, date), state);
 }
 
 fn refresh_speed(
@@ -6895,26 +7036,50 @@ const CUSTOM_LIMIT_ACTION_HEIGHT: CGFloat = 40.0;
 /// Where the keypad starts inside the card: below the title, hint and value.
 const CUSTOM_LIMIT_KEYPAD_TOP: CGFloat = 84.0;
 
-/// The "Custom…" size keypad: a dimmed screen and a white card showing the
-/// size being typed above a tray of digit keys, in the style of the delete
-/// dialog below. It is hidden until [show_custom_limit_dialog].
-struct CustomLimitDialog {
+/// The texts of a [KeypadDialog] and the delegate selectors its buttons call.
+struct KeypadSpec {
+    title: Text,
+    hint: Text,
+    key_selector: &'static str,
+    cancel_selector: &'static str,
+    confirm_selector: &'static str,
+}
+const RAM_KEYPAD: KeypadSpec = KeypadSpec {
+    title: Text::RamLimiter,
+    hint: Text::RamSizeHint,
+    key_selector: "memoryLimitCustomKey:",
+    cancel_selector: "memoryLimitCustomCancel",
+    confirm_selector: "memoryLimitCustomConfirm",
+};
+const DATE_KEYPAD: KeypadSpec = KeypadSpec {
+    title: Text::Date,
+    hint: Text::DateHint,
+    key_selector: "dateCustomKey:",
+    cancel_selector: "dateCustomCancel",
+    confirm_selector: "dateCustomConfirm",
+};
+
+/// The "Custom…" keypad: a dimmed screen and a card showing the value being
+/// typed above a tray of digit keys, in the style of the delete dialog below.
+/// It is hidden until [show_keypad_dialog].
+struct KeypadDialog {
     /// Covers the picker. Tapping it cancels.
     dimmer: id,
     /// The card with the digits and the value.
     panel: id,
-    /// Shows what the typed digits currently mean ("10 MB", "3 GB").
+    /// Shows what the typed digits currently mean ("10 MB", "2012-12-25").
     value: id,
 }
 
-/// Builds one key of the custom-size keypad.
-fn make_custom_limit_key(
+/// Builds one key of a keypad.
+fn make_keypad_key(
     env: &mut Environment,
     delegate: id,
     frame: CGRect,
     title: &str,
     tag: NSInteger,
     color: id,
+    selector: &'static str,
 ) -> id {
     let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; button setFrame:frame];
@@ -6932,26 +7097,27 @@ fn make_custom_limit_key(
     // The key's meaning travels as the button's tag, so one delegate method
     // handles every digit plus Delete.
     () = msg![env; button setTag:tag];
-    let sel = env.objc.lookup_selector_or_register("memoryLimitCustomKey:", &mut env.mem);
+    let sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
     () = msg![env; button addTarget:delegate
                              action:sel
                    forControlEvents:UIControlEventTouchUpInside];
     button
 }
 
-/// Builds the custom-size keypad (see [CustomLimitDialog]).
-fn make_custom_limit_dialog(
+/// Builds a keypad (see [KeypadDialog]).
+fn make_keypad_dialog(
     env: &mut Environment,
     delegate: id,
     main_view: id,
     screen_size: CGSize,
     localized: &mut LocalizedViews,
-) -> CustomLimitDialog {
+    spec: &KeypadSpec,
+) -> KeypadDialog {
     let dimmer: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; dimmer setFrame:(rect(0.0, 0.0, screen_size.width, screen_size.height))];
     let dim_color = ui_color(env, 0.0, 0.0, 0.0, 0.4);
     () = msg![env; dimmer setBackgroundColor:dim_color];
-    let cancel_sel = env.objc.lookup_selector_or_register("memoryLimitCustomCancel", &mut env.mem);
+    let cancel_sel = env.objc.lookup_selector_or_register(spec.cancel_selector, &mut env.mem);
     () = msg![env; dimmer addTarget:delegate
                              action:cancel_sel
                    forControlEvents:UIControlEventTouchUpInside];
@@ -6983,7 +7149,7 @@ fn make_custom_limit_dialog(
     let title = localized.label(
         env,
         rect(10.0, 8.0, width - 20.0, 22.0),
-        Text::RamLimiter,
+        spec.title,
         16.0,
         true,
         black,
@@ -6995,7 +7161,7 @@ fn make_custom_limit_dialog(
     let hint = localized.label(
         env,
         rect(10.0, 30.0, width - 20.0, 16.0),
-        Text::RamSizeHint,
+        spec.hint,
         11.0,
         false,
         hint_color,
@@ -7037,7 +7203,7 @@ fn make_custom_limit_dialog(
             } else {
                 key.parse::<NSInteger>().unwrap_or(0)
             };
-            let button = make_custom_limit_key(
+            let button = make_keypad_key(
                 env,
                 delegate,
                 rect(
@@ -7049,6 +7215,7 @@ fn make_custom_limit_dialog(
                 key,
                 tag,
                 blue,
+                spec.key_selector,
             );
             if backspace {
                 localized.button(button, Text::Backspace);
@@ -7075,7 +7242,7 @@ fn make_custom_limit_dialog(
         "",
         classic::Finish::BarButton,
         false,
-        "memoryLimitCustomCancel",
+        spec.cancel_selector,
     );
     localized.button(cancel, Text::Cancel);
     () = msg![env; panel addSubview:cancel];
@@ -7086,34 +7253,34 @@ fn make_custom_limit_dialog(
         "",
         classic::Finish::Selected,
         true,
-        "memoryLimitCustomConfirm",
+        spec.confirm_selector,
     );
     localized.button(set, Text::Set);
     () = msg![env; panel addSubview:set];
 
-    CustomLimitDialog {
+    KeypadDialog {
         dimmer,
         panel,
         value,
     }
 }
 
-/// Shows the keypad with `input` already in it.
-fn show_custom_limit_dialog(env: &mut Environment, dialog: &CustomLimitDialog, input: &str) {
-    set_custom_limit_dialog_text(env, dialog, input);
+/// Shows the keypad with `text` as its value line.
+fn show_keypad_dialog(env: &mut Environment, dialog: &KeypadDialog, text: &str) {
+    set_keypad_dialog_text(env, dialog, text);
     () = msg![env; (dialog.dimmer) setHidden:false];
     () = msg![env; (dialog.panel) setHidden:false];
 }
 
-/// Hides the keypad without changing the cap.
-fn hide_custom_limit_dialog(env: &mut Environment, dialog: &CustomLimitDialog) {
+/// Hides the keypad without changing the setting.
+fn hide_keypad_dialog(env: &mut Environment, dialog: &KeypadDialog) {
     () = msg![env; (dialog.dimmer) setHidden:true];
     () = msg![env; (dialog.panel) setHidden:true];
 }
 
-/// Updates the value line of the keypad to match `input`.
-fn set_custom_limit_dialog_text(env: &mut Environment, dialog: &CustomLimitDialog, input: &str) {
-    let text = ns_string::from_rust_string(env, custom_memory_limit_display(input));
+/// Updates the value line of the keypad.
+fn set_keypad_dialog_text(env: &mut Environment, dialog: &KeypadDialog, text: &str) {
+    let text = ns_string::from_rust_string(env, text.to_owned());
     () = msg![env; (dialog.value) setText:text];
     release(env, text);
 }
@@ -7642,5 +7809,20 @@ mod pop_dialog_animation_tests {
         assert!(mid_open_scale > 0.95 && mid_open_alpha > 0.85);
         assert!((mid_open_alpha + mid_close_alpha - 1.0).abs() < 1e-5);
         assert!(mid_close_scale < 0.85);
+    }
+}
+
+#[cfg(test)]
+mod date_setting_tests {
+    use super::*;
+
+    #[test]
+    fn date_keypad_shows_the_missing_digits() {
+        assert_eq!(date_input_display(""), "YYYY-MM-DD");
+        assert_eq!(date_input_display("20121"), "2012-1M-DD");
+        assert_eq!(date_input_display("20121225"), "2012-12-25");
+        let date = GuestDate::parse("20121225");
+        assert_eq!(date_label(Language::English, date), "2012-12-25");
+        assert_eq!(date_label(Language::English, None), "Default");
     }
 }

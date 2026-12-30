@@ -527,6 +527,12 @@ Other options:
     --no-print-fps
         Separately log FPS to the console once per second.
 
+    --date=YYYY-MM-DD|default
+        Choose Date in Settings > Device. The app sees this date, with the
+        current time of day, as if it had been changed in the settings of
+        the iPhone. Useful for apps that only offer something on certain
+        days. "default" is the date of this computer or device.
+
     --game-speed=0.25x|0.5x|1x|1.5x|2x|4x
         Choose Game speed in Settings > Display. Default keeps per-app
         settings, while 1x explicitly selects normal time. The FPS limiter
