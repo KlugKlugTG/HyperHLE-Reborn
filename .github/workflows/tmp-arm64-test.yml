@@ -1,0 +1,27 @@
+name: TEMP arm64 unit tests
+on:
+  push:
+    branches: ["claude/sweet-goodall-9yxrge"]
+    paths: ["ci-tmp/test/*"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    env:
+      CFLAGS: -std=gnu17
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+      RUSTFLAGS: "-C force-frame-pointers=yes"
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive, ref: "${{ matrix.ref || github.sha }}", fetch-depth: 0, fetch-tags: true}
+      - run: |
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libboost-dev
+      - uses: Swatinem/rust-cache@v2
+        with: {shared-key: "tmp-arm64-perf", cache-on-failure: true}
+      - run: ALSOFT_DRIVERS=null cargo test --lib --locked 2>&1 | grep -aE "^error|FAILED|test result|floating_point_flags|pinning|shader_disk"; test ${PIPESTATUS[0]} = 0
+        shell: bash
