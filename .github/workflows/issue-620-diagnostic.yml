@@ -12,4 +12,4 @@ jobs:
       - run: |
           pip install -q capstone
           curl -fLsS --retry 4 -o /tmp/game.ipa "https://archive.org/download/talking-lila-the-fairy-1.0.1-i-os-4.0/Talking%20Lila%20the%20Fairy%20%281.0.1%2C%20iOS%204.0%29.ipa"
-          python3 .github/issue-620/disasm.py 'vDSP|AudioQueue|AudioFile|_memcpy|vForce' c5e0-c930
+          python3 .github/issue-620/disasm.py 'vDSP|AudioQueue|AudioFile|_memcpy|vForce' c068-c5e0 5aec0-5b120
