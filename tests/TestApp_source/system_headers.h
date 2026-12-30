@@ -100,6 +100,7 @@ SEL sel_registerName(const char *name);
 - (id)bundleIdentifier;
 - (id)bundlePath;
 + (id)pathForResource:(id)name ofType:(id)extension inDirectory:(id)directory;
++ (id)pathsForResourcesOfType:(id)extension inDirectory:(id)path;
 - (id)pathForResource:(id)name ofType:(id)extension;
 - (id)loadNibNamed:(id)name owner:(id)owner options:(id)options;
 @end
@@ -420,6 +421,9 @@ typedef unsigned short CGGlyph;
 
 CGFontRef CGFontCreateWithDataProvider(CGDataProviderRef name);
 void CGFontRelease(CGFontRef font);
+int CGFontGetUnitsPerEm(CGFontRef font);
+int CGFontGetAscent(CGFontRef font);
+CGRect CGFontGetFontBBox(CGFontRef font);
 
 void CGContextSetFont(CGContextRef c, CGFontRef font);
 void CGContextSetFontSize(CGContextRef c, CGFloat size);
@@ -575,6 +579,7 @@ typedef enum {
 - (CGRect)convertRect:(CGRect)point toView:(UIView *)view;
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event;
 - (UIWindow *)window;
+- (UIView *)superview;
 - (void)addSubview:(UIView *)view;
 - (void)removeFromSuperview;
 - (NSArray<UIView *> *)subviews;

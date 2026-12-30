@@ -414,6 +414,9 @@ int test_UINib_top_level_objects_exclude_proxies(void) {
 - (void)becomeKeyWindow;
 - (void)resignKeyWindow;
 @end
+@interface UIWindow (RootViewControllerTest)
+- (void)setRootViewController:(id)controller;
+@end
 
 static int windowBecameKey, windowResignedKey;
 static int nibWindowAwakes;
@@ -485,6 +488,7 @@ int test_UINib_visible_windows_become_key(void) {
 - (id)nibName;
 - (UIView *)view;
 - (void)setView:(UIView *)view;
+- (BOOL)isViewLoaded;
 - (void)setTitle:(NSString *)title;
 - (NSString *)title;
 - (id)navigationItem;
@@ -9815,6 +9819,9 @@ int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
+int test_UIWindow_lazy_root_view(void);
+int test_CFDate(void);
+int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
@@ -10448,6 +10455,9 @@ struct {
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
+    FUNC_DEF(test_UIWindow_lazy_root_view),
+    FUNC_DEF(test_CFDate),
+    FUNC_DEF(test_NSBundle_class_paths_for_resources),
     FUNC_DEF(test_MPVolumeSettingsAlert),
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
@@ -11196,6 +11206,99 @@ int test_MPVolumeSettingsAlert(void) {
   [window release];
   [original makeKeyAndVisible];
   [original release];
+  [pool drain];
+  return result;
+}
+
+// A controller whose -loadView creates the window and makes itself the root
+// view controller of it, like some games do.
+@interface LazyRootController : UIViewController {
+ @public
+  UIWindow *window;
+  int loads;
+}
+@end
+@implementation LazyRootController
+- (void)loadView {
+  loads++;
+  if (loads > 1)
+    return;
+  window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  [window setRootViewController:self];
+  UIView *view = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  [self setView:view];
+  [view release];
+}
+@end
+
+// The window of a root view controller doesn't need its view until it becomes
+// visible, and views that were added in the meantime stay above it.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/view
+int test_UIWindow_lazy_root_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *originalWindow =
+      [[[UIApplication sharedApplication] keyWindow] retain];
+  int result = 0;
+
+  LazyRootController *controller =
+      [[LazyRootController alloc] initWithNibName:nil bundle:nil];
+  UIView *view = [controller view];
+  if (controller->loads != 1 || [view superview] != nil)
+    result = -1;
+  [controller->window makeKeyAndVisible];
+  if (result == 0 && [view superview] != controller->window)
+    result = -2;
+  [controller->window release];
+
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  UIViewController *plain = [[UIViewController alloc] initWithNibName:nil
+                                                               bundle:nil];
+  UIView *overlay = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 10, 10)];
+  [window setRootViewController:plain];
+  if (result == 0 && [plain isViewLoaded])
+    result = -3;
+  [window addSubview:overlay];
+  [window setHidden:NO];
+  NSArray *subviews = [window subviews];
+  if (result == 0 && ([subviews count] != 2 ||
+                      [subviews objectAtIndex:0] != [plain view] ||
+                      [subviews objectAtIndex:1] != overlay))
+    result = -4;
+  [overlay release];
+  [plain release];
+  [window release];
+  [controller release];
+  [originalWindow makeKeyAndVisible];
+  [originalWindow release];
+  [pool drain];
+  return result;
+}
+
+int test_CFDate(void) {
+  CFDateRef early = CFDateCreate(NULL, 1000.5);
+  CFDateRef late = CFDateCreate(NULL, 3000.75);
+  int result = 0;
+  if (CFDateGetAbsoluteTime(early) != 1000.5)
+    result = -1;
+  else if (CFDateGetTimeIntervalSinceDate(late, early) != 2000.25)
+    result = -2;
+  else if (CFDateCompare(early, late, NULL) != kCFCompareLessThan ||
+           CFDateCompare(late, early, NULL) != kCFCompareGreaterThan)
+    result = -3;
+  CFRelease(early);
+  CFRelease(late);
+  return result;
+}
+
+// The class method searches the directory that it is given.
+int test_NSBundle_class_paths_for_resources(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSBundle *bundle = [NSBundle mainBundle];
+  NSArray *paths = [NSBundle pathsForResourcesOfType:@"ttf"
+                                         inDirectory:[bundle bundlePath]];
+  NSString *font = [bundle pathForResource:@"LiberationMono-Regular"
+                                    ofType:@"ttf"];
+  int result = font != nil && [paths containsObject:font] ? 0 : -1;
   [pool drain];
   return result;
 }

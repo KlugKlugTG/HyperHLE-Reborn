@@ -127,6 +127,11 @@ pub fn CFURLGetTypeID(env: &mut Environment) -> CFTypeID {
     class.to_bits() as CFTypeID
 }
 
+pub fn CFDateGetTypeID(env: &mut Environment) -> CFTypeID {
+    let class: Class = msg_class![env; NSDate class];
+    class.to_bits() as CFTypeID
+}
+
 /// `CFStringRef CFCopyDescription(CFTypeRef cf);`
 ///
 /// Per the Core Foundation reference
@@ -178,5 +183,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFBooleanGetTypeID()),
     export_c_func!(CFDataGetTypeID()),
     export_c_func!(CFURLGetTypeID()),
+    export_c_func!(CFDateGetTypeID()),
     export_c_func!(CFCopyDescription(_)),
 ];

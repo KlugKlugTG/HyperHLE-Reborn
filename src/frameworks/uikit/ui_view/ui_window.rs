@@ -40,6 +40,33 @@ pub struct State {
     /// is retained while the window holds it, mirroring Apple's documented
     /// strong-property semantics.
     pub root_view_controllers: HashMap<id, id>,
+    /// Hidden windows that don't show the view of their root view controller
+    /// yet, with the number of subviews they had when it was set.
+    pending_root_views: HashMap<id, usize>,
+}
+
+/// Load the root view controller's view, if necessary, and fill the window
+/// with it.
+fn install_root_view(env: &mut Environment, window: id) {
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    let pending = state.pending_root_views.remove(&window);
+    let Some(&view_controller) = state.root_view_controllers.get(&window) else {
+        return;
+    };
+    let above = pending.map_or(Vec::new(), |index| {
+        let subviews = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+        subviews.get(index..).unwrap_or_default().to_vec()
+    });
+    let view: id = msg![env; view_controller view];
+    let bounds: CGRect = msg![env; window bounds];
+    () = msg![env; view setFrame:bounds];
+    () = msg![env; window addSubview:view];
+    // Views that were added after the controller was set stay above its view.
+    for subview in above {
+        if subview != view {
+            () = msg![env; window bringSubviewToFront:subview];
+        }
+    }
 }
 
 /// A fullscreen window must cover the native screen before UIKit rotates its
@@ -277,6 +304,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;
         }
     }
+    env.framework_state.uikit.ui_view.ui_window.pending_root_views.remove(&this);
     // Release the strong `rootViewController` reference, if any.
     if let Some(root_vc) = env
         .framework_state
@@ -341,6 +369,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setHidden:(bool)is_hidden {
     () = msg_super![env; this setHidden:is_hidden];
+    let state = &env.framework_state.uikit.ui_view.ui_window;
+    if !is_hidden && state.pending_root_views.contains_key(&this) {
+        install_root_view(env, this);
+    }
     if is_hidden || env.objc.borrow::<UIViewHostObject>(this).subviews.iter()
         .any(|&view| env.objc.borrow::<UIViewHostObject>(view).view_controller != nil)
     {
@@ -482,22 +514,31 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if previous != nil {
-        let previous_view: id = msg![env; previous view];
-        if previous_view != nil {
+        let loaded: bool = msg![env; previous isViewLoaded];
+        if loaded {
+            let previous_view: id = msg![env; previous view];
             () = msg![env; previous_view removeFromSuperview];
         }
         release(env, previous);
     }
 
-    let controllers = &mut env.framework_state.uikit.ui_view.ui_window.root_view_controllers;
+    let hidden: bool = msg![env; this isHidden];
+    let subview_count = env.objc.borrow::<UIViewHostObject>(this).subviews.len();
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
     if view_controller != nil {
-        controllers.insert(this, view_controller);
-        let view: id = msg![env; view_controller view];
-        let bounds: CGRect = msg![env; this bounds];
-        () = msg![env; view setFrame:bounds];
-        () = msg![env; this addSubview:view];
+        state.root_view_controllers.insert(this, view_controller);
+        // A hidden window doesn't need the view, so iOS loads it once the
+        // window becomes visible. Apps rely on this: some set the root view
+        // controller from inside its own -loadView.
+        // https://developer.apple.com/documentation/uikit/uiviewcontroller/view
+        if hidden {
+            state.pending_root_views.insert(this, subview_count);
+        } else {
+            install_root_view(env, this);
+        }
     } else {
-        controllers.remove(&this);
+        state.root_view_controllers.remove(&this);
+        state.pending_root_views.remove(&this);
         ui_orientation::controller_attached(env, this);
     }
 }

@@ -24,6 +24,7 @@ pub mod cf_bit_vector;
 pub mod cf_bundle;
 mod cf_character_set;
 pub mod cf_data;
+pub mod cf_date;
 pub mod cf_dictionary;
 pub mod cf_error;
 pub mod cf_file_descriptor;
@@ -86,6 +87,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         cf_bundle::FUNCTIONS,
         cf_socket::FUNCTIONS,
         cf_data::FUNCTIONS,
+        cf_date::FUNCTIONS,
         cf_host::FUNCTIONS,
         cf_net_service::FUNCTIONS,
         cf_locale::FUNCTIONS,
