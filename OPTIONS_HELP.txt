@@ -392,6 +392,13 @@ Debugging options:
         With this option the request simply times out and the game keeps
         running. Enabled by default for Zombie Catchers.
 
+    --report-network-reachable / --no-report-network-reachable
+        Tell the app that a network is available even though network access is
+        disabled. Connections still fail. This is what an iPhone with a working
+        network sees when a game's server no longer exists, and helps games
+        that get stuck when they are told that there is no network at all.
+        Enabled by default for NOM 5.
+
     --preserve-dyld-stubs / --no-preserve-dyld-stubs
         Resolve lazy imports through their data pointers at startup, preserving
         the executable's original linker instructions. This supports engines

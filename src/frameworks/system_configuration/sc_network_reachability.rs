@@ -228,12 +228,13 @@ fn SCNetworkReachabilityCreateWithAddressPair(
     )
 }
 
-/// Report a Wi-Fi-style route for real networking or local StoreKit emulation.
+/// Report a Wi-Fi-style route for real networking, local StoreKit emulation or
+/// `--report-network-reachable`.
 /// This is only a reachability hint: it must never enable sockets or HTTP.
 /// Unity and common Reachability wrappers check Reachable and ConnectionRequired
 /// before attempting StoreKit calls, even if the purchase itself is local.
-fn reachability_flags(network_access: bool, iap_emulation: bool) -> SCNetworkReachabilityFlags {
-    if network_access || iap_emulation {
+fn reachability_flags(network_access: bool, hint: bool) -> SCNetworkReachabilityFlags {
+    if network_access || hint {
         kSCNetworkReachabilityFlagsReachable
     } else {
         0
@@ -243,7 +244,8 @@ fn reachability_flags(network_access: bool, iap_emulation: bool) -> SCNetworkRea
 fn current_flags(env: &Environment) -> SCNetworkReachabilityFlags {
     reachability_flags(
         env.options.network_access,
-        crate::frameworks::store_kit::emulation_enabled(),
+        env.options.report_network_reachable
+            || crate::frameworks::store_kit::emulation_enabled(),
     )
 }
 

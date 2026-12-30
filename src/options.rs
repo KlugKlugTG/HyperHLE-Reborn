@@ -499,6 +499,11 @@ pub struct Options {
     pub ignore_main_runloop_stop: bool,
     /// Wrap every guest GL entry point with a `glGetError()` check after the
     /// call and log the source location (in `gles_guest.rs`) of any non-zero
+    /// Report a network route through `SCNetworkReachability` even though
+    /// network access is disabled: connections still fail. This is what an
+    /// iPhone with a working network but a long-dead server looks like, for
+    /// apps that never recover from being told there is no network at all.
+    pub report_network_reachable: bool,
     /// error. Useful when an app silently misrenders (e.g. a black screen
     /// despite an alive render loop) because earlier calls are emitting
     /// `GL_INVALID_ENUM` / `GL_INVALID_VALUE` etc. that the app never polls
@@ -678,6 +683,7 @@ impl Default for Options {
             trace_gl_errors: false,
             verbose_gles: false,
             gles_native: false,
+            report_network_reachable: false,
             // On Android the host GLES driver is essentially always
             // ARM Mali / Qualcomm Adreno / something equally strict,
             // and apps shipped for iOS overwhelmingly upload PVRTC and
@@ -1088,6 +1094,10 @@ impl Options {
             self.gles_native = true;
         } else if arg == "--no-gles-native" {
             self.gles_native = false;
+        } else if arg == "--report-network-reachable" {
+            self.report_network_reachable = true;
+        } else if arg == "--no-report-network-reachable" {
+            self.report_network_reachable = false;
         } else if arg == "--fix-texture-min-filter" {
             self.fix_texture_min_filter = true;
             // GLES1Native reads this as its source of truth (it has no

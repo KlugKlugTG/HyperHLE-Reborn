@@ -427,3 +427,8 @@ fi.twomenandadog.zombiecatchers: --ignore-main-runloop-stop --device-family=ipho
 
 # GoreBox's iOS port forwards syscall() from its embedded Android libraries.
 local.gorebox.ios6: --linux-arm-syscalls
+
+# NOM 5 never closes its "loading" overlay if the phone has no network when it
+# contacts its server (its connect error handler is empty). With a network and
+# a dead server, its timeout closes the overlay.
+com.gamevil.nom5: --report-network-reachable
