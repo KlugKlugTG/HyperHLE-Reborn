@@ -15,7 +15,8 @@ use crate::objc::{
     NSZonePtr,
 };
 use crate::Environment;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 pub struct State {
@@ -24,6 +25,10 @@ pub struct State {
     // Owned for the lifetime of this guest process, independent of any
     // NSUserDefaults instance and of when the plist is synchronized.
     persistent: HashMap<String, id>,
+    /// Persistent domains with changes that aren't on disk yet, and when the
+    /// oldest of them was made.
+    dirty: BTreeSet<String>,
+    dirty_since: Option<Instant>,
     global: id,
     registration: id,
 }
@@ -107,6 +112,53 @@ fn write_domain(env: &mut Environment, name: &str, dict: id) -> bool {
     let saved = msg![env; dict writeToFile:path atomically:true];
     release(env, path);
     saved
+}
+
+/// How long a change can wait for the automatic write.
+const AUTOMATIC_SYNC_DELAY: Duration = Duration::from_secs(10);
+
+fn mark_dirty(env: &mut Environment, defaults: id) {
+    let name = env.objc.borrow::<NSUserDefaultsHostObject>(defaults).domain_name.clone();
+    let state = State::get(env);
+    state.dirty.insert(name);
+    state.dirty_since.get_or_insert_with(Instant::now);
+}
+
+fn mark_clean(env: &mut Environment, name: &str) {
+    let state = State::get(env);
+    state.dirty.remove(name);
+    if state.dirty.is_empty() {
+        state.dirty_since = None;
+    }
+}
+
+/// Write every changed domain. Apps don't have to call `-synchronize`: iOS
+/// writes changes by itself, also those made while the app terminates.
+///
+/// <https://developer.apple.com/documentation/foundation/userdefaults/synchronize()>
+pub(crate) fn synchronize_all(env: &mut Environment) {
+    let state = State::get(env);
+    state.dirty_since = None;
+    for name in std::mem::take(&mut state.dirty) {
+        let dict = persistent_domain(env, &name);
+        if !write_domain(env, &name, dict) {
+            log!("Warning: could not save the user defaults of {name:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn has_unsaved_changes(env: &mut Environment) -> bool {
+    !State::get(env).dirty.is_empty()
+}
+
+/// The periodic write that `-synchronize` is documented to supplement. Called
+/// from the main run loop.
+pub(crate) fn synchronize_periodically(env: &mut Environment) {
+    let since = State::get(env).dirty_since;
+    if since.is_some_and(|since| since.elapsed() >= AUTOMATIC_SYNC_DELAY) {
+        synchronize_all(env);
+    }
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -212,6 +264,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setValue:(id)val forKey:(id)key { // NSString*
     let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     () = msg![env; dict setValue:val forKey:key];
+    mark_dirty(env, this);
 }
 
 // MARK: - Additional typed getters
@@ -295,6 +348,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if dict != nil {
         () = msg![env; dict setDictionary:domain];
         write_domain(env, &name, dict);
+        mark_clean(env, &name);
     }
 }
 
@@ -306,6 +360,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let path = env.fs.home_directory().join("Library").join("Preferences")
             .join(format!("{name}.plist"));
         _ = env.fs.remove(path);
+        mark_clean(env, &name);
     }
 }
 
@@ -450,11 +505,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         () = msg![env; dict setObject:object forKey:key];
     }
+    mark_dirty(env, this);
 }
 
 - (())removeObjectForKey:(id)key {
     let dict = env.objc.borrow::<NSUserDefaultsHostObject>(this).app_domain_dict;
     () = msg![env; dict removeObjectForKey:key];
+    mark_dirty(env, this);
 }
 
 - (id)dataForKey:(id)key {
@@ -572,6 +629,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow::<NSUserDefaultsHostObject>(this);
     let name = host.domain_name.clone();
     let dict = host.app_domain_dict;
+    mark_clean(env, &name);
     write_domain(env, &name, dict)
 }
 

@@ -11,7 +11,9 @@ use super::{ui_device::*, ui_orientation};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::core_graphics::CGRect;
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
-use crate::frameworks::foundation::{ns_array, ns_string, NSInteger, NSUInteger};
+use crate::frameworks::foundation::{
+    ns_array, ns_string, ns_user_defaults, NSInteger, NSUInteger,
+};
 use crate::mem::MutPtr;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
@@ -1133,13 +1135,6 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
 
     let pool: id = msg_class![env; NSAutoreleasePool new];
-    // Real iOS apps are often killed by the OS shortly after entering the
-    // background, so persist user defaults eagerly: it's the last reliable
-    // moment to flush any data.
-    if !env.is_app_picker {
-        let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-        let _: bool = msg![env; user_defaults synchronize];
-    }
     let delegate: id = msg![env; ui_application delegate];
     if env
         .objc
@@ -1151,6 +1146,9 @@ pub(super) fn handle_did_enter_background(env: &mut Environment) {
     () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
     expire_background_tasks(env, ui_application);
     let _: () = msg![env; pool drain];
+    // Apps are often killed shortly after entering the background, so this
+    // is the last reliable moment to save what the callbacks above stored.
+    ns_user_defaults::synchronize_all(env);
     #[cfg(target_os = "android")]
     {
         env.framework_state.openal.set_playback_paused(true);
@@ -1230,10 +1228,6 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
 
     {
         let pool: id = msg_class![env; NSAutoreleasePool new];
-        if !env.is_app_picker {
-            let user_defaults: id = msg_class![env; NSUserDefaults standardUserDefaults];
-            let _: bool = msg![env; user_defaults synchronize];
-        }
         let delegate: id = msg![env; ui_application delegate];
         if env
             .objc
@@ -1257,6 +1251,8 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
         let notif_name = get_static_str(env, UIApplicationWillTerminateNotification);
         () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
         let _: () = msg![env; pool drain];
+        // Last, because apps save their state in the callbacks above.
+        ns_user_defaults::synchronize_all(env);
     };
 }
 
@@ -1495,3 +1491,43 @@ pub const CONSTANTS: ConstantExports = &[
     ),
 ];
 pub const FUNCTIONS: FunctionExports = &[export_c_func!(UIApplicationMain(_, _, _, _))];
+
+#[cfg(test)]
+mod termination_tests {
+    use super::*;
+
+    // Apps save their state in the last callbacks and rely on iOS to write
+    // it, because they are not required to call `synchronize`.
+    // https://developer.apple.com/documentation/foundation/userdefaults/synchronize()
+    #[test]
+    fn defaults_changed_by_the_last_callback_are_saved() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        let env = &mut env;
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        create_test_application(env);
+        let suite = get_static_str(env, "org.touchhle.test.termination");
+        let defaults: id = msg_class![env; NSUserDefaults alloc];
+        let defaults: id = msg![env; defaults initWithSuiteName:suite];
+
+        // Any method that changes the defaults and takes one object will do.
+        let selector = env
+            .objc
+            .lookup_selector_or_register("removeObjectForKey:", &mut env.mem);
+        let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+        let name = get_static_str(env, UIApplicationWillTerminateNotification);
+        () = msg![env; center addObserver:defaults selector:selector name:name object:nil];
+        () = msg![env; center postNotificationName:name object:nil userInfo:nil];
+        assert!(ns_user_defaults::has_unsaved_changes(env));
+
+        prepare_for_termination(env);
+        assert!(!ns_user_defaults::has_unsaved_changes(env));
+        release(env, pool);
+    }
+}

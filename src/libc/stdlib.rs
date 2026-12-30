@@ -878,6 +878,9 @@ pub(crate) fn end_guest_termination(
 ) {
     if matches!(result, GuestTermination::Signal(_)) {
         env.libc_state.mmap.log_recent_calls();
+    } else {
+        // `exit()` does not lose changes that iOS would still have written.
+        crate::frameworks::foundation::ns_user_defaults::synchronize_all(env);
     }
     echo!(
         "App called {}; ending the guest session through the return-to-host \
