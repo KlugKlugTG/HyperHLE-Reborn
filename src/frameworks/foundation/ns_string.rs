@@ -1692,6 +1692,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
+// https://developer.apple.com/documentation/foundation/nsstring/1414750-stringbyreplacingcharactersinran
+- (id)stringByReplacingCharactersInRange:(NSRange)range withString:(id)replacement {
+    let left: id = msg![env; this substringToIndex:(range.location)];
+    let right: id = msg![env; this substringFromIndex:(range.location + range.length)];
+    let start: id = msg![env; left stringByAppendingString:replacement];
+    msg![env; start stringByAppendingString:right]
+}
+
 - (id)stringByReplacingOccurrencesOfString:(id)target withString:(id)replacement {
     let length: NSUInteger = msg![env; this length];
     let range = NSRange { location: 0, length };
@@ -2865,25 +2873,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-- (id)stringByReplacingCharactersInRange:(NSRange)range withString:(id)replacement {
-    let string = to_rust_string(env, this);
-    let repl   = to_rust_string(env, replacement);
-    let mut char_indices = string.char_indices();
-    let start_byte = if range.location == 0 { 0 } else {
-        char_indices.nth(range.location as usize - 1).map(|(i, c): (usize, char)| i + c.len_utf8()).unwrap_or(string.len())
-    };
-    let mut remaining = string[start_byte..].char_indices();
-    let end_byte = if range.length == 0 { start_byte } else {
-        remaining.nth(range.length as usize - 1).map(|(i, c): (usize, char)| start_byte + i + c.len_utf8()).unwrap_or(string.len())
-    };
-    let mut result = String::with_capacity(string.len() - (end_byte - start_byte) + repl.len());
-    result.push_str(&string[..start_byte]);
-    result.push_str(&repl);
-    result.push_str(&string[end_byte..]);
-    let ns = from_rust_string(env, result);
-    autorelease(env, ns)
-}
-
 - (())encodeWithCoder:(id)coder {
     let class: Class = msg![env; coder class];
     let keyed_arch_class: Class = msg_class![env; NSKeyedArchiver class];
@@ -3005,25 +2994,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (ConstPtr<u8>)UTF8String {
     let cfstringStruct { bytes, .. } = env.mem.read(this.cast());
     bytes
-}
-
-- (id)stringByReplacingCharactersInRange:(NSRange)range withString:(id)replacement {
-    let string = to_rust_string(env, this);
-    let repl   = to_rust_string(env, replacement);
-    let mut char_indices = string.char_indices();
-    let start_byte = if range.location == 0 { 0 } else {
-        char_indices.nth(range.location as usize - 1).map(|(i, c): (usize, char)| i + c.len_utf8()).unwrap_or(string.len())
-    };
-    let mut remaining = string[start_byte..].char_indices();
-    let end_byte = if range.length == 0 { start_byte } else {
-        remaining.nth(range.length as usize - 1).map(|(i, c): (usize, char)| start_byte + i + c.len_utf8()).unwrap_or(string.len())
-    };
-    let mut result = String::with_capacity(string.len() - (end_byte - start_byte) + repl.len());
-    result.push_str(&string[..start_byte]);
-    result.push_str(&repl);
-    result.push_str(&string[end_byte..]);
-    let ns = from_rust_string(env, result);
-    autorelease(env, ns)
 }
 
 - (())encodeWithCoder:(id)coder {

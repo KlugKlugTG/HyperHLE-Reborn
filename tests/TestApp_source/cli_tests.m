@@ -8513,6 +8513,27 @@ int test_NSMethodSignature() {
   return 0;
 }
 
+int test_stringByReplacingCharactersInRange(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // The emoji is two UTF-16 code units long.
+  NSString *strings[3] = {@"a😀bcd", nil, nil};
+  strings[1] = [NSString stringWithFormat:@"a%@", @"😀bcd"];
+  strings[2] = [NSMutableString stringWithString:strings[0]];
+  int result = 0;
+  for (int i = 0; i < 3; i++) {
+    id replaced = [strings[i] stringByReplacingCharactersInRange:NSMakeRange(3, 2)
+                                                      withString:@"XYZ"];
+    id inserted = [strings[i] stringByReplacingCharactersInRange:NSMakeRange(0, 0)
+                                                      withString:@"-"];
+    if (![replaced isEqualToString:@"a😀XYZd"] ||
+        ![inserted isEqualToString:@"-a😀bcd"] ||
+        ![strings[i] isEqualToString:@"a😀bcd"])
+      result = -1 - i;
+  }
+  [pool drain];
+  return result;
+}
+
 int test_method_signature_of_missing_method(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   InvocationTarget *target = [[InvocationTarget new] autorelease];
@@ -10414,6 +10435,7 @@ struct {
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_method_signature_of_missing_method),
+    FUNC_DEF(test_stringByReplacingCharactersInRange),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
