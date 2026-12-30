@@ -260,7 +260,13 @@ impl Controls {
     ) -> bool {
         use Event::*;
         let mut draft = EDITOR.lock().unwrap();
-        let active = self.focused && !self.minimized;
+        // Only a focused window gets keyboard events, but SDL reports the focus
+        // up to 200 ms late on X11 (PENDING_FOCUS_TIME). What is typed into a
+        // text field in the meantime must not get lost.
+        // https://github.com/libsdl-org/SDL/blob/SDL2/src/video/x11/SDL_x11window.h
+        let typed =
+            self.typing && matches!(event, KeyDown { .. } | KeyUp { .. } | TextInput { .. });
+        let active = (self.focused || typed) && !self.minimized;
         let (input, down) = match *event {
             Window {
                 win_event: WindowEvent::FocusLost | WindowEvent::Minimized | WindowEvent::Close,
@@ -569,6 +575,15 @@ mod tests {
         c.typing = true;
         assert!(!send(&mut c, &key(false)));
         assert!(!send(&mut c, &text));
+        assert!(c.held.is_empty());
+
+        // Typed before SDL reports that the window got the focus.
+        c.focused = false;
+        assert!(!send(&mut c, &key(false)));
+        assert!(!send(&mut c, &text));
+        c.typing = false;
+        assert!(send(&mut c, &key(false)));
+        assert!(send(&mut c, &text));
         assert!(c.held.is_empty());
     }
 
