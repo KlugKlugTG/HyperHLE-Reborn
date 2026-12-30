@@ -12,16 +12,21 @@ apply plugin: 'com.android.application'
 apply plugin: "com.github.willir.rust.cargo-ndk-android"
 apply plugin: 'org.jetbrains.kotlin.android'
 
-static def runTouchHLEVersionTool(boolean wantBranding) {
-    return ('cargo run --package touchHLE_version' + (wantBranding ? ' -- --branding' : '')).execute().text.trim()
+static def runTouchHLEVersionTool(String arguments) {
+    return ('cargo run --package touchHLE_version' + arguments).execute().text.trim()
 }
 
 static def getTouchHLEBranding() {
-    return runTouchHLEVersionTool(/* wantBranding: */ true)
+    return runTouchHLEVersionTool(' -- --branding')
+}
+
+// Not derived from the branding: see android_id_suffix() in src/version/lib.rs.
+static def getTouchHLEApplicationIdSuffix() {
+    return runTouchHLEVersionTool(' -- --android-id-suffix')
 }
 
 static def getTouchHLEVersionName() {
-    return runTouchHLEVersionTool(/* wantBranding: */ false)
+    return runTouchHLEVersionTool('')
 }
 
 static def join(String prefix, String separator, String branding) {
@@ -110,8 +115,9 @@ android {
     }
     defaultConfig {
         def branding = getTouchHLEBranding()
+        def idSuffix = getTouchHLEApplicationIdSuffix()
         applicationId 'org.hyperhle.reborn'
-        applicationIdSuffix(branding.isEmpty() ? null : '.' + branding.toLowerCase())
+        applicationIdSuffix(idSuffix.isEmpty() ? null : '.' + idSuffix)
         resValue 'string', 'app_name', join('HyperHLE-Reborn', ' ', branding)
         buildConfigField 'String', 'APP_NAME', ('"' + join('HyperHLE-Reborn', ' ', branding) + '"')
         manifestPlaceholders = [

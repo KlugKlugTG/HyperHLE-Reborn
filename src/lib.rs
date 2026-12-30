@@ -371,7 +371,7 @@ fn run_session<T: Iterator<Item = String>>(
         if branding().is_empty() { "" } else { " " },
         VERSION,
     );
-    if GITHUB_RUN_ID.is_some() && !branding().is_empty() {
+    if GITHUB_RUN_ID.is_some() {
         echo!(
             "Built from branch {:?} of {:?} by GitHub Actions workflow run {}/{}/actions/runs/{}.",
             GITHUB_REF_NAME.unwrap(),

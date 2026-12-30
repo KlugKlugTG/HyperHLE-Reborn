@@ -7,6 +7,9 @@ pub fn main() {
     let _ = args.next().unwrap(); // skip argv[0]
     match (args.next(), args.next()) {
         (Some(x), None) if x == "--branding" => println!("{}", touchHLE_version::branding()),
+        (Some(x), None) if x == "--android-id-suffix" => {
+            println!("{}", touchHLE_version::android_id_suffix())
+        }
         (None, _) => println!("{}", touchHLE_version::VERSION),
         _ => panic!(),
     }
