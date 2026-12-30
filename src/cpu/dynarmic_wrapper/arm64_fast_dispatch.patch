@@ -19,16 +19,14 @@ linked directly go through it.
  
          code.LDAR(Wscratch0, Xhalt);
          code.CBNZ(Wscratch0, return_from_run_code);
-@@ -316,6 +316,21 @@
+@@ -316,6 +316,19 @@
              code.B(LE, return_from_run_code);
          }
  
-+        // Two loads, because the PC was usually just stored, and CPUs cannot
-+        // forward that store to a wider load.
-+        code.LDR(W0, Xstate, offsetof(A32JitState, regs) + 15 * sizeof(u32));
-+        code.LDR(W1, Xstate, offsetof(A32JitState, upper_location_descriptor));
-+        code.EOR(W2, W0, W1);
-+        code.ORR(X0, X0, X1, LSL, 32);
++        // The PC and the upper half of the location descriptor.
++        static_assert(offsetof(A32JitState, regs) + 16 * sizeof(u32) == offsetof(A32JitState, upper_location_descriptor));
++        code.LDUR(X0, Xstate, offsetof(A32JitState, regs) + 15 * sizeof(u32));
++        code.EOR(X2, X0, X0, LSR, 32);
 +        code.UBFX(X2, X2, 1, fast_dispatch_table_bits);
 +        code.LDR(X3, l_table);
 +        code.ADD(X3, X3, X2, LSL, 4);
@@ -41,7 +39,7 @@ linked directly go through it.
          code.LDR(X0, l_this);
          code.MOV(X1, Xstate);
          code.LDR(Xscratch0, l_addr);
-@@ -323,7 +338,10 @@
+@@ -323,7 +336,10 @@
          code.BR(X0);
  
          const auto fn = [](A32AddressSpace& self, A32JitState& context) -> CodePtr {
@@ -53,7 +51,7 @@ linked directly go through it.
          };
  
          code.align(8);
-@@ -331,6 +349,8 @@
+@@ -331,6 +347,8 @@
          code.dx(mcl::bit_cast<u64>(this));
          code.l(l_addr);
          code.dx(mcl::bit_cast<u64>(Common::FptrCast(fn)));
