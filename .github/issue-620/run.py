@@ -75,7 +75,7 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 80:- 80:0.5,0.55 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
+steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 80:- 80:0.5,0.55 20:-", "santa": "60:0.06,0.065 60:0.06,0.065 9:0.06,0.065 9:- 9:- 9:0.5,0.4 9:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "560s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
@@ -117,6 +117,7 @@ if game == "ben-3":
     for k, v in sorted(tot.items(), key=lambda x: -x[1][1])[:25]: print(f"{v[1]:10.0f} ms {v[0]:9} {k}")
     sd = [l for l in log.splitlines() if "STALL-DIAG" in l or re.match(r"\s*(#|\d+\.|Thread|Stack|0x)", l)]
     print("--- stall diag"); print("\n".join(x[:220] for x in sd[len(sd) // 2:len(sd) // 2 + 120]))
+print("--- DIAG"); print("\n".join(l[:330] for l in log.splitlines() if "DIAG620" in l)[:30000])
 print("--- trace")
 if game == "ben-3":
     al = log.splitlines(); ix = max([k for k, l in enumerate(al) if "found existing dir path" in l] or [0])

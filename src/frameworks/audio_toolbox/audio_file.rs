@@ -415,6 +415,7 @@ pub fn AudioFileCreateWithURL(
         user_data: Vec::new(),
     };
 
+    if let AudioFileHostObject::Real(f) = &host_object { log!("DIAG620 open {:?} {:?} packet={}", path, f.audio_description().format, f.packet_size_fixed()); } // DIAG620
     let guest_audio_file = env.mem.alloc_and_write(OpaqueAudioFileID { _filler: 0 });
     State::get(&mut env.framework_state)
         .audio_files
@@ -988,6 +989,7 @@ fn read_packets(
             packet_infos.truncate(fitting);
         }
         let total_bytes: u32 = packet_infos.iter().map(|&(_, size)| size).sum();
+        log!("DIAG620 vbr read {} packets {} bytes at {} to {:?}", packets_to_read, total_bytes, in_starting_packet, out_buffer); // DIAG620
         let mut written: usize = 0;
         let mut packets_read: u32 = 0;
 
