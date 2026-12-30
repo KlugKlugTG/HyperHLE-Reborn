@@ -19,7 +19,7 @@ G = {
 }
 game, build = sys.argv[1:3]
 for g in json.load(open("dev-scripts/compatibility/games.json")):
-    u = urllib.parse.unquote(g["url"]).split("/download/", 1)
+    u = urllib.parse.unquote(g.get("url", "")).split("/download/", 1)
     if len(u) == 2: G[g["id"]] = tuple(u[1].split("/", 1))
 item, name = G[game]
 out = Path("results").resolve(); out.mkdir(exist_ok=True)
