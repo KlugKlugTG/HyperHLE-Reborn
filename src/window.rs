@@ -17,6 +17,7 @@ pub(crate) mod desktop_controls;
 mod geometry;
 mod native_aspect_ratio;
 mod overlay_touches;
+mod touch_pacing;
 
 use crate::button_bind::MarkerAction as TouchAction;
 use crate::gles::present::present_frame;
@@ -1377,6 +1378,7 @@ pub struct Window {
     event_pump: sdl2::EventPump,
     event_queue: VecDeque<Event>,
     overlay_touches: overlay_touches::OverlayTouches,
+    touch_pacing: touch_pacing::TouchPacing,
     last_polled: Instant,
     /// The time of the poll before it, which is the step the "Bind buttons"
     /// camera integrates over.
@@ -1825,6 +1827,7 @@ impl Window {
             window,
             event_pump,
             event_queue: VecDeque::new(),
+            touch_pacing: Default::default(),
             overlay_touches: Default::default(),
             auto_taps: {
                 let mut taps = Vec::new();
@@ -2644,9 +2647,15 @@ impl Window {
                                 Event::TouchesUp(HashMap::from([(FingerId::StickToTouch, coords)]))
                             }
                         } else if !self.stick_active {
-                            // New touch
+                            // New touch. Most sticks on a screen only react to
+                            // a finger that begins to touch them in the middle.
                             self.stick_active = true;
-                            Event::TouchesDown(HashMap::from([(FingerId::StickToTouch, coords)]))
+                            let center = (x + w / 2.0, y + h / 2.0);
+                            let center = transform_input_coords(self, center, true);
+                            let touch = (FingerId::StickToTouch, center);
+                            self.event_queue
+                                .push_back(Event::TouchesDown(HashMap::from([touch])));
+                            Event::TouchesMove(HashMap::from([(FingerId::StickToTouch, coords)]))
                         } else {
                             // Move existing touch
                             Event::TouchesMove(HashMap::from([(FingerId::StickToTouch, coords)]))
@@ -3048,9 +3057,26 @@ impl Window {
             self.auto_taps
                 .retain(|(tap_frame, _, _)| *tap_frame > frame);
         }
-        self.high_priority_event
-            .take()
-            .or_else(|| self.event_queue.pop_front())
+        if let Some(event) = self.high_priority_event.take() {
+            return Some(event);
+        }
+        let now = Instant::now();
+        let frame = crate::frameworks::opengles::presented_frames();
+        self.touch_pacing.update(frame, now);
+        if self
+            .touch_pacing
+            .is_early(self.event_queue.front()?, now)
+        {
+            return None;
+        }
+        let event = self.event_queue.pop_front()?;
+        self.touch_pacing.handled(&event);
+        Some(event)
+    }
+
+    /// Whether [Self::pop_event] has kept an event for the next frame.
+    pub fn has_early_event(&self) -> bool {
+        !self.event_queue.is_empty()
     }
 
     fn controller_added(&mut self, joystick_idx: u32) {
@@ -3082,8 +3108,12 @@ impl Window {
         log!("Warning: Controller disconnected: {}", controller.name());
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub fn init_desktop_controls(&mut self, app_id: &str) {
-        self.desktop = Some(desktop_controls::Controls::new(app_id));
+    pub fn init_desktop_controls(&mut self, app_id: &str, options: &Options) {
+        // Same as for `--stick-to-touch=` in [Self::poll_for_events].
+        let scale = NonZeroU32::new(1).unwrap();
+        let screen = size_for_orientation(self.device_family, self.device_orientation, scale);
+        let stick = options.stick_to_touch;
+        self.desktop = Some(desktop_controls::Controls::new(app_id, stick, screen));
         echo!("F6 edits desktop controls, F7 toggles them, Esc releases the mouse.");
     }
 

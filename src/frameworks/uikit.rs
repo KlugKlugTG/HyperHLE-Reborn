@@ -10,7 +10,7 @@
 //! will probably take a lot of shortcuts.
 
 use crate::{msg, msg_class, Environment};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 mod orientation_diagnostics;
 mod ui_orientation;
@@ -1276,7 +1276,16 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         }
     }
 
-    next_rotation.into_iter().chain(ui_accelerometer::handle_accelerometer(env)).min()
+    // Look again soon if an event has to wait for the app's next frame.
+    let next_event = env
+        .window()
+        .has_early_event()
+        .then(|| Instant::now() + Duration::from_millis(4));
+    next_rotation
+        .into_iter()
+        .chain(ui_accelerometer::handle_accelerometer(env))
+        .chain(next_event)
+        .min()
 }
 
 #[cfg(test)]

@@ -118,6 +118,8 @@ Compatibility:
 
 Usability:
 
+- Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)
+- The WASD keys use the place of the stick from `--stick-to-touch=`, if it is known for a game and there is no layout from the F6 editor. (#665)
 - Apps in the app picker can be moved to another place or page, and put into folders: hold an icon until all of them jiggle, then drag it. The order, the folders and their names are kept. (#404)
 - Shortcuts to apps can be added to the desktop on Windows, macOS and Linux, and to the home screen on Android: hold an icon until all of them jiggle, then tap it. Shortcuts start an app with the settings from the app picker. (#579)
 - Apps that are launched automatically (`HyperHLE_auto_launch.txt`) use the settings from the app picker, too.

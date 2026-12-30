@@ -56,6 +56,8 @@ pub(crate) unsafe fn editor_scene(
 pub(super) struct Controls {
     app_id: String,
     profile: Profile,
+    /// Layout for this app if the user hasn't changed it
+    defaults: Profile,
     enabled: bool,
     focused: bool,
     minimized: bool,
@@ -71,14 +73,28 @@ pub(super) struct Controls {
 }
 
 impl Controls {
-    pub(super) fn new(app_id: &str) -> Self {
-        Self::with_profile(app_id, Profile::load(app_id))
+    /// `stick` is where the app's stick is, if known: x, y, width and height,
+    /// on a screen of the given size.
+    pub(super) fn new(
+        app_id: &str,
+        stick: Option<(f32, f32, f32, f32)>,
+        screen: (u32, u32),
+    ) -> Self {
+        let mut defaults = Profile::default();
+        if let Some(stick) = stick {
+            defaults.set_stick(stick, screen);
+        }
+        let profile = Profile::load(app_id).unwrap_or_else(|| defaults.clone());
+        let mut controls = Self::with_profile(app_id, profile);
+        controls.defaults = defaults;
+        controls
     }
 
     fn with_profile(app_id: &str, profile: Profile) -> Self {
         Self {
             app_id: app_id.to_owned(),
             profile,
+            defaults: Profile::default(),
             enabled: true,
             focused: true,
             minimized: false,
@@ -372,7 +388,9 @@ impl Controls {
             } else {
                 self.release();
                 *mouse_tilt = None;
-                *draft = Some(Editor::new(self.profile.clone()));
+                let mut editor = Editor::new(self.profile.clone());
+                editor.defaults = self.defaults.clone();
+                *draft = Some(editor);
             }
             return true;
         }

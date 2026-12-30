@@ -30,8 +30,15 @@ use crate::Environment;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+
+/// How many times the app has presented a renderbuffer.
+static FRAME_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub fn presented_frames() -> u64 {
+    FRAME_COUNTER.load(Ordering::Relaxed)
+}
 
 #[derive(Copy, Clone)]
 struct EaglPresentOptions {
@@ -1479,8 +1486,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     // sink"). The milestones are roughly logarithmic so they cover the range
     // from sub-second to ~10 minutes at 60 FPS without flooding.
     {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static FRAME_COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = FRAME_COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
         if matches!(n, 10 | 60 | 300 | 1800 | 3600 | 7200 | 18000 | 36000) {
             log!(

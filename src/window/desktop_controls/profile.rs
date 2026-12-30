@@ -162,6 +162,20 @@ impl Profile {
         self.inputs().any(|i| i == input)
     }
 
+    /// Put the stick into a rectangle on a screen of the given size.
+    pub(super) fn set_stick(&mut self, rect: (f32, f32, f32, f32), screen: (u32, u32)) {
+        let (x, y, w, h) = rect;
+        let (width, height) = (screen.0 as f32, screen.1 as f32);
+        let old = self.stick;
+        self.stick = Area {
+            center: ((x + w / 2.0) / width, (y + h / 2.0) / height),
+            radius: w.min(h) / 2.0 / width.min(height),
+        };
+        if !self.valid() {
+            self.stick = old;
+        }
+    }
+
     fn valid(&self) -> bool {
         let point = |(x, y)| (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y);
         let mut seen = HashSet::new();
@@ -175,19 +189,18 @@ impl Profile {
             && self.inputs().all(|i| !i.reserved() && seen.insert(i))
     }
 
-    pub(super) fn load(app_id: &str) -> Self {
+    pub(super) fn load(app_id: &str) -> Option<Self> {
         Self::load_from(&profile_path(
             crate::paths::user_data_base_path().as_ref(),
             app_id,
         ))
     }
 
-    fn load_from(path: &Path) -> Self {
+    fn load_from(path: &Path) -> Option<Self> {
         fs::read(path)
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .filter(Self::valid)
-            .unwrap_or_default()
     }
 
     pub(super) fn save(&self, app_id: &str) -> io::Result<()> {
@@ -238,6 +251,19 @@ mod tests {
     }
 
     #[test]
+    fn stick_can_be_put_into_a_rectangle() {
+        let mut profile = Profile::default();
+        profile.set_stick((30.0, 200.0, 90.0, 96.0), (480, 320));
+        assert_eq!(profile.stick.center, (75.0 / 480.0, 248.0 / 320.0));
+        assert_eq!(profile.stick.radius, 45.0 / 320.0);
+        // Not on the screen
+        let old = profile.clone();
+        profile.set_stick((900.0, 0.0, 90.0, 90.0), (480, 320));
+        profile.set_stick((0.0, 0.0, 0.0, 0.0), (480, 320));
+        assert_eq!(profile, old);
+    }
+
+    #[test]
     fn each_bundle_keeps_its_own_layout_and_settings() {
         let timestamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -259,13 +285,13 @@ mod tests {
             position: (1.0, 0.05),
         });
         profile.save_to(&first).unwrap();
-        assert_eq!(Profile::load_from(&first), profile);
-        assert_eq!(Profile::load_from(&second), Profile::default());
+        assert_eq!(Profile::load_from(&first).unwrap(), profile);
+        assert_eq!(Profile::load_from(&second), None);
         profile.capture = Input::Key(Scancode::D);
         assert!(profile.save_to(&first).is_err());
-        assert_eq!(Profile::load_from(&first).look_speed, 2.3);
+        assert_eq!(Profile::load_from(&first).unwrap().look_speed, 2.3);
         fs::write(&first, "{").unwrap();
-        assert_eq!(Profile::load_from(&first), Profile::default());
+        assert_eq!(Profile::load_from(&first), None);
         fs::remove_dir_all(base).unwrap();
     }
 

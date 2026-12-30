@@ -432,3 +432,6 @@ local.gorebox.ios6: --linux-arm-syscalls
 # contacts its server (its connect error handler is empty). With a network and
 # a dead server, its timeout closes the overlay.
 com.gamevil.nom5: --report-network-reachable
+
+# Granny: where the stick is, for gamepads and the WASD keys.
+com.dvloper.granny: --stick-to-touch=29,203,90,90

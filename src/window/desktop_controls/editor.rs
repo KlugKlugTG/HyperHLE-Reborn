@@ -57,6 +57,8 @@ struct Drag {
 
 pub(super) struct Editor {
     pub(super) profile: Profile,
+    /// What "Defaults" restores
+    pub(super) defaults: Profile,
     mode: Mode,
     drag: Option<Drag>,
     bottom: bool,
@@ -149,6 +151,7 @@ impl Editor {
     pub(super) fn new(profile: Profile) -> Self {
         Self {
             profile,
+            defaults: Profile::default(),
             mode: Mode::Edit,
             drag: None,
             bottom: false,
@@ -225,7 +228,7 @@ impl Editor {
                 }
             }
             Action::Defaults if self.mode == Mode::ConfirmReset => {
-                self.profile = Profile::default();
+                self.profile = self.defaults.clone();
                 self.cancel_drag();
             }
             Action::Defaults => self.mode = Mode::ConfirmReset,

@@ -301,6 +301,9 @@ Game controller options:
         stick to control a touch within a 100x100 pixel region starting at
         (10,10) on the screen.
 
+        On desktop platforms, this is also where the movement keys (WASD) are
+        used by default. Press F6 in a game to change them.
+
         Except where specified in HyperHLE_default_options.txt, this is not used
         by default. There is however a virtual cursor that is controlled by the
         right analog stick (tap/hold by pressing the stick or right shoulder
