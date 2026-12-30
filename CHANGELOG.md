@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- A thread that locks a normal mutex twice now waits until another thread unlocks it, like on a real device, instead of continuing at once. Games use this to wait for their loader threads. Payback 2 started its races before the textures were loaded and used up all memory, so the scenery was missing or in wrong colors and the race froze.
+- Games that need iOS 7 or later no longer run on an iPhone 3GS if no device is chosen in the settings, but on the oldest model that got the iOS version they need. This gives them more memory and a Retina display.
 - Arrays and dictionaries inside of property lists can be changed, like on a real device. Bunny In Island couldn't store its scores and progress correctly after a level was finished. (#663)
 - Converting more characters than a string has with `-[NSString getBytes:maxLength:…]` or `CFStringGetBytes()` now also copies the terminating zero, like on a real device. The Chronicles of Inotia 2 made the key for its saved games from what followed the device ID, so it couldn't load them again. Games that were saved with an older version stay unreadable. (#416)
 - H.264 movies with start codes and access unit delimiters within their samples are no longer black, a damaged picture no longer ends a movie, and `AVPlayerLayer` keeps the proportions of the video as set with `videoGravity`. Fixes the intro of Liberation Maiden. (#675)

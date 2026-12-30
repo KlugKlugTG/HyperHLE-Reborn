@@ -4643,6 +4643,44 @@ int test_pthread_mutex_errors(void) {
   return 0;
 }
 
+static pthread_mutex_t signal_mutex;
+static volatile int signal_mutex_work_done;
+
+static void *signal_mutex_worker(void *arg) {
+  usleep(20000);
+  signal_mutex_work_done = 1;
+  pthread_mutex_unlock(&signal_mutex);
+  return NULL;
+}
+
+// A normal mutex does not look at its owner: locking it twice waits until
+// another thread unlocks it. Payback 2 waits for its loader threads that way.
+// https://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_lock.html
+int test_pthread_mutex_as_signal() {
+  signal_mutex_work_done = 0;
+  if (pthread_mutex_init(&signal_mutex, NULL) != 0)
+    return -1;
+  if (pthread_mutex_lock(&signal_mutex) != 0)
+    return -2;
+  pthread_t worker;
+  if (pthread_create(&worker, NULL, signal_mutex_worker, NULL) != 0)
+    return -3;
+  if (pthread_mutex_lock(&signal_mutex) != 0)
+    return -4;
+  if (!signal_mutex_work_done)
+    return -5;
+  // The second lock is held now, and one unlock releases it.
+  if (pthread_mutex_trylock(&signal_mutex) != EBUSY)
+    return -6;
+  if (pthread_mutex_unlock(&signal_mutex) != 0)
+    return -7;
+  if (pthread_mutex_trylock(&signal_mutex) != 0)
+    return -8;
+  pthread_mutex_unlock(&signal_mutex);
+  pthread_join(worker, NULL);
+  return pthread_mutex_destroy(&signal_mutex) == 0 ? 0 : -9;
+}
+
 int test_pthread_mutex_normal() {
   pthread_mutexattr_t attr;
   if (pthread_mutexattr_init(&attr) != 0)
@@ -11257,6 +11295,7 @@ struct {
     FUNC_DEF(test_cond_timedwait_relative_keeps_subsecond_timeout),
     FUNC_DEF(test_pthread_mutex_errors),
     FUNC_DEF(test_pthread_mutex_normal),
+    FUNC_DEF(test_pthread_mutex_as_signal),
     FUNC_DEF(test_pthread_mutex_recursive_trylock),
     XFUNC_DEF(test_CFMutableDictionary_NullCallbacks),
     XFUNC_DEF(test_CFMutableDictionary_CustomCallbacks_PrimitiveTypes),

@@ -216,8 +216,17 @@ impl Bundle {
                 DeviceFamily::iPhone6
             }
         } else {
-            model
+            // An app never ran on a model that did not get the iOS version it
+            // needs, and can depend on what the newer ones have, like RAM.
+            model.at_least_os(self.minimum_os_version_number())
         }
+    }
+
+    /// `MinimumOSVersion` as (major, minor), zero where it can't be parsed.
+    pub(crate) fn minimum_os_version_number(&self) -> (u32, u32) {
+        let version = self.minimum_os_version().unwrap_or_default();
+        let mut parts = version.split('.').map(|part| part.parse().unwrap_or(0));
+        (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
     }
 
     pub fn executable_path(&self) -> GuestPathBuf {
@@ -719,6 +728,37 @@ mod device_selection_tests {
         assert_eq!(bundle.select_device_family(Some(iPhone5), None), iPadMini2);
         bundle.plist.remove("UIRequiredDeviceCapabilities");
         assert_eq!(bundle.select_device_family(None, None), iPad2);
+    }
+
+    // https://en.wikipedia.org/wiki/List_of_iOS_and_iPadOS_devices
+    #[test]
+    fn the_model_supports_the_minimum_os_version() {
+        use DeviceFamily::*;
+        let mut bundle = Bundle::new_fake_bundle();
+        let mut select = |version: &str, families: &[u64], screen| {
+            let families = families.iter().map(|&family| Value::from(family));
+            bundle
+                .plist
+                .insert("UIDeviceFamily".into(), Value::Array(families.collect()));
+            bundle
+                .plist
+                .insert("MinimumOSVersion".into(), Value::String(version.into()));
+            (
+                bundle.select_device_family(None, screen),
+                bundle.select_device_family(Some(iPhone3GS), screen),
+            )
+        };
+        assert_eq!(select("3.0", &[1], None).0, iPhone3GS);
+        assert_eq!(select("6.1.3", &[1], None).0, iPhone3GS);
+        assert_eq!(select("7.0", &[1], None).0, iPhone4);
+        // The user's choice stays.
+        assert_eq!(select("8.0", &[1, 2], None), (iPhone4s, iPhone3GS));
+        assert_eq!(select("8.0", &[1, 2], Some(iPhone5)).0, iPhone5);
+        assert_eq!(select("8.0", &[1, 2], Some(iPad2)).0, iPad2);
+        assert_eq!(select("10", &[1], None).0, iPhone5);
+        assert_eq!(select("10.0", &[2], None).0, iPad4);
+        assert_eq!(select("11.0", &[1], None).0, iPhone5);
+        assert_eq!(select("nonsense", &[1], None).0, iPhone3GS);
     }
 
     // https://developer.apple.com/documentation/bundleresources/information-property-list/uirequireddevicecapabilities

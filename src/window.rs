@@ -418,6 +418,50 @@ impl DeviceFamily {
         }
     }
 
+    /// The last iOS version (major, minor) Apple released for the model.
+    /// <https://en.wikipedia.org/wiki/List_of_iOS_and_iPadOS_devices>
+    pub fn last_os_version(&self) -> (u32, u32) {
+        match self {
+            DeviceFamily::iPhone | DeviceFamily::iPodTouch => (3, 1),
+            DeviceFamily::iPhone3G | DeviceFamily::iPodTouch2 => (4, 2),
+            DeviceFamily::iPad | DeviceFamily::iPodTouch3 => (5, 1),
+            DeviceFamily::iPhone3GS | DeviceFamily::iPodTouch4 => (6, 1),
+            DeviceFamily::iPhone4 => (7, 1),
+            DeviceFamily::iPhone4s
+            | DeviceFamily::iPad2
+            | DeviceFamily::iPad3
+            | DeviceFamily::iPadMini
+            | DeviceFamily::iPodTouch5 => (9, 3),
+            DeviceFamily::iPhone5 | DeviceFamily::iPhone5c | DeviceFamily::iPad4 => (10, 3),
+            DeviceFamily::iPhone6 | DeviceFamily::iPadMini2 | DeviceFamily::iPadMini3 => (12, 5),
+            DeviceFamily::iPad5 => (16, 7),
+        }
+    }
+
+    /// This model, or if it never got the iOS version an app needs, the
+    /// oldest model of the same kind that did. Newer systems than the models
+    /// know get the last model with a 32-bit processor.
+    pub fn at_least_os(self, minimum: (u32, u32)) -> DeviceFamily {
+        if self.last_os_version() >= minimum {
+            return self;
+        }
+        let successors = if self.is_ipad() {
+            [DeviceFamily::iPad2, DeviceFamily::iPad4].as_slice()
+        } else {
+            [
+                DeviceFamily::iPhone3GS,
+                DeviceFamily::iPhone4,
+                DeviceFamily::iPhone4s,
+                DeviceFamily::iPhone5,
+            ]
+            .as_slice()
+        };
+        *successors
+            .iter()
+            .find(|model| model.last_os_version() >= minimum)
+            .unwrap_or(successors.last().unwrap())
+    }
+
     /// Amount of physical RAM (in bytes) the modelled device shipped with.
     ///
     /// Used by `NSProcessInfo.physicalMemory`, the `host_statistics`
