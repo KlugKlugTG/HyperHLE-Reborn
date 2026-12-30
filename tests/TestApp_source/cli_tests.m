@@ -10258,6 +10258,21 @@ typedef struct {
 - (void)layoutIfNeeded;
 @end
 
+// UIKit keeps its fonts, so an app that doesn't retain one can still use it.
+static int test_UIFont_is_shared(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  UIFont *font = [UIFont systemFontOfSize:23];
+  [pool drain];
+  pool = [[NSAutoreleasePool alloc] init];
+  int result = 0;
+  if ([UIFont systemFontOfSize:23] != font || ![font isKindOfClass:[UIFont class]])
+    result = -1;
+  else if ([UIFont systemFontOfSize:24] == font)
+    result = -2;
+  [pool drain];
+  return result;
+}
+
 // The title is next to the image, and both are centered together.
 // https://developer.apple.com/documentation/uikit/uibutton
 static int test_UIButton_image_and_title(void) {
@@ -11104,6 +11119,7 @@ struct {
     FUNC_DEF(test_layer_snapshot_coordinates),
     FUNC_DEF(test_button_factory_uses_receiver),
     FUNC_DEF(test_UIButton_image_and_title),
+    FUNC_DEF(test_UIFont_is_shared),
     FUNC_DEF(test_keyframe_animation_inherits_timing),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
