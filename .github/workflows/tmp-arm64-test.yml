@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - {name: head, ref: ''}
-          - {name: before, ref: cf9c507}
+          - {name: before, ref: cf9c5076a0366a18c2a938f1d9c94468d4076e6a}
     env:
       CFLAGS: -std=gnu17
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -34,7 +34,8 @@ jobs:
           ALSOFT_DRIVERS=null cargo test --lib --locked --no-run 2>&1 | tail -3
           rc=0; ALSOFT_DRIVERS=null cargo test --lib --locked -- --test-threads=1 > t.txt 2>&1 || rc=$?
           grep -a "Running" -A100000 t.txt | grep -avE "\.\.\. ok$" | tail -60; tail -5 t.txt; echo "exit $rc"
-          exe=$(ls -t target/debug/deps/touchHLE-* target/debug/build/touchHLE/*/out/touchHLE-* 2>/dev/null | grep -v "\.d$" | head -1)
-          if [ $rc != 0 ]; then sudo apt-get install -y -qq gdb > /dev/null; ALSOFT_DRIVERS=null gdb -batch -ex "handle SIGPIPE nostop" -ex run -ex bt -ex "info registers pc sp lr" -ex "x/6i \$pc-12" --args $exe --test-threads=1 2>&1 | tail -60 | cut -c1-300; fi
+          exe=$(grep -aoE "Running unittests src/lib.rs \\([^)]*" t.txt | cut -d"(" -f2); ls -la $exe
+          if [ $rc != 0 ]; then sudo apt-get install -y -qq gdb > /dev/null; ALSOFT_DRIVERS=null timeout 120 gdb -batch -ex "handle SIGSEGV nostop noprint pass" -ex "handle SIGPIPE nostop" -ex run -ex 'p $_siginfo' -ex "bt 20" -ex "info registers" -ex 'x/24i $pc-48' -ex 'info symbol $pc' --args $exe --test-threads=1 guarded_null 2>&1 | tail -90 | cut -c1-300; fi
+          ALSOFT_DRIVERS=null $exe --test-threads=1 --skip guarded_null > u.txt 2>&1 || true; grep -avE "\.\.\. ok$" u.txt | tail -12
           exit $rc
         shell: bash
