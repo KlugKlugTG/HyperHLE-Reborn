@@ -326,6 +326,83 @@ pub(super) fn box_kvc_ivar_value(
     Some(boxed)
 }
 
+/// Store a value in an instance variable, for `-setValue:forKey:` without a
+/// setter. Numbers and structs are unwrapped from their `NSNumber` or
+/// `NSValue`; objects are retained, and nil is allowed for them only.
+/// Returns whether the value fits the variable's `@encode` type.
+/// <https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/SearchImplementation.html>
+pub(super) fn set_kvc_ivar_value(
+    env: &mut Environment,
+    ivar_ptr: crate::mem::MutPtr<crate::mem::GuestUSize>,
+    encoding: &[u8],
+    value: id,
+) -> bool {
+    use crate::mem::MutVoidPtr;
+    let ptr: MutVoidPtr = ivar_ptr.cast();
+    macro_rules! store {
+        ($ty:ty, $getter:ident) => {{
+            let number: $ty = msg![env; value $getter];
+            env.mem.write(ptr.cast(), number);
+        }};
+    }
+    let kind = encoding.first().copied().unwrap_or(b'@');
+    if matches!(kind, b'@' | b'#') {
+        crate::objc::retain(env, value);
+        let old: id = env.mem.read(ptr.cast());
+        env.mem.write(ptr.cast(), value);
+        crate::objc::release(env, old);
+        return true;
+    }
+    if value == crate::objc::nil {
+        return false;
+    }
+    let class: Class = msg![env; value class];
+    let value_class = env.objc.get_known_class("NSValue", &mut env.mem);
+    let string_class = env.objc.get_known_class("NSString", &mut env.mem);
+    if kind == b'{' {
+        if !env.objc.class_is_subclass_of(class, value_class) {
+            return false;
+        }
+        let stored: crate::mem::ConstPtr<u8> = msg![env; value objCType];
+        if env.mem.cstr_at(stored) != encoding {
+            return false;
+        }
+        () = msg![env; value getValue:ptr];
+        return true;
+    }
+    // Foundation asks for -floatValue and so on, which strings have as well.
+    if !env.objc.class_is_subclass_of(class, value_class)
+        && !env.objc.class_is_subclass_of(class, string_class)
+    {
+        return false;
+    }
+    let is_string = env.objc.class_is_subclass_of(class, string_class);
+    match kind {
+        b'f' => store!(f32, floatValue),
+        b'd' => store!(f64, doubleValue),
+        b'i' | b'l' => store!(i32, intValue),
+        b'q' => store!(i64, longLongValue),
+        b'B' => store!(bool, boolValue),
+        b'c' | b's' | b'C' | b'S' | b'I' | b'L' | b'Q' if is_string => {
+            let number: i64 = msg![env; value longLongValue];
+            match kind {
+                b'c' | b'C' => env.mem.write(ptr.cast(), number as u8),
+                b's' | b'S' => env.mem.write(ptr.cast(), number as u16),
+                b'Q' => env.mem.write(ptr.cast(), number as u64),
+                _ => env.mem.write(ptr.cast(), number as u32),
+            }
+        }
+        b'c' => store!(i8, charValue),
+        b'C' => store!(u8, unsignedCharValue),
+        b's' => store!(i16, shortValue),
+        b'S' => store!(u16, unsignedShortValue),
+        b'I' | b'L' => store!(u32, unsignedIntValue),
+        b'Q' => store!(u64, unsignedLongLongValue),
+        _ => return false,
+    }
+    true
+}
+
 pub(super) fn kvc_setter_argument_type(
     env: &mut Environment,
     class: Class,

@@ -16,7 +16,7 @@ use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::foundation::ns_thread::{self, detach_new_thread_inner};
 use crate::libc::semaphore::{host_create_semaphore, host_destroy_semaphore, sem_post, sem_wait};
-use crate::mem::MutVoidPtr;
+use crate::mem::{GuestUSize, MutPtr, MutVoidPtr};
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_send, msg_send_no_type_checking, nil, objc_classes,
     release, retain, Class, ClassExports, NSZonePtr, ObjC, TrivialHostObject, SEL,
@@ -28,7 +28,7 @@ use std::sync::Mutex;
 mod kvc_helpers;
 use self::kvc_helpers::{
     box_kvc_getter_result, box_kvc_ivar_value, kvc_setter_argument_encoding,
-    send_numeric_kvc_setter, send_nsvalue_kvc_setter,
+    send_numeric_kvc_setter, send_nsvalue_kvc_setter, set_kvc_ivar_value,
 };
 
 // Хранилище для динамических свойств KVC (когда NIB устанавливает кастомные IBOutlet на базовые классы)
@@ -353,6 +353,27 @@ pub(crate) fn invoke_cxx_destructors(env: &mut Environment, object: id) {
     invoke_cxx_destructors_for_classes(env, object, &hierarchy);
 }
 
+/// The instance variable that key-value coding uses for a key, and its
+/// `@encode` type.
+fn kvc_ivar(
+    env: &Environment,
+    object: id,
+    key: &str,
+) -> Option<(MutPtr<GuestUSize>, Vec<u8>)> {
+    let mut capitalized = key.to_owned();
+    if let Some(first) = capitalized.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    [
+        format!("_{key}"),
+        format!("_is{capitalized}"),
+        key.to_owned(),
+        format!("is{capitalized}"),
+    ]
+    .iter()
+    .find_map(|name| env.objc.object_lookup_ivar_with_type(&env.mem, object, name))
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -612,6 +633,17 @@ pub const CLASSES: ClassExports = objc_classes! {
                 return;
             }
         }
+        let access: SEL = env.objc.register_host_selector(
+            "accessInstanceVariablesDirectly".to_string(),
+            &mut env.mem,
+        );
+        if msg_send(env, (class, access)) {
+            if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_string) {
+                if set_kvc_ivar_value(env, ivar_ptr, &encoding, nil) {
+                    return;
+                }
+            }
+        }
         // Per Apple's KVC contract: when -setValue:forKey: receives nil for
         // a key that maps to a scalar (non-object) property, it must call
         // -setNilValueForKey: on the receiver. The default NSObject impl of
@@ -710,15 +742,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         .register_host_selector("accessInstanceVariablesDirectly".to_string(), &mut env.mem);
     let access_ivars: bool = msg_send(env, (class, access_sel));
     if access_ivars {
-        if let Some(ivar_ptr) = env.objc
-            .object_lookup_ivar(&env.mem, this, &format!("_{key_string}"))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("_is{camel_case_key_string}")))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("{key_string}")))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("is{camel_case_key_string}")))
-        {
-            retain(env, value);
-            env.mem.write(ivar_ptr.cast(), value);
-            return;
+        if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_string) {
+            if set_kvc_ivar_value(env, ivar_ptr, &encoding, value) {
+                return;
+            }
         }
     }
 
@@ -1145,25 +1172,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     // 2. Чтение реальных ivars
     let class = msg![env; this class];
-    if let Some(access_sel) = env.objc.lookup_selector("accessInstanceVariablesDirectly") {
-        if env.objc.class_has_method(class, access_sel) {
-            let access_ivars: bool = msg_send(env, (class, access_sel));
-            if access_ivars {
-                if let Some((ivar_ptr, encoding)) = env.objc
-                    .object_lookup_ivar_with_type(&env.mem, this, &format!("_{key_str}"))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("_is{camel_case_key_string}")))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("{key_str}")))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("is{camel_case_key_string}")))
-                {
-                    if !encoding.is_empty() {
-                        if let Some(boxed) = box_kvc_ivar_value(env, ivar_ptr, &encoding) {
-                            return boxed;
-                        }
-                    }
-                    let val: id = env.mem.read(ivar_ptr.cast());
-                    return val;
-                }
+    let access_sel = env
+        .objc
+        .register_host_selector("accessInstanceVariablesDirectly".to_string(), &mut env.mem);
+    if msg_send(env, (class, access_sel)) {
+        if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_str) {
+            if let Some(boxed) = box_kvc_ivar_value(env, ivar_ptr, &encoding) {
+                return boxed;
             }
+            return env.mem.read(ivar_ptr.cast());
         }
     }
 
