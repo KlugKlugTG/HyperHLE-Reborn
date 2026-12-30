@@ -1592,12 +1592,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     let bytes_size = bytes.len() as GuestUSize;
     let total_size: GuestUSize = bytes_size + null_size;
-    let c_string: MutPtr<u8> = env.mem.alloc(total_size).cast();
+    // Peggle passes a single UTF-16 character on as a wchar_t string, which
+    // is four bytes wide on iOS, so it reads past our terminator. Malloc hands
+    // out multiples of 16 bytes there: clear all of that, so that no garbage
+    // follows the string.
+    // https://developer.apple.com/library/archive/documentation/Performance/Conceptual/ManagingMemory/Articles/MemoryAlloc.html
+    let alloc_size = total_size.next_multiple_of(16);
+    let c_string: MutPtr<u8> = env.mem.alloc(alloc_size).cast();
 
-    _ = env.mem.bytes_at_mut(c_string, bytes_size).write(&bytes).unwrap();
-    for i in 0..null_size {
-        env.mem.write(c_string + bytes_size + i, b'\0');
-    }
+    let buffer = env.mem.bytes_at_mut(c_string, alloc_size);
+    buffer[..bytes.len()].copy_from_slice(&bytes);
+    buffer[bytes.len()..].fill(0);
 
     let _: id = msg_class![env; NSData dataWithBytesNoCopy:(c_string.cast_void()) length:total_size];
     c_string.cast_const()

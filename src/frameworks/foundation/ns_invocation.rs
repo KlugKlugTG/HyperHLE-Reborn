@@ -7,12 +7,12 @@
 
 use crate::abi::{extend_stack_for_args, write_next_arg};
 use crate::cpu::Cpu;
-use crate::frameworks::foundation::{NSGetSizeAndAlignment, NSInteger, NSUInteger};
+use crate::frameworks::foundation::{ns_string, NSGetSizeAndAlignment, NSInteger, NSUInteger};
 use crate::libc::string::strdup;
 use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, objc_msgSend, objc_msgSend_stret_from_host,
-    release, retain, ClassExports, HostObject, NSZonePtr, SEL,
+    autorelease, id, msg, msg_class, nil, objc_classes, objc_exception_throw, objc_msgSend,
+    objc_msgSend_stret_from_host, release, retain, ClassExports, HostObject, NSZonePtr, SEL,
 };
 use crate::Environment;
 
@@ -57,6 +57,22 @@ struct NSInvocationHostObject {
     return_value: Vec<u8>,
 }
 impl HostObject for NSInvocationHostObject {}
+
+/// Apple: "This method raises `NSInvalidArgumentException` if `index` is
+/// greater than the actual number of arguments for the selector."
+/// <https://developer.apple.com/documentation/foundation/nsinvocation/1437834-setargument>
+fn raise_out_of_bounds(env: &mut Environment, method: &str, index: NSInteger, count: usize) {
+    let reason = format!(
+        "*** -[NSInvocation {method}]: index ({index}) out of bounds [-1, {}]",
+        count as i64 - 1
+    );
+    let name = ns_string::get_static_str(env, "NSInvalidArgumentException");
+    let reason = ns_string::from_rust_string(env, reason);
+    autorelease(env, reason);
+    let exception: id = msg_class![env; NSException exceptionWithName:name
+                                                  reason:reason userInfo:nil];
+    objc_exception_throw(env, exception);
+}
 
 /// Type encoding without `const`, `in`, `oneway` etc.
 fn unqualified_type(encoding: &str) -> &str {
@@ -447,7 +463,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
         _ => {
             let index = index as usize;
-            let Some(&Some(arg_loc)) = host.arguments.get(index) else {
+            let Some(&arg_loc) = host.arguments.get(index) else {
+                let count = host.arguments.len();
+                raise_out_of_bounds(env, "getArgument:atIndex:", index as NSInteger, count);
+                return;
+            };
+            let Some(arg_loc) = arg_loc else {
                 return;
             };
             let size = host.argument_sizes[index];
@@ -474,7 +495,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let idx = idx as usize;
     let host = env.objc.borrow::<NSInvocationHostObject>(this);
     let arguments_retained = host.arguments_retained;
-    assert!(idx < host.arguments.len());
+    if idx >= host.arguments.len() {
+        let count = host.arguments.len();
+        raise_out_of_bounds(env, "setArgument:atIndex:", idx as NSInteger, count);
+        return;
+    }
     let prev_arg = host.arguments[idx];
     let size = host.argument_sizes[idx];
     let arg_type = unqualified_type(&host.argument_types[idx]).to_string();
@@ -683,10 +708,7 @@ mod tests {
         assert_eq!(argument_words("B", &[1]), [1]);
         assert_eq!(argument_words("s", &[0xfe, 0xff]), [0xffff_fffe]);
         assert_eq!(argument_words("S", &[0xfe, 0xff]), [0xfffe]);
-        assert_eq!(
-            argument_words("d", &1.0f64.to_le_bytes()),
-            [0, 0x3ff0_0000]
-        );
+        assert_eq!(argument_words("d", &1.0f64.to_le_bytes()), [0, 0x3ff0_0000]);
         assert_eq!(
             argument_words("r{CGPoint=ff}", &[1, 0, 0, 0, 2, 0, 0, 0]),
             [1, 2]

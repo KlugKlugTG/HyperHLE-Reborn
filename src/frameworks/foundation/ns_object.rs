@@ -266,8 +266,15 @@ fn perform_selector_on_thread(
 /// `NSInvocation` needs them for `-getReturnValue:` and for float arguments.
 /// Host-implemented methods have none, so for those every argument is assumed
 /// to be an object and the return type to be void.
+///
+/// There is no signature for a method that doesn't exist. Fieldrunners looks
+/// up one for each touch handler, and not all of its buttons have one.
+/// <https://developer.apple.com/documentation/objectivec/nsobject/1571960-methodsignatureforselector>
 fn method_signature_for(env: &mut Environment, class: Class, selector: SEL) -> id {
     let method = crate::objc::class_getInstanceMethod(env, class, selector);
+    if method.is_null() {
+        return nil;
+    }
     let types = crate::objc::method_getTypeEncoding(env, method);
     if !types.is_null() {
         return msg_class![env; NSMethodSignature signatureWithObjCTypes:(types.cast_mut())];

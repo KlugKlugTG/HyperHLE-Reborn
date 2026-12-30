@@ -8513,6 +8513,24 @@ int test_NSMethodSignature() {
   return 0;
 }
 
+int test_method_signature_of_missing_method(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  InvocationTarget *target = [[InvocationTarget new] autorelease];
+  SEL existing = NSSelectorFromString(@"storeValue:");
+  SEL missing = NSSelectorFromString(@"thisMethodDoesNotExist:");
+  int result = 0;
+  if (![target methodSignatureForSelector:existing] ||
+      ![InvocationTarget instanceMethodSignatureForSelector:existing] ||
+      ![target methodSignatureForSelector:@selector(description)])
+    result = -1;
+  else if ([target methodSignatureForSelector:missing] ||
+           [InvocationTarget instanceMethodSignatureForSelector:missing] ||
+           [InvocationTarget instanceMethodSignatureForSelector:NULL])
+    result = -2;
+  [pool drain];
+  return result;
+}
+
 int test_NSInvocation() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
 
@@ -9858,6 +9876,7 @@ int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_ExtAudioFile_audio_file(void);
+int test_cStringUsingEncoding_padding(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_OpenAL_source_bank_and_stream(void);
 #endif
@@ -10394,6 +10413,7 @@ struct {
     FUNC_DEF(test_UIColor_equality),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
+    FUNC_DEF(test_method_signature_of_missing_method),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
@@ -10500,6 +10520,7 @@ struct {
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
     FUNC_DEF(test_ExtAudioFile_audio_file),
+    FUNC_DEF(test_cStringUsingEncoding_padding),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
 #endif
@@ -11852,6 +11873,29 @@ static void build_test_wav(uint8_t *out, uint16_t bitsPerSample,
   memcpy(out + 36, "data", 4);
   memcpy(out + 40, &pcmLen, 4);
   memcpy(out + 44, pcm, pcmLen);
+}
+
+// Some apps read a single UTF-16 character as a four-byte wchar_t string.
+int test_cStringUsingEncoding_padding(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  void *blocks[32];
+  for (int i = 0; i < 32; i++) {
+    blocks[i] = malloc(16);
+    memset(blocks[i], 0xff, 16);
+  }
+  for (int i = 0; i < 32; i++)
+    free(blocks[i]);
+  for (int i = 0; i < 32; i++) {
+    // NSUnicodeStringEncoding
+    const char *string = (const char *)[@"N" cStringUsingEncoding:10];
+    uint32_t wide[2];
+    memcpy(wide, string, sizeof(wide));
+    if (wide[0] != 'N' || wide[1] != 0)
+      result = -1;
+  }
+  [pool drain];
+  return result;
 }
 
 extern int32_t ExtAudioFileOpenURL(void *url, void **file);

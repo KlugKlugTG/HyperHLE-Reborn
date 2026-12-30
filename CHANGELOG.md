@@ -59,7 +59,8 @@ Compatibility:
 - A window loads the view of its `rootViewController` when it becomes visible, not when the property is set. A game that sets it inside its own `loadView`, such as Kumo Lumo, recursed until calls were dropped.
 - `setStatusBarOrientation:` works while UIKit asks a view controller which orientations it supports. Games that turn their own scene at that point, such as Cut the Buttons, were upside down.
 - View controllers whose view is part of the same nib get `-viewDidLoad`. Apps that set up their first screen there stayed black, for example Helsing's Fire.
-- Text typed right after the window gets the focus is no longer lost on Linux. (Peggle, #659)
+- `methodSignatureForSelector:` and `instanceMethodSignatureForSelector:` return nil for methods that don't exist, and `NSInvocation` raises an exception for argument indices that are out of bounds. Fieldrunners crashed when a button without a handler was touched.
+- `cStringUsingEncoding:` no longer leaves garbage behind the string. Peggle read it and randomly rejected the letters typed as the player's name. (#659)
 - `kExtAudioFileProperty_AudioFile` returns a usable audio file for files opened by URL. Apple's OpenAL sample code, which many games contain, reads the duration of sounds from it.
 - `thread_get_state` returns the unified thread state to apps that ask for it, and supports `ARM_THREAD_STATE32`. The garbage collector of newer Unity games took the program counter for the stack pointer, scanned most of the address space and ran out of memory. (Om Nom: Run, #661)
 - `glGenBuffers`, `glGenTextures` and the framebuffer and renderbuffer variants do nothing on a thread without a current context, as on iOS, instead of handing out invented names. All meshes of Need for Speed Shift shared one buffer, so the track was missing and its deletion queue overflowed. (#658)
