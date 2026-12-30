@@ -74,6 +74,9 @@ struct UIPickerViewHostObject {
     shows_selection_indicator: bool,
     /// Whether `components` matches what the data source said.
     loaded: bool,
+    /// Whether the picker has been on screen. Until then an answer of the data
+    /// source is not kept, since apps are still setting it up.
+    shown: bool,
     /// The picker's width when it loaded, which it divided among the wheels.
     loaded_width: CGFloat,
     components: Vec<Component>,
@@ -139,7 +142,6 @@ fn counting_object(env: &mut Environment, this: id) -> id {
 /// Forget what the data source said. It is asked again when the answer is
 /// needed: apps set the data source before they have the data.
 fn unload(env: &mut Environment, this: id) {
-    log!("DIAG620 unload"); // DIAG620
     picker(env, this).loaded = false;
     () = msg![env; this setNeedsLayout];
 }
@@ -149,7 +151,7 @@ fn load_if_needed(env: &mut Environment, this: id) {
     let data_source = counting_object(env, this);
     let host = picker(env, this);
     let width = bounds.size.width;
-    if data_source == nil || (host.loaded && host.loaded_width == width) {
+    if data_source == nil || (host.loaded && host.shown && host.loaded_width == width) {
         return;
     }
     host.loaded = true;
@@ -454,14 +456,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())reloadAllComponents {
-    log!("DIAG620 reloadAll"); // DIAG620
     picker(env, this).loaded = false;
     load_if_needed(env, this);
     () = msg![env; this setNeedsLayout];
 }
 
 - (())reloadComponent:(NSInteger)index {
-    log!("DIAG620 reload"); // DIAG620
     if !picker(env, this).loaded {
         load_if_needed(env, this);
     } else {
@@ -486,7 +486,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())selectRow:(NSInteger)row
     inComponent:(NSInteger)index
        animated:(bool)animated {
-    log!("DIAG620 selectRow {} animated={}", row, animated); // DIAG620
     load_if_needed(env, this);
     let Some(component) = component(env, this, index) else { return; };
     let row = row.clamp(0, (component.rows - 1).max(0));
@@ -509,6 +508,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())layoutSubviews {
     () = msg_super![env; this layoutSubviews];
     load_if_needed(env, this);
+    let window: id = msg![env; this window];
+    picker(env, this).shown |= window != nil;
 
     let bounds: CGRect = msg![env; this bounds];
     let classic = legacy::enabled(env);
@@ -643,7 +644,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     let height = component.row_size.height;
     let target = row_at(end, height, component.rows) as CGFloat * height;
-    log!("DIAG620 ended {} {} {} {} {}", component.offset, end, target, component.rows, drag.start_y); // DIAG620
     turn_to(env, this, drag.component as NSInteger, target, true);
 }
 
@@ -681,7 +681,6 @@ pub const CLASSES: ClassExports = objc_classes! {
         stop_timer(env, this);
     }
     for (index, row) in selections {
-        log!("DIAG620 didSelect {}", row); // DIAG620
         let delegate = picker(env, this).delegate;
         if responds_to(env, delegate, "pickerView:didSelectRow:inComponent:") {
             () = msg![env; delegate pickerView:this didSelectRow:row inComponent:index];

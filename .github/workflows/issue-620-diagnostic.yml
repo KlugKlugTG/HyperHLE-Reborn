@@ -21,6 +21,7 @@ jobs:
       matrix:
         include:
           - { name: fixed, ref: "" }
+          - { name: trunk, ref: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b }
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -80,8 +81,8 @@ jobs:
       fail-fast: false
       max-parallel: 16
       matrix:
-        build: [fixed]
-        game: [ben-3]
+        build: [fixed, trunk]
+        game: [larry, tom, tom2, roby, lila, rex, santa, ben-1, ben-3, ginger, gina, carl, pocket-god, fieldrunners, cut-the-buttons, kick-the-buddy, doodle-tanks, jellycar, inotia-3, sonic-4]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
