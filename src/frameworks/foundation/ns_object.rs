@@ -394,6 +394,105 @@ fn kvc_ivar(
     .find_map(|name| env.objc.object_lookup_ivar_with_type(&env.mem, object, name))
 }
 
+/// The value of a collection operator such as `@sum.price`, without the `@`.
+/// `None` if the operator is unknown.
+fn collection_operator(
+    env: &mut Environment,
+    collection: id,
+    operator: &str,
+    path: Option<&str>,
+) -> Option<id> {
+    if operator == "count" {
+        let count: NSUInteger = msg![env; collection count];
+        return Some(msg_class![env; NSNumber numberWithUnsignedInt:count]);
+    }
+    let union = matches!(
+        operator,
+        "unionOfObjects"
+            | "distinctUnionOfObjects"
+            | "unionOfArrays"
+            | "distinctUnionOfArrays"
+            | "unionOfSets"
+            | "distinctUnionOfSets"
+    );
+    if !union && !matches!(operator, "sum" | "avg" | "min" | "max") {
+        return None;
+    }
+    let path = from_rust_string(env, path?.to_string());
+    autorelease(env, path);
+    let array_class: Class = msg_class![env; NSArray class];
+    let is_array = |env: &mut Environment, object: id| -> bool {
+        msg![env; object isKindOfClass:array_class]
+    };
+    let members = |env: &mut Environment, object: id| -> Vec<id> {
+        let objects: id = if is_array(env, object) {
+            object
+        } else {
+            msg![env; object allObjects]
+        };
+        let count: NSUInteger = msg![env; objects count];
+        (0..count)
+            .map(|index| msg![env; objects objectAtIndex:index])
+            .collect()
+    };
+    let ns_null: id = msg_class![env; NSNull null];
+    let mut values: Vec<id> = Vec::new();
+    for object in members(env, collection) {
+        if operator.ends_with("Arrays") || operator.ends_with("Sets") {
+            for object in members(env, object) {
+                values.push(msg![env; object valueForKeyPath:path]);
+            }
+        } else {
+            values.push(msg![env; object valueForKeyPath:path]);
+        }
+    }
+    values.retain(|&value| value != nil && value != ns_null);
+
+    if union {
+        let result: id = if is_array(env, collection) {
+            msg_class![env; NSMutableArray array]
+        } else {
+            msg_class![env; NSMutableSet set]
+        };
+        for value in values {
+            if operator.starts_with("distinct") {
+                let known: bool = msg![env; result containsObject:value];
+                if known {
+                    continue;
+                }
+            }
+            () = msg![env; result addObject:value];
+        }
+        return Some(result);
+    }
+    if matches!(operator, "min" | "max") {
+        // These return one of the values, which don't have to be numbers.
+        let mut result = nil;
+        for value in values {
+            let order: super::NSComparisonResult = if result == nil {
+                0
+            } else {
+                msg![env; value compare:result]
+            };
+            if result == nil || (operator == "min" && order < 0) || (operator == "max" && order > 0)
+            {
+                result = value;
+            }
+        }
+        return Some(result);
+    }
+    let mut sum = 0.0;
+    let count = values.len();
+    for value in values {
+        let value: f64 = msg![env; value doubleValue];
+        sum += value;
+    }
+    if operator == "avg" && count != 0 {
+        sum /= count as f64;
+    }
+    Some(msg_class![env; NSNumber numberWithDouble:sum])
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -1237,46 +1336,40 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/CollectionOperators.html
 - (id)valueForKeyPath:(id)key_path {
-    let key_path_string = to_rust_string(env, key_path).into_owned();
-    if key_path_string == "@count" {
-        return msg![env; this count];
-    }
-
-    if let Some((operator, remainder)) = key_path_string.split_once('.') {
-        if matches!(operator, "@sum" | "@avg" | "@min" | "@max") {
-            let remainder_id = from_rust_string(env, remainder.to_string());
-            let values: id = msg![env; this valueForKey:remainder_id];
-            let count: NSUInteger = if values == nil {
-                0
-            } else {
-                msg![env; values count]
-            };
-            let mut numbers = Vec::with_capacity(count as usize);
-            for index in 0..count {
-                let value: id = msg![env; values objectAtIndex:index];
-                if value != nil {
-                    numbers.push(msg![env; value doubleValue]);
-                }
-            }
-            let result = match operator {
-                "@sum" => numbers.iter().sum::<f64>(),
-                "@avg" => numbers
-                    .first()
-                    .map(|_| numbers.iter().sum::<f64>() / numbers.len() as f64)
-                    .unwrap_or(0.0),
-                "@min" => numbers.iter().copied().reduce(f64::min).unwrap_or(0.0),
-                "@max" => numbers.iter().copied().reduce(f64::max).unwrap_or(0.0),
-                _ => unreachable!(),
-            };
-            return msg_class![env; NSNumber numberWithDouble:result];
+    let path = to_rust_string(env, key_path).into_owned();
+    let (first, rest) = match path.split_once('.') {
+        Some((first, rest)) => (first, Some(rest)),
+        None => (&*path, None),
+    };
+    if let Some(operator) = first.strip_prefix('@') {
+        if let Some(value) = collection_operator(env, this, operator, rest) {
+            return value;
         }
     }
-    msg![env; this valueForKey:key_path]
+    let Some(rest) = rest else {
+        return msg![env; this valueForKey:key_path];
+    };
+    let first = from_rust_string(env, first.to_string());
+    autorelease(env, first);
+    let value: id = msg![env; this valueForKey:first];
+    let rest = from_rust_string(env, rest.to_string());
+    autorelease(env, rest);
+    msg![env; value valueForKeyPath:rest]
 }
 
 - (())setValue:(id)value forKeyPath:(id)key_path {
-    msg![env; this setValue:value forKey:key_path]
+    let path = to_rust_string(env, key_path).into_owned();
+    let Some((first, rest)) = path.split_once('.') else {
+        return msg![env; this setValue:value forKey:key_path];
+    };
+    let first = from_rust_string(env, first.to_string());
+    autorelease(env, first);
+    let object: id = msg![env; this valueForKey:first];
+    let rest = from_rust_string(env, rest.to_string());
+    autorelease(env, rest);
+    msg![env; object setValue:value forKeyPath:rest]
 }
 
 // Per Apple's NSKeyValueCoding informal protocol

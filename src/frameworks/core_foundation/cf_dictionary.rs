@@ -210,6 +210,33 @@ fn CFDictionaryContainsKey(
     res != nil
 }
 
+// https://developer.apple.com/documentation/corefoundation/1516725-cfdictionarygetcountofkey
+fn CFDictionaryGetCountOfKey(
+    env: &mut Environment,
+    dict: CFDictionaryRef,
+    key: ConstVoidPtr,
+) -> CFIndex {
+    CFDictionaryContainsKey(env, dict, key) as CFIndex
+}
+
+// https://developer.apple.com/documentation/corefoundation/1516771-cfdictionarygetcountofvalue
+fn CFDictionaryGetCountOfValue(
+    env: &mut Environment,
+    dict: CFDictionaryRef,
+    value: ConstVoidPtr,
+) -> CFIndex {
+    let value: id = value.cast().cast_mut();
+    let values: id = msg![env; dict allValues];
+    let count: NSUInteger = msg![env; values count];
+    let mut matches = 0;
+    for i in 0..count {
+        let other: id = msg![env; values objectAtIndex:i];
+        let equal: bool = msg![env; other isEqual:value];
+        matches += equal as CFIndex;
+    }
+    matches
+}
+
 fn CFDictionaryContainsValue(
     env: &mut Environment,
     dict: CFDictionaryRef,
@@ -449,6 +476,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFDictionaryGetValueIfPresent(_, _, _)),
     export_c_func!(CFDictionaryContainsKey(_, _)),
     export_c_func!(CFDictionaryContainsValue(_, _)),
+    export_c_func!(CFDictionaryGetCountOfKey(_, _)),
+    export_c_func!(CFDictionaryGetCountOfValue(_, _)),
     export_c_func!(CFDictionaryGetCount(_)),
     export_c_func!(CFDictionaryGetKeysAndValues(_, _, _)),
     export_c_func!(CFDictionaryApplyFunction(_, _, _)),

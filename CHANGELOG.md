@@ -17,6 +17,12 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- A button shows its image and its title next to each other, and lays them out again when the font changes. The title used to be hidden, so the "Skip" and "Subtitles" buttons in the cutscenes of Prince of Persia: Warrior Within were only arrows. Title shadows, and the font and line break mode of a button in a nib, are used too. (#670)
+- `NSPredicate` understands the whole format language, and `NSExpression`, `NSComparisonPredicate` and `NSCompoundPredicate` are implemented. 2K Drive aborted at launch because of an unknown predicate. (#587)
+- Key paths work with collection operators such as `@sum.price`, and `CALayer` can read, set and animate key paths such as `transform.rotation.z` and `position.x`.
+- A view that a nib puts in place of a window gets a real root view. (#587)
+- `CLGeocoder` reports a network error instead of being unknown.
+- The JIT on x86-64 no longer reports floating-point exceptions of its own compiler to the app.
 - Views are told when their superview or window changes (`-didMoveToSuperview`, `-willMoveToWindow:`, `-didAddSubview:` and so on). Views that set themselves up there, such as the one of the Sparrow engine, stayed black. (#472)
 - `ADBannerView` is a real view with a frame and a layer.
 - Alerts and action sheets are real UIKit views in a window of their own, and showing one returns at once, as on iOS. They used to be a dialog of the host system that stopped the app until it was answered, which left Gina, Doodle Fly and Heavy Mach 2 stuck. All buttons, text fields and delegate methods work, and an action sheet no longer cancels itself. (#405, #432, #458)

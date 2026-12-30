@@ -536,7 +536,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     let mut result = Vec::with_capacity(count as usize);
     for i in 0..count {
         let obj: id = msg![env; this objectAtIndex:i];
-        let val: id = msg![env; obj valueForKey:key];
+        let mut val: id = msg![env; obj valueForKey:key];
+        if val == nil {
+            // "The returned array contains NSNull elements for each object
+            // that returns nil."
+            // https://developer.apple.com/documentation/foundation/nsarray/1412219-valueforkey
+            val = msg_class![env; NSNull null];
+        }
         retain(env, val);
         result.push(val);
     }

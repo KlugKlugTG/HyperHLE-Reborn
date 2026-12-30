@@ -10238,6 +10238,86 @@ static int test_button_factory_uses_receiver(void) {
   return result;
 }
 
+typedef struct {
+  CGFloat top, left, bottom, right;
+} ButtonTestInsets;
+@interface UIFont : NSObject
++ (instancetype)systemFontOfSize:(CGFloat)size;
+@end
+@interface UILabel (ButtonLayoutTest)
+- (void)setFont:(UIFont *)font;
+@end
+@interface UIButton (LayoutTest)
+- (UILabel *)titleLabel;
+- (UIImageView *)imageView;
+- (void)setImage:(UIImage *)image forState:(UIControlState)state;
+- (void)setContentHorizontalAlignment:(int)alignment;
+- (void)setTitleEdgeInsets:(ButtonTestInsets)insets;
+- (void)setTitleShadowColor:(UIColor *)color forState:(UIControlState)state;
+- (UIColor *)titleShadowColorForState:(UIControlState)state;
+- (void)layoutIfNeeded;
+@end
+
+// The title is next to the image, and both are centered together.
+// https://developer.apple.com/documentation/uikit/uibutton
+static int test_UIButton_image_and_title(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(
+      NULL, 20, 10, 8, 20 * 4, space, kCGImageAlphaPremultipliedLast);
+  CGImageRef pixels = CGBitmapContextCreateImage(context);
+  UIImage *image = [UIImage imageWithCGImage:pixels];
+  CGImageRelease(pixels);
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+
+  UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+  [button setFrame:(CGRect){{0, 0}, {200, 50}}];
+  [button setImage:image forState:UIControlStateNormal];
+  int result = 0;
+  if ([[button imageView] frame].origin.x != 90)
+    result = -1; // only an image
+  [button setTitle:@"Skip" forState:UIControlStateNormal];
+  CGRect i = [[button imageView] frame], t = [[button titleLabel] frame];
+  if (!result && ([[button titleLabel] isHidden] || t.size.width < 10))
+    result = -2;
+  if (!result && (i.size.width != 20 || t.origin.x < i.origin.x + 20 ||
+                  t.origin.x > i.origin.x + 21))
+    result = -3;
+  float left = i.origin.x, right = 200 - t.origin.x - t.size.width;
+  if (!result && (left < right - 2 || left > right + 2))
+    result = -4;
+
+  // The layout follows the font of the label.
+  float width = t.size.width;
+  [[button titleLabel] setFont:[UIFont systemFontOfSize:30]];
+  [button layoutIfNeeded];
+  if (!result && [[button titleLabel] frame].size.width <= width)
+    result = -5;
+
+  // The title gets the space that the image leaves.
+  [button setFrame:(CGRect){{0, 0}, {30, 10}}];
+  i = [[button imageView] frame], t = [[button titleLabel] frame];
+  if (!result && (i.origin.x != 0 || i.size.width != 20 || t.origin.x != 20 ||
+                  t.size.width != 10))
+    result = -6;
+
+  // A title in front of the image
+  [button setFrame:(CGRect){{0, 0}, {200, 50}}];
+  [button setContentHorizontalAlignment:1]; // left
+  [button setTitleEdgeInsets:(ButtonTestInsets){0, -20, 0, 0}];
+  if (!result && ([[button imageView] frame].origin.x != 0 ||
+                  [[button titleLabel] frame].origin.x != 0))
+    result = -7;
+
+  [button setTitleShadowColor:[UIColor redColor] forState:UIControlStateNormal];
+  if (!result && [button titleShadowColorForState:1 /* highlighted */] !=
+                     [UIColor redColor])
+    result = -8;
+  [pool drain];
+  return result;
+}
+
 // https://developer.apple.com/documentation/quartzcore/cakeyframeanimation
 static int test_keyframe_animation_inherits_timing(void) {
   NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -10435,6 +10515,12 @@ int test_stat_inode_identifies_file(void);
 int test_access_mode_bits_and_TMPDIR(void);
 int test_random_device_filesystem(void);
 int test_NSPredicate_predicateWithBlock(void);
+int test_NSPredicate_format(void);
+int test_NSExpression(void);
+int test_key_paths(void);
+int test_CFSet_CFDictionary_values(void);
+int test_CLGeocoder(void);
+int test_CALayer_key_paths(void);
 int test_NSString_longLongValue(void);
 int test_munmap_partial_mapping(void);
 int test_mmap_short_length(void);
@@ -11017,6 +11103,7 @@ struct {
     FUNC_DEF(test_label_layer_draws_text),
     FUNC_DEF(test_layer_snapshot_coordinates),
     FUNC_DEF(test_button_factory_uses_receiver),
+    FUNC_DEF(test_UIButton_image_and_title),
     FUNC_DEF(test_keyframe_animation_inherits_timing),
     FUNC_DEF(test_CFNumberCompare_simple),
     FUNC_DEF(test_CFNumber_type_queries),
@@ -11127,6 +11214,12 @@ struct {
     FUNC_DEF(test_access_mode_bits_and_TMPDIR),
     FUNC_DEF(test_random_device_filesystem),
     FUNC_DEF(test_NSPredicate_predicateWithBlock),
+    FUNC_DEF(test_NSPredicate_format),
+    FUNC_DEF(test_NSExpression),
+    FUNC_DEF(test_key_paths),
+    FUNC_DEF(test_CFSet_CFDictionary_values),
+    FUNC_DEF(test_CLGeocoder),
+    FUNC_DEF(test_CALayer_key_paths),
     FUNC_DEF(test_NSString_longLongValue),
     FUNC_DEF(test_NSData_base64EncodedStringWithOptions),
     FUNC_DEF(test_NSPropertyListSerialization_write),

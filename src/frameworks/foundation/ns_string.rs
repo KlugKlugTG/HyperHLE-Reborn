@@ -74,6 +74,8 @@ pub const NSCaseInsensitiveSearch: NSUInteger = 1;
 pub const NSLiteralSearch: NSUInteger = 2;
 pub const NSBackwardsSearch: NSUInteger = 4;
 pub const NSNumericSearch: NSUInteger = 64;
+pub const NSDiacriticInsensitiveSearch: NSUInteger = 128;
+pub const NSWidthInsensitiveSearch: NSUInteger = 256;
 
 /// Encodings that C strings (null-terminated byte strings) can use.
 ///
@@ -1297,6 +1299,31 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; this compare:other options:NSLiteralSearch]
 }
 
+// https://developer.apple.com/documentation/foundation/nsstring/folding(options:locale:)
+- (id)stringByFoldingWithOptions:(NSStringCompareOptions)options
+                          locale:(id)_locale { // NSLocale*
+    let mut text = to_rust_string(env, this).into_owned();
+    if options & NSDiacriticInsensitiveSearch != 0 {
+        text = crate::frameworks::core_foundation::cf_string::strip_diacritics(&text);
+    }
+    if options & NSWidthInsensitiveSearch != 0 {
+        // The full-width forms of the ASCII characters
+        text = text
+            .chars()
+            .map(|c| match c {
+                '\u{3000}' => ' ',
+                '\u{ff01}'..='\u{ff5e}' => char::from_u32(c as u32 - 0xfee0).unwrap(),
+                _ => c,
+            })
+            .collect();
+    }
+    if options & NSCaseInsensitiveSearch != 0 {
+        text = text.to_lowercase();
+    }
+    let result = from_rust_string(env, text);
+    autorelease(env, result)
+}
+
 - (NSComparisonResult)caseInsensitiveCompare:(id)other {
     msg![env; this compare:other options:NSCaseInsensitiveSearch]
 }
@@ -1332,6 +1359,12 @@ pub const CLASSES: ClassExports = objc_classes! {
             mask
         );
         return NSOrderedDescending;
+    }
+    let folding = mask & (NSDiacriticInsensitiveSearch | NSWidthInsensitiveSearch);
+    if folding != 0 {
+        let ours: id = msg![env; this stringByFoldingWithOptions:folding locale:nil];
+        let theirs: id = msg![env; other stringByFoldingWithOptions:folding locale:nil];
+        return msg![env; ours compare:theirs options:(mask & !folding)];
     }
     let mut a_iter = env.objc.borrow::<StringHostObject>(this).iter_code_units().peekable();
     let mut b_iter = env.objc.borrow::<StringHostObject>(other).iter_code_units().peekable();

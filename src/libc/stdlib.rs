@@ -484,7 +484,7 @@ fn arc4random_addrandom(env: &mut Environment) -> u32 {
     env.libc_state.stdlib.arc4random
 }
 
-fn arc4random(env: &mut Environment) -> u32 {
+pub fn arc4random(env: &mut Environment) -> u32 {
     env.libc_state.stdlib.arc4random = prng(env.libc_state.stdlib.arc4random);
     env.libc_state.stdlib.arc4random
 }

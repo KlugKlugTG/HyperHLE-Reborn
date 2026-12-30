@@ -1867,6 +1867,12 @@ fn unicode_nfd(input: &str) -> String {
     buffer.into_iter().collect()
 }
 
+/// The text without accents and other marks above or below its letters.
+pub(crate) fn strip_diacritics(input: &str) -> String {
+    let marks = |c: &char| !matches!(*c, '\u{300}'..='\u{36f}' | '\u{1dc0}'..='\u{1dff}');
+    unicode_nfc(&unicode_nfd(input).chars().filter(marks).collect::<String>())
+}
+
 /// NFKD: Compatibility Decomposition.
 fn unicode_nfkd(input: &str) -> String {
     let mut buffer: Vec<char> = Vec::with_capacity(input.len());
