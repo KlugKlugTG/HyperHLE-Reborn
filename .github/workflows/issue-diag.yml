@@ -1,0 +1,121 @@
+name: Issue diagnostics
+on:
+  push:
+    branches: ["claude/blissful-feynman-gzzrhb"]
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: issue-diag-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CFLAGS: -std=gnu17
+  RUSTFLAGS: "-C link-arg=-latomic"
+  APT_BUILD: build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      games: ${{ steps.p.outputs.games }}
+      build: ${{ steps.p.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "games=$(jq -c '.games|keys' .github/issue-diag/games.json)" >> "$GITHUB_OUTPUT"
+          echo "build=$(jq -c .build .github/issue-diag/games.json)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_BUILD
+      - uses: Swatinem/rust-cache@v2
+        with: {cache-on-failure: true}
+      - uses: actions/cache@v4
+        id: boost
+        with: {path: vendor/boost, key: boost_1_81_0_linux}
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with: {cmakeVersion: "~3.29.0"}
+      - run: cargo build --release --locked
+      - run: cd dev-scripts && ./make-linux-bundle.sh ../target/release/HyperHLE && mv HyperHLE_linux_bundle ../emulator
+      - uses: actions/upload-artifact@v4
+        with: {name: emulator, path: emulator/}
+  unit:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq $APT_BUILD
+      - uses: Swatinem/rust-cache@v2
+        with: {cache-on-failure: true}
+      - uses: actions/cache@v4
+        id: boost
+        with: {path: vendor/boost, key: boost_1_81_0_linux}
+      - if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+      - uses: lukka/get-cmake@latest
+        with: {cmakeVersion: "~3.29.0"}
+      - run: cargo test --locked -- --skip test_app
+  games:
+    needs: [plan, build]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.plan.outputs.games) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.build == 'true'
+        with: {name: emulator, path: emulator}
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth xdotool x11-utils imagemagick libsndio7.0
+      - if: needs.plan.outputs.build != 'true'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          id=$(jq .baseline_artifact .github/issue-diag/games.json)
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/e.zip
+          unzip -q /tmp/e.zip -d /tmp/e
+          d=$(dirname "$(find /tmp/e -name HyperHLE -type f | head -1)")
+          mv "$d" emulator
+      - name: Run
+        env: {GAME: "${{ matrix.game }}"}
+        run: |
+          chmod +x emulator/HyperHLE
+          cfg() { jq -r --arg g "$GAME" ".games[\$g]$1" .github/issue-diag/games.json; }
+          curl -gfLsS --retry 3 --max-time 600 -o /tmp/game.ipa "$(cfg .url)"
+          steps=(); while read -r s; do steps+=(--step "$s"); done < <(cfg '.steps[]')
+          args=(); while read -r s; do [ -n "$s" ] && args+=("$s"); done < <(cfg '.args[]?')
+          while read -r s; do [ -n "$s" ] && export "${s?}"; done < <(cfg '.env[]?')
+          export ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 TOUCHHLE_TRACE_TOUCHES=1
+          mkdir -p results
+          xvfb-run -a -s "-screen 0 1280x960x24" timeout --kill-after=5s 900s \
+            python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe emulator/HyperHLE --cwd emulator \
+            --out results/shots "${steps[@]}" --final-wait 5 -- --no-error-popup --overlay=off "${args[@]}" \
+            | tee results/tap.log || true
+          cd results/shots && montage step*.png final.png -tile 3x -geometry 480x480+4+4 -label '%f' ../sheet.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-${{ matrix.game }}
+          path: results/
