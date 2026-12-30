@@ -24,7 +24,7 @@ rd=lambda a,n: bytes.fromhex(cmd(f'm{a:x},{n:x}'))
 def wr(a,b): cmd(f'M{a:x},{len(b):x}:{b.hex()}')
 w=lambda a: struct.unpack('<I',rd(a,4))[0]
 A,B=0x12d8250,0x1a6dee8
-for x in (A,B): wr(x,struct.pack('<I',0xe7ffdefe))
+ORIG=rd(B,4); TRAP=struct.pack('<I',0xe7ffdefe); wr(A,TRAP)
 end=time.time()+float(sys.argv[1]); n=0; last=''
 try:
     while time.time()<end:
@@ -33,11 +33,12 @@ try:
         t=f'{time.time()-t0:7.2f}'; n+=1
         if pc==A:
             last=f'{t} {n} new string ptr {g[0]:#x} len {g[1]:#x} lr {g[14]:#x}'
-            if g[1]>2000 or n<30:
+            if 1:
                 print(last,rd(g[0],min(g[1],96)),'end',rd(g[0]+max(0,g[1]-32),64),flush=True)
             g[13]-=8; wr(g[13],struct.pack('<2I',g[7],g[14])); g[15]=pc+4
+            if g[1]>300: wr(B,TRAP)
         elif pc==B:
-            if g[4]>2000: print(t,'utf16 length',hex(g[4]),'last:',last,'frame',rd(g[13],0x60).hex(),flush=True)
+            wr(B,ORIG); print(t,'utf16 length',hex(g[4]),'last:',last,'frame',rd(g[13],0x60).hex(),flush=True)
             g[0]=g[4]; g[15]=pc+4
             if g[4]>0x2000000: print('huge, stop',flush=True); break
         else: print('stop',r,hex(pc),hex(g[14]),flush=True); continue
