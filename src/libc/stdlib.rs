@@ -348,12 +348,8 @@ fn free(env: &mut Environment, ptr: MutVoidPtr) {
             pc,
             lr
         );
-        crate::mem::trace_free(addr);
-        env.stack_trace_current();
         return;
     }
-    let lr = env.cpu.regs()[crate::cpu::Cpu::LR];
-    crate::mem::TRACE_LR.set((lr, env.current_thread));
     env.mem.free(ptr);
 }
 

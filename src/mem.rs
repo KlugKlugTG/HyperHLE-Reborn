@@ -519,17 +519,6 @@ pub(crate) fn note_allocation_site(site: VAddr, size: GuestUSize) {
     }
 }
 
-thread_local! {
-    pub static TRACE_LR: std::cell::Cell<(u32, usize)> = const { std::cell::Cell::new((0, 0)) };
-    #[allow(clippy::type_complexity)]
-    pub static TRACE_FREES: std::cell::RefCell<
-        std::collections::HashMap<u32, (&'static str, u32, (u32, usize), u32)>,
-    > = std::cell::RefCell::default();
-}
-pub fn trace_free(addr: u32) {
-    TRACE_FREES.with_borrow(|f| log!("TRACE {:#x} last freed: {:x?}", addr, f.get(&addr)));
-}
-
 /// The type that owns the guest memory and provides accessors for it.
 pub struct Mem {
     /// Headless execution treats guest null writes as memory errors.
@@ -1552,20 +1541,11 @@ impl Mem {
     }
 
     /// Free an allocation made with one of the `alloc` methods on this type.
-    #[track_caller]
     pub fn free(&mut self, ptr: MutVoidPtr) {
         if ptr.is_null() {
             return;
         }
         let addr = ptr.to_bits();
-        let lr = TRACE_LR.with(|x| x.take());
-        if self.allocator.is_known_allocation(addr) {
-            let word: u32 = self.read(ptr.cast().cast_const());
-            let at = std::panic::Location::caller();
-            TRACE_FREES.with_borrow_mut(|f| f.insert(addr, (at.file(), at.line(), lr, word)));
-        } else {
-            trace_free(addr);
-        }
         // Silently ignore attempts to free the MACH_TASK_SELF constant
         // (0x7461736b = "task"). The Mono runtime stores this value and
         // attempts to free it during shutdown; it's not a real allocation.
