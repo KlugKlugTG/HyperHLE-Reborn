@@ -8,7 +8,7 @@
 
 use super::mutex::pthread_mutex_t;
 use crate::dyld::FunctionExports;
-use crate::libc::errno::{EINVAL, ETIMEDOUT};
+use crate::libc::errno::{EBUSY, EINVAL, ETIMEDOUT};
 use crate::libc::pthread::mutex::pthread_mutex_unlock;
 use crate::mem::{ConstPtr, MutPtr, Ptr, SafeRead};
 use crate::{export_c_func, Environment};
@@ -57,6 +57,12 @@ pub struct CondHostObject {
     pub(crate) waking: VecDeque<ThreadId>,
     pub(crate) curr_mutex: Option<MutexId>,
     pub(crate) timed_out: HashSet<ThreadId>,
+}
+
+impl CondHostObject {
+    fn is_in_use(&self) -> bool {
+        !self.waiting.is_empty() || !self.waking.is_empty()
+    }
 }
 
 pub fn pthread_cond_init(
@@ -111,9 +117,10 @@ fn check_or_register_cond(env: &mut Environment, cond: MutPtr<pthread_cond_t>) -
         );
         pthread_cond_init(env, cond, Ptr::null());
         Ok(())
-    } else if magic == MAGIC_COND {
+    } else if magic == MAGIC_COND && State::get(env).condition_variables.contains_key(&cond) {
         Ok(())
     } else {
+        // Never initialized, or already destroyed.
         Err(EINVAL)
     }
 }
@@ -162,6 +169,15 @@ fn wait_until(
         return e;
     }
 
+    // The threads that wait for a condition variable must all use the same
+    // mutex. Apple's libpthread returns EINVAL if they don't.
+    // <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-301.50.1/src/pthread_cond.c>
+    let mutex_id = env.mem.read(mutex).mutex_id;
+    let host_object = &State::get(env).condition_variables[&cond];
+    if host_object.curr_mutex != Some(mutex_id) && host_object.is_in_use() {
+        return EINVAL;
+    }
+
     let res = pthread_mutex_unlock(env, mutex);
     // ЧЕСТНЫЙ ФИКС: Если мьютекс не был заблокирован этим потоком (возвращен
     // EPERM = 1),
@@ -180,30 +196,19 @@ fn wait_until(
     );
 
     let current_thread = env.current_thread;
-    let mutex_id = env.mem.read(mutex).mutex_id;
     let host_object = State::get_mut(env)
         .condition_variables
         .get_mut(&cond)
         .unwrap();
 
-    // The mutex used must be the same as the currently waiting mutex, or there
-    // must be no other waiters.
-    assert!(
-        host_object.curr_mutex == Some(mutex_id)
-            || host_object.waking.is_empty() && host_object.waiting.is_empty()
-    );
     host_object.curr_mutex = Some(mutex_id);
     host_object.waiting.push_back(current_thread);
 
     env.yield_thread(ThreadBlock::Condition(cond, deadline));
 
-    let host_object = State::get_mut(env)
-        .condition_variables
-        .get_mut(&cond)
-        .unwrap();
-
-    if host_object.timed_out.contains(&current_thread) {
-        host_object.timed_out.remove(&current_thread);
+    // Another thread may have destroyed it already.
+    let host_object = State::get_mut(env).condition_variables.get_mut(&cond);
+    if host_object.is_some_and(|cond| cond.timed_out.remove(&current_thread)) {
         ETIMEDOUT
     } else {
         0 // success
@@ -269,11 +274,17 @@ pub fn pthread_cond_destroy(env: &mut Environment, cond: MutPtr<pthread_cond_t>)
     if let Err(e) = check_or_register_cond(env, cond) {
         return e;
     }
-    let old_object = State::get_mut(env)
-        .condition_variables
-        .remove(&cond)
-        .unwrap();
-    assert!(old_object.waiting.is_empty() && old_object.waking.is_empty());
+    let conds = &mut State::get_mut(env).condition_variables;
+    if !conds[&cond].waiting.is_empty() {
+        // <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-301.50.1/src/pthread_cond.c>
+        log!("Warning: pthread_cond_destroy({cond:?}) with waiting threads, returning EBUSY");
+        return EBUSY;
+    }
+    // It may be destroyed as soon as all threads have been signalled, but
+    // those that are still waking up need the object.
+    if !conds[&cond].is_in_use() {
+        conds.remove(&cond);
+    }
     0 // success
 }
 

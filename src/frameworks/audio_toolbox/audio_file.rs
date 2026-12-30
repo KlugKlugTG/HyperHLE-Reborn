@@ -1053,8 +1053,12 @@ fn read_packets(
             env.mem
                 .write(out_num_bytes, written.try_into().unwrap_or(0));
         }
-        // A partial VBR read still delivered usable packets.
-        return packet_read_status(byte_capacity, packets_read == 0);
+        // The packet count tells the app that the file has ended, also when
+        // there is nothing left: "ioNumPackets less than requested indicates
+        // end of file." An error here would make the input callbacks from
+        // Apple's older ConvertFile sample fail the whole conversion.
+        // https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.6.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioFile.h
+        return kAudioFileSuccess;
     }
 
     // Leave `outPacketDescriptions` alone: "Packet descriptions are ignored for

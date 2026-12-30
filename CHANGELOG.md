@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Audio converters answer what apps ask about their formats, buffer sizes and magic cookies. Apps that convert their sounds at the first launch with Apple's sample code were silent or crashed, such as Talking Roby. (#678)
 - Apps are told when a view of a controller enters or leaves a window, also in a container view (`-viewDidAppear:` and its relatives). "Play Game" works in Dragon's Lair. (#677)
 - Movies of apps from before iPhone OS 3.2 are shown in a `UIEventObservableWindow`, where apps like Dragon's Lair put their controls, and "Fix movie player" no longer stops these apps from starting a movie. (#677)
 - A thread that locks a normal mutex twice now waits until another thread unlocks it, like on a real device, instead of continuing at once. Games use this to wait for their loader threads. Payback 2 started its races before the textures were loaded and used up all memory, so the scenery was missing or in wrong colors and the race froze.

@@ -4386,6 +4386,68 @@ void *timedwait_signaler(void *arg) {
   return NULL;
 }
 
+struct cond_destroy_args {
+  pthread_mutex_t mu;
+  pthread_cond_t cv;
+  int waiting;
+  int done;
+  int result;
+};
+
+void *cond_destroy_waiter(void *arg) {
+  struct cond_destroy_args *a = arg;
+  pthread_mutex_lock(&a->mu);
+  a->waiting = 1;
+  while (!a->done && !a->result)
+    a->result = pthread_cond_wait(&a->cv, &a->mu);
+  pthread_mutex_unlock(&a->mu);
+  return NULL;
+}
+
+// A condition variable with waiting threads can't be destroyed or be used with
+// another mutex.
+// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-301.50.1/src/pthread_cond.c
+int test_cond_destroy_with_waiter() {
+  struct cond_destroy_args a;
+  memset(&a, 0, sizeof(a));
+  pthread_mutex_t other;
+  if (pthread_mutex_init(&a.mu, NULL) || pthread_mutex_init(&other, NULL) ||
+      pthread_cond_init(&a.cv, NULL))
+    return -1;
+  pthread_t p;
+  if (pthread_create(&p, NULL, cond_destroy_waiter, &a) != 0)
+    return -2;
+  int waiting = 0;
+  while (!waiting) {
+    usleep(1000);
+    pthread_mutex_lock(&a.mu);
+    waiting = a.waiting;
+    pthread_mutex_unlock(&a.mu);
+  }
+
+  int result = 0;
+  if (pthread_cond_destroy(&a.cv) != EBUSY)
+    result = -3;
+  pthread_mutex_lock(&other);
+  if (pthread_cond_wait(&a.cv, &other) != EINVAL)
+    result = -4;
+  pthread_mutex_unlock(&other);
+
+  pthread_mutex_lock(&a.mu);
+  a.done = 1;
+  pthread_cond_signal(&a.cv);
+  pthread_mutex_unlock(&a.mu);
+  // The thread may not have woken up yet.
+  if (pthread_cond_destroy(&a.cv) != 0 && !result)
+    result = -5;
+  pthread_join(p, NULL);
+  if (a.result != 0 && !result)
+    result = -6;
+  pthread_mutex_destroy(&a.mu);
+  pthread_mutex_destroy(&other);
+  return result;
+}
+
 // Test : signal arrives before deadline - should return 0, not ETIMEDOUT
 int test_cond_timedwait_signaled_before_timeout() {
   pthread_mutex_t mu;
@@ -10812,6 +10874,8 @@ int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_ExtAudioFile_audio_file(void);
+int test_AudioConverter_properties(void);
+int test_AudioConverter_aac_file(void);
 int test_cStringUsingEncoding_padding(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_OpenAL_source_bank_and_stream(void);
@@ -11361,6 +11425,7 @@ struct {
     FUNC_DEF(test_close),
     FUNC_DEF(test_cond_var),
     FUNC_DEF(test_cond_var_static),
+    FUNC_DEF(test_cond_destroy_with_waiter),
     FUNC_DEF(test_cond_timedwait_signaled_before_timeout),
     FUNC_DEF(test_cond_timedwait_past_deadline),
     FUNC_DEF(test_cond_timedwait_broadcast),
@@ -11557,6 +11622,8 @@ struct {
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
     FUNC_DEF(test_ExtAudioFile_audio_file),
+    FUNC_DEF(test_AudioConverter_properties),
+    FUNC_DEF(test_AudioConverter_aac_file),
     FUNC_DEF(test_cStringUsingEncoding_padding),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
@@ -12998,6 +13065,178 @@ int test_ExtAudioFile_audio_file(void) {
     result = -4;
   if (ext && ExtAudioFileDispose(ext) && !result)
     result = -5;
+  unlink([path UTF8String]);
+  [pool drain];
+  return result;
+}
+
+struct TestConverterFormat {
+  double sampleRate;
+  uint32_t formatID, formatFlags, bytesPerPacket, framesPerPacket;
+  uint32_t bytesPerFrame, channelsPerFrame, bitsPerChannel, reserved;
+};
+extern int32_t AudioConverterNew(const struct TestConverterFormat *source,
+                                 const struct TestConverterFormat *destination,
+                                 void **converter);
+extern int32_t AudioConverterDispose(void *converter);
+extern int32_t AudioConverterGetPropertyInfo(void *converter, uint32_t property,
+                                             uint32_t *size,
+                                             unsigned char *writable);
+extern int32_t AudioConverterGetProperty(void *converter, uint32_t property,
+                                         uint32_t *size, void *data);
+
+// Apple's sample code for converting files asks a converter for the formats,
+// the size of a packet and whether it has a magic cookie. Apps contain copies
+// of it. The values are those of the header.
+// https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.8.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioConverter.h
+// https://github.com/fruitsamples/iPhoneACFileConvertTest/blob/master/AudioConverterFileConvert.cpp
+int test_AudioConverter_properties(void) {
+  struct TestConverterFormat stereo = {44100, 'lpcm', 0xc, 4, 1, 4, 2, 16, 0};
+  struct TestConverterFormat mono = {22050, 'lpcm', 0xc, 2, 1, 2, 1, 16, 0};
+  struct TestConverterFormat format;
+  void *converter = NULL;
+  if (AudioConverterNew(&stereo, &mono, &converter) || !converter)
+    return -1;
+
+  int result = 0;
+  uint32_t size = 0, value = 0;
+  unsigned char writable[4] = {0xaa, 0xaa, 0xaa, 0xaa};
+  if (AudioConverterGetPropertyInfo(converter, 'acid', &size, writable) ||
+      size != sizeof(format) || writable[0] != 0 || writable[1] != 0xaa)
+    result = -2;
+  else if (AudioConverterGetProperty(converter, 'acid', &size, &format) ||
+           memcmp(&format, &stereo, sizeof(format)))
+    result = -3;
+  else if (AudioConverterGetProperty(converter, 'acod', &size, &format) ||
+           memcmp(&format, &mono, sizeof(format)))
+    result = -4;
+  size = sizeof(value);
+  if (!result && (AudioConverterGetProperty(converter, 'xops', &size, &value) ||
+                  value != 2))
+    result = -5;
+  // Output for 400 bytes of input, and the other way around
+  value = 400;
+  if (!result && (AudioConverterGetProperty(converter, 'cobs', &size, &value) ||
+                  value != 100))
+    result = -6;
+  if (!result && (AudioConverterGetProperty(converter, 'cibs', &size, &value) ||
+                  value != 400))
+    result = -7;
+  // Linear PCM has no magic cookie.
+  if (!result && AudioConverterGetPropertyInfo(converter, 'cmgc', &size,
+                                               NULL) != 'prop')
+    result = -8;
+  size = 2;
+  if (!result &&
+      AudioConverterGetProperty(converter, 'xops', &size, &value) != '!siz')
+    result = -9;
+  AudioConverterDispose(converter);
+  return result;
+}
+
+struct TestConverterBufferList {
+  uint32_t count, channels, size;
+  void *data;
+};
+struct TestConverterPacket {
+  int64_t offset;
+  uint32_t frames, size;
+};
+extern int32_t AudioFileOpenURL(void *url, signed char permissions,
+                                uint32_t type, void **file);
+extern int32_t AudioFileClose(void *file);
+extern int32_t AudioFileReadPackets(void *file, unsigned char cache,
+                                    uint32_t *bytes,
+                                    struct TestConverterPacket *descriptions,
+                                    int64_t start, uint32_t *packets,
+                                    void *buffer);
+extern int32_t AudioConverterFillComplexBuffer(
+    void *converter,
+    int32_t (*proc)(void *, uint32_t *, struct TestConverterBufferList *,
+                    struct TestConverterPacket **, void *),
+    void *user_data, uint32_t *packets, struct TestConverterBufferList *output,
+    struct TestConverterPacket *descriptions);
+
+static struct {
+  void *file;
+  int64_t position;
+  char buffer[256];
+  struct TestConverterPacket descriptions[4];
+} test_converter_input;
+
+// Passes on any error, also one at the end of the file, like ConvertFile, the
+// sample code from the Core Audio SDK.
+static int32_t test_converter_input_proc(void *converter, uint32_t *packets,
+                                         struct TestConverterBufferList *data,
+                                         struct TestConverterPacket **out,
+                                         void *user_data) {
+  if (*packets > 4)
+    *packets = 4;
+  uint32_t bytes = 0;
+  int32_t error = AudioFileReadPackets(
+      test_converter_input.file, 0, &bytes, test_converter_input.descriptions,
+      test_converter_input.position, packets, test_converter_input.buffer);
+  if (error)
+    return error;
+  test_converter_input.position += *packets;
+  data->data = test_converter_input.buffer;
+  data->size = bytes;
+  data->channels = 1;
+  if (out)
+    *out = test_converter_input.descriptions;
+  return 0;
+}
+
+// The end of a file with variable packet sizes isn't an error.
+// https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.6.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioFile.h
+int test_AudioConverter_aac_file(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // A silent frame, 16 kHz, mono, with an ADTS header
+  static const unsigned char frame[] = {0xff, 0xf1, 0x60, 0x40, 0x01,
+                                        0xbf, 0xfc, 0x00, 0xc8, 0x00,
+                                        0x80, 0x23, 0x80};
+  NSString *path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"audio_converter.aac"];
+  FILE *file = fopen([path UTF8String], "wb");
+  if (!file)
+    return -1;
+  int i;
+  for (i = 0; i < 10; i++)
+    fwrite(frame, 1, sizeof(frame), file);
+  fclose(file);
+
+  int result = 0;
+  void *audio_file = NULL, *converter = NULL;
+  struct TestConverterFormat aac;
+  struct TestConverterFormat pcm = {16000, 'lpcm', 0xc, 2, 1, 2, 1, 16, 0};
+  uint32_t size = sizeof(aac);
+  memset(&test_converter_input, 0, sizeof(test_converter_input));
+  if (AudioFileOpenURL((void *)[NSURL fileURLWithPath:path], 1, 0,
+                       &audio_file) ||
+      AudioFileGetProperty(audio_file, 'dfmt', &size, &aac) ||
+      aac.formatID != 'aac ' || AudioConverterNew(&aac, &pcm, &converter))
+    result = -2;
+  test_converter_input.file = audio_file;
+  uint32_t total = 0;
+  while (!result) {
+    static int16_t samples[3000];
+    struct TestConverterBufferList output = {1, 1, sizeof(samples), samples};
+    uint32_t packets = 3000;
+    if (AudioConverterFillComplexBuffer(converter, test_converter_input_proc,
+                                        NULL, &packets, &output, NULL))
+      result = -3;
+    else if (output.size != packets * 2)
+      result = -4;
+    if (!packets)
+      break;
+    total += packets;
+  }
+  if (!result && (total != 10 * 1024 || test_converter_input.position != 10))
+    result = -5;
+  if (converter)
+    AudioConverterDispose(converter);
+  if (audio_file)
+    AudioFileClose(audio_file);
   unlink([path UTF8String]);
   [pool drain];
   return result;
