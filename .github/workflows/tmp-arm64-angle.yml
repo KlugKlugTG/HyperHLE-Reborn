@@ -1,0 +1,46 @@
+name: TEMP arm64 ANGLE
+on:
+  push:
+    branches: ["claude/sweet-goodall-9yxrge"]
+    paths: ["ci-tmp/angle.sh"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  angle:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      CFLAGS: -std=gnu17
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+      RUSTFLAGS: "-C force-frame-pointers=yes"
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive, ref: "${{ github.sha }}", fetch-depth: 0, fetch-tags: true}
+      - run: |
+          sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq
+          sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libboost-dev
+      - uses: Swatinem/rust-cache@v2
+        with: {shared-key: "tmp-arm64-perf", cache-on-failure: true}
+      - run: cargo build --release --locked
+      - run: |
+          mkdir out && cp target/release/HyperHLE out/
+      - uses: actions/upload-artifact@v4
+        with: {name: "exe-angle", path: out, retention-days: 3}
+      - uses: actions/download-artifact@v4
+        with: {name: ANGLE_Linux_ARM64_GLES1, run-id: 45154298497, github-token: "${{ github.token }}", path: angle}
+      - run: |
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool x11-utils imagemagick python3 mesa-vulkan-drivers libvulkan1 linux-tools-generic
+          mv out exe-angle; ls -la angle
+          curl -fsSL -o tom.ipa 'https://archive.org/download/iklassika_archive/com.outfit7.talkingtomgoldrun-iOS7.0-(Clutch-2.0+RC8).ipa'
+          echo "PERFEXE=$(find -L /usr/lib/linux-tools* -name perf -type f | head -1)" >> $GITHUB_ENV
+          Xvfb :99 -screen 0 1280x1200x24 -ac > /dev/null 2>&1 &
+          echo DISPLAY=:99 >> $GITHUB_ENV
+      - run: |
+          ci-tmp/angle.sh first-launch fresh
+          ci-tmp/angle.sh second-launch
+          PERF=1 ci-tmp/angle.sh third-launch-perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: results-angle, path: results, retention-days: 3}

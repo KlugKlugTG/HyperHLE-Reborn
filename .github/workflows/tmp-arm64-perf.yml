@@ -2,7 +2,7 @@ name: TEMP arm64 performance
 on:
   push:
     branches: ["claude/sweet-goodall-9yxrge"]
-    paths: ["ci-tmp/**"]
+    paths: ["ci-tmp/measure.sh"]
 permissions:
   contents: read
 jobs:
