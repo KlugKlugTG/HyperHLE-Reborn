@@ -8,7 +8,7 @@ mkdir angle-src && cd angle-src && git init -q
 git remote add origin https://chromium.googlesource.com/angle/angle
 git fetch -q --depth=1 origin "$commit" && git checkout -q --detach FETCH_HEAD
 python3 scripts/bootstrap.py
-echo "target_os = ['android']" >> .gclient
+sed -i '/^target_os/d' .gclient; cat .gclient; echo "target_os = ['android']" >> .gclient
 sed -i -e "/'third_party\/dawn'\: /,+3d" -e "/'third_party\/llvm\/src'\: /,+3d" -e "/'third_party\/SwiftShader'\: /,+3d" -e "/'third_party\/VK-GL-CTS\/src'\: /,+3d" DEPS
 gclient sync --no-history -f -D -R > ../gclient.log 2>&1 || { tail -40 ../gclient.log; exit 1; }
 mkdir -p out/A; cat > out/A/args.gn <<'G'
