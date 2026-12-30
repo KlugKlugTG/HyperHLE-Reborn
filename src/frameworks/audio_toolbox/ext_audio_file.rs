@@ -13,8 +13,8 @@ use crate::frameworks::audio_toolbox::audio_converter::{
     PcmLayout,
 };
 use crate::frameworks::audio_toolbox::audio_file::{
-    create_output_path, persist_writable_audio_file, AudioFileHostObject, AudioFileID,
-    State as AudioFileState,
+    create_output_path, persist_writable_audio_file, register_audio_file, AudioFileClose,
+    AudioFileHostObject, AudioFileID, State as AudioFileState,
 };
 use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
@@ -23,6 +23,7 @@ use crate::frameworks::core_audio_types::{
 };
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
+use crate::fs::GuestPathBuf;
 use crate::mem::{guest_size_of, GuestUSize, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 use std::collections::HashMap;
@@ -52,6 +53,10 @@ pub struct ExtAudioFileHostObject {
     /// When this ExtAudioFile was created by wrapping an existing AudioFileID
     /// we remember that ID so we don't double-free the underlying guest memory.
     pub wrapped_audio_file_id: Option<AudioFileID>,
+    /// The file, if it was opened by URL, and the `AudioFileID` for it once
+    /// the app has asked for one. That belongs to the ExtAudioFile.
+    path: Option<GuestPathBuf>,
+    own_audio_file_id: Option<AudioFileID>,
 }
 
 // ---------------------------------------------------------------------------
@@ -115,6 +120,7 @@ fn register_ext_audio_file(
     env: &mut Environment,
     audio_file: AudioFileHostObject,
     wrapped_id: Option<AudioFileID>,
+    path: Option<GuestPathBuf>,
     out_ext_audio_file: MutPtr<ExtAudioFileRef>,
 ) -> OSStatus {
     let host_object = ExtAudioFileHostObject {
@@ -122,6 +128,8 @@ fn register_ext_audio_file(
         client_format: None,
         frame_position: 0,
         wrapped_audio_file_id: wrapped_id,
+        path,
+        own_audio_file_id: None,
     };
     let guest_ref = env.mem.alloc_and_write(OpaqueExtAudioFileID { _filler: 0 });
     State::get(&mut env.framework_state)
@@ -160,7 +168,7 @@ pub fn ExtAudioFileCreateWithURL(
         data: Vec::new(),
         user_data: Vec::new(),
     };
-    register_ext_audio_file(env, audio_file, None, out_ext_audio_file)
+    register_ext_audio_file(env, audio_file, None, None, out_ext_audio_file)
 }
 
 pub fn ExtAudioFileOpenURL(
@@ -197,7 +205,8 @@ pub fn ExtAudioFileOpenURL(
     };
 
     log_dbg!("ExtAudioFileOpenURL() opened {:?}", in_url);
-    register_ext_audio_file(env, audio_file, None, out_ext_audio_file)
+    let path = Some(path.into_owned());
+    register_ext_audio_file(env, audio_file, None, path, out_ext_audio_file)
 }
 
 pub fn ExtAudioFileWrapAudioFileID(
@@ -251,7 +260,13 @@ pub fn ExtAudioFileWrapAudioFileID(
         "ExtAudioFileWrapAudioFileID() wrapping AudioFileID {:?}",
         in_audio_file
     );
-    register_ext_audio_file(env, audio_file, Some(in_audio_file), out_ext_audio_file)
+    register_ext_audio_file(
+        env,
+        audio_file,
+        Some(in_audio_file),
+        None,
+        out_ext_audio_file,
+    )
 }
 
 pub fn ExtAudioFileDispose(env: &mut Environment, in_ext_audio_file: ExtAudioFileRef) -> OSStatus {
@@ -272,6 +287,9 @@ pub fn ExtAudioFileDispose(env: &mut Environment, in_ext_audio_file: ExtAudioFil
     } else {
         0
     };
+    if let Some(audio_file_id) = host_object.own_audio_file_id {
+        AudioFileClose(env, audio_file_id);
+    }
     env.mem.free(in_ext_audio_file.cast());
     log_dbg!(
         "ExtAudioFileDispose() destroyed handle {:?}",
@@ -389,9 +407,29 @@ pub fn ExtAudioFileGetProperty(
             env.mem.write(out_property_data.cast(), total_frames);
         }
         kExtAudioFileProperty_AudioFile => {
-            let audio_file_id: AudioFileID = host_object
+            // Apple's OpenAL sample code, which many games contain, reads the
+            // duration of a sound from this file.
+            let known = host_object
                 .wrapped_audio_file_id
-                .unwrap_or_else(crate::mem::Ptr::null);
+                .or(host_object.own_audio_file_id);
+            let audio_file_id = if let Some(id) = known {
+                id
+            } else {
+                let Some(Ok(file)) = host_object
+                    .path
+                    .as_ref()
+                    .map(|path| audio::AudioFile::open_for_reading(path, &env.fs))
+                else {
+                    return kExtAudioFileError_InvalidOperationOrder;
+                };
+                let id = register_audio_file(env, AudioFileHostObject::Real(file));
+                State::get(&mut env.framework_state)
+                    .ext_audio_files
+                    .get_mut(&in_ext_audio_file)
+                    .unwrap()
+                    .own_audio_file_id = Some(id);
+                id
+            };
             env.mem.write(out_property_data.cast(), audio_file_id);
         }
         kExtAudioFileProperty_AudioConverter => {

@@ -9857,6 +9857,7 @@ int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
+int test_ExtAudioFile_audio_file(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_OpenAL_source_bank_and_stream(void);
 #endif
@@ -10498,6 +10499,7 @@ struct {
     FUNC_DEF(test_MPVolumeSettingsAlert),
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
+    FUNC_DEF(test_ExtAudioFile_audio_file),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
 #endif
@@ -11850,6 +11852,48 @@ static void build_test_wav(uint8_t *out, uint16_t bitsPerSample,
   memcpy(out + 36, "data", 4);
   memcpy(out + 40, &pcmLen, 4);
   memcpy(out + 44, pcm, pcmLen);
+}
+
+extern int32_t ExtAudioFileOpenURL(void *url, void **file);
+extern int32_t ExtAudioFileGetProperty(void *file, uint32_t property,
+                                        uint32_t *size, void *data);
+extern int32_t ExtAudioFileDispose(void *file);
+extern int32_t AudioFileGetProperty(void *file, uint32_t property, uint32_t *size,
+                                     void *data);
+
+// Apple's MyGetOpenALAudioData() gets the duration like this.
+// https://developer.apple.com/documentation/audiotoolbox/kextaudiofileproperty_audiofile
+int test_ExtAudioFile_audio_file(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  static uint8_t pcm[4000], wav[sizeof(pcm) + 44];
+  build_test_wav(wav, 16, 8000, pcm, sizeof(pcm));
+  NSString *path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"ext_audio_file.wav"];
+  FILE *file = fopen([path UTF8String], "wb");
+  if (!file)
+    return -1;
+  fwrite(wav, 1, sizeof(wav), file);
+  fclose(file);
+
+  int result = 0;
+  void *ext = NULL, *audio_file = NULL, *again = NULL;
+  double duration = 0;
+  uint32_t size = sizeof(audio_file), again_size = sizeof(again);
+  uint32_t duration_size = sizeof(duration);
+  if (ExtAudioFileOpenURL((void *)[NSURL fileURLWithPath:path], &ext))
+    result = -2;
+  else if (ExtAudioFileGetProperty(ext, 'afil', &size, &audio_file) ||
+           ExtAudioFileGetProperty(ext, 'afil', &again_size, &again) ||
+           !audio_file || audio_file != again)
+    result = -3;
+  else if (AudioFileGetProperty(audio_file, 'edur', &duration_size, &duration) ||
+           duration != 0.25)
+    result = -4;
+  if (ext && ExtAudioFileDispose(ext) && !result)
+    result = -5;
+  unlink([path UTF8String]);
+  [pool drain];
+  return result;
 }
 
 // Exercises AudioFileStream RIFF WAVE LPCM parsing (one-shot zero-copy and
