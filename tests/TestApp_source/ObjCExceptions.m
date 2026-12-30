@@ -8,6 +8,16 @@
 @interface NSException : NSObject
 - (id)initWithName:(NSString *)name reason:(NSString *)reason userInfo:(id)info;
 - (void)raise;
+- (NSString *)name;
+@end
+
+@interface NSMutableString (RangeExceptions)
+- (void)insertString:(NSString *)string atIndex:(NSUInteger)index;
+- (void)replaceCharactersInRange:(NSRange)range withString:(NSString *)string;
+@end
+@interface NSString (RangeExceptions)
+- (NSString *)stringByReplacingCharactersInRange:(NSRange)range
+                                      withString:(NSString *)string;
 @end
 
 static int destroyed;
@@ -104,6 +114,34 @@ int test_ObjC_exception_catch_rethrow_cleanup(void) {
   if (destroyed != 1)
     return -2;
   return 0;
+}
+
+// https://developer.apple.com/documentation/foundation/nsmutablestring/replacecharacters(in:with:)
+int test_NSString_range_exceptions(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSMutableString *string = [NSMutableString stringWithString:@"abc"];
+  volatile int caught = 0;
+  for (volatile int i = 0; i < 5; i++) {
+    @try {
+      if (i == 0)
+        [string insertString:@"x" atIndex:4];
+      else if (i == 1)
+        [string replaceCharactersInRange:NSMakeRange(2, 2) withString:@"x"];
+      else if (i == 2)
+        [string deleteCharactersInRange:NSMakeRange(4, 0)];
+      else if (i == 3)
+        [string stringByReplacingCharactersInRange:NSMakeRange(1, 0xffffffff)
+                                        withString:@"x"];
+      else
+        [string insertString:@"d" atIndex:3];
+    } @catch (NSException *exception) {
+      if ([[exception name] isEqualToString:@"NSRangeException"])
+        caught++;
+    }
+  }
+  int result = caught == 4 && [string isEqualToString:@"abcd"] ? 0 : -1;
+  [pool drain];
+  return result;
 }
 
 void TestApp_uncaught_objc_exception_probe(void) {

@@ -30,8 +30,8 @@ use crate::mem::{
     guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, Class, ClassExports,
-    HostObject, NSZonePtr, ObjC,
+    autorelease, id, msg, msg_class, nil, objc_classes, objc_exception_throw, release, retain,
+    Class, ClassExports, HostObject, NSZonePtr, ObjC,
 };
 use crate::{fs, Environment};
 use encoding_rs::{EUC_KR, SHIFT_JIS, WINDOWS_1252};
@@ -1694,6 +1694,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // https://developer.apple.com/documentation/foundation/nsstring/1414750-stringbyreplacingcharactersinran
 - (id)stringByReplacingCharactersInRange:(NSRange)range withString:(id)replacement {
+    if !check_range(env, this, range, "stringByReplacingCharactersInRange:withString:") {
+        return nil;
+    }
     let left: id = msg![env; this substringToIndex:(range.location)];
     let right: id = msg![env; this substringFromIndex:(range.location + range.length)];
     let start: id = msg![env; left stringByAppendingString:replacement];
@@ -1732,14 +1735,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     for_each_code_unit(env, other, |_idx, c| { new_utf16.push(c); });
     let class = env.objc.get_known_class("_touchHLE_NSString", &mut env.mem);
     let host_object = Box::new(StringHostObject::Utf16(new_utf16));
-    env.objc.alloc_object(class, host_object, &mut env.mem)
+    let res = env.objc.alloc_object(class, host_object, &mut env.mem);
+    autorelease(env, res)
 }
 
 - (id)stringByAppendingFormat:(id)format, ...args {
-    let new_string = with_format(env, format,  args.start());
-    let new_string = from_rust_string(env, new_string);
-    let new_string = msg![env; this stringByAppendingString:new_string];
-    autorelease(env, new_string)
+    let formatted = with_format(env, format,  args.start());
+    let formatted = from_rust_string(env, formatted);
+    let res: id = msg![env; this stringByAppendingString:formatted];
+    release(env, formatted);
+    res
 }
 
 - (id)stringByDeletingLastPathComponent {
@@ -2432,6 +2437,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())insertString:(id)a_string atIndex:(NSUInteger)loc {
+    let range = NSRange { location: loc, length: 0 };
+    if !check_range(env, this, range, "insertString:atIndex:") {
+        return;
+    }
     let left: id = msg![env; this substringToIndex:loc];
     let right: id = msg![env; this substringFromIndex:loc];
     let mid: id = msg![env; left stringByAppendingString:a_string];
@@ -2440,6 +2449,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())replaceCharactersInRange:(NSRange)range withString:(id)a_string {
+    if !check_range(env, this, range, "replaceCharactersInRange:withString:") {
+        return;
+    }
     let loc = range.location;
     let len = range.length;
     let left: id = msg![env; this substringToIndex:loc];
@@ -2450,6 +2462,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())deleteCharactersInRange:(NSRange)range {
+    if !check_range(env, this, range, "deleteCharactersInRange:") {
+        return;
+    }
     let location = range.location;
     let length = range.length;
     let left: id = if location == 0 { get_static_str(env, "") } else {
@@ -3144,6 +3159,33 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+/// Raise `NSRangeException` if `range` lies outside of the string. Returns
+/// whether the range is valid, the caller must return right away if not.
+///
+/// Apple: "Raises an NSRangeException if any part of range lies beyond the end
+/// of the string."
+/// <https://developer.apple.com/documentation/foundation/nsmutablestring/replacecharacters(in:with:)>
+fn check_range(env: &mut Environment, string: id, range: NSRange, method: &str) -> bool {
+    let length: NSUInteger = msg![env; string length];
+    let NSRange {
+        location,
+        length: count,
+    } = range;
+    if location.checked_add(count).is_some_and(|end| end <= length) {
+        return true;
+    }
+    let reason = format!(
+        "-[NSString {method}]: Range {{{location}, {count}}} out of bounds; string length {length}"
+    );
+    let name = get_static_str(env, "NSRangeException");
+    let reason = from_rust_string(env, reason);
+    autorelease(env, reason);
+    let exception: id = msg_class![env; NSException exceptionWithName:name
+                                                  reason:reason userInfo:nil];
+    objc_exception_throw(env, exception);
+    false
+}
 
 fn init_with_format_inner(env: &mut Environment, this: id, format: id, args: VaList) -> id {
     let res = with_format(env, format, args);

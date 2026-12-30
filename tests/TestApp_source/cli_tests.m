@@ -63,6 +63,7 @@ int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
+int test_NSString_range_exceptions(void);
 int test_GLKViewController_render_loop(void);
 int test_CFHost_result_ownership(void);
 int test_CFBitVector_operations(void);
@@ -8534,6 +8535,22 @@ int test_stringByReplacingCharactersInRange(void) {
   return result;
 }
 
+int test_stringByAppending_is_autoreleased(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *appended = [[@"ab" stringByAppendingString:@"cd"] retain];
+  NSString *formatted = [[@"ab" stringByAppendingFormat:@"%d", 12] retain];
+  [pool drain];
+  int result = 0;
+  if ([appended retainCount] != 1 || [formatted retainCount] != 1)
+    result = -1;
+  else if (![appended isEqualToString:@"abcd"] ||
+           ![formatted isEqualToString:@"ab12"])
+    result = -2;
+  [appended release];
+  [formatted release];
+  return result;
+}
+
 int test_method_signature_of_missing_method(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   InvocationTarget *target = [[InvocationTarget new] autorelease];
@@ -10412,6 +10429,7 @@ struct {
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
     FUNC_DEF(test_ObjC_exception_nested_message_dispatch),
+    FUNC_DEF(test_NSString_range_exceptions),
     FUNC_DEF(test_CFNumberCompare_extended),
     FUNC_DEF(test_memset_pattern),
     FUNC_DEF(test_CGGeometry),
@@ -10436,6 +10454,7 @@ struct {
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_method_signature_of_missing_method),
     FUNC_DEF(test_stringByReplacingCharactersInRange),
+    FUNC_DEF(test_stringByAppending_is_autoreleased),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),

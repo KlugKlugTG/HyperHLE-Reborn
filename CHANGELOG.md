@@ -59,6 +59,7 @@ Compatibility:
 - A window loads the view of its `rootViewController` when it becomes visible, not when the property is set. A game that sets it inside its own `loadView`, such as Kumo Lumo, recursed until calls were dropped.
 - `setStatusBarOrientation:` works while UIKit asks a view controller which orientations it supports. Games that turn their own scene at that point, such as Cut the Buttons, were upside down.
 - View controllers whose view is part of the same nib get `-viewDidLoad`. Apps that set up their first screen there stayed black, for example Helsing's Fire.
+- `stringByAppendingString:` no longer leaks its result, and replacing, inserting or deleting characters outside of a string raises `NSRangeException`.
 - `stringByReplacingCharactersInRange:withString:` works for all strings, not only for immutable ones, and counts UTF-16 code units. (Om Nom Run, #661)
 - `methodSignatureForSelector:` and `instanceMethodSignatureForSelector:` return nil for methods that don't exist, and `NSInvocation` raises an exception for argument indices that are out of bounds. Fieldrunners crashed when a button without a handler was touched.
 - `cStringUsingEncoding:` no longer leaves garbage behind the string. Peggle read it and randomly rejected the letters typed as the player's name. (#659)

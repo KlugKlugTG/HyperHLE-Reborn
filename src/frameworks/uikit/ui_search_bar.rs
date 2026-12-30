@@ -562,7 +562,6 @@ pub fn handle_text(env: &mut crate::Environment, search_bar: id, text: String) {
     let _: () = msg![env; search_bar setText:updated];
     let _: () = msg![env; search_bar setNeedsDisplay];
     notify_search_bar_text_changed(env, search_bar, updated);
-    release(env, updated);
     release(env, inserted);
 }
 

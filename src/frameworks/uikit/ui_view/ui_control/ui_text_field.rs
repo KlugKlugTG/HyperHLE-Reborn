@@ -668,7 +668,7 @@ fn insert_text(env: &mut Environment, text_field: id, text: String) {
 
     if should {
         let new_text: id = if selected {
-            retain(env, txt)
+            txt
         } else {
             msg![env; curr_text stringByAppendingString:txt]
         };
@@ -684,7 +684,6 @@ fn insert_text(env: &mut Environment, text_field: id, text: String) {
         // through its target-action handler, rather than a notification.
         // https://developer.apple.com/documentation/uikit/uicontrol/event/editingchanged
         send_actions(env, text_field, nil, UIControlEventEditingChanged);
-        release(env, new_text);
     }
     release(env, txt);
 }
