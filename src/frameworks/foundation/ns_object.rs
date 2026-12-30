@@ -1514,9 +1514,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)autorelease {
-    // Blocks that outlive the current scope are retained via copy by their
-    // owner, so a no-op autorelease is safe here and avoids routing a
-    // non-host-object block through the autorelease pool's release path.
+    // Only heap blocks are reference-counted. A stack block could be gone
+    // once the pool is drained.
+    // https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/BlocksRuntime/runtime.c
+    let blk = crate::mem::ConstVoidPtr::from_bits(this.to_bits());
+    if crate::libc::blocks::is_heap_block(env, blk) {
+        () = msg_class![env; NSAutoreleasePool addObject:this];
+    }
     this
 }
 

@@ -100,11 +100,7 @@ pub fn objc_storeWeak(env: &mut Environment, location: MutPtr<id>, new_obj: id) 
     if old != nil {
         env.objc.unregister_weak(old, location);
     }
-    env.mem.write(location, new_obj);
-    if new_obj != nil {
-        env.objc.register_weak(new_obj, location);
-    }
-    new_obj
+    objc_initWeak(env, location, new_obj)
 }
 
 /// `id objc_storeWeakOrNil(id *location, id newObj)` — same as above
@@ -122,6 +118,14 @@ pub fn objc_initWeak(env: &mut Environment, location: MutPtr<id>, new_obj: id) -
     if location.is_null() {
         return new_obj;
     }
+    // Apple's runtime crashes or stores nil for a deallocating object,
+    // depending on the function. Never keep a reference that will dangle.
+    // https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-weak.mm
+    let new_obj = if env.objc.is_deallocating(new_obj) {
+        nil
+    } else {
+        new_obj
+    };
     env.mem.write(location, new_obj);
     if new_obj != nil {
         env.objc.register_weak(new_obj, location);
@@ -139,7 +143,11 @@ pub fn objc_loadWeakRetained(env: &mut Environment, location: MutPtr<id>) -> id 
         return nil;
     }
     let val = env.mem.read(location);
-    if val == nil {
+    // The slot is only cleared once the object is freed. Its dealloc method can
+    // still be running, in this thread or another one. Like Apple's
+    // rootTryRetain(), don't revive the object.
+    // https://github.com/apple-oss-distributions/objc4/blob/main/runtime/NSObject.mm
+    if val == nil || env.objc.is_deallocating(val) {
         return nil;
     }
     crate::objc::retain(env, val);

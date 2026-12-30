@@ -2100,6 +2100,25 @@ int test_Block_lifetime(void) {
   return 0;
 }
 
+Class NSClassFromString(NSString *name);
+int test_Block_autorelease(void) {
+  const struct TestBlockDescriptor descriptor = {
+      0, sizeof(struct TestBlock), test_block_copy_helper,
+      test_block_dispose_helper};
+  struct TestBlock stack = {
+      NSClassFromString(@"_touchHLE_NSBlock"), 1u << 25, 0, test_block_invoke,
+      &descriptor, 42};
+  block_copies = block_disposals = 0;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  id heap = _Block_copy(&stack);
+  if ([heap autorelease] != heap || [(id)&stack autorelease] != (id)&stack)
+    return 1;
+  if (block_disposals != 0) return 2;
+  [pool drain];
+  if (block_copies != 1 || block_disposals != 1) return 3;
+  return 0;
+}
+
 int test_Block_byref_lifetime(void) {
   struct TestByref {
     void *isa;
@@ -8535,6 +8554,45 @@ int test_stringByReplacingCharactersInRange(void) {
   return result;
 }
 
+id objc_initWeak(id *location, id object);
+id objc_loadWeakRetained(id *location);
+void objc_destroyWeak(id *location);
+
+static id weakSlot, weakSlotSetInDealloc;
+static int weakDeallocResult;
+@interface WeakReferenceProbe : NSObject
+@end
+@implementation WeakReferenceProbe
+- (void)dealloc {
+  weakDeallocResult = objc_loadWeakRetained(&weakSlot) ? -1 : 1;
+  objc_initWeak(&weakSlotSetInDealloc, self);
+  [super dealloc];
+}
+@end
+
+// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/NSObject.mm
+int test_weak_reference_during_dealloc(void) {
+  WeakReferenceProbe *probe = [WeakReferenceProbe new];
+  objc_initWeak(&weakSlot, probe);
+  id loaded = objc_loadWeakRetained(&weakSlot);
+  if (loaded != probe || [probe retainCount] != 2)
+    return -1;
+  [loaded release];
+  [probe release];
+  if (weakDeallocResult != 1)
+    return -2;
+  if (weakSlot || weakSlotSetInDealloc)
+    return -3;
+
+  const struct TestBlockDescriptor descriptor = {0, sizeof(struct TestBlock),
+                                                 NULL, NULL};
+  struct TestBlock stack = {NULL, 0, 0, test_block_invoke, &descriptor, 0};
+  id block = _Block_copy(&stack);
+  objc_initWeak(&weakSlot, block);
+  _Block_release(block);
+  return weakSlot ? -4 : 0;
+}
+
 int test_stringByAppending_is_autoreleased(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *appended = [[@"ab" stringByAppendingString:@"cd"] retain];
@@ -10455,6 +10513,7 @@ struct {
     FUNC_DEF(test_method_signature_of_missing_method),
     FUNC_DEF(test_stringByReplacingCharactersInRange),
     FUNC_DEF(test_stringByAppending_is_autoreleased),
+    FUNC_DEF(test_weak_reference_during_dealloc),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
@@ -10462,6 +10521,7 @@ struct {
     FUNC_DEF(test_NSInvocation_return_value),
     FUNC_DEF(test_Initialize),
     FUNC_DEF(test_Block_lifetime),
+    FUNC_DEF(test_Block_autorelease),
     FUNC_DEF(test_Block_byref_lifetime),
     FUNC_DEF(test_GKLocalPlayer_authenticateWithCompletionHandler),
     FUNC_DEF(test_GKLocalPlayer_authenticateHandler),
