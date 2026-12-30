@@ -485,6 +485,7 @@ int test_UINib_visible_windows_become_key(void) {
 @interface UIViewController : NSObject
 - (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation;
 - (instancetype)initWithNibName:(id)name bundle:(id)bundle;
+- (id)initWithCoder:(id)coder;
 - (id)nibName;
 - (UIView *)view;
 - (void)setView:(UIView *)view;
@@ -9820,6 +9821,7 @@ int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
 int test_UIWindow_lazy_root_view(void);
+int test_UIViewController_archived_view(void);
 int test_status_bar_orientation_during_autorotation(void);
 int test_NSData_enumerateByteRanges(void);
 int test_CFDate(void);
@@ -10458,6 +10460,7 @@ struct {
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
     FUNC_DEF(test_UIWindow_lazy_root_view),
+    FUNC_DEF(test_UIViewController_archived_view),
     FUNC_DEF(test_status_bar_orientation_during_autorotation),
     FUNC_DEF(test_NSData_enumerateByteRanges),
     FUNC_DEF(test_CFDate),
@@ -11274,6 +11277,53 @@ int test_UIWindow_lazy_root_view(void) {
   [controller release];
   [originalWindow makeKeyAndVisible];
   [originalWindow release];
+  [pool drain];
+  return result;
+}
+
+@interface ArchivedViewCoder : NSObject {
+ @public
+  UIView *view;
+}
+@end
+@implementation ArchivedViewCoder
+- (id)decodeObjectForKey:(NSString *)key {
+  return [key isEqualToString:@"UIView"] ? view : nil;
+}
+@end
+
+@interface ArchivedViewController : UIViewController {
+ @public
+  int loads;
+}
+@end
+@implementation ArchivedViewController
+- (void)viewDidLoad {
+  loads++;
+}
+@end
+
+// A nib can contain a view inside its controller. -viewDidLoad is called for
+// it like for any other view, once the view is needed.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/viewdidload()
+int test_UIViewController_archived_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  ArchivedViewCoder *coder = [ArchivedViewCoder new];
+  coder->view = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  ArchivedViewController *controller =
+      [[ArchivedViewController alloc] initWithCoder:(id)coder];
+  int result = 0;
+  if (controller->loads != 0 || [controller isViewLoaded])
+    result = -1;
+  else if ([controller view] != coder->view || controller->loads != 1)
+    result = -2;
+  else if ([controller view] != coder->view || controller->loads != 1)
+    result = -3;
+  [controller release];
+  if (result == 0 && [coder->view retainCount] != 1)
+    result = -4;
+  [coder->view release];
+  [coder release];
   [pool drain];
   return result;
 }
