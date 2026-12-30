@@ -24,8 +24,8 @@ emulated. Do not treat the reachable hint as evidence that a server is available
 
 ## Known limits
 
-Reachability run-loop scheduling currently delivers an initial notification,
-not ongoing network-change events. Dispatch-queue scheduling is not implemented.
+Reachability scheduling, on a run loop or a dispatch queue, delivers an initial
+notification, not ongoing network-change events.
 Games that cache offline at launch or rely exclusively on change notifications
 may not notice a mid-session toggle. For a startup test, launch the emulator with
 TOUCHHLE_IAP_EMULATION=1 in its environment so emulation is on before the game's

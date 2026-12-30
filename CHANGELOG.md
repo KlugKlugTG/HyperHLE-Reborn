@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- `SCNetworkReachabilityScheduleWithRunLoop` delivers its first notification from the run loop, as iOS does, instead of from within the call. Where's My Water, Perry, Mickey and Summer start over from their callback and recursed until the emulator crashed. Notifications on a dispatch queue work as well. (#562)
 - Touches reach view controllers whose view is a plain transparent layer over the game's OpenGL view, as the iOS responder chain does. The emulator took such a view for an empty overlay and handed the touch to the view below. This fixes the touch controls of Advena, Zenonia 3 and NOM 5. (#413, #418, #422)
 - `UIActivityIndicatorView` is drawn and animated. It was invisible, so an app that waited for something looked frozen. Its style, size and nib keys are honoured.
 - User defaults that an app changes while it terminates, enters the background or calls `exit()` are saved, and changes are written every 10 seconds even if the app never calls `-synchronize`. Previously they were lost. (#432)

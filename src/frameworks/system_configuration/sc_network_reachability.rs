@@ -11,8 +11,10 @@ use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_foundation::cf_allocator::CFAllocatorRef;
 use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
+use crate::frameworks::foundation::{ns_string, NSTimeInterval};
+use crate::libc::dispatch::dispatch_async_f;
 use crate::mem::{guest_size_of, ConstPtr, GuestISize, Mem, MutPtr, MutVoidPtr, SafeRead};
-use crate::objc::{objc_classes, ClassExports, HostObject};
+use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, HostObject};
 use crate::Environment;
 
 type SCNetworkReachabilityFlags = u32;
@@ -40,6 +42,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         for context in retired {
             release_context(env, Some(context));
         }
+    }
+    - (())_touchHLE_deliverFlags:(id)timer {
+        let timers = &mut env
+            .objc
+            .borrow_mut::<SCNetworkReachabilityHostObject>(this)
+            .scheduled;
+        for (_, pending) in timers.iter_mut() {
+            if *pending == timer {
+                *pending = nil;
+            }
+        }
+        deliver_flags(env, this);
     }
     @end
 };
@@ -116,6 +130,10 @@ struct SCNetworkReachabilityHostObject {
     context: Option<SCNetworkReachabilityContext>,
     active_callbacks: usize,
     retired_contexts: Vec<SCNetworkReachabilityContext>,
+    /// Run loops and modes this is scheduled in, and the timer that will
+    /// deliver the initial notification there, unless that already happened.
+    /// The timer is owned by the run loop.
+    scheduled: Vec<((CFTypeRef, String), id)>,
 }
 impl HostObject for SCNetworkReachabilityHostObject {}
 
@@ -299,17 +317,8 @@ fn SCNetworkReachabilitySetCallback(
     true
 }
 
-fn SCNetworkReachabilityScheduleWithRunLoop(
-    env: &mut Environment,
-    target: SCNetworkReachabilityRef,
-    _run_loop: CFTypeRef,
-    _run_loop_mode: CFTypeRef,
-) -> bool {
-    if !is_reachability(env, target) {
-        return false;
-    }
-    // Keep the existing immediate-notification stub for now. A real run-loop
-    // source/network-change implementation is separate from this ABI fix.
+/// Call the target's callback with the current flags.
+fn deliver_flags(env: &mut Environment, target: SCNetworkReachabilityRef) {
     CFRetain(env, target);
     let (callback, info) = {
         let host = env
@@ -336,22 +345,111 @@ fn SCNetworkReachabilityScheduleWithRunLoop(
         }
     }
     CFRelease(env, target);
+}
+
+/// Schedule the target. The network never changes here, so all there is to
+/// deliver is the initial notification.
+///
+/// Like on iOS, the callback runs from the run loop and never from within this
+/// function: apps schedule before their own state is ready, and some schedule
+/// again from the callback, which must not recurse.
+/// <https://developer.apple.com/documentation/systemconfiguration/scnetworkreachabilityschedulewithrunloop(_:_:_:)>
+fn SCNetworkReachabilityScheduleWithRunLoop(
+    env: &mut Environment,
+    target: SCNetworkReachabilityRef,
+    run_loop: CFTypeRef,
+    run_loop_mode: CFTypeRef,
+) -> bool {
+    if !is_reachability(env, target) || run_loop == nil || run_loop_mode == nil {
+        return false;
+    }
+    let key = (
+        run_loop,
+        ns_string::to_rust_string(env, run_loop_mode).into_owned(),
+    );
+    let host = env.objc.borrow::<SCNetworkReachabilityHostObject>(target);
+    if host.scheduled.iter().any(|(other, _)| *other == key) {
+        return true;
+    }
+    // An app that starts over in its callback already has the current flags.
+    let timer: id = if host.active_callbacks == 0 {
+        let selector = env
+            .objc
+            .lookup_selector_or_register("_touchHLE_deliverFlags:", &mut env.mem);
+        let interval: NSTimeInterval = 0.0;
+        let timer: id = msg_class![env; NSTimer timerWithTimeInterval:interval
+                                                               target:target
+                                                             selector:selector
+                                                             userInfo:nil
+                                                              repeats:false];
+        () = msg![env; run_loop addTimer:timer forMode:run_loop_mode];
+        timer
+    } else {
+        nil
+    };
+    env.objc
+        .borrow_mut::<SCNetworkReachabilityHostObject>(target)
+        .scheduled
+        .push((key, timer));
     true
 }
+
 fn SCNetworkReachabilityUnscheduleFromRunLoop(
-    _env: &mut Environment,
-    _target: SCNetworkReachabilityRef,
-    _run_loop: CFTypeRef,
-    _run_loop_mode: CFTypeRef,
+    env: &mut Environment,
+    target: SCNetworkReachabilityRef,
+    run_loop: CFTypeRef,
+    run_loop_mode: CFTypeRef,
 ) -> bool {
-    false
+    if !is_reachability(env, target) || run_loop_mode == nil {
+        return false;
+    }
+    let key = (
+        run_loop,
+        ns_string::to_rust_string(env, run_loop_mode).into_owned(),
+    );
+    let scheduled = &mut env
+        .objc
+        .borrow_mut::<SCNetworkReachabilityHostObject>(target)
+        .scheduled;
+    let Some(index) = scheduled.iter().position(|(other, _)| *other == key) else {
+        return false;
+    };
+    let (_, timer) = scheduled.remove(index);
+    if timer != nil {
+        () = msg![env; timer invalidate];
+    }
+    true
 }
+
+fn _touchHLE_SCNetworkReachabilityDeliver(env: &mut Environment, target: MutVoidPtr) {
+    let target: SCNetworkReachabilityRef = target.cast();
+    deliver_flags(env, target);
+    CFRelease(env, target);
+}
+
 fn SCNetworkReachabilitySetDispatchQueue(
-    _env: &mut Environment,
-    _target: SCNetworkReachabilityRef,
-    _queue: MutVoidPtr,
+    env: &mut Environment,
+    target: SCNetworkReachabilityRef,
+    queue: MutVoidPtr,
 ) -> bool {
-    false
+    if !is_reachability(env, target) {
+        return false;
+    }
+    let host = env.objc.borrow::<SCNetworkReachabilityHostObject>(target);
+    if queue.is_null() || host.active_callbacks != 0 {
+        return true;
+    }
+    let work = env
+        .dyld
+        .create_proc_address(
+            &mut env.mem,
+            &mut env.cpu,
+            "__touchHLE_SCNetworkReachabilityDeliver",
+        )
+        .unwrap();
+    CFRetain(env, target);
+    dispatch_async_f(env, queue.cast(), target.cast(), work);
+    true
 }
 
 pub const FUNCTIONS: FunctionExports = &[
@@ -365,6 +463,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(SCNetworkReachabilityScheduleWithRunLoop(_, _, _)),
     export_c_func!(SCNetworkReachabilityUnscheduleFromRunLoop(_, _, _)),
     export_c_func!(SCNetworkReachabilitySetDispatchQueue(_, _)),
+    export_c_func!(_touchHLE_SCNetworkReachabilityDeliver(_)),
 ];
 
 #[cfg(test)]
