@@ -197,28 +197,18 @@ fn UIRectFill(env: &mut Environment, rect: CGRect) {
     UIRectFillUsingBlendMode(env, rect, kCGBlendModeCopy);
 }
 
-fn UIRectFillUsingBlendMode(
-    env: &mut Environment,
-    rect: CGRect,
-    blend_mode: CGBlendMode,
-) {
-    fill_rects(env, &[rect], blend_mode);
-}
-
-fn fill_rects(env: &mut Environment, rects: &[CGRect], blend_mode: CGBlendMode) {
+fn UIRectFillUsingBlendMode(env: &mut Environment, rect: CGRect, blend_mode: CGBlendMode) {
     let ctx = UIGraphicsGetCurrentContext(env);
     if ctx.is_null() {
         return;
     }
     cg_context::CGContextSaveGState(env, ctx);
     cg_context::CGContextSetBlendMode(env, ctx, blend_mode);
-    for &rect in rects {
-        cg_context::CGContextFillRect(env, ctx, rect);
-    }
+    cg_context::CGContextFillRect(env, ctx, rect);
     cg_context::CGContextRestoreGState(env, ctx);
 }
 
-/// A frame of one point inside the rectangle, in the fill color.
+/// A frame of one point inside the rectangle, in the stroke color.
 ///
 /// <https://developer.apple.com/documentation/uikit/uirectframe(_:)>
 fn UIRectFrame(env: &mut Environment, rect: CGRect) {
@@ -226,25 +216,25 @@ fn UIRectFrame(env: &mut Environment, rect: CGRect) {
 }
 
 fn UIRectFrameUsingBlendMode(env: &mut Environment, rect: CGRect, blend_mode: CGBlendMode) {
-    let CGRect { origin, size } = rect;
-    if size.width <= 2.0 || size.height <= 2.0 {
-        fill_rects(env, &[rect], blend_mode);
+    let ctx = UIGraphicsGetCurrentContext(env);
+    if ctx.is_null() {
         return;
     }
-    let edge = |x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat| CGRect {
+    // The stroke is centered on the path.
+    let path = CGRect {
         origin: CGPoint {
-            x: origin.x + x,
-            y: origin.y + y,
+            x: rect.origin.x + 0.5,
+            y: rect.origin.y + 0.5,
         },
-        size: CGSize { width, height },
+        size: CGSize {
+            width: (rect.size.width - 1.0).max(0.0),
+            height: (rect.size.height - 1.0).max(0.0),
+        },
     };
-    let edges = [
-        edge(0.0, 0.0, size.width, 1.0),
-        edge(0.0, size.height - 1.0, size.width, 1.0),
-        edge(0.0, 1.0, 1.0, size.height - 2.0),
-        edge(size.width - 1.0, 1.0, 1.0, size.height - 2.0),
-    ];
-    fill_rects(env, &edges, blend_mode);
+    cg_context::CGContextSaveGState(env, ctx);
+    cg_context::CGContextSetBlendMode(env, ctx, blend_mode);
+    cg_context::CGContextStrokeRectWithWidth(env, ctx, path, 1.0);
+    cg_context::CGContextRestoreGState(env, ctx);
 }
 
 fn UIRectClip(env: &mut Environment, rect: CGRect) {

@@ -296,12 +296,6 @@ fn CGContextSetStrokeColor(
 
 // MARK: - Alpha
 
-/// Make everything drawn to the context more transparent.
-pub(crate) fn multiply_alpha(env: &mut Environment, context: CGContextRef, factor: CGFloat) {
-    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
-    host.alpha = (host.alpha * factor).clamp(0.0, 1.0);
-}
-
 pub(crate) fn CGContextSetAlpha(env: &mut Environment, context: CGContextRef, alpha: CGFloat) {
     if context.is_null() {
         return;
@@ -517,6 +511,9 @@ pub fn CGContextStrokeRect(env: &mut Environment, context: CGContextRef, rect: C
     CGContextStrokeRectWithWidth(env, context, rect, lw);
 }
 
+/// The stroke is centered on the outline, and the current path is lost.
+///
+/// <https://developer.apple.com/documentation/coregraphics/cgcontext/stroke(_:width:)>
 pub fn CGContextStrokeRectWithWidth(
     env: &mut Environment,
     context: CGContextRef,
@@ -526,68 +523,14 @@ pub fn CGContextStrokeRectWithWidth(
     if context.is_null() {
         return;
     }
-    let (r, g, b, a) = env
-        .objc
-        .borrow::<CGContextHostObject>(context)
-        .rgb_stroke_color;
-    // Draw four filled thin rects forming the border.
-    let _hw = width / 2.0;
-    let CGRect { origin, size } = rect;
-
-    // Top, bottom, left, right bands.
-    let top = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width: size.width,
-            height: width,
-        },
-    };
-    let bottom = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y + size.height - width,
-        },
-        size: super::CGSize {
-            width: size.width,
-            height: width,
-        },
-    };
-    let left = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width,
-            height: size.height,
-        },
-    };
-    let right = CGRect {
-        origin: CGPoint {
-            x: origin.x + size.width - width,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width,
-            height: size.height,
-        },
-    };
-
-    // Temporarily set fill to stroke colour.
-    let saved_fill = env
-        .objc
-        .borrow::<CGContextHostObject>(context)
-        .rgb_fill_color;
-    CGContextSetRGBFillColor(env, context, r, g, b, a);
-    for band in [top, bottom, left, right] {
-        cg_bitmap_context::fill_rect(env, context, band, false);
-    }
+    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
+    let old_width = std::mem::replace(&mut host.line_width, width);
+    CGContextBeginPath(env, context);
+    CGContextAddRect(env, context, rect);
+    CGContextStrokePath(env, context);
     env.objc
         .borrow_mut::<CGContextHostObject>(context)
-        .rgb_fill_color = saved_fill;
+        .line_width = old_width;
 }
 
 fn CGContextStrokeEllipseInRect(env: &mut Environment, context: CGContextRef, rect: CGRect) {

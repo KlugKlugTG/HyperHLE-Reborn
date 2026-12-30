@@ -6,7 +6,7 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_graphics::cg_bitmap_context::draw_image_region;
 use crate::frameworks::core_graphics::blend_mode::{kCGBlendModeNormal, CGBlendMode};
 use crate::frameworks::core_graphics::cg_context::{
-    draw_image_from_top_left, multiply_alpha, CGContextRestoreGState, CGContextSaveGState,
+    draw_image_from_top_left, CGContextRestoreGState, CGContextSaveGState, CGContextSetAlpha,
     CGContextSetBlendMode,
 };
 use crate::frameworks::core_graphics::cg_image::{
@@ -89,7 +89,9 @@ fn resize_axis(
     )
 }
 
-/// Run `draw` with a blend mode and extra transparency for the current context.
+/// Run `draw` with a blend mode and transparency instead of the current ones of
+/// the context, like UIKit in WinObjC and Chameleon:
+/// <https://github.com/microsoft/WinObjC/blob/develop/Frameworks/UIKit/UIImage.mm>
 fn with_blend_mode(
     env: &mut Environment,
     blend_mode: CGBlendMode,
@@ -102,7 +104,7 @@ fn with_blend_mode(
     }
     CGContextSaveGState(env, context);
     CGContextSetBlendMode(env, context, blend_mode);
-    multiply_alpha(env, context, alpha);
+    CGContextSetAlpha(env, context, alpha);
     draw(env);
     CGContextRestoreGState(env, context);
 }
