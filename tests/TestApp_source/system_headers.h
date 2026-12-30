@@ -211,6 +211,7 @@ typedef double NSTimeInterval;
 + (id)dataWithContentsOfURL:(NSURL *)url;
 + (id)data;
 + (id)dataWithBytes:(const void *)bytes length:(NSUInteger)length;
+- (NSUInteger)length;
 - (void)enumerateByteRangesUsingBlock:(id)block;
 @end
 
@@ -414,6 +415,9 @@ typedef enum {
   kCGBlendModeSaturation,
   kCGBlendModeColor,
   kCGBlendModeLuminosity,
+  kCGBlendModeClear,
+  kCGBlendModeCopy,
+  kCGBlendModeSourceIn,
 } CGBlendMode;
 void CGContextSetBlendMode(CGContextRef c, CGBlendMode mode);
 

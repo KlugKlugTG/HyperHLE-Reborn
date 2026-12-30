@@ -1268,6 +1268,10 @@ fn glIsBuffer(env: &mut Environment, buffer: GLuint) -> GLboolean {
 // Validate before converting to an unsigned byte length or touching the
 // guest array. An empty operation does not require a valid pointer.
 // https://registry.khronos.org/OpenGL-Refpages/es2.0/xhtml/glGenTextures.xml
+//
+// The callers leave the array alone if the thread has no current context, like
+// any other call then. Apps notice that they got no name and do without:
+// invented ones made all meshes of Need for Speed Shift share one buffer.
 fn has_object_names(env: &mut Environment, count: GLsizei) -> bool {
     if count < 0 {
         with_ctx_mem_and_shadow(env, |_, _, shadow| {
@@ -1279,18 +1283,6 @@ fn has_object_names(env: &mut Environment, count: GLsizei) -> bool {
 
 fn glGenBuffers(env: &mut Environment, n: GLsizei, buffers: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
-        return;
-    }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(buffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
@@ -3743,18 +3735,6 @@ fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
         return;
     }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(textures + (i as GuestUSize), (i + 1) as GLuint);
-        }
-        return;
-    }
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let textures = mem.ptr_at_mut(textures, n_usize);
@@ -4673,18 +4653,6 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
     if !has_object_names(env, n) {
         return;
     }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(framebuffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
-        return;
-    }
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at_mut(framebuffers, n_usize);
@@ -4700,18 +4668,6 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
 }
 fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
-        return;
-    }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(renderbuffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {

@@ -9824,6 +9824,8 @@ int test_UIWindow_lazy_root_view(void);
 int test_UIViewController_archived_view(void);
 int test_status_bar_orientation_during_autorotation(void);
 int test_NSData_enumerateByteRanges(void);
+int test_CGContextSetBlendMode_fill(void);
+int test_glGen_without_context(void);
 int test_CFDate(void);
 int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
@@ -10463,6 +10465,8 @@ struct {
     FUNC_DEF(test_UIViewController_archived_view),
     FUNC_DEF(test_status_bar_orientation_during_autorotation),
     FUNC_DEF(test_NSData_enumerateByteRanges),
+    FUNC_DEF(test_CGContextSetBlendMode_fill),
+    FUNC_DEF(test_glGen_without_context),
     FUNC_DEF(test_CFDate),
     FUNC_DEF(test_NSBundle_class_paths_for_resources),
     FUNC_DEF(test_MPVolumeSettingsAlert),
@@ -11401,6 +11405,40 @@ int test_NSData_enumerateByteRanges(void) {
     result = -2;
   [pool drain];
   return result;
+}
+
+static unsigned blendResult(CGBlendMode mode, float red, float alpha) {
+  unsigned char pixel[4] = {0, 0, 0, 0};
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(
+      pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast);
+  CGRect rect = {{0, 0}, {1, 1}};
+  CGContextSetRGBFillColor(context, 0, 1, 0, 1);
+  CGContextFillRect(context, rect);
+  CGContextSetBlendMode(context, mode);
+  CGContextSetRGBFillColor(context, red, 0, 0, alpha);
+  CGContextFillRect(context, rect);
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  return pixel[0] << 24 | pixel[1] << 16 | pixel[2] << 8 | pixel[3];
+}
+
+// https://developer.apple.com/documentation/coregraphics/cgblendmode
+int test_CGContextSetBlendMode_fill(void) {
+  if (blendResult(kCGBlendModeNormal, 1, 1) != 0xff0000ff)
+    return -1;
+  // Used to erase a bitmap: neither the color nor its alpha matter.
+  if (blendResult(kCGBlendModeClear, 1, 1) != 0)
+    return -2;
+  if (blendResult(kCGBlendModeCopy, 0, 0) != 0)
+    return -3;
+  if (blendResult(kCGBlendModeSourceIn, 1, 1) != 0xff0000ff)
+    return -4;
+  if (blendResult(kCGBlendModeMultiply, 1, 1) != 0x000000ff)
+    return -5;
+  if (blendResult(kCGBlendModeScreen, 1, 1) != 0xffff00ff)
+    return -6;
+  return 0;
 }
 
 int test_CFDate(void) {

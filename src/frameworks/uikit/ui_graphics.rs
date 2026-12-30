@@ -6,17 +6,18 @@
 //! `UIGraphics.h`
 
 use crate::dyld::{export_c_func, FunctionExports};
+use crate::frameworks::core_graphics::blend_mode::{kCGBlendModeCopy, CGBlendMode};
 use crate::frameworks::core_graphics::cg_bitmap_context::{
     CGBitmapContextCreate, CGBitmapContextCreateImage,
 };
 use crate::frameworks::core_graphics::cg_context::{
-    CGContextRef, CGContextRelease, CGContextRetain, CGContextScaleCTM, CGContextTranslateCTM,
+    self, CGContextRef, CGContextRelease, CGContextRetain, CGContextScaleCTM, CGContextTranslateCTM,
 };
 use crate::frameworks::core_graphics::cg_image::{
     kCGImageAlphaNoneSkipFirst, kCGImageAlphaPremultipliedFirst, kCGImageByteOrder32Little,
     CGImageRelease,
 };
-use crate::frameworks::core_graphics::{CGFloat, CGRect, CGSize};
+use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::mem::MutVoidPtr;
 use crate::objc::{id, msg_class, nil};
 use crate::{Environment, ThreadId};
@@ -191,29 +192,59 @@ fn UIGraphicsGetPDFContextBounds(_env: &mut Environment) -> CGRect {
 // MARK: - Convenience rect fill / clip (commonly called without a full context
 // setup)
 
+/// <https://developer.apple.com/documentation/uikit/uirectfill(_:)>
 fn UIRectFill(env: &mut Environment, rect: CGRect) {
-    let ctx = UIGraphicsGetCurrentContext(env);
-    if ctx.is_null() {
-        return;
-    }
-    crate::frameworks::core_graphics::cg_context::CGContextFillRect(env, ctx, rect);
+    UIRectFillUsingBlendMode(env, rect, kCGBlendModeCopy);
 }
 
 fn UIRectFillUsingBlendMode(
     env: &mut Environment,
     rect: CGRect,
-    _blend_mode: i32, // CGBlendMode
+    blend_mode: CGBlendMode,
 ) {
-    // Ignore blend mode — just fill.
-    UIRectFill(env, rect);
+    fill_rects(env, &[rect], blend_mode);
 }
 
-fn UIRectFrame(env: &mut Environment, rect: CGRect) {
+fn fill_rects(env: &mut Environment, rects: &[CGRect], blend_mode: CGBlendMode) {
     let ctx = UIGraphicsGetCurrentContext(env);
     if ctx.is_null() {
         return;
     }
-    crate::frameworks::core_graphics::cg_context::CGContextClearRect(env, ctx, rect);
+    cg_context::CGContextSaveGState(env, ctx);
+    cg_context::CGContextSetBlendMode(env, ctx, blend_mode);
+    for &rect in rects {
+        cg_context::CGContextFillRect(env, ctx, rect);
+    }
+    cg_context::CGContextRestoreGState(env, ctx);
+}
+
+/// A frame of one point inside the rectangle, in the fill color.
+///
+/// <https://developer.apple.com/documentation/uikit/uirectframe(_:)>
+fn UIRectFrame(env: &mut Environment, rect: CGRect) {
+    UIRectFrameUsingBlendMode(env, rect, kCGBlendModeCopy);
+}
+
+fn UIRectFrameUsingBlendMode(env: &mut Environment, rect: CGRect, blend_mode: CGBlendMode) {
+    let CGRect { origin, size } = rect;
+    if size.width <= 2.0 || size.height <= 2.0 {
+        fill_rects(env, &[rect], blend_mode);
+        return;
+    }
+    let edge = |x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat| CGRect {
+        origin: CGPoint {
+            x: origin.x + x,
+            y: origin.y + y,
+        },
+        size: CGSize { width, height },
+    };
+    let edges = [
+        edge(0.0, 0.0, size.width, 1.0),
+        edge(0.0, size.height - 1.0, size.width, 1.0),
+        edge(0.0, 1.0, 1.0, size.height - 2.0),
+        edge(size.width - 1.0, 1.0, 1.0, size.height - 2.0),
+    ];
+    fill_rects(env, &edges, blend_mode);
 }
 
 fn UIRectClip(env: &mut Environment, rect: CGRect) {
@@ -245,5 +276,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(UIRectFill(_)),
     export_c_func!(UIRectFillUsingBlendMode(_, _)),
     export_c_func!(UIRectFrame(_)),
+    export_c_func!(UIRectFrameUsingBlendMode(_, _)),
     export_c_func!(UIRectClip(_)),
 ];

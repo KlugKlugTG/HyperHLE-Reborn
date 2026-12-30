@@ -6,6 +6,7 @@
  */
 //! `CGBitmapContext.h`
 
+use super::blend_mode::{composite, kCGBlendModeClear, kCGBlendModeNormal, CGBlendMode};
 use super::cg_affine_transform::{CGAffineTransform, CGAffineTransformIdentity};
 use super::cg_color_space::{
     kCGColorSpaceGenericCMYK, kCGColorSpaceGenericGray, kCGColorSpaceGenericRGB,
@@ -421,6 +422,36 @@ fn blend_premultiplied(bg: (f32, f32, f32, f32), fg: (f32, f32, f32, f32)) -> (f
     )
 }
 
+/// [composite] for pixels in the representation of the bitmap.
+fn blend_with_mode(
+    data: &CGBitmapContextData,
+    mode: CGBlendMode,
+    bg: (f32, f32, f32, f32),
+    fg: (f32, f32, f32, f32),
+) -> (f32, f32, f32, f32) {
+    let premultiplied = matches!(
+        data.alpha_info,
+        kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst
+    );
+    let to_premultiplied = |(r, g, b, a): (f32, f32, f32, f32)| {
+        let scale = if premultiplied { 1.0 } else { a };
+        [
+            gamma_encode(r) * scale,
+            gamma_encode(g) * scale,
+            gamma_encode(b) * scale,
+            a,
+        ]
+    };
+    let [r, g, b, a] = composite(mode, to_premultiplied(bg), to_premultiplied(fg));
+    // Without an alpha channel, the bitmap shows the result on black.
+    let scale = match data.alpha_info {
+        kCGImageAlphaLast | kCGImageAlphaFirst if a > 0.0 => 1.0 / a,
+        _ => 1.0,
+    };
+    let convert = |c: f32| gamma_decode((c * scale).clamp(0.0, 1.0));
+    (convert(r), convert(g), convert(b), a)
+}
+
 fn pixel_offsets(data: &CGBitmapContextData) -> (usize, usize, usize, Option<usize>) {
     let bpp = bytes_per_pixel(data);
     if data.color_space != kCGColorSpaceGenericGray {
@@ -479,8 +510,8 @@ fn put_pixel(
     pixels: &mut [u8],
     coords: (i32, i32),
     pixel: (CGFloat, CGFloat, CGFloat, CGFloat),
-    blend: bool,
-    coverage: u8,
+    mode: CGBlendMode,
+    coverage: f32,
 ) {
     let (x, y) = coords;
     if x < 0 || y < 0 {
@@ -496,7 +527,7 @@ fn put_pixel(
     let first_component_idx = (y * data.bytes_per_row + x * pixel_size) as usize;
 
     let bg_pixel = get_pixel(data, pixels, first_component_idx);
-    let (mut r, mut g, mut b, mut a) = if blend {
+    let (mut r, mut g, mut b, mut a) = if mode == kCGBlendModeNormal {
         match data.alpha_info {
             kCGImageAlphaLast | kCGImageAlphaFirst => blend_straight(bg_pixel, pixel),
             kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst => {
@@ -506,10 +537,10 @@ fn put_pixel(
             _ => blend_straight(bg_pixel, pixel),
         }
     } else {
-        pixel
+        blend_with_mode(data, mode, bg_pixel, pixel)
     };
-    if coverage != 255 {
-        let fg = f32::from(coverage) / 255.0;
+    if coverage < 1.0 {
+        let fg = coverage;
         let bg = 1.0 - fg;
         let output_alpha = a * fg + bg_pixel.3 * bg;
         let (fg_weight, bg_weight) = if matches!(data.alpha_info, kCGImageAlphaLast | kCGImageAlphaFirst) && output_alpha > 0.0 {
@@ -548,6 +579,8 @@ pub struct CGBitmapContextDrawer<'a> {
     bitmap_info: CGBitmapContextData,
     rgb_fill_color: (CGFloat, CGFloat, CGFloat, CGFloat),
     transform: CGAffineTransform,
+    alpha: CGFloat,
+    blend_mode: CGBlendMode,
     pixels: &'a mut [u8],
     clip: Option<std::rc::Rc<super::cg_context::ClipMask>>,
 }
@@ -561,6 +594,8 @@ impl CGBitmapContextDrawer<'_> {
             subclass: CGContextSubclass::CGBitmapContext(bitmap_info),
             rgb_fill_color,
             transform,
+            alpha,
+            blend_mode,
             ref clip,
             ..
         } = objc.borrow(context);
@@ -570,6 +605,8 @@ impl CGBitmapContextDrawer<'_> {
             bitmap_info,
             rgb_fill_color,
             transform,
+            alpha,
+            blend_mode,
             pixels,
             clip: clip.clone(),
         }
@@ -600,28 +637,37 @@ impl CGBitmapContextDrawer<'_> {
         self.bitmap_info.height
     }
     pub fn rgb_fill_color(&self) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+        let alpha = self.rgb_fill_color.3 * self.alpha;
         let multiply_by = match self.bitmap_info.alpha_info {
-            kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst => {
-                self.rgb_fill_color.3
-            }
+            kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst => alpha,
             _ => 1.0,
         };
         (
             gamma_decode(self.rgb_fill_color.0 * multiply_by),
             gamma_decode(self.rgb_fill_color.1 * multiply_by),
             gamma_decode(self.rgb_fill_color.2 * multiply_by),
-            self.rgb_fill_color.3,
+            alpha,
         )
     }
+    /// Draw a pixel with the blend mode of the context. `coverage` is the
+    /// covered part of the pixel.
     pub fn put_pixel(
         &mut self,
         coords: (i32, i32),
         color: (CGFloat, CGFloat, CGFloat, CGFloat),
-        blend: bool,
+        coverage: f32,
     ) {
-        let coverage = self.clip.as_ref().map_or(255, |clip| clip.coverage_at(coords));
-        if coverage != 0 {
-            put_pixel(&self.bitmap_info, self.pixels, coords, color, blend, coverage);
+        let clip = self.clip.as_ref().map_or(255, |clip| clip.coverage_at(coords));
+        let coverage = coverage * f32::from(clip) / 255.0;
+        if coverage > 0.0 {
+            put_pixel(
+                &self.bitmap_info,
+                self.pixels,
+                coords,
+                color,
+                self.blend_mode,
+                coverage,
+            );
         }
     }
 
@@ -631,9 +677,15 @@ impl CGBitmapContextDrawer<'_> {
         &mut self,
         coords: (i32, i32),
         color: (CGFloat, CGFloat, CGFloat, CGFloat),
-        blend: bool,
+        coverage: f32,
     ) {
         let (r, g, b, a) = color;
+        // With the normal mode, coverage has the same effect as alpha.
+        let (a, coverage) = if self.blend_mode == kCGBlendModeNormal {
+            (a * coverage, 1.0)
+        } else {
+            (a, coverage)
+        };
         let a = a.clamp(0.0, 1.0);
         let factor = match self.bitmap_info.alpha_info {
             kCGImageAlphaPremultipliedLast | kCGImageAlphaPremultipliedFirst => a,
@@ -644,7 +696,7 @@ impl CGBitmapContextDrawer<'_> {
             gamma_decode(g.clamp(0.0, 1.0) * factor),
             gamma_decode(b.clamp(0.0, 1.0) * factor),
             a,
-        ), blend);
+        ), coverage);
     }
 
     pub fn iter_transformed_pixels(
@@ -684,13 +736,12 @@ impl CGBitmapContextDrawer<'_> {
 
 pub(super) fn fill_rect(env: &mut Environment, context: CGContextRef, rect: CGRect, clear: bool) {
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
-    let color = if clear {
-        (0.0, 0.0, 0.0, 0.0)
-    } else {
-        drawer.rgb_fill_color()
-    };
+    if clear {
+        drawer.blend_mode = kCGBlendModeClear;
+    }
+    let color = drawer.rgb_fill_color();
     for ((x, y), _) in drawer.iter_transformed_pixels(rect) {
-        drawer.put_pixel((x, y), color, !clear)
+        drawer.put_pixel((x, y), color, 1.0)
     }
 }
 
@@ -715,8 +766,8 @@ pub(crate) fn draw_image_region(
     tile_scale: (Option<f32>, Option<f32>),
 ) {
     let image = cg_image::borrow_image(&env.objc, image);
-    let alpha = env.objc.borrow::<CGContextHostObject>(context).alpha;
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
+    let alpha = drawer.alpha;
 
     let (image_width, image_height) = image.dimensions();
     let source = source.unwrap_or(CGRect {
@@ -745,7 +796,8 @@ pub(crate) fn draw_image_region(
         let Some([r, g, b, a]) = image.get_pixel((texel_x, texel_y)) else {
             continue;
         };
-        if a == 0 || alpha == 0.0 {
+        // Other modes can change the backdrop under transparent pixels.
+        if (a == 0 || alpha == 0.0) && drawer.blend_mode == kCGBlendModeNormal {
             continue;
         }
         let source_alpha = f32::from(a) / 255.0;
@@ -754,10 +806,10 @@ pub(crate) fn draw_image_region(
         let component_scale = if destination_is_premultiplied {
             alpha / 255.0
         } else {
-            1.0 / f32::from(a)
+            1.0 / f32::from(a.max(1))
         };
         let convert = |component| gamma_decode((f32::from(component) * component_scale).min(1.0));
-        drawer.put_pixel((x, y), (convert(r), convert(g), convert(b), source_alpha * alpha), true);
+        drawer.put_pixel((x, y), (convert(r), convert(g), convert(b), source_alpha * alpha), 1.0);
     }
 }
 

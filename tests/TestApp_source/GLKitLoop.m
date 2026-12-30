@@ -421,3 +421,21 @@ int test_GLKView_drawable_graphics(void) {
   printf("GLKit graphics probe: %s (%d)\n", result ? "FAIL" : "OK", result);
   return result;
 }
+
+// A thread without a current context gets no names, and its variables stay.
+// https://developer.apple.com/documentation/opengles/eaglcontext/setcurrent(_:)
+int test_glGen_without_context(void) {
+  const char *functions[] = {"glGenBuffers", "glGenTextures",
+                             "glGenFramebuffersOES", "glGenRenderbuffersOES"};
+  [EAGLContext setCurrentContext:nil];
+  for (int i = 0; i < 4; i++) {
+    void (*generate)(int, unsigned *) = dlsym(RTLD_DEFAULT, functions[i]);
+    unsigned names[2] = {0, 77};
+    if (!generate)
+      return -1;
+    generate(2, names);
+    if (names[0] != 0 || names[1] != 77)
+      return -2 - i;
+  }
+  return 0;
+}

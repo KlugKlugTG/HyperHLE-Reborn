@@ -890,9 +890,7 @@ pub fn draw_font_glyph(
             (tex_x * glyph_rect.size.width * raster_scale - 0.5).round() as i32,
             (tex_y * glyph_rect.size.height * raster_scale - 0.5).round() as i32,
         ));
-        let (r, g, b, a) = fill_color;
-        let (r, g, b, a) = (r * coverage, g * coverage, b * coverage, a * coverage);
-        drawer.put_pixel((x, y), (r, g, b, a), true);
+        drawer.put_pixel((x, y), fill_color, coverage);
     }
 }
 
