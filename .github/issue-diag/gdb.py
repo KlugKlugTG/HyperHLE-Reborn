@@ -23,26 +23,24 @@ def cmd(p,reply=True):
 rd=lambda a,n: bytes.fromhex(cmd(f'm{a:x},{n:x}'))
 def wr(a,b): cmd(f'M{a:x},{len(b):x}:{b.hex()}')
 w=lambda a: struct.unpack('<I',rd(a,4))[0]
-BP=0x1a2cb58
-wr(BP,struct.pack('<I',0xe7ffdefe))
-end=time.time()+float(sys.argv[1]); n=0
+A,B=0x12d8250,0x1a6dee8
+for x in (A,B): wr(x,struct.pack('<I',0xe7ffdefe))
+end=time.time()+float(sys.argv[1]); n=0; last=''
 try:
     while time.time()<end:
         r=cmd('c')
         raw=bytes.fromhex(cmd('g')); g=list(struct.unpack('<16I',raw[:64])); pc=g[15]
-        t=f'{time.time()-t0:7.2f}'
-        if pc!=BP: print('stop',r,hex(pc),hex(g[14]),flush=True); continue
-        n+=1; fp=g[7]; tr=[]
-        for _ in range(45):
-            if fp<0x1000 or fp&3: break
-            nfp,lr=struct.unpack('<II',rd(fp,8)); tr.append(lr)
-            if nfp<=fp: break
-            fp=nfp
-        print(t,n,'mmap',hex(g[0]),'len r4',hex(g[4]),'sp',hex(g[13]),' '.join(f'{x:x}' for x in tr),flush=True)
-        # emulate cmn r0, #1 (never -1 here unless out of memory)
-        if g[0]==0xffffffff: print('out of memory',flush=True); break
-        cpsr=struct.unpack('<I',raw[-4:])[0]
-        g[15]=0x1a2cb60
+        t=f'{time.time()-t0:7.2f}'; n+=1
+        if pc==A:
+            last=f'{t} {n} new string ptr {g[0]:#x} len {g[1]:#x} lr {g[14]:#x}'
+            if g[1]>2000 or n<30:
+                print(last,rd(g[0],min(g[1],96)),'end',rd(g[0]+max(0,g[1]-32),64),flush=True)
+            g[13]-=8; wr(g[13],struct.pack('<2I',g[7],g[14])); g[15]=pc+4
+        elif pc==B:
+            if g[4]>2000: print(t,'utf16 length',hex(g[4]),'last:',last,'frame',rd(g[13],0x60).hex(),flush=True)
+            g[0]=g[4]; g[15]=pc+4
+            if g[4]>0x2000000: print('huge, stop',flush=True); break
+        else: print('stop',r,hex(pc),hex(g[14]),flush=True); continue
         cmd('G'+(struct.pack('<16I',*g)+raw[64:]).hex())
 except Exception as e: print('end',repr(e))
 time.sleep(100)
