@@ -448,7 +448,7 @@ fn attributed_string_parts(env: &mut Environment, attr_string: CFAttributedStrin
     (string, attrs)
 }
 
-fn string_and_font_from_attr_string(
+pub(crate) fn string_and_font_from_attr_string(
     env: &mut Environment,
     attr_string: CFAttributedStringRef,
 ) -> (id, id, id) {

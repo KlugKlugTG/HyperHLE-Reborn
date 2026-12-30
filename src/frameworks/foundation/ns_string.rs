@@ -21,6 +21,7 @@ use super::{
 use crate::abi::{CallFromHost, GuestFunction, VaList};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
+use crate::frameworks::core_text::string_and_font_from_attr_string;
 use crate::frameworks::uikit::ui_font::{
     self, UILineBreakMode, UILineBreakModeWordWrap, UITextAlignment, UITextAlignmentLeft,
 };
@@ -370,6 +371,13 @@ pub(crate) fn encode_string(
     lossy: bool,
 ) -> Option<Vec<u8>> {
     encode_string_with_loss_byte(string, encoding, if lossy { b'?' } else { 0 })
+}
+
+/// An autoreleased `NSAttributedString*` with the same attributes everywhere.
+fn attributed_string(env: &mut Environment, string: id, attributes: id) -> id {
+    let result: id = msg_class![env; NSAttributedString alloc];
+    let result: id = msg![env; result initWithString:string attributes:attributes];
+    autorelease(env, result)
 }
 
 /// Like [encode_string], with the substitute that Core Foundation lets the
@@ -2110,15 +2118,39 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (CGSize)sizeWithAttributes:(id)attributes {
+    // The font can be a CTFont, too.
+    let string = attributed_string(env, this, attributes);
+    let (_, font, _) = string_and_font_from_attr_string(env, string);
     let text = to_rust_string(env, this);
-    let font_key = get_static_str(env, "NSFont");
-    let font: id = msg![env; attributes objectForKey:font_key];
-    let font: id = if font == nil {
-        msg_class![env; UIFont systemFontOfSize:12.0f32]
-    } else {
-        font
-    };
     ui_font::size_with_font(env, font, &text, None)
+}
+
+// NSStringDrawing.h: the same as for an attributed string with one run.
+// https://developer.apple.com/documentation/foundation/nsstring/1524729-boundingrectwithsize
+- (CGRect)boundingRectWithSize:(CGSize)size
+                       options:(NSUInteger)options
+                    attributes:(id)attributes // NSDictionary*
+                       context:(id)context {
+    let string = attributed_string(env, this, attributes);
+    msg![env; string boundingRectWithSize:size options:options context:context]
+}
+
+- (())drawWithRect:(CGRect)rect
+           options:(NSUInteger)options
+        attributes:(id)attributes // NSDictionary*
+           context:(id)context {
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawWithRect:rect options:options context:context]
+}
+
+- (())drawInRect:(CGRect)rect withAttributes:(id)attributes { // NSDictionary*
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawInRect:rect]
+}
+
+- (())drawAtPoint:(CGPoint)point withAttributes:(id)attributes { // NSDictionary*
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawAtPoint:point]
 }
 
 // UIStringDrawing.h pairs the returned point size with the fontSize:

@@ -10,8 +10,8 @@
 //! Drawing shares CoreText’s single-style layout with measurement.
 
 use crate::abi::{CallFromHost, GuestFunction};
-use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
-use crate::frameworks::core_text::measure_attributed_string;
+use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
+use crate::frameworks::core_text::{measure_attributed_string, string_and_font_from_attr_string};
 use crate::frameworks::foundation::{NSRange, NSInteger, NSUInteger};
 use crate::mem::{ConstVoidPtr, MutPtr};
 use crate::frameworks::foundation::ns_string::NSUTF8StringEncoding;
@@ -406,6 +406,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())drawInRect:(CGRect)rect {
     crate::frameworks::core_text::draw_attributed_string(env, this, rect.origin, Some(rect.size));
+}
+
+- (())drawWithRect:(CGRect)rect options:(NSUInteger)options context:(id)_context {
+    // Without this option the origin is that of the baseline.
+    const USES_LINE_FRAGMENT_ORIGIN: NSUInteger = 1 << 0;
+    if options & USES_LINE_FRAGMENT_ORIGIN != 0 {
+        msg![env; this drawInRect:rect]
+    } else {
+        let (_, font, _) = string_and_font_from_attr_string(env, this);
+        let ascent: CGFloat = msg![env; font ascender];
+        let point = CGPoint { x: rect.origin.x, y: rect.origin.y - ascent };
+        msg![env; this drawAtPoint:point]
+    }
 }
 
 - (())drawAtPoint:(CGPoint)point {
