@@ -4,6 +4,38 @@ on:
     branches: [claude/jolly-babbage-fckedg]
     paths: [.github/workflows/tmp-arm-probe.yml]
 jobs:
+  quick:
+    runs-on: macos-15
+    steps:
+      - run: |
+          cat > /tmp/p.c <<'C'
+          #include <stdio.h>
+          #include <string.h>
+          #include <sys/mman.h>
+          #include <xmmintrin.h>
+          // rdi: host mxcsr, rsi: guest mxcsr, xmm0/xmm1
+          static unsigned char sse[] = {0x0f,0xae,0x1f, 0x0f,0xae,0x16, 0xf3,0x0f,0x5e,0xc1, 0x0f,0xae,0x1e, 0x0f,0xae,0x17, 0xc3};
+          static unsigned char avx[] = {0xc5,0xf8,0xae,0x1f, 0xc5,0xf8,0xae,0x16, 0xc5,0xfa,0x5e,0xc1, 0xc5,0xf8,0xae,0x1e, 0xc5,0xf8,0xae,0x17, 0xc3};
+          static unsigned char none[] = {0x0f,0xae,0x1f, 0x0f,0xae,0x16, 0x0f,0xae,0x1e, 0x0f,0xae,0x17, 0xc3};
+          typedef float (*fn)(unsigned *, unsigned *, float, float);
+          static void run(const char *name, unsigned char *code, size_t n) {
+            unsigned char *m = mmap(0, 16384, 7, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
+            if (m == MAP_FAILED) m = mmap(0, 16384, 7, MAP_PRIVATE | MAP_ANON, -1, 0);
+            if (m == MAP_FAILED) { puts("mmap failed"); return; }
+            memcpy(m, code, n);
+            volatile float three = 3, r;
+            for (int i = 0; i < 4; i++) {
+              r = 1 / three;
+              unsigned host = 0, guest = 0x1f80;
+              ((fn)m)(&host, &guest, 1, 0);
+              printf("%s run %d: host %x guest %x now %x\n", name, i, host, guest, _mm_getcsr());
+            }
+          }
+          int main(void) {
+            run("none", none, sizeof none); run("sse", sse, sizeof sse); run("avx", avx, sizeof avx);
+          }
+          C
+          cc -arch x86_64 -O1 /tmp/p.c -o /tmp/p && (/tmp/p || true)
   test-macos:
     runs-on: macos-15
     timeout-minutes: 90
@@ -21,26 +53,6 @@ jobs:
       CMAKE_CXX_COMPILER_LAUNCHER: sccache
 
     steps:
-      - name: Probe
-        run: |
-          cat > /tmp/p.c <<'C'
-          #include <stdio.h>
-          #include <xmmintrin.h>
-          int main(void) {
-            volatile float one = 1, zero = 0, three = 3, r;
-            unsigned out = 0;
-            for (int i = 0; i < 4; i++) {
-              if (i & 1) r = one / three;
-              unsigned before = _mm_getcsr();
-              _mm_setcsr(0x1f80);
-              unsigned cleared = _mm_getcsr();
-              if (i & 2) r = one / zero;
-              out = _mm_getcsr();
-              printf("%d: before %x cleared %x after %x\n", i, before, cleared, out);
-            }
-          }
-          C
-          for o in -O0 -O2; do cc -arch x86_64 $o /tmp/p.c -o /tmp/p && /tmp/p; done
       - name: Checkout HyperHLE
         uses: actions/checkout@main
         with:
@@ -160,4 +172,4 @@ jobs:
 
       - name: Unit tests, native
         if: ${{ !cancelled() }}
-        run: cargo test --lib
+        run: cargo test --target x86_64-apple-darwin --lib leaf_call_tests -- --nocapture --test-threads 1

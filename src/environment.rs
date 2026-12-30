@@ -5579,6 +5579,48 @@ mod leaf_call_tests {
     }
 
     #[test]
+    fn a_tmp_probe() {
+        fn read_flags(env: &mut Environment, _value: u32) -> u32 {
+            env.cpu.fpscr()
+        }
+        const READ: HostFunction = &(read_flags as fn(&mut Environment, u32) -> u32);
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let nop = 0xe320f000;
+        for (name, skip) in [
+            ("all", &[][..]),
+            ("no div", &[5][..]),
+            ("no push", &[6, 7][..]),
+            ("no div, push", &[5, 6, 7][..]),
+            ("no vmov, div, push", &[3, 4, 5, 6, 7][..]),
+        ] {
+            for symbol in ["_strlen", "_leaf_call_test_unlisted"] {
+                let mut env = environment();
+                let callee = env
+                    .dyld
+                    .create_guest_function(&mut env.mem, symbol, READ)
+                    .addr_with_thumb_bit();
+                let mut instructions = [
+                    0xe92d4010, 0xe3a01000, 0xeee11a10, 0xeeb70a00, 0xee001a90, 0xee801a20,
+                    0xe92d0006, 0xe8bd0006, 0xe59f4010, 0xe12fff34, 0xeef11a10, nop, 0xe8bd8010,
+                    nop, callee,
+                ];
+                for &i in skip {
+                    instructions[i] = nop;
+                }
+                let code: mem::MutPtr<u32> = env.mem.alloc(instructions.len() as u32 * 4).cast();
+                for (i, instruction) in instructions.into_iter().enumerate() {
+                    env.mem.write(code + i as u32, instruction);
+                }
+                let caller = GuestFunction::from_addr_with_thumb_bit(code.to_bits());
+                for run in 0..3 {
+                    let result: u32 = caller.call_from_host(&mut env, (0u32,));
+                    eprintln!("PROBE {name} {symbol} run {run}: {result:#x}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_panic_in_a_leaf_call_is_not_masked() {
         let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
         let mut env = environment();
