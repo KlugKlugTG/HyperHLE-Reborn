@@ -12,6 +12,7 @@
 //! on the guest run loop. The app-specific fake-success override is retained.
 
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::frameworks::foundation::ns_url_session::responds_to;
 use crate::frameworks::foundation::url_loading;
 use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::objc::{
