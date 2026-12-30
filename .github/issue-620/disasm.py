@@ -72,7 +72,25 @@ def dump(a, b):
         g = re.match(r"#(0x[0-9a-f]+)$", op)
         if i.mnemonic in ("bl", "blx") and g: ex = note(int(g[1], 16))
         print(f"{i.address:#x} {i.mnemonic} {op}  {ex}".rstrip())
-for r in sys.argv[1:]:
-    a, b = (int(x, 16) for x in r.split("-")); s = max([x for x in starts if x <= a] or [a]); dump(s, b)
-E = [int(x, 16) for x in []]
-print("callers of player stop/start:")
+tx = next(x for x in secs if x[0] == "__text")
+def callers(t):
+    r = []
+    for a in range(tx[1], tx[1] + tx[2] - 4, 2):
+        h1, h2 = struct.unpack_from("<2H", m, off(a))
+        if h1 & 0xf800 == 0xf000 and h2 & 0xd000 in (0xd000, 0xc000):
+            S = h1 >> 10 & 1; J1 = h2 >> 13 & 1; J2 = h2 >> 11 & 1; I1 = 1 - (J1 ^ S); I2 = 1 - (J2 ^ S)
+            im = S << 24 | I1 << 23 | I2 << 22 | (h1 & 0x3ff) << 12 | (h2 & 0x7ff) << 1
+            if im & 1 << 24: im -= 1 << 25
+            if a + 4 + im == t: r.append(a)
+    return r
+def enc(a): return max([x for x in starts if x <= a] or [0])
+done = set()
+for t in [int(x, 16) for x in sys.argv[1].split(",")]:
+    c = callers(t); print(f"### callers of {t:#x}:", [(hex(x), meth.get(enc(x))) for x in c])
+    for x in c:
+        s = enc(x)
+        if s in done: continue
+        done.add(s); e = min([y for y in starts if y > s] + [s + 0x600]); dump(s, min(e, s + 0x700))
+for a, n in meth.items():
+    if re.search(sys.argv[2], n) and a not in done:
+        done.add(a); e = min([y for y in starts if y > a] + [a + 0x400]); dump(a, min(e, a + 0x500))
