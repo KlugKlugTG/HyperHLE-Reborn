@@ -238,6 +238,19 @@ fn mutex_id(env: &mut Environment, mutex: MutPtr<pthread_mutex_t>) -> Option<Mut
     Some(mutex_id)
 }
 
+/// Whether [pthread_mutex_lock] would take `mutex` without blocking. False if
+/// unsure, for example because `mutex` has not been registered yet.
+pub(crate) fn can_lock_without_blocking(env: &Environment, mutex: MutPtr<pthread_mutex_t>) -> bool {
+    if mutex.is_null() {
+        return false;
+    }
+    let data = env.mem.read(mutex);
+    data.magic == MAGIC_MUTEX
+        && env
+            .mutex_state
+            .mutex_can_be_locked_by(data.mutex_id, env.current_thread)
+}
+
 pub fn pthread_mutex_lock(env: &mut Environment, mutex: MutPtr<pthread_mutex_t>) -> i32 {
     let Some(id) = mutex_id(env, mutex) else {
         return EINVAL;

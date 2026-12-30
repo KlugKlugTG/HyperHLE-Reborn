@@ -1,0 +1,24 @@
+Honour Unsafe_IgnoreStandardFPCRValue (arm64)
+
+Advanced SIMD instructions of ARMv7 ignore the rounding and denormal settings
+in FPSCR. The arm64 backend implements that by changing the host's FPCR before
+and after every such instruction. Changing FPCR stalls Arm CPUs: this took more
+than a third of the time spent in guest code in a Unity game.
+
+The x86-64 backend has the same code, but skips it with this optimization flag
+(MaybeStandardFPSCRValue in emit_x64_vector_floating_point.cpp), which
+touchHLE already sets. The arm64 backend did not look at the flag.
+
+--- a/src/dynarmic/backend/arm64/emit_arm64_vector_floating_point.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_vector_floating_point.cpp
+@@ -48,7 +48,9 @@
+ 
+ template<typename EmitFn>
+ static void MaybeStandardFPSCRValue(oaknut::CodeGenerator& code, EmitContext& ctx, bool fpcr_controlled, EmitFn emit) {
+-    if (ctx.FPCR(fpcr_controlled) != ctx.FPCR()) {
++    const bool switch_fpcr = ctx.FPCR(fpcr_controlled) != ctx.FPCR();
++
++    if (switch_fpcr && !ctx.conf.HasOptimization(OptimizationFlag::Unsafe_IgnoreStandardFPCRValue)) {
+         code.MOV(Wscratch0, ctx.FPCR(fpcr_controlled).Value());
+         code.MSR(oaknut::SystemReg::FPCR, Xscratch0);
+         emit();

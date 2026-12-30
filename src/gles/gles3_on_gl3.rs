@@ -16,6 +16,7 @@
 //! [super::gles3_on_gl3] instead, which translates ES 3.0 to desktop
 //! OpenGL 3.3 Core.
 
+use super::proc_addresses::ProcAddresses;
 use super::gl33core_raw as gl33;
 use super::gles11_raw as gles11;
 use super::gles11_raw::types::*;
@@ -29,6 +30,7 @@ use std::marker::PhantomData;
 pub struct GLES3OnGL3Context {
     gl_ctx: GLContext,
     is_loaded: bool,
+    proc_addresses: ProcAddresses,
     /// See [GLES3OnGL3::advertise_es3]. The `Context` factory variant for
     /// OpenGL ES 2.0 ([`crate::gles::gles2_on_gl3::GLES2OnGL3Context`]) flips
     /// this to `false`; the standard ES 3.0 path leaves it `true`.
@@ -88,9 +90,11 @@ impl GLESContext for GLES3OnGL3Context {
         // three is harmless and keeps the legacy ES 1.1 / ES 2.0 helpers
         // working when this backend is selected for
         // `kEAGLRenderingAPIOpenGLES3`.
-        gl33::load_with(|s| window.gl_get_proc_address(s));
-        super::gles2_raw::load_with(|s| window.gl_get_proc_address(s));
-        gles11::load_with(|s| window.gl_get_proc_address(s));
+        let mut load = self.proc_addresses.loader(|s| window.gl_get_proc_address(s));
+        gl33::load_with(&mut load);
+        super::gles2_raw::load_with(&mut load);
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = unsafe { has_extension(b"GL_IMG_texture_compression_pvrtc") };
@@ -120,9 +124,11 @@ impl GLESContext for GLES3OnGL3Context {
             });
         }
         make_current_fn(&self.gl_ctx);
-        gl33::load_with(&mut *loader_fn);
-        super::gles2_raw::load_with(&mut *loader_fn);
-        gles11::load_with(&mut *loader_fn);
+        let mut load = self.proc_addresses.loader(&mut *loader_fn);
+        gl33::load_with(&mut load);
+        super::gles2_raw::load_with(&mut load);
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = has_extension(b"GL_IMG_texture_compression_pvrtc");
@@ -152,6 +158,7 @@ impl GLES3OnGL3Context {
         Ok(Self {
             gl_ctx: window.create_gl_context(GLVersion::GL33Core)?,
             is_loaded: false,
+            proc_addresses: ProcAddresses::default(),
             advertise_es3,
             pvrtc_native: false,
             invalidate_supported: false,

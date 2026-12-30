@@ -9,6 +9,7 @@
 //! This is the only backend that works on platforms that lack desktop OpenGL
 //! (such as Android), so it is the preferred ES 2.0 backend.
 
+use super::proc_addresses::ProcAddresses;
 use super::gles11_raw as gles11;
 use super::gles11_raw::types::*;
 use super::gles2_glsl::patch_shadow_samplers_extension;
@@ -69,6 +70,7 @@ use std::marker::PhantomData;
 pub struct GLES2NativeContext {
     gl_ctx: GLContext,
     is_loaded: bool,
+    proc_addresses: ProcAddresses,
     /// Whether the underlying OpenGL ES 2.0 driver advertises
     /// `GL_IMG_texture_compression_pvrtc`. Apps shipped for iPhone OS use
     /// PVRTC textures pervasively (Apple's recommended compression format),
@@ -104,6 +106,7 @@ impl GLESContext for GLES2NativeContext {
         Ok(Self {
             gl_ctx: window.create_gl_context(GLVersion::GLES20)?,
             is_loaded: false,
+            proc_addresses: ProcAddresses::default(),
             pvrtc_native: false,
             pvrtc_native_checked: false,
             texture_lod_ext_supported: false,
@@ -139,15 +142,17 @@ impl GLESContext for GLES2NativeContext {
         unsafe {
             window.make_gl_context_current(&self.gl_ctx);
         }
-        gles2::load_with(|s| window.gl_get_proc_address(s));
-        gles30::RenderbufferStorageMultisample::load_with(|s| window.gl_get_proc_address(s));
-        gles30::BlitFramebuffer::load_with(|s| window.gl_get_proc_address(s));
-        gles30::InvalidateFramebuffer::load_with(|s| window.gl_get_proc_address(s));
-        gles30::InvalidateSubFramebuffer::load_with(|s| window.gl_get_proc_address(s));
+        let mut load = self.proc_addresses.loader(|s| window.gl_get_proc_address(s));
+        gles2::load_with(&mut load);
+        gles30::RenderbufferStorageMultisample::load_with(&mut load);
+        gles30::BlitFramebuffer::load_with(&mut load);
+        gles30::InvalidateFramebuffer::load_with(&mut load);
+        gles30::InvalidateSubFramebuffer::load_with(&mut load);
         // Some symbols (e.g. glGetString) are technically also part of ES 1.1
         // and are referenced via gles11:: in the surrounding code; load those
         // too so the existing helpers continue to work.
-        gles11::load_with(|s| window.gl_get_proc_address(s));
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = unsafe { detect_pvrtc_support() };
@@ -197,12 +202,14 @@ impl GLESContext for GLES2NativeContext {
             });
         }
         make_current_fn(&self.gl_ctx);
-        gles2::load_with(&mut *loader_fn);
-        gles30::RenderbufferStorageMultisample::load_with(&mut *loader_fn);
-        gles30::BlitFramebuffer::load_with(&mut *loader_fn);
-        gles30::InvalidateFramebuffer::load_with(&mut *loader_fn);
-        gles30::InvalidateSubFramebuffer::load_with(&mut *loader_fn);
-        gles11::load_with(&mut *loader_fn);
+        let mut load = self.proc_addresses.loader(&mut *loader_fn);
+        gles2::load_with(&mut load);
+        gles30::RenderbufferStorageMultisample::load_with(&mut load);
+        gles30::BlitFramebuffer::load_with(&mut load);
+        gles30::InvalidateFramebuffer::load_with(&mut load);
+        gles30::InvalidateSubFramebuffer::load_with(&mut load);
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = detect_pvrtc_support();

@@ -6,6 +6,7 @@
 /HyperHLE_apps/*.ipa
 /HyperHLE_apps/*.app
 HyperHLE_log.txt
+HyperHLE_shader_cache.bin
 
 # Xcode (integration testing app)
 

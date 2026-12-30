@@ -1,0 +1,127 @@
+Look up indirect branch targets without leaving the emitted code (arm64)
+
+dynarmic's x86-64 backend finds the target of an indirect branch in a small
+table (terminal_handler_fast_dispatch_hint in a32_emit_x64.cpp). Its arm64
+backend has a TODO there instead, so every virtual call, function pointer call,
+jump table and return stack miss called into C++ to search a hash map.
+
+Give the arm64 dispatcher the same kind of table. All block exits that are not
+linked directly go through it.
+
+--- a/src/dynarmic/backend/arm64/a32_address_space.cpp
++++ b/src/dynarmic/backend/arm64/a32_address_space.cpp
+@@ -306,7 +306,7 @@
+ 
+     prelude_info.return_to_dispatcher = code.xptr<void*>();
+     {
+-        oaknut::Label l_this, l_addr;
++        oaknut::Label l_this, l_addr, l_table, miss;
+ 
+         code.LDAR(Wscratch0, Xhalt);
+         code.CBNZ(Wscratch0, return_from_run_code);
+@@ -316,6 +316,19 @@
+             code.B(LE, return_from_run_code);
+         }
+ 
++        // The PC and the upper half of the location descriptor.
++        static_assert(offsetof(A32JitState, regs) + 16 * sizeof(u32) == offsetof(A32JitState, upper_location_descriptor));
++        code.LDUR(X0, Xstate, offsetof(A32JitState, regs) + 15 * sizeof(u32));
++        code.EOR(X2, X0, X0, LSR, 32);
++        code.UBFX(X2, X2, 1, fast_dispatch_table_bits);
++        code.LDR(X3, l_table);
++        code.ADD(X3, X3, X2, LSL, 4);
++        code.LDP(X4, Xscratch0, X3);
++        code.CMP(X0, X4);
++        code.B(NE, miss);
++        code.BR(Xscratch0);
++
++        code.l(miss);
+         code.LDR(X0, l_this);
+         code.MOV(X1, Xstate);
+         code.LDR(Xscratch0, l_addr);
+@@ -323,7 +336,10 @@
+         code.BR(X0);
+ 
+         const auto fn = [](A32AddressSpace& self, A32JitState& context) -> CodePtr {
+-            return self.GetOrEmit(context.GetLocationDescriptor());
++            const IR::LocationDescriptor descriptor = context.GetLocationDescriptor();
++            const CodePtr code_ptr = self.GetOrEmit(descriptor);
++            self.FastDispatchLookup(descriptor.Value()) = {descriptor.Value(), code_ptr};
++            return code_ptr;
+         };
+ 
+         code.align(8);
+@@ -331,6 +347,8 @@
+         code.dx(mcl::bit_cast<u64>(this));
+         code.l(l_addr);
+         code.dx(mcl::bit_cast<u64>(Common::FptrCast(fn)));
++        code.l(l_table);
++        code.dx(mcl::bit_cast<u64>(fast_dispatch_table->data()));
+     }
+ 
+     prelude_info.return_from_run_code = code.xptr<void*>();
+--- a/src/dynarmic/backend/arm64/address_space.cpp
++++ b/src/dynarmic/backend/arm64/address_space.cpp
+@@ -83,6 +83,10 @@
+         // and the currently executing block may have references to itself which need to be unlinked.
+         RelinkForDescriptor(descriptor, nullptr);
+ 
++        if (auto& entry = FastDispatchLookup(descriptor.Value()); entry.location_descriptor == descriptor.Value()) {
++            entry = {};
++        }
++
+         block_entries.erase(iter);
+     }
+ 
+@@ -90,6 +94,7 @@
+ }
+ 
+ void AddressSpace::ClearCache() {
++    fast_dispatch_table->fill({});
+     block_entries.clear();
+     reverse_block_entries.clear();
+     block_infos.clear();
+--- a/src/dynarmic/backend/arm64/address_space.h
++++ b/src/dynarmic/backend/arm64/address_space.h
+@@ -5,7 +5,9 @@
+ 
+ #pragma once
+ 
++#include <array>
+ #include <map>
++#include <memory>
+ #include <optional>
+ 
+ #include <mcl/stdint.hpp>
+@@ -69,6 +71,23 @@
+ 
+     FakeCall FastmemCallback(u64 host_pc);
+ 
++    // Direct-mapped cache of block_entries, searched by the emitted dispatcher
++    // so that indirect branches rarely need to call GetOrEmit.
++    struct FastDispatchEntry {
++        // No block can start at PC 0xffffffff.
++        u64 location_descriptor = ~u64{0};
++        CodePtr code_ptr = nullptr;
++    };
++    static_assert(sizeof(FastDispatchEntry) == 16);
++    static constexpr size_t fast_dispatch_table_bits = 14;
++    using FastDispatchTable = std::array<FastDispatchEntry, size_t{1} << fast_dispatch_table_bits>;
++
++    // The dispatcher computes the same index.
++    FastDispatchEntry& FastDispatchLookup(u64 location_descriptor) {
++        const u64 hash = location_descriptor ^ (location_descriptor >> 32);
++        return (*fast_dispatch_table)[(hash >> 1) % fast_dispatch_table->size()];
++    }
++
+     const size_t code_cache_size;
+     oaknut::CodeBlock mem;
+     oaknut::CodeGenerator code;
+@@ -76,6 +95,7 @@
+     // A IR::LocationDescriptor will have one current CodePtr.
+     // However, there can be multiple other CodePtrs which are older, previously invalidated blocks.
+     tsl::robin_map<IR::LocationDescriptor, CodePtr> block_entries;
++    std::unique_ptr<FastDispatchTable> fast_dispatch_table = std::make_unique<FastDispatchTable>();
+     std::map<CodePtr, IR::LocationDescriptor> reverse_block_entries;
+     tsl::robin_map<CodePtr, EmittedBlockInfo> block_infos;
+     tsl::robin_map<IR::LocationDescriptor, tsl::robin_set<CodePtr>> block_references;

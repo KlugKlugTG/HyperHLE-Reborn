@@ -1961,6 +1961,11 @@ impl Window {
             ));
         }
 
+        // The context is still current from reading the driver description.
+        if window.is_angle_backend() {
+            crate::gles::shader_disk_cache::install(|name| window.gl_get_proc_address(name));
+        }
+
         // The Android surface requests a 60 Hz mode, matching the default
         // frame limit. Synchronize swaps to that display cadence; explicit
         // --vsync=off remains available for drivers where interval 1 regresses.

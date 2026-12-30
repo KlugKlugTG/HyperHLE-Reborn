@@ -142,6 +142,16 @@ impl GuestClock {
         let remaining = guest.saturating_duration_since(self.guest_anchor + self.elapsed_at(host));
         host + remaining.div_f64(self.speed.multiplier())
     }
+
+    /// Like [Self::host_deadline_at], for a deadline on the guest wall clock
+    /// (time since the Unix epoch).
+    pub(crate) fn host_deadline_for_system_time_at(&self, due: Duration, host: Instant) -> Instant {
+        let now = self
+            .system_time_at(host)
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default();
+        host + due.saturating_sub(now).div_f64(self.speed.multiplier())
+    }
 }
 
 #[cfg(test)]

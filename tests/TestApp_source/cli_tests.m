@@ -4108,6 +4108,59 @@ int test_cond_timedwait_sibling_not_dropped() {
   return 0;
 }
 
+static double seconds_now(void) {
+  struct timeval tv;
+  gettimeofday(&tv, NULL);
+  return tv.tv_sec + tv.tv_usec / 1000000.0;
+}
+
+// A relative timeout shorter than a second must actually wait. The start is
+// moved around within a second, because rounding the deadline to whole seconds
+// only sometimes makes it expire at once.
+// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-301.50.1/src/pthread_cond.c
+int test_cond_timedwait_relative_keeps_subsecond_timeout() {
+  pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
+  pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
+  struct timespec timeout = {.tv_sec = 0, .tv_nsec = 40000000};
+
+  for (int i = 0; i < 4; i++) {
+    pthread_mutex_lock(&mu);
+    double start = seconds_now();
+    int result = pthread_cond_timedwait_relative_np(&cv, &mu, &timeout);
+    double elapsed = seconds_now() - start;
+    pthread_mutex_unlock(&mu);
+    if (result != ETIMEDOUT)
+      return -1;
+    if (elapsed < 0.039)
+      return -2;
+    if (elapsed > 0.5)
+      return -3;
+    usleep(210000);
+  }
+
+  // Invalid timeout: nothing is waited for.
+  struct timespec invalid = {.tv_sec = 0, .tv_nsec = 1000000000};
+  pthread_mutex_lock(&mu);
+  int result = pthread_cond_timedwait_relative_np(&cv, &mu, &invalid);
+  pthread_mutex_unlock(&mu);
+  if (result != EINVAL)
+    return -4;
+
+  // A signal ends the wait early.
+  struct timedwait_signaler_args args = {&mu, &cv};
+  pthread_t p;
+  struct timespec long_timeout = {.tv_sec = 5, .tv_nsec = 0};
+  pthread_mutex_lock(&mu);
+  if (pthread_create(&p, NULL, timedwait_signaler, &args) != 0)
+    return -5;
+  result = pthread_cond_timedwait_relative_np(&cv, &mu, &long_timeout);
+  pthread_mutex_unlock(&mu);
+  pthread_join(p, NULL);
+  pthread_cond_destroy(&cv);
+  pthread_mutex_destroy(&mu);
+  return result == 0 ? 0 : -6;
+}
+
 // === end pthread_cond_timedwait tests ===
 
 pthread_mutex_t normal_mutex;
@@ -10333,6 +10386,7 @@ struct {
     FUNC_DEF(test_cond_timedwait_broadcast),
     FUNC_DEF(test_cond_timedwait_flag_not_sticky),
     FUNC_DEF(test_cond_timedwait_sibling_not_dropped),
+    FUNC_DEF(test_cond_timedwait_relative_keeps_subsecond_timeout),
     FUNC_DEF(test_pthread_mutex_errors),
     FUNC_DEF(test_pthread_mutex_normal),
     FUNC_DEF(test_pthread_mutex_recursive_trylock),

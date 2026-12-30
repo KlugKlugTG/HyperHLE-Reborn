@@ -83,6 +83,6 @@ extern "C" {
         cpu: *mut touchHLE_DynarmicWrapper,
         mem: *mut touchHLE_Mem,
         ticks: Option<&mut u64>,
+        host_env: *mut std::ffi::c_void,
     ) -> i32;
-
 }

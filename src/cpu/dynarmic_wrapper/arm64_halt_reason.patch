@@ -1,0 +1,30 @@
+Read the halt reason as the 32-bit value it is (arm64)
+
+The check after a memory callback loaded 64 bits from the 32-bit halt reason.
+LDAR requires natural alignment, so this was a bus error whenever the variable
+was not at an 8-byte boundary, for example when guest code read from the null
+page:
+https://developer.arm.com/documentation/ddi0602/latest/Base-Instructions/LDAR--Load-acquire-register-
+
+--- a/src/dynarmic/backend/arm64/emit_arm64_a32.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_a32.cpp
+@@ -170,7 +170,7 @@ void EmitA32CheckMemoryAbort(oaknut::CodeGenerator& code, EmitContext& ctx, IR::
+ 
+     const A32::LocationDescriptor current_location{IR::LocationDescriptor{inst->GetArg(0).GetU64()}};
+ 
+-    code.LDAR(Xscratch0, Xhalt);
++    code.LDAR(Wscratch0, Xhalt);
+     code.TST(Xscratch0, static_cast<u32>(HaltReason::MemoryAbort));
+     code.B(EQ, end);
+     EmitSetUpperLocationDescriptor(code, ctx, current_location, ctx.block.Location());
+--- a/src/dynarmic/backend/arm64/emit_arm64_a64.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_a64.cpp
+@@ -153,7 +153,7 @@ void EmitA64CheckMemoryAbort(oaknut::CodeGenerator& code, EmitContext& ctx, IR::
+ 
+     const A64::LocationDescriptor current_location{IR::LocationDescriptor{inst->GetArg(0).GetU64()}};
+ 
+-    code.LDAR(Xscratch0, Xhalt);
++    code.LDAR(Wscratch0, Xhalt);
+     code.TST(Xscratch0, static_cast<u32>(HaltReason::MemoryAbort));
+     code.B(EQ, end);
+     code.MOV(Xscratch0, current_location.PC());

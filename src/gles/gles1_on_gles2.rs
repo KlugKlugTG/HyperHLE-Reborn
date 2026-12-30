@@ -10,6 +10,7 @@
 //! program. It is intended for Android devices whose native GLES 1.1 path can
 //! render a black frame while their GLES 2.0/3.0 path works correctly.
 
+use super::proc_addresses::ProcAddresses;
 use super::gles11_raw as es1;
 use super::gles2_raw as gl;
 use super::gles2_raw::types::*;
@@ -304,6 +305,7 @@ impl TranslatorState {
 pub struct GLES1OnGLES2Context {
     gl_ctx: GLContext,
     is_loaded: bool,
+    proc_addresses: ProcAddresses,
     gles3: bool,
     state: TranslatorState,
 }
@@ -314,6 +316,7 @@ impl GLES1OnGLES2Context {
         Ok(Self {
             gl_ctx: window.create_gl_context(version)?,
             is_loaded: false,
+            proc_addresses: ProcAddresses::default(),
             gles3,
             state: TranslatorState {
                 gles3,
@@ -338,8 +341,10 @@ impl GLESContext for GLES1OnGLES2Context {
     ) -> crate::gles::CurrentGLES<'gl_ctx> {
         if !self.gl_ctx.is_current() || !self.is_loaded {
             unsafe { window.make_gl_context_current(&self.gl_ctx) };
-            gl::load_with(|s| window.gl_get_proc_address(s));
-            es1::load_with(|s| window.gl_get_proc_address(s));
+            let mut load = self.proc_addresses.loader(|s| window.gl_get_proc_address(s));
+            gl::load_with(&mut load);
+            es1::load_with(&mut load);
+            drop(load);
             self.is_loaded = true;
         }
         crate::gles::CurrentGLES::ES1OnGLES2(GLES1OnGLES2 {
@@ -355,8 +360,10 @@ impl GLESContext for GLES1OnGLES2Context {
     ) -> crate::gles::CurrentGLES<'gl_ctx> {
         if !self.gl_ctx.is_current() || !self.is_loaded {
             make_current_fn(&self.gl_ctx);
-            gl::load_with(&mut *loader_fn);
-            es1::load_with(&mut *loader_fn);
+            let mut load = self.proc_addresses.loader(&mut *loader_fn);
+            gl::load_with(&mut load);
+            es1::load_with(&mut load);
+            drop(load);
             self.is_loaded = true;
         }
         crate::gles::CurrentGLES::ES1OnGLES2(GLES1OnGLES2 {

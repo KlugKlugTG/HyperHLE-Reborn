@@ -264,6 +264,12 @@ pub struct Environment {
     host_to_guest_stack_frames: Vec<(usize, u32)>,
     trainer: crate::trainer::Trainer,
     a8_money: Option<a8_money::Hooks>,
+    /// A panic raised by a host function inside the JIT, waiting to be
+    /// resumed where unwinding is possible. See [Environment::try_leaf_call].
+    leaf_call_panic: Option<Box<dyn std::any::Any + Send>>,
+    /// Whether the Asphalt 8 workarounds in [Environment::run_inner] apply.
+    /// Looking up the bundle ID on every CPU stop is too slow.
+    asphalt8_workarounds: bool,
 }
 
 /// What to do next when executing this thread.
@@ -712,6 +718,9 @@ impl Environment {
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
+        let asphalt8_workarounds = bundle
+            .bundle_identifier()
+            .starts_with("com.gameloft.asphalt8");
         let a8_money = if options.a8_money {
             match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
                 Ok(hooks) => {
@@ -1107,6 +1116,8 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money,
+            leaf_call_panic: None,
+            asphalt8_workarounds,
         };
 
         env.guest_clock.set_speed(env.options.game_speed);
@@ -1340,6 +1351,8 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money: None,
+            leaf_call_panic: None,
+            asphalt8_workarounds: false,
         };
 
         env.set_up_initial_env_vars();
@@ -1423,6 +1436,8 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money: None,
+            leaf_call_panic: None,
+            asphalt8_workarounds: false,
         }
     }
 
@@ -2144,6 +2159,7 @@ impl Environment {
                         ThreadBlock::GuestSleeping(due) | ThreadBlock::TimedMutex(_, due) => Some(self.guest_clock.host_deadline_at(due, scan_now)),
                         ThreadBlock::Semaphore(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
                         ThreadBlock::LinuxFutex(ref waiter) => waiter.deadline.map(|due| self.guest_clock.host_deadline_at(due, scan_now)),
+                        ThreadBlock::Condition(_, due) => due.map(|due| self.guest_clock.host_deadline_for_system_time_at(due, scan_now)),
                         _ => None,
                     };
                     deadline.is_some_and(|due| due < scan_deadline)
@@ -3857,26 +3873,7 @@ impl Environment {
                             // bypass runaway counter (see `debug_cpu_error`).
                             self.cpu_error_bypass_last_lr = None;
                             self.cpu_error_bypass_lr_count = 0;
-                            // Snapshot r0-r7 before the host function runs, so
-                            // a nil-page write inside it can report the guest
-                            // arguments that produced the nil pointer.
-                            {
-                                std::sync::atomic::AtomicU32::store(
-                                    &crate::environment::LAST_HOST_CALL_THREAD,
-                                    self.current_thread as u32,
-                                    std::sync::atomic::Ordering::Relaxed,
-                                );
-                                let regs = self.cpu.regs();
-                                for (slot, reg) in
-                                    crate::environment::LAST_HOST_CALL_REGS.iter().enumerate()
-                                {
-                                    std::sync::atomic::AtomicU32::store(
-                                        reg,
-                                        regs[slot],
-                                        std::sync::atomic::Ordering::Relaxed,
-                                    );
-                                }
-                            }
+                            self.record_host_call_for_diagnostics();
                             let previous_origin = self.replace_direct_guest_call(true);
                             {
                                 let _profile = crate::runtime_profile::scope(self.current_thread, self.dyld.svc_symbol(svc));
@@ -3967,6 +3964,69 @@ impl Environment {
         }
     }
 
+    /// Snapshot r0-r7 before a host function runs, so a nil-page write inside
+    /// it can report the guest arguments that produced the nil pointer.
+    #[inline]
+    fn record_host_call_for_diagnostics(&self) {
+        use std::sync::atomic::Ordering::Relaxed;
+        LAST_HOST_CALL_THREAD.store(self.current_thread as u32, Relaxed);
+        for (slot, &reg) in LAST_HOST_CALL_REGS.iter().zip(self.cpu.regs()) {
+            slot.store(reg, Relaxed);
+        }
+    }
+
+    /// Whether [Self::try_leaf_call] may be used. Debugging facilities that
+    /// need to see every host call use the general path.
+    fn leaf_calls_enabled(&self) -> bool {
+        self.gdb_server.is_none()
+            && self.a8_money.is_none()
+            && self.options.zero_stack_after_guest_to_host_call.is_none()
+            && dyld::TRACE_HOST_CALLS.load(std::sync::atomic::Ordering::Relaxed) == 0
+    }
+
+    /// Run the host function called by `svc` while the JIT is executing, if
+    /// it is one of [dyld::leaf_calls]. Returns [false] if the call has to be
+    /// made by [Self::handle_cpu_state] instead; nothing has happened then.
+    pub(crate) fn try_leaf_call(&mut self, svc: u32) -> bool {
+        use dyld::leaf_calls::LeafCall;
+        let Some((symbol, f, leaf)) = self.dyld.leaf_call(svc) else {
+            return false;
+        };
+        match leaf {
+            LeafCall::Always => {}
+            LeafCall::IfMutexAvailable => {
+                let mutex = Ptr::from_bits(self.cpu.regs()[0]);
+                if !libc::pthread::mutex::can_lock_without_blocking(self, mutex) {
+                    return false;
+                }
+            }
+        }
+
+        // A successful host call is real forward progress, see
+        // `handle_cpu_state`.
+        self.cpu_error_bypass_last_lr = None;
+        self.cpu_error_bypass_lr_count = 0;
+        dyld::Dyld::record_host_call_symbol(symbol);
+        self.record_host_call_for_diagnostics();
+        let _profile = crate::runtime_profile::scope(self.current_thread, symbol);
+        // Unwinding through JIT frames is not possible.
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            f.call_from_guest(self);
+        }));
+        if let Err(payload) = res {
+            self.leaf_call_panic = Some(payload);
+            // Leave the JIT through the general path; `run_inner` resumes the
+            // panic before handling the SVC.
+            return false;
+        }
+        if svc & dyld::Dyld::SVC_LAZY_LINK_RET_FLAG != 0 {
+            // There is no return instruction after this SVC.
+            let lr = self.cpu.regs()[Cpu::LR];
+            self.cpu.branch(GuestFunction::from_addr_with_thumb_bit(lr));
+        }
+        true
+    }
+
     fn run_inner(&mut self) {
         let initial_thread = self.current_thread;
         if !self.threads[initial_thread].active {
@@ -4016,9 +4076,20 @@ impl Environment {
                 }
                 let state = {
                     let _profile = crate::runtime_profile::scope(self.current_thread, "guest.cpu");
-                    self.cpu
-                        .run_or_step(&mut self.mem, self.remaining_ticks.as_mut())
+                    match self.remaining_ticks {
+                        Some(mut ticks) if self.leaf_calls_enabled() => {
+                            let state = Cpu::run_with_leaf_calls(self, &mut ticks);
+                            self.remaining_ticks = Some(ticks);
+                            state
+                        }
+                        _ => self
+                            .cpu
+                            .run_or_step(&mut self.mem, self.remaining_ticks.as_mut()),
+                    }
                 };
+                if let Some(payload) = self.leaf_call_panic.take() {
+                    std::panic::resume_unwind(payload);
+                }
                 // Release builds can finish a block after a discarded store.
                 // A synthetic MemoryAbort would swallow a simultaneous SVC
                 // and resume past it without dispatching the host call.
@@ -4062,11 +4133,7 @@ impl Environment {
                 // ported from the touchHLE-XaView fork. The game deliberately
                 // calls abort() when its DRM/network checks fail, which looks
                 // like a silent emulator crash. These unwinds skip the checks.
-                if self
-                    .bundle
-                    .bundle_identifier()
-                    .starts_with("com.gameloft.asphalt8")
-                {
+                if self.asphalt8_workarounds {
                     let pc = self.cpu.regs()[Cpu::PC];
                     // BypassAsphaltDRM: deep stack unwind past the license check
                     if pc == 0x00600ac4 {
@@ -4454,8 +4521,9 @@ impl Environment {
                                 // планировщика!
                                 // Теперь эмулятор не упадет, а честно уснет до
                                 // этого момента.
-                                let remaining = deadline - time;
-                                let awakening = now + remaining;
+                                let awakening = self
+                                    .guest_clock
+                                    .host_deadline_for_system_time_at(deadline, now);
                                 next_awakening = match next_awakening {
                                     None => Some(awakening),
                                     Some(other) => Some(other.min(awakening)),
@@ -5350,6 +5418,207 @@ mod dylib_sorting_tests {
                 "/usr/lib/libgcc_s.1.dylib".to_owned(),
                 "/usr/lib/libSystem.B.dylib".to_owned(),
             ]
+        );
+    }
+}
+
+#[cfg(test)]
+mod leaf_call_tests {
+    use super::*;
+    use crate::dyld::HostFunction;
+    use crate::libc::pthread::mutex;
+    use std::sync::Mutex;
+
+    /// Value of [Environment::remaining_ticks] during each host call. It is
+    /// only updated when the CPU stops, so calls that see the same value were
+    /// made without leaving the JIT.
+    static TICKS: Mutex<Vec<Option<u64>>> = Mutex::new(Vec::new());
+
+    fn double(env: &mut Environment, value: u32) -> u32 {
+        TICKS.lock().unwrap().push(env.remaining_ticks);
+        value * 2
+    }
+
+    fn fail(_env: &mut Environment, _value: u32) -> u32 {
+        panic!("intentional host function failure");
+    }
+
+    const DOUBLE: HostFunction = &(double as fn(&mut Environment, u32) -> u32);
+    const FAIL: HostFunction = &(fail as fn(&mut Environment, u32) -> u32);
+
+    fn environment() -> Environment {
+        let options = options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = image::Image::from_pixels(1, 1, vec![0; 4]);
+        let mut env = Environment::new_without_app(options, icon).unwrap();
+        env.remaining_ticks = Some(1_000_000);
+        env
+    }
+
+    /// Create guest code for `f(f(value) + 1)`, where `f` is a host function
+    /// that is exported as `symbol`.
+    fn guest_caller(
+        env: &mut Environment,
+        symbol: &'static str,
+        f: HostFunction,
+        compact_stub: bool,
+    ) -> GuestFunction {
+        let mut callee = env
+            .dyld
+            .create_guest_function(&mut env.mem, symbol, f)
+            .addr_with_thumb_bit();
+        if compact_stub {
+            // The one-instruction stubs in old binaries leave no room for a
+            // return instruction.
+            let svc = env.mem.read(mem::ConstPtr::<u32>::from_bits(callee));
+            let stub: mem::MutPtr<u32> = env.mem.alloc(8).cast();
+            env.mem.write(stub, svc | dyld::Dyld::SVC_LAZY_LINK_RET_FLAG);
+            env.mem.write(stub + 1, 0xe7ffdefe); // permanently undefined
+            callee = stub.to_bits();
+        }
+        let code: mem::MutPtr<u32> = env.mem.alloc(28).cast();
+        for (i, instruction) in [
+            0xe92d4010, // push {r4, lr}
+            0xe59f400c, // ldr r4, [pc, #12]
+            0xe12fff34, // blx r4
+            0xe2800001, // add r0, r0, #1
+            0xe12fff34, // blx r4
+            0xe8bd8010, // pop {r4, pc}
+            callee,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            env.mem.write(code + i as u32, instruction);
+        }
+        GuestFunction::from_addr_with_thumb_bit(code.to_bits())
+    }
+
+    #[test]
+    fn leaf_calls_return_to_the_guest_without_stopping_the_cpu() {
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        for (symbol, compact_stub, is_leaf) in [
+            ("_strlen", false, true),
+            ("_strlen", true, true),
+            ("_leaf_call_test_unlisted", false, false),
+            ("_leaf_call_test_unlisted", true, false),
+        ] {
+            let mut env = environment();
+            let caller = guest_caller(&mut env, symbol, DOUBLE, compact_stub);
+            TICKS.lock().unwrap().clear();
+            let result: u32 = caller.call_from_host(&mut env, (5,));
+            assert_eq!(result, 22, "{symbol} {compact_stub}");
+            let ticks = TICKS.lock().unwrap();
+            assert_eq!(ticks.len(), 2);
+            assert_eq!(ticks[0] == ticks[1], is_leaf, "{symbol} {compact_stub}");
+        }
+    }
+
+    /// Returns the guest's floating-point exception flags and replaces them.
+    fn exchange_fp_flags(env: &mut Environment, _value: u32) -> u32 {
+        let fpscr = env.cpu.fpscr();
+        // Leave only "inexact".
+        env.cpu.set_fpscr((fpscr & !0x9f) | 0x10);
+        // The host's own calculations must not affect the guest. This raises
+        // "overflow".
+        std::hint::black_box(std::hint::black_box(f32::MAX) * std::hint::black_box(f32::MAX));
+        fpscr & 0x9f
+    }
+
+    /// The JIT keeps these flags in a host register while guest code runs. See
+    /// "Cumulative exception bits" of FPSCR in the ARMv7-A manual:
+    /// https://developer.arm.com/documentation/ddi0406/latest
+    #[test]
+    fn floating_point_flags_are_shared_with_host_functions() {
+        const EXCHANGE: HostFunction = &(exchange_fp_flags as fn(&mut Environment, u32) -> u32);
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        for symbol in ["_strlen", "_leaf_call_test_unlisted"] {
+            let mut env = environment();
+            let callee = env
+                .dyld
+                .create_guest_function(&mut env.mem, symbol, EXCHANGE)
+                .addr_with_thumb_bit();
+            let instructions = [
+                0xe92d4010, // push {r4, lr}
+                0xe3a01000, // mov r1, #0
+                0xeee11a10, // vmsr fpscr, r1
+                0xeeb70a00, // vmov.f32 s0, #1.000000e+00
+                0xee001a90, // vmov s1, r1
+                0xee801a20, // vdiv.f32 s2, s0, s1
+                0xe92d0006, // push {r1, r2}
+                0xe8bd0006, // pop {r1, r2}
+                0xe59f4010, // ldr r4, [pc, #0x10]
+                0xe12fff34, // blx r4
+                0xeef11a10, // vmrs r1, fpscr
+                0xe0800401, // add r0, r0, r1, lsl #8
+                0xe8bd8010, // pop {r4, pc}
+                0xe320f000, // nop
+                callee,
+            ];
+            let code: mem::MutPtr<u32> = env.mem.alloc(instructions.len() as u32 * 4).cast();
+            for (i, instruction) in instructions.into_iter().enumerate() {
+                env.mem.write(code + i as u32, instruction);
+            }
+            let caller = GuestFunction::from_addr_with_thumb_bit(code.to_bits());
+            let result: u32 = caller.call_from_host(&mut env, (0u32,));
+            // "Division by zero" for the host function, "inexact" afterwards.
+            assert_eq!(result, 0x1002, "{symbol}");
+        }
+    }
+
+    #[test]
+    fn a_panic_in_a_leaf_call_is_not_masked() {
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let mut env = environment();
+        let caller = guest_caller(&mut env, "_strlen", FAIL, false);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _: u32 = caller.call_from_host(&mut env, (5,));
+        }));
+        assert_eq!(
+            result.unwrap_err().downcast_ref::<&str>(),
+            Some(&"intentional host function failure")
+        );
+    }
+
+    /// Waiting for a mutex switches threads, which the JIT cannot do.
+    #[test]
+    fn locking_a_mutex_is_only_a_leaf_call_if_it_is_available() {
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let mut env = environment();
+        let mutex: mem::MutPtr<mutex::pthread_mutex_t> = env
+            .mem
+            .alloc(mem::guest_size_of::<mutex::pthread_mutex_t>())
+            .cast();
+        assert_eq!(
+            mutex::pthread_mutex_init(&mut env, mutex, mem::ConstPtr::null()),
+            0
+        );
+        let lock = env.dyld.create_guest_function(
+            &mut env.mem,
+            "_pthread_mutex_lock",
+            &(mutex::pthread_mutex_lock as fn(&mut Environment, _) -> i32),
+        );
+        let instruction = env
+            .mem
+            .read(mem::ConstPtr::<u32>::from_bits(lock.addr_with_thumb_bit()));
+        let svc = instruction & 0xffffff;
+
+        assert_eq!(mutex::pthread_mutex_lock(&mut env, mutex), 0);
+        env.cpu.regs_mut()[0] = mutex.to_bits();
+        env.current_thread = 1;
+        assert!(!env.try_leaf_call(svc));
+        assert_eq!(env.cpu.regs()[0], mutex.to_bits());
+
+        env.current_thread = 0;
+        assert_eq!(mutex::pthread_mutex_unlock(&mut env, mutex), 0);
+        assert!(env.try_leaf_call(svc));
+        assert_eq!(env.cpu.regs()[0], 0);
+        assert_eq!(
+            mutex::pthread_mutex_trylock(&mut env, mutex),
+            libc::errno::EBUSY
         );
     }
 }

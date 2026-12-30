@@ -15,8 +15,7 @@
 //! whole interval, frames start to miss it, and the game drops to half the
 //! refresh rate even though the device could easily have kept up.
 //!
-//! Two standard remedies, both Android-only and both harmless no-ops
-//! elsewhere:
+//! Three standard remedies, all Android-only and harmless no-ops elsewhere:
 //!
 //! - **ADPF performance hint session**: report the per-frame CPU time of the
 //!   emulator thread to the OS together with the frame-time target, through
@@ -24,11 +23,13 @@
 //!   older releases are unaffected). The power HAL then keeps the core
 //!   clocked for the reported load instead of for the idle time between
 //!   frames. This is what games use for the same reason.
+//! - **CPU affinity**: keep the emulator thread on the fastest cores, and only
+//!   that thread: the GPU driver's and other helper threads get all cores.
 //! - **Thread priority**: raise the emulator thread to Android's "display"
 //!   priority band (the same one the UI toolkit's render thread runs at),
 //!   so background work on the device doesn't steal time slices from it.
 //!
-//! Both can be switched off with `--no-perf-hints` / `TOUCHHLE_PERF_HINTS=0`.
+//! They can be switched off with `--no-perf-hints` / `TOUCHHLE_PERF_HINTS=0`.
 
 use std::time::Duration;
 
@@ -37,6 +38,10 @@ use std::time::Duration;
 pub struct PerfHints {
     #[cfg(target_os = "android")]
     inner: Option<android::HintSession>,
+    #[cfg(target_os = "android")]
+    pinning: Option<affinity::Pinning>,
+    #[cfg(target_os = "android")]
+    report: android::FrameReporter,
 }
 
 impl PerfHints {
@@ -54,12 +59,17 @@ impl PerfHints {
         {
             if !enabled {
                 log!("Performance hints disabled (--no-perf-hints).");
-                return PerfHints { inner: None };
+                return PerfHints {
+                    inner: None,
+                    pinning: None,
+                    report: android::FrameReporter::new(),
+                };
             }
             android::raise_thread_priority();
-            android::pin_to_big_cores(affinity);
             PerfHints {
+                pinning: android::pin_to_big_cores(affinity),
                 inner: android::HintSession::open(target_frame_time),
+                report: android::FrameReporter::new(),
             }
         }
     }
@@ -73,6 +83,172 @@ impl PerfHints {
             if let Some(session) = self.inner.as_mut() {
                 session.frame_presented();
             }
+            if let Some(pinning) = self.pinning.as_mut() {
+                pinning.frame_presented();
+            }
+            self.report.frame_presented();
+        }
+    }
+}
+
+/// Frame statistics for the log.
+///
+/// Performance problems on phones are often impossible to reproduce on another
+/// device, and the log is what users can send. The CPU time of the emulator
+/// thread tells the causes of a slow frame apart: if it is close to the wall
+/// time, the emulator had too much to do for this CPU. If it is much lower, the
+/// thread was waiting, for the GPU or because other threads used its cores.
+#[cfg(any(target_os = "android", test))]
+#[derive(Default)]
+struct FrameStats {
+    frames: u32,
+    wall: Duration,
+    cpu: Duration,
+    worst: Duration,
+    slow_frames_logged: u32,
+}
+
+#[cfg(any(target_os = "android", test))]
+impl FrameStats {
+    /// About ten seconds at full speed.
+    const FRAMES_PER_REPORT: u32 = 600;
+    /// Long enough that the user sees the game stop.
+    const SLOW_FRAME: Duration = Duration::from_millis(100);
+    /// Nothing is presented while nothing changes, e.g. in the app picker.
+    const IDLE_CPU: Duration = Duration::from_millis(30);
+    const MAX_SLOW_FRAMES_LOGGED: u32 = 50;
+
+    /// Returns a line for the log if there is something to report.
+    fn frame(&mut self, wall: Duration, cpu: Duration) -> Option<String> {
+        let ms = |duration: Duration| duration.as_secs_f64() * 1000.0;
+        if wall >= Self::SLOW_FRAME {
+            if cpu < Self::IDLE_CPU || self.slow_frames_logged == Self::MAX_SLOW_FRAMES_LOGGED {
+                return None;
+            }
+            self.slow_frames_logged += 1;
+            // Not part of the average, which would hide the usual frame time.
+            return Some(format!(
+                "Slow frame: {:.0} ms, of which the emulator thread was running for {:.0} ms",
+                ms(wall),
+                ms(cpu)
+            ));
+        }
+        self.frames += 1;
+        self.wall += wall;
+        self.cpu += cpu;
+        self.worst = self.worst.max(wall);
+        if self.frames < Self::FRAMES_PER_REPORT {
+            return None;
+        }
+        let line = format!(
+            "{:.1} FPS, {:.1} ms emulator thread CPU time per frame, longest frame {:.0} ms",
+            self.frames as f64 / self.wall.as_secs_f64(),
+            ms(self.cpu) / self.frames as f64,
+            ms(self.worst)
+        );
+        *self = FrameStats {
+            slow_frames_logged: self.slow_frames_logged,
+            ..Default::default()
+        };
+        Some(line)
+    }
+}
+
+/// Pinning the emulator thread without pinning the threads it starts.
+///
+/// A new thread inherits the CPU affinity mask of the thread that creates it:
+/// <https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html>. Nearly
+/// everything in the process is started from the emulator thread, including
+/// the workers of ANGLE and of the GPU driver. Left alone, all of them would
+/// compete with the emulator thread for its two or so fast cores, while the
+/// other cores idle.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+mod affinity {
+    use std::io::{Error, Result};
+    use std::sync::OnceLock;
+
+    pub struct Pinning {
+        pinned: ::libc::cpu_set_t,
+        original: ::libc::cpu_set_t,
+        frames: u64,
+    }
+
+    /// `tid` 0 is the calling thread.
+    pub fn get(tid: ::libc::pid_t) -> Result<::libc::cpu_set_t> {
+        // SAFETY: a zeroed set is valid, and the size matches the pointer.
+        unsafe {
+            let mut set: ::libc::cpu_set_t = std::mem::zeroed();
+            match ::libc::sched_getaffinity(tid, std::mem::size_of_val(&set), &mut set) {
+                -1 => Err(Error::last_os_error()),
+                _ => Ok(set),
+            }
+        }
+    }
+
+    fn set(tid: ::libc::pid_t, set: &::libc::cpu_set_t) -> Result<()> {
+        // SAFETY: the size matches the pointer.
+        match unsafe { ::libc::sched_setaffinity(tid, std::mem::size_of_val(set), set) } {
+            0 => Ok(()),
+            _ => Err(Error::last_os_error()),
+        }
+    }
+
+    impl Pinning {
+        /// Pin the calling thread. The CPU numbers must be below `CPU_SETSIZE`.
+        pub fn pin_current_thread(cores: &[usize]) -> Result<Pinning> {
+            // Each app started from the app picker gets a new window on the
+            // same thread, which is still pinned from the last one.
+            static ORIGINAL: OnceLock<::libc::cpu_set_t> = OnceLock::new();
+            let current = get(0)?;
+            let original = *ORIGINAL.get_or_init(|| current);
+            // SAFETY: a zeroed set is valid, and the caller checked the range.
+            let pinned = unsafe {
+                let mut pinned: ::libc::cpu_set_t = std::mem::zeroed();
+                for &cpu in cores {
+                    ::libc::CPU_SET(cpu, &mut pinned);
+                }
+                pinned
+            };
+            set(0, &pinned)?;
+            Ok(Pinning {
+                pinned,
+                original,
+                frames: 0,
+            })
+        }
+
+        /// Call this on the pinned thread.
+        pub fn frame_presented(&mut self) {
+            // Most threads appear while the app starts up, but drivers may
+            // start some at any time. The scan takes a fraction of a
+            // millisecond, too long for every frame.
+            self.frames += 1;
+            if self.frames.is_power_of_two() || self.frames.is_multiple_of(1024) {
+                let released = self.release_other_threads();
+                if released != 0 {
+                    log_dbg!("{} threads may use all cores again.", released);
+                }
+            }
+        }
+
+        /// Give the threads that inherited the mask the original one back.
+        fn release_other_threads(&self) -> usize {
+            // SAFETY: no preconditions.
+            let own_tid = unsafe { ::libc::gettid() };
+            let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
+                return 0;
+            };
+            tasks
+                .filter_map(|task| task.ok()?.file_name().to_str()?.parse().ok())
+                .filter(|&tid| tid != own_tid)
+                // A thread can end at any time, so errors are expected. Leave
+                // threads alone that chose a mask of their own.
+                .filter(|&tid| {
+                    // SAFETY: both sets are initialized.
+                    get(tid).is_ok_and(|mask| unsafe { ::libc::CPU_EQUAL(&mask, &self.pinned) })
+                        && set(tid, &self.original).is_ok()
+                })
+                .count()
         }
     }
 }
@@ -173,7 +349,62 @@ fn arm_core_is_high_performance(implementer: u32, part: u32) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{arm_core_performance_cores, select_high_capacity_cores};
+    use super::{arm_core_performance_cores, select_high_capacity_cores, FrameStats};
+    use std::time::Duration;
+
+    #[test]
+    fn frame_stats_report_averages_and_slow_frames() {
+        let ms = Duration::from_millis;
+        let mut stats = FrameStats::default();
+        // Loading: reported on its own, and kept out of the average.
+        assert_eq!(
+            stats.frame(ms(500), ms(480)).unwrap(),
+            "Slow frame: 500 ms, of which the emulator thread was running for 480 ms"
+        );
+        // Waiting for the user in the app picker is not a slow frame.
+        assert_eq!(stats.frame(ms(5000), ms(2)), None);
+        for _ in 0..FrameStats::FRAMES_PER_REPORT - 1 {
+            assert_eq!(stats.frame(ms(20), ms(8)), None);
+        }
+        assert_eq!(
+            stats.frame(ms(20), ms(8)).unwrap(),
+            "50.0 FPS, 8.0 ms emulator thread CPU time per frame, longest frame 20 ms"
+        );
+        assert_eq!(stats.frame(ms(20), ms(8)), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pinning_does_not_spread_to_new_threads() {
+        use super::affinity::{get, Pinning};
+        use std::sync::mpsc::channel;
+
+        // On a thread of its own, so the test runner's thread is not pinned.
+        std::thread::spawn(|| {
+            let count = |tid| unsafe { ::libc::CPU_COUNT(&get(tid).unwrap()) };
+            let all_cores = count(0);
+            let first = (0..::libc::CPU_SETSIZE as usize)
+                .find(|&cpu| unsafe { ::libc::CPU_ISSET(cpu, &get(0).unwrap()) })
+                .unwrap();
+            let mut pinning = Pinning::pin_current_thread(&[first]).unwrap();
+
+            let (tid_sender, tid_receiver) = channel();
+            let (end_sender, end_receiver) = channel::<()>();
+            let child = std::thread::spawn(move || {
+                tid_sender.send(unsafe { ::libc::gettid() }).unwrap();
+                let _ = end_receiver.recv();
+            });
+            let child_tid = tid_receiver.recv().unwrap();
+            assert_eq!(count(child_tid), 1);
+            pinning.frame_presented();
+            assert_eq!(count(child_tid), all_cores);
+            assert_eq!(count(0), 1);
+            drop(end_sender);
+            child.join().unwrap();
+        })
+        .join()
+        .unwrap();
+    }
 
     #[test]
     fn selects_high_capacity_cluster() {
@@ -273,7 +504,7 @@ mod android {
     ///
     /// `affinity_override` comes from `--affinity=`; the `TOUCHHLE_AFFINITY`
     /// environment variable, when set, takes precedence over it.
-    pub fn pin_to_big_cores(affinity_override: Option<&str>) {
+    pub fn pin_to_big_cores(affinity_override: Option<&str>) -> Option<super::affinity::Pinning> {
         let override_ = std::env::var("TOUCHHLE_AFFINITY")
             .ok()
             .filter(|v| !v.trim().is_empty())
@@ -281,16 +512,11 @@ mod android {
             .unwrap_or_default();
         let override_ = override_.trim();
         if override_.is_empty() || override_.eq_ignore_ascii_case("big") {
-            if let Some(cores) = big_core_cpus() {
-                if set_affinity(&cores, "big cluster") {
-                    return;
-                }
-            }
-            return;
+            return set_affinity(&big_core_cpus()?, "big cluster");
         }
         if override_.eq_ignore_ascii_case("off") || override_.eq_ignore_ascii_case("all") {
             log!("CPU affinity override: staying on all cores.");
-            return;
+            return None;
         }
         let cores: Vec<usize> = override_
             .split(',')
@@ -308,9 +534,9 @@ mod android {
             .collect();
         if cores.is_empty() {
             log!("TOUCHHLE_AFFINITY={override_}: no valid CPU list, ignoring.");
-            return;
+            return None;
         }
-        set_affinity(&cores, &format!("CPU list {override_}"));
+        set_affinity(&cores, &format!("CPU list {override_}"))
     }
 
     fn scheduler_capacity_cores() -> Option<Vec<usize>> {
@@ -372,14 +598,14 @@ mod android {
 
     /// Apply a CPU affinity mask to the calling thread. Logging is best
     /// effort: affinity is an optimization, never a correctness requirement.
-    fn set_affinity(cores: &[usize], what: &str) -> bool {
+    fn set_affinity(cores: &[usize], what: &str) -> Option<super::affinity::Pinning> {
         let cpu_set_size = ::libc::CPU_SETSIZE as usize;
         if cores.is_empty() {
             log!(
                 "Could not pin the emulator thread to the {}: empty CPU set.",
                 what
             );
-            return false;
+            return None;
         }
         if let Some(&cpu) = cores.iter().find(|&&cpu| cpu >= cpu_set_size) {
             log!(
@@ -388,32 +614,26 @@ mod android {
                 cpu,
                 cpu_set_size
             );
-            return false;
+            return None;
         }
 
-        // SAFETY: each CPU index is below CPU_SETSIZE and `set` is zeroed.
-        unsafe {
-            let mut set: ::libc::cpu_set_t = std::mem::zeroed();
-            ::libc::CPU_ZERO(&mut set);
-            for &cpu in cores {
-                ::libc::CPU_SET(cpu, &mut set);
-            }
-            let res = ::libc::sched_setaffinity(0, std::mem::size_of::<::libc::cpu_set_t>(), &set);
-            if res == 0 {
+        match super::affinity::Pinning::pin_current_thread(cores) {
+            Ok(pinning) => {
                 log!(
                     "Emulator thread pinned to the {} (cores {:?}).",
                     what,
                     cores
                 );
-                true
-            } else {
+                Some(pinning)
+            }
+            Err(e) => {
                 log!(
                     "Could not pin the emulator thread to the {} (cores {:?}): {}",
                     what,
                     cores,
-                    std::io::Error::last_os_error()
+                    e
                 );
-                false
+                None
             }
         }
     }
@@ -505,6 +725,41 @@ mod android {
             return Duration::ZERO;
         }
         Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32)
+    }
+
+    /// Writes [super::FrameStats] of the calling thread to the log.
+    pub struct FrameReporter {
+        stats: super::FrameStats,
+        last: Option<(Instant, Duration)>,
+    }
+
+    impl FrameReporter {
+        pub fn new() -> FrameReporter {
+            FrameReporter {
+                stats: Default::default(),
+                last: None,
+            }
+        }
+
+        pub fn frame_presented(&mut self) {
+            let (now, cpu_now) = (Instant::now(), thread_cpu_time());
+            let Some((last, cpu_last)) = self.last.replace((now, cpu_now)) else {
+                return;
+            };
+            let cpu = cpu_now.saturating_sub(cpu_last);
+            if let Some(line) = self.stats.frame(now.duration_since(last), cpu) {
+                // SAFETY: no preconditions.
+                let core = unsafe { ::libc::sched_getcpu() };
+                let path = format!("/sys/devices/system/cpu/cpu{core}/cpufreq/scaling_cur_freq");
+                let khz = std::fs::read_to_string(path)
+                    .ok()
+                    .and_then(|text| text.trim().parse::<u32>().ok());
+                match khz {
+                    Some(khz) => log!("{} (core {} at {} MHz).", line, core, khz / 1000),
+                    None => log!("{} (core {}).", line, core),
+                }
+            }
+        }
     }
 
     pub struct HintSession {

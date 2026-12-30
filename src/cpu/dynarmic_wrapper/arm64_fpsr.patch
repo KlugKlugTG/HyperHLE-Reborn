@@ -1,0 +1,369 @@
+Keep the guest's floating-point flags in the host's FPSR (arm64)
+
+The arm64 backend zeroed the host's FPSR before the first floating-point
+instruction of a block, and merged it into the JIT state before each memory
+access and at the end of the block. Arm CPUs have to wait for all earlier
+floating-point instructions to access that register, so guest code that mixes
+floating-point calculations with loads and stores, which is most of it, could
+hardly use the CPU's parallelism.
+
+Do the same as the x86-64 backend with MXCSR: load the register when entering
+guest code and only save it around calls to functions that may use it.
+
+--- a/src/dynarmic/backend/arm64/a32_address_space.cpp
++++ b/src/dynarmic/backend/arm64/a32_address_space.cpp
+@@ -9,6 +9,7 @@
+ #include "dynarmic/backend/arm64/abi.h"
+ #include "dynarmic/backend/arm64/devirtualize.h"
+ #include "dynarmic/backend/arm64/emit_arm64.h"
++#include "dynarmic/backend/arm64/fpsr_manager.h"
+ #include "dynarmic/backend/arm64/stack_layout.h"
+ #include "dynarmic/common/cast_util.h"
+ #include "dynarmic/common/fp/fpcr.h"
+@@ -42,6 +43,26 @@
+     return target;
+ }
+ 
++/// For host functions that may read or change the guest's FPSCR, or leave flags
++/// of their own calculations in the host's FPSR.
++template<auto mfp, typename T>
++static void* EmitCallTrampolineWithFpsr(oaknut::CodeGenerator& code, T* this_) {
++    using namespace oaknut::util;
++
++    FpsrManager fpsr{code, offsetof(A32JitState, fpsr)};
++    void* const call = EmitCallTrampoline<mfp>(code, this_);
++
++    void* target = code.xptr<void*>();
++    code.STR(X30, SP, PRE_INDEXED, -16);
++    fpsr.SaveToState();
++    code.BL(call);
++    fpsr.LoadFromState();
++    code.LDR(X30, SP, POST_INDEXED, 16);
++    code.RET();
++
++    return target;
++}
++
+ template<auto mfp, typename T>
+ static void* EmitWrappedReadCallTrampoline(oaknut::CodeGenerator& code, T* this_) {
+     using namespace oaknut::util;
+@@ -214,13 +235,14 @@
+     prelude_info.exclusive_write_memory_16 = EmitExclusiveWriteCallTrampoline<&A32::UserCallbacks::MemoryWriteExclusive16, u16>(code, conf);
+     prelude_info.exclusive_write_memory_32 = EmitExclusiveWriteCallTrampoline<&A32::UserCallbacks::MemoryWriteExclusive32, u32>(code, conf);
+     prelude_info.exclusive_write_memory_64 = EmitExclusiveWriteCallTrampoline<&A32::UserCallbacks::MemoryWriteExclusive64, u64>(code, conf);
+-    prelude_info.call_svc = EmitCallTrampoline<&A32::UserCallbacks::CallSVC>(code, conf.callbacks);
+-    prelude_info.exception_raised = EmitCallTrampoline<&A32::UserCallbacks::ExceptionRaised>(code, conf.callbacks);
+-    prelude_info.isb_raised = EmitCallTrampoline<&A32::UserCallbacks::InstructionSynchronizationBarrierRaised>(code, conf.callbacks);
++    prelude_info.call_svc = EmitCallTrampolineWithFpsr<&A32::UserCallbacks::CallSVC>(code, conf.callbacks);
++    prelude_info.exception_raised = EmitCallTrampolineWithFpsr<&A32::UserCallbacks::ExceptionRaised>(code, conf.callbacks);
++    prelude_info.isb_raised = EmitCallTrampolineWithFpsr<&A32::UserCallbacks::InstructionSynchronizationBarrierRaised>(code, conf.callbacks);
+     prelude_info.add_ticks = EmitCallTrampoline<&A32::UserCallbacks::AddTicks>(code, conf.callbacks);
+     prelude_info.get_ticks_remaining = EmitCallTrampoline<&A32::UserCallbacks::GetTicksRemaining>(code, conf.callbacks);
+ 
+     oaknut::Label return_from_run_code, l_return_to_dispatcher;
++    FpsrManager fpsr{code, offsetof(A32JitState, fpsr)};
+ 
+     prelude_info.run_code = code.xptr<PreludeInfo::RunCodeFuncType>();
+     {
+@@ -254,6 +276,7 @@
+         code.MRS(Xscratch1, oaknut::SystemReg::FPCR);
+         code.STR(Wscratch1, SP, offsetof(StackLayout, save_host_fpcr));
+         code.MSR(oaknut::SystemReg::FPCR, Xscratch0);
++        fpsr.LoadFromState();
+ 
+         code.LDAR(Wscratch0, Xhalt);
+         code.CBNZ(Wscratch0, return_from_run_code);
+@@ -292,6 +315,7 @@
+         code.MRS(Xscratch1, oaknut::SystemReg::FPCR);
+         code.STR(Wscratch1, SP, offsetof(StackLayout, save_host_fpcr));
+         code.MSR(oaknut::SystemReg::FPCR, Xscratch0);
++        fpsr.LoadFromState();
+ 
+         oaknut::Label step_hr_loop;
+         code.l(step_hr_loop);
+@@ -329,10 +353,12 @@
+         code.BR(Xscratch0);
+ 
+         code.l(miss);
++        fpsr.SaveToState();
+         code.LDR(X0, l_this);
+         code.MOV(X1, Xstate);
+         code.LDR(Xscratch0, l_addr);
+         code.BLR(Xscratch0);
++        fpsr.LoadFromState();
+         code.BR(X0);
+ 
+         const auto fn = [](A32AddressSpace& self, A32JitState& context) -> CodePtr {
+@@ -354,6 +380,7 @@
+     prelude_info.return_from_run_code = code.xptr<void*>();
+     {
+         code.l(return_from_run_code);
++        fpsr.SaveToState();
+ 
+         if (conf.enable_cycle_counting) {
+             code.LDR(X1, SP, offsetof(StackLayout, cycles_to_run));
+--- a/src/dynarmic/backend/arm64/a64_address_space.cpp
++++ b/src/dynarmic/backend/arm64/a64_address_space.cpp
+@@ -9,6 +9,7 @@
+ #include "dynarmic/backend/arm64/abi.h"
+ #include "dynarmic/backend/arm64/devirtualize.h"
+ #include "dynarmic/backend/arm64/emit_arm64.h"
++#include "dynarmic/backend/arm64/fpsr_manager.h"
+ #include "dynarmic/backend/arm64/stack_layout.h"
+ #include "dynarmic/common/cast_util.h"
+ #include "dynarmic/frontend/A64/a64_location_descriptor.h"
+@@ -41,6 +42,26 @@
+     return target;
+ }
+ 
++/// For host functions that may read or change the guest's FPSCR, or leave flags
++/// of their own calculations in the host's FPSR.
++template<auto mfp, typename T>
++static void* EmitCallTrampolineWithFpsr(oaknut::CodeGenerator& code, T* this_) {
++    using namespace oaknut::util;
++
++    FpsrManager fpsr{code, offsetof(A64JitState, fpsr)};
++    void* const call = EmitCallTrampoline<mfp>(code, this_);
++
++    void* target = code.xptr<void*>();
++    code.STR(X30, SP, PRE_INDEXED, -16);
++    fpsr.SaveToState();
++    code.BL(call);
++    fpsr.LoadFromState();
++    code.LDR(X30, SP, POST_INDEXED, 16);
++    code.RET();
++
++    return target;
++}
++
+ template<auto mfp, typename T>
+ static void* EmitWrappedReadCallTrampoline(oaknut::CodeGenerator& code, T* this_) {
+     using namespace oaknut::util;
+@@ -389,9 +410,9 @@
+     prelude_info.exclusive_write_memory_32 = EmitExclusiveWriteCallTrampoline<&A64::UserCallbacks::MemoryWriteExclusive32, u32>(code, conf);
+     prelude_info.exclusive_write_memory_64 = EmitExclusiveWriteCallTrampoline<&A64::UserCallbacks::MemoryWriteExclusive64, u64>(code, conf);
+     prelude_info.exclusive_write_memory_128 = EmitExclusiveWrite128CallTrampoline(code, conf);
+-    prelude_info.call_svc = EmitCallTrampoline<&A64::UserCallbacks::CallSVC>(code, conf.callbacks);
+-    prelude_info.exception_raised = EmitCallTrampoline<&A64::UserCallbacks::ExceptionRaised>(code, conf.callbacks);
+-    prelude_info.isb_raised = EmitCallTrampoline<&A64::UserCallbacks::InstructionSynchronizationBarrierRaised>(code, conf.callbacks);
++    prelude_info.call_svc = EmitCallTrampolineWithFpsr<&A64::UserCallbacks::CallSVC>(code, conf.callbacks);
++    prelude_info.exception_raised = EmitCallTrampolineWithFpsr<&A64::UserCallbacks::ExceptionRaised>(code, conf.callbacks);
++    prelude_info.isb_raised = EmitCallTrampolineWithFpsr<&A64::UserCallbacks::InstructionSynchronizationBarrierRaised>(code, conf.callbacks);
+     prelude_info.ic_raised = EmitCallTrampoline<&A64::UserCallbacks::InstructionCacheOperationRaised>(code, conf.callbacks);
+     prelude_info.dc_raised = EmitCallTrampoline<&A64::UserCallbacks::DataCacheOperationRaised>(code, conf.callbacks);
+     prelude_info.get_cntpct = EmitCallTrampoline<&A64::UserCallbacks::GetCNTPCT>(code, conf.callbacks);
+@@ -399,6 +420,7 @@
+     prelude_info.get_ticks_remaining = EmitCallTrampoline<&A64::UserCallbacks::GetTicksRemaining>(code, conf.callbacks);
+ 
+     oaknut::Label return_from_run_code, l_return_to_dispatcher;
++    FpsrManager fpsr{code, offsetof(A64JitState, fpsr)};
+ 
+     prelude_info.run_code = code.xptr<PreludeInfo::RunCodeFuncType>();
+     {
+@@ -431,6 +453,7 @@
+         code.STR(Wscratch1, SP, offsetof(StackLayout, save_host_fpcr));
+         code.LDR(Wscratch0, Xstate, offsetof(A64JitState, fpcr));
+         code.MSR(oaknut::SystemReg::FPCR, Xscratch0);
++        fpsr.LoadFromState();
+ 
+         code.LDAR(Wscratch0, Xhalt);
+         code.CBNZ(Wscratch0, return_from_run_code);
+@@ -468,6 +491,7 @@
+         code.STR(Wscratch1, SP, offsetof(StackLayout, save_host_fpcr));
+         code.LDR(Wscratch0, Xstate, offsetof(A64JitState, fpcr));
+         code.MSR(oaknut::SystemReg::FPCR, Xscratch0);
++        fpsr.LoadFromState();
+ 
+         oaknut::Label step_hr_loop;
+         code.l(step_hr_loop);
+@@ -492,10 +516,12 @@
+             code.B(LE, return_from_run_code);
+         }
+ 
++        fpsr.SaveToState();
+         code.LDR(X0, l_this);
+         code.MOV(X1, Xstate);
+         code.LDR(Xscratch0, l_addr);
+         code.BLR(Xscratch0);
++        fpsr.LoadFromState();
+         code.BR(X0);
+ 
+         const auto fn = [](A64AddressSpace& self, A64JitState& context) -> CodePtr {
+@@ -512,6 +538,7 @@
+     prelude_info.return_from_run_code = code.xptr<void*>();
+     {
+         code.l(return_from_run_code);
++        fpsr.SaveToState();
+ 
+         if (conf.enable_cycle_counting) {
+             code.LDR(X1, SP, offsetof(StackLayout, cycles_to_run));
+--- a/src/dynarmic/backend/arm64/emit_arm64_a32.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_a32.cpp
+@@ -654,7 +654,7 @@
+ void EmitIR<IR::Opcode::A32GetFpscr>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+     auto Wfpscr = ctx.reg_alloc.WriteW(inst);
+     RegAlloc::Realize(Wfpscr);
+-    ctx.fpsr.Spill();
++    ctx.fpsr.SaveToState();
+ 
+     static_assert(offsetof(A32JitState, fpsr) + sizeof(u32) == offsetof(A32JitState, fpsr_nzcv));
+ 
+@@ -670,7 +670,6 @@
+     auto args = ctx.reg_alloc.GetArgumentInfo(inst);
+     auto Wfpscr = ctx.reg_alloc.ReadW(args[0]);
+     RegAlloc::Realize(Wfpscr);
+-    ctx.fpsr.Overwrite();
+ 
+     static_assert(offsetof(A32JitState, fpsr) + sizeof(u32) == offsetof(A32JitState, fpsr_nzcv));
+ 
+@@ -685,6 +684,7 @@
+     code.AND(Wscratch0, Wfpscr, Wscratch0);
+     code.AND(Wscratch1, Wfpscr, 0xf000'0000);
+     code.STP(Wscratch0, Wscratch1, Xstate, offsetof(A32JitState, fpsr));
++    ctx.fpsr.LoadFromState();
+ }
+ 
+ template<>
+--- a/src/dynarmic/backend/arm64/emit_arm64_a64.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_a64.cpp
+@@ -278,11 +278,11 @@
+ }
+ 
+ template<>
+-void EmitIR<IR::Opcode::A64GetFPSR>(oaknut::CodeGenerator&, EmitContext& ctx, IR::Inst* inst) {
++void EmitIR<IR::Opcode::A64GetFPSR>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+     auto Wresult = ctx.reg_alloc.WriteW(inst);
+     RegAlloc::Realize(Wresult);
+ 
+-    ctx.fpsr.GetFpsr(Wresult);
++    code.MRS(Wresult->toX(), oaknut::SystemReg::FPSR);
+ }
+ 
+ template<>
+@@ -366,7 +366,6 @@
+     auto args = ctx.reg_alloc.GetArgumentInfo(inst);
+     auto Wvalue = ctx.reg_alloc.ReadW(args[0]);
+     RegAlloc::Realize(Wvalue);
+-    code.STR(Wvalue, Xstate, offsetof(A64JitState, fpsr));
+     code.MSR(oaknut::SystemReg::FPSR, Wvalue->toX());
+ }
+ 
+--- a/src/dynarmic/backend/arm64/emit_arm64_packed.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_packed.cpp
+@@ -32,16 +32,18 @@
+ }
+ 
+ template<typename EmitFn>
+-static void EmitSaturatedPackedOp(oaknut::CodeGenerator&, EmitContext& ctx, IR::Inst* inst, EmitFn emit) {
++static void EmitSaturatedPackedOp(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst, EmitFn emit) {
+     auto args = ctx.reg_alloc.GetArgumentInfo(inst);
+ 
+     auto Vresult = ctx.reg_alloc.WriteD(inst);
+     auto Va = ctx.reg_alloc.ReadD(args[0]);
+     auto Vb = ctx.reg_alloc.ReadD(args[1]);
+     RegAlloc::Realize(Vresult, Va, Vb);
+-    ctx.fpsr.Spill();
+ 
++    // These instructions set the host's QC flag, but not the guest's.
++    code.MRS(Xscratch0, oaknut::SystemReg::FPSR);
+     emit(Vresult, Va, Vb);
++    code.MSR(oaknut::SystemReg::FPSR, Xscratch0);
+ }
+ 
+ template<>
+--- a/src/dynarmic/backend/arm64/emit_arm64_vector_floating_point.cpp
++++ b/src/dynarmic/backend/arm64/emit_arm64_vector_floating_point.cpp
+@@ -268,6 +268,7 @@
+ 
+     ABI_PushRegisters(code, ABI_CALLER_SAVE & ~(1ull << Qresult.index()), stack_size);
+ 
++    ctx.fpsr.SaveToState();
+     code.MOV(Xscratch0, mcl::bit_cast<u64>(fn));
+     code.ADD(X0, SP, 0 * 16);
+     code.ADD(X1, SP, 1 * 16);
+@@ -275,6 +276,7 @@
+     code.ADD(X3, Xstate, ctx.conf.state_fpsr_offset);
+     code.STR(Qarg1, X1);
+     code.BLR(Xscratch0);
++    ctx.fpsr.LoadFromState();
+     code.LDR(Qresult, SP);
+ 
+     ABI_PopRegisters(code, ABI_CALLER_SAVE & ~(1ull << Qresult.index()), stack_size);
+--- a/src/dynarmic/backend/arm64/fpsr_manager.cpp
++++ b/src/dynarmic/backend/arm64/fpsr_manager.cpp
+@@ -16,34 +16,14 @@
+ FpsrManager::FpsrManager(oaknut::CodeGenerator& code, size_t state_fpsr_offset)
+         : code{code}, state_fpsr_offset{state_fpsr_offset} {}
+ 
+-void FpsrManager::Spill() {
+-    if (!fpsr_loaded)
+-        return;
+-
+-    code.LDR(Wscratch0, Xstate, state_fpsr_offset);
+-    code.MRS(Xscratch1, oaknut::SystemReg::FPSR);
+-    code.ORR(Wscratch0, Wscratch0, Wscratch1);
++void FpsrManager::SaveToState() {
++    code.MRS(Xscratch0, oaknut::SystemReg::FPSR);
+     code.STR(Wscratch0, Xstate, state_fpsr_offset);
+-
+-    fpsr_loaded = false;
+ }
+ 
+-void FpsrManager::Load() {
+-    if (fpsr_loaded)
+-        return;
+-
+-    code.MSR(oaknut::SystemReg::FPSR, XZR);
+-
+-    fpsr_loaded = true;
+-}
+-
+-void FpsrManager::GetFpsr(oaknut::WReg dest) {
+-    code.LDR(dest, Xstate, state_fpsr_offset);
+-
+-    if (fpsr_loaded) {
+-        code.MRS(Xscratch1, oaknut::SystemReg::FPSR);
+-        code.ORR(dest, dest, Wscratch1);
+-    }
++void FpsrManager::LoadFromState() {
++    code.LDR(Wscratch0, Xstate, state_fpsr_offset);
++    code.MSR(oaknut::SystemReg::FPSR, Xscratch0);
+ }
+ 
+ }  // namespace Dynarmic::Backend::Arm64
+--- a/src/dynarmic/backend/arm64/fpsr_manager.h
++++ b/src/dynarmic/backend/arm64/fpsr_manager.h
+@@ -14,20 +14,27 @@
+ 
+ namespace Dynarmic::Backend::Arm64 {
+ 
++/// The cumulative guest flags live in the host's FPSR while emitted code runs.
++/// They are only copied to and from the JIT state around calls to functions
++/// that may use or change them, because Arm CPUs have to finish all earlier
++/// floating-point instructions before they can access this register.
+ class FpsrManager {
+ public:
+     explicit FpsrManager(oaknut::CodeGenerator& code, size_t state_fpsr_offset);
+ 
+-    void Spill();
+-    void Load();
+-    void Overwrite() { fpsr_loaded = false; }
+-
+-    void GetFpsr(oaknut::WReg);
++    // Emitters call these where FPSR has to be up to date in the host register
++    // or may be overwritten. There is nothing to do in either case.
++    void Spill() {}
++    void Load() {}
++
++    /// Copy the host's FPSR to the JIT state. Trashes Xscratch0.
++    void SaveToState();
++    /// Copy the JIT state's FPSR to the host. Trashes Xscratch0.
++    void LoadFromState();
+ 
+ private:
+     oaknut::CodeGenerator& code;
+     size_t state_fpsr_offset;
+-    bool fpsr_loaded = false;
+ };
+ 
+ }  // namespace Dynarmic::Backend::Arm64
