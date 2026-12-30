@@ -9821,6 +9821,7 @@ int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
 int test_UIWindow_lazy_root_view(void);
 int test_status_bar_orientation_during_autorotation(void);
+int test_NSData_enumerateByteRanges(void);
 int test_CFDate(void);
 int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
@@ -10458,6 +10459,7 @@ struct {
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
     FUNC_DEF(test_UIWindow_lazy_root_view),
     FUNC_DEF(test_status_bar_orientation_during_autorotation),
+    FUNC_DEF(test_NSData_enumerateByteRanges),
     FUNC_DEF(test_CFDate),
     FUNC_DEF(test_NSBundle_class_paths_for_resources),
     FUNC_DEF(test_MPVolumeSettingsAlert),
@@ -11313,6 +11315,40 @@ int test_status_bar_orientation_during_autorotation(void) {
   [originalWindow makeKeyAndVisible];
   [originalWindow release];
   [app setStatusBarOrientation:originalStatus];
+  [pool drain];
+  return result;
+}
+
+// void (^)(const void *bytes, NSRange range, BOOL *stop)
+struct ByteRangeBlock {
+  void *isa;
+  int flags, reserved;
+  void (*invoke)(struct ByteRangeBlock *, const void *, NSRange, BOOL *);
+  const void *descriptor;
+  char copy[8];
+  int calls;
+};
+static void byte_range_invoke(struct ByteRangeBlock *block, const void *bytes,
+                              NSRange range, BOOL *stop) {
+  block->calls++;
+  if (!*stop && range.location + range.length <= sizeof(block->copy))
+    memcpy(block->copy + range.location, bytes, range.length);
+}
+
+// https://developer.apple.com/documentation/foundation/nsdata/enumeratebytes(_:)
+int test_NSData_enumerateByteRanges(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  struct ByteRangeBlock block = {0};
+  block.invoke = byte_range_invoke;
+  NSData *data = [NSData dataWithBytes:"unity!!" length:8];
+  [data enumerateByteRangesUsingBlock:(id)&block];
+  int result = 0;
+  if (block.calls < 1 || strcmp(block.copy, "unity!!") != 0)
+    result = -1;
+  block.calls = 0;
+  [[NSData data] enumerateByteRangesUsingBlock:(id)&block];
+  if (result == 0 && block.calls != 0)
+    result = -2;
   [pool drain];
   return result;
 }

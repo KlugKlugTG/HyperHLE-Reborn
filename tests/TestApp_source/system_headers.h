@@ -209,6 +209,9 @@ typedef double NSTimeInterval;
 
 @interface NSData : NSObject
 + (id)dataWithContentsOfURL:(NSURL *)url;
++ (id)data;
++ (id)dataWithBytes:(const void *)bytes length:(NSUInteger)length;
+- (void)enumerateByteRangesUsingBlock:(id)block;
 @end
 
 @interface NSCoder : NSObject
