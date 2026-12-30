@@ -5517,6 +5517,58 @@ mod leaf_call_tests {
         }
     }
 
+    /// Returns the guest's floating-point exception flags and replaces them.
+    fn exchange_fp_flags(env: &mut Environment, _value: u32) -> u32 {
+        let fpscr = env.cpu.fpscr();
+        // Leave only "inexact".
+        env.cpu.set_fpscr((fpscr & !0x9f) | 0x10);
+        // The host's own calculations must not affect the guest. This raises
+        // "overflow".
+        std::hint::black_box(std::hint::black_box(f32::MAX) * std::hint::black_box(f32::MAX));
+        fpscr & 0x9f
+    }
+
+    /// The JIT keeps these flags in a host register while guest code runs. See
+    /// "Cumulative exception bits" of FPSCR in the ARMv7-A manual:
+    /// https://developer.arm.com/documentation/ddi0406/latest
+    #[test]
+    fn floating_point_flags_are_shared_with_host_functions() {
+        const EXCHANGE: HostFunction = &(exchange_fp_flags as fn(&mut Environment, u32) -> u32);
+        let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        for symbol in ["_strlen", "_leaf_call_test_unlisted"] {
+            let mut env = environment();
+            let callee = env
+                .dyld
+                .create_guest_function(&mut env.mem, symbol, EXCHANGE)
+                .addr_with_thumb_bit();
+            let instructions = [
+                0xe92d4010, // push {r4, lr}
+                0xe3a01000, // mov r1, #0
+                0xeee11a10, // vmsr fpscr, r1
+                0xeeb70a00, // vmov.f32 s0, #1.000000e+00
+                0xee001a90, // vmov s1, r1
+                0xee801a20, // vdiv.f32 s2, s0, s1
+                0xe92d0006, // push {r1, r2}
+                0xe8bd0006, // pop {r1, r2}
+                0xe59f4010, // ldr r4, [pc, #0x10]
+                0xe12fff34, // blx r4
+                0xeef11a10, // vmrs r1, fpscr
+                0xe0800401, // add r0, r0, r1, lsl #8
+                0xe8bd8010, // pop {r4, pc}
+                0xe320f000, // nop
+                callee,
+            ];
+            let code: mem::MutPtr<u32> = env.mem.alloc(instructions.len() as u32 * 4).cast();
+            for (i, instruction) in instructions.into_iter().enumerate() {
+                env.mem.write(code + i as u32, instruction);
+            }
+            let caller = GuestFunction::from_addr_with_thumb_bit(code.to_bits());
+            let result: u32 = caller.call_from_host(&mut env, (0u32,));
+            // "Division by zero" for the host function, "inexact" afterwards.
+            assert_eq!(result, 0x1002, "{symbol}");
+        }
+    }
+
     #[test]
     fn a_panic_in_a_leaf_call_is_not_masked() {
         let _lock = ENVIRONMENT_TEST_LOCK.lock().unwrap();
