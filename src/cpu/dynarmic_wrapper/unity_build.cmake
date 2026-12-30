@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-include("${CMAKE_CURRENT_LIST_DIR}/arm64_patches.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/patches.cmake")
 
 # build.rs injects this file into dynarmic's project() call:
 # https://cmake.org/cmake/help/latest/variable/CMAKE_PROJECT_PROJECT-NAME_INCLUDE.html
@@ -13,7 +13,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/arm64_patches.cmake")
 # compiled together:
 # https://cmake.org/cmake/help/latest/prop_tgt/UNITY_BUILD.html
 function(touchHLE_unity_build)
-    touchHLE_patch_arm64_backend()
+    touchHLE_patch_dynarmic()
     get_target_property(sources dynarmic SOURCES)
     # The hot part of the block compiler: IR, optimization passes, instruction
     # translation, register allocation and integer code generation. The files

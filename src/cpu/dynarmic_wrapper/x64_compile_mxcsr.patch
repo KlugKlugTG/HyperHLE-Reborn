@@ -1,0 +1,32 @@
+Keep host code out of the guest's floating point state (x86-64)
+
+Generated code looks up the next block with the guest's MXCSR active, and that
+compiles the block if it is new. The compiler is C++ code that can use floating
+point itself: libc++ does for the size of its hash tables. So it set the
+"inexact" flag that the guest reads from FPSCR, and it ran with the guest's
+rounding and denormal modes.
+
+--- a/src/dynarmic/backend/x64/a32_interface.cpp
++++ b/src/dynarmic/backend/x64/a32_interface.cpp
+@@ -3,6 +3,8 @@
+  * SPDX-License-Identifier: 0BSD
+  */
+ 
++#include <xmmintrin.h>
++
+ #include <functional>
+ #include <memory>
+ #include <mutex>
+@@ -186,6 +188,12 @@
+ private:
+     static CodePtr GetCurrentBlockThunk(void* this_voidptr) {
+         Jit::Impl& this_ = *static_cast<Jit::Impl*>(this_voidptr);
++        // The guest's MXCSR is active here.
++        const unsigned int guest_mxcsr = _mm_getcsr();
++        _mm_setcsr(0x1f80);
++        SCOPE_EXIT {
++            _mm_setcsr(guest_mxcsr);
++        };
+         return this_.GetCurrentBlock();
+     }
+ 

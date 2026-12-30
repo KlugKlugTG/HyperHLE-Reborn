@@ -38,6 +38,7 @@ fn main() {
         "src/dynarmic/backend/arm64/a32_address_space.cpp",
         "src/dynarmic/backend/arm64/address_space.cpp",
         "src/dynarmic/backend/arm64/address_space.h",
+        "src/dynarmic/backend/x64/a32_interface.cpp",
         "src/dynarmic/backend/block_range_information.cpp",
         "src/dynarmic/backend/block_range_information.h",
         "src/dynarmic/common/spin_lock_arm64.cpp",
@@ -54,11 +55,12 @@ fn main() {
     build.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5");
     let unity_build = package_root.join("unity_build.cmake");
     rerun_if_changed(&unity_build);
-    rerun_if_changed(&package_root.join("arm64_patches.cmake"));
+    rerun_if_changed(&package_root.join("patches.cmake"));
     rerun_if_changed(&package_root.join("arm64_fast_dispatch.patch"));
     rerun_if_changed(&package_root.join("arm64_fpsr.patch"));
     rerun_if_changed(&package_root.join("arm64_fpcr.patch"));
     rerun_if_changed(&package_root.join("arm64_halt_reason.patch"));
+    rerun_if_changed(&package_root.join("x64_compile_mxcsr.patch"));
     build.define("CMAKE_PROJECT_dynarmic_INCLUDE", &unity_build);
     // Compiler caches such as sccache cannot cache a translation unit that
     // uses a precompiled header, so with a CMake compiler launcher set (as CI
