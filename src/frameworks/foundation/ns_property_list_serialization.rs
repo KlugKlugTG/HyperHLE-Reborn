@@ -264,19 +264,12 @@ pub(super) fn deserialize_plist(
                 .iter()
                 .map(|value| deserialize_plist(env, value, mut_options))
                 .collect();
-            match mut_options {
-                NSPropertyListImmutable => ns_array::from_vec(env, array),
-                NSPropertyListMutableContainers | NSPropertyListMutableContainersAndLeaves => {
-                    ns_array::mutable_from_vec(env, array)
-                }
-                _ => {
-                    log!(
-                        "Warning: deserialize_plist(array): unknown mutability option {}; treating as immutable.",
-                        mut_options
-                    );
-                    ns_array::from_vec(env, array)
-                }
-            }
+            // CoreFoundation's XML parser creates mutable containers even if
+            // immutable ones are requested, and shipped apps rely on it. What
+            // `-writeToFile:atomically:` writes is binary here but XML in iOS,
+            // so do the same for both formats.
+            // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFPropertyList.c (checkImmutableCollections)
+            ns_array::mutable_from_vec(env, array)
         }
         Value::Dictionary(dict) => {
             let pairs: Vec<_> = dict
@@ -290,19 +283,8 @@ pub(super) fn deserialize_plist(
                 .collect();
             // Unlike ns_array::from_vec and ns_string::from_rust_string,
             // this will retain the keys and values!
-            let ns_dict = match mut_options {
-                NSPropertyListImmutable => ns_dictionary::dict_from_keys_and_objects(env, &pairs),
-                NSPropertyListMutableContainers | NSPropertyListMutableContainersAndLeaves => {
-                    ns_dictionary::mutable_dict_from_keys_and_objects(env, &pairs)
-                }
-                _ => {
-                    log!(
-                        "Warning: deserialize_plist(dict): unknown mutability option {}; treating as immutable.",
-                        mut_options
-                    );
-                    ns_dictionary::dict_from_keys_and_objects(env, &pairs)
-                }
-            };
+            // For the mutability, see above.
+            let ns_dict = ns_dictionary::mutable_dict_from_keys_and_objects(env, &pairs);
             // ...so they need to be released.
             for (key, value) in pairs {
                 release(env, key);

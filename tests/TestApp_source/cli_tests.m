@@ -11933,6 +11933,15 @@ int test_NSPropertyListSerialization_write(void) {
       result = -2;
       break;
     }
+    // CoreFoundation creates mutable containers in any case.
+    // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFPropertyList.c
+    NSMutableArray *nested = [decoded objectForKey:@"first"];
+    [nested replaceObjectAtIndex:0 withObject:@"new"];
+    [decoded removeObjectForKey:@"second"];
+    if (![[nested objectAtIndex:0] isEqual:@"new"] || [decoded count] != 1) {
+      result = -4;
+      break;
+    }
     NSString *description = nil;
     NSData *legacy = [serialization dataFromPropertyList:text
                                         format:formats[i] errorDescription:&description];
