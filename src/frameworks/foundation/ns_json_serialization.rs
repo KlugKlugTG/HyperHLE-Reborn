@@ -191,6 +191,11 @@ fn is_valid_json_subtree(env: &mut Environment, obj: id) -> bool {
     if msg![env; obj isKindOfClass:ns_dict_class] {
         let pairs = collect_dictionary_pairs(env, obj);
         for (k, v) in pairs {
+            if env.objc.get_host_object(v).is_none() {
+                let key = crate::frameworks::foundation::ns_string::to_rust_string(env, k);
+                log!("TRACE dead json value for key {:?}", key);
+                crate::mem::trace_dump("dead value", v.to_bits());
+            }
             if !msg![env; k isKindOfClass:ns_string_class] {
                 let key_class: Class = msg![env; k class];
                 log!(
@@ -214,6 +219,7 @@ fn is_valid_json_subtree(env: &mut Environment, obj: id) -> bool {
         "NSJSONSerialization: object of class {:?} is not JSON-serializable",
         env.objc.get_class_name(class)
     );
+    crate::mem::trace_dump("json", obj.to_bits());
     false
 }
 

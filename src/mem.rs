@@ -519,6 +519,50 @@ pub(crate) fn note_allocation_site(site: VAddr, size: GuestUSize) {
     }
 }
 
+thread_local! {
+    pub static TRACE_CTX: std::cell::Cell<(u32, usize)> = const { std::cell::Cell::new((0, 0)) };
+    #[allow(clippy::type_complexity)]
+    static TRACE_MAP: std::cell::RefCell<std::collections::HashMap<
+        u32,
+        std::collections::VecDeque<(u64, &'static str, u32, (u32, usize), &'static str, u32)>,
+    >> = std::cell::RefCell::default();
+    static TRACE_SEQ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static TRACE_DUMPS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+#[track_caller]
+pub fn trace_event(addr: u32, kind: &'static str, extra: u32) {
+    let at = std::panic::Location::caller();
+    let seq = TRACE_SEQ.get();
+    TRACE_SEQ.set(seq + 1);
+    TRACE_MAP.with_borrow_mut(|m| {
+        let q = m.entry(addr).or_default();
+        if q.len() >= 28 {
+            q.pop_front();
+        }
+        q.push_back((seq, kind, extra, TRACE_CTX.get(), at.file(), at.line()));
+    });
+}
+pub fn trace_dump(why: &str, addr: u32) {
+    if TRACE_DUMPS.get() > 40 {
+        return;
+    }
+    TRACE_DUMPS.set(TRACE_DUMPS.get() + 1);
+    let now = TRACE_SEQ.get();
+    TRACE_MAP.with_borrow(|m| {
+        // Also find the block containing the address.
+        for base in (addr.saturating_sub(256)..=addr).rev().filter(|b| b % 4 == 0) {
+            let Some(q) = m.get(&base) else { continue };
+            log!("TRACE {} {:#x} block {:#x} now={}", why, addr, base, now);
+            for (seq, kind, extra, (lr, thread), file, line) in q {
+                log!("TRACE   {seq} {kind} {extra:#x} lr={lr:#x} t{thread} {file}:{line}");
+            }
+            if base != addr {
+                break;
+            }
+        }
+    });
+}
+
 /// The type that owns the guest memory and provides accessors for it.
 pub struct Mem {
     /// Headless execution treats guest null writes as memory errors.
@@ -1412,6 +1456,7 @@ impl Mem {
     /// Returns NULL if the heap is full, including when the RAM limiter's cap
     /// has been reached, just like `malloc` on a real device that ran out of
     /// memory.
+    #[track_caller]
     pub fn alloc(&mut self, size: GuestUSize) -> MutVoidPtr {
         let ptr = Ptr::from_bits(self.allocator.alloc(size));
         // Do not touch guest memory when the allocation failed: the null page
@@ -1420,7 +1465,7 @@ impl Mem {
             self.bytes_at_mut(ptr.cast(), size).fill(0);
         }
 
-        log_dbg!("Allocated {:?} ({:#x} bytes)", ptr, size);
+        trace_event(ptr.to_bits(), "alloc", size);
         ptr
     }
 
@@ -1455,6 +1500,7 @@ impl Mem {
     }
 
     /// Allocate `size` bytes initialized to 0.
+    #[track_caller]
     pub fn calloc(&mut self, size: GuestUSize) -> MutVoidPtr {
         let ptr = self.alloc(size);
         if !ptr.is_null() {
@@ -1500,6 +1546,7 @@ impl Mem {
         self.allocator.live_allocations()
     }
 
+    #[track_caller]
     pub fn realloc(&mut self, old_ptr: MutVoidPtr, size: GuestUSize) -> MutVoidPtr {
         if old_ptr.is_null() {
             return self.alloc(size);
@@ -1541,6 +1588,7 @@ impl Mem {
     }
 
     /// Free an allocation made with one of the `alloc` methods on this type.
+    #[track_caller]
     pub fn free(&mut self, ptr: MutVoidPtr) {
         if ptr.is_null() {
             return;
@@ -1555,9 +1603,11 @@ impl Mem {
         // Reject obviously bogus pointers before passing to the allocator.
         if !self.allocator.is_known_allocation(addr) {
             log!("Can't free {:#x}, unknown allocation!", addr);
+            trace_dump("bad free", addr);
             return;
         }
         let size = self.allocator.free(addr);
+        trace_event(addr, "free", size);
         note_large_release(size);
         if self.zero_memory_on_free {
             self.bytes_at_mut(ptr.cast(), size).fill(0);

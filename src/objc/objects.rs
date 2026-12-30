@@ -374,10 +374,12 @@ impl super::ObjC {
             .unwrap_or(default_rc)
     }
 
+    #[track_caller]
     pub fn increment_refcount(&mut self, object: id) {
         if object == nil {
             return;
         }
+        crate::mem::trace_event(object.to_bits(), "retain", 0);
         if let Some(entry) = self.objects.get_mut(&object) {
             if let Some(refcount) = entry.refcount.as_mut() {
                 if let Some(new_rc) = refcount.get().checked_add(1) {
@@ -391,6 +393,10 @@ impl super::ObjC {
     pub fn decrement_refcount(&mut self, object: id) -> bool {
         if object == nil {
             return false;
+        }
+        crate::mem::trace_event(object.to_bits(), "release", 0);
+        if !self.objects.contains_key(&object) {
+            crate::mem::trace_dump("release of dead object", object.to_bits());
         }
         if let Some(entry) = self.objects.get_mut(&object) {
             if let Some(refcount) = entry.refcount.as_mut() {

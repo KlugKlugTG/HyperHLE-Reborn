@@ -3670,7 +3670,15 @@ impl Environment {
                              instruction stream — a literal pool, switch table or other \
                              data; encoding {encoding:#x}"
                         ),
-                        GuestTrapKind::OutsideCode => "PC is outside any code section".to_string(),
+                        GuestTrapKind::OutsideCode => {
+                            let regs = *self.cpu.regs();
+                            log!("TRACE regs {:x?} thread {}", regs, self.current_thread);
+                            crate::mem::trace_dump("pc", pc);
+                            for reg in &regs[..13] {
+                                crate::mem::trace_dump("reg", *reg);
+                            }
+                            "PC is outside any code section".to_string()
+                        }
                     };
                     let recovery_description = match recovery {
                         GuestTrapRecovery::ReturnToLr => {
@@ -3867,6 +3875,8 @@ impl Environment {
                                     std::sync::atomic::Ordering::Relaxed,
                                 );
                                 let regs = self.cpu.regs();
+                                crate::mem::TRACE_CTX
+                                    .set((regs[cpu::Cpu::LR], self.current_thread));
                                 for (slot, reg) in
                                     crate::environment::LAST_HOST_CALL_REGS.iter().enumerate()
                                 {

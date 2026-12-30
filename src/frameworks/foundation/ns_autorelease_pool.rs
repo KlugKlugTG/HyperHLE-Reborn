@@ -71,6 +71,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())addObject:(id)obj {
     env.objc.borrow_mut::<NSAutoreleasePoolHostObject>(this).objects.push(obj);
+    crate::mem::trace_event(obj.to_bits(), "autorelease", 0);
 }
 
 - (id)retain {
