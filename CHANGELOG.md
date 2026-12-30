@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- H.264 movies with start codes and access unit delimiters within their samples are no longer black, a damaged picture no longer ends a movie, and `AVPlayerLayer` keeps the proportions of the video as set with `videoGravity`. Fixes the intro of Liberation Maiden. (#675)
 - Games which need `GL_OES_matrix_palette` use the translator when the native OpenGL ES driver lacks it, even if the native driver is chosen in the settings. This concerns Assassin's Creed II: Discovery on Android. (#540)
 - Characters animated with `GL_OES_matrix_palette` no longer have parts stretched across the screen on desktop computers, and are lit from the right side. Fixes Assassin's Creed II: Discovery. (#676)
 - Audio units no longer ask an app for several buffers in a row without letting its other threads run. FMOD, which most Unity games use, then repeated 43 ms of sound, which was audible as stuttering voices and music in Stargate SG-1: Unleashed Ep 2. (#573)

@@ -130,6 +130,26 @@ extern NSString *const NSDefaultRunLoopMode;
 @end
 
 // https://developer.apple.com/documentation/avfoundation/avplayeritem/status-swift.property
+@interface AVPlayerLayer : NSObject
++ (instancetype)playerLayerWithPlayer:(AVPlayer *)player;
+- (NSString *)videoGravity;
+- (void)setVideoGravity:(NSString *)gravity;
+@end
+extern NSString *const AVLayerVideoGravityResizeAspect;
+extern NSString *const AVLayerVideoGravityResizeAspectFill;
+
+// https://developer.apple.com/documentation/avfoundation/avplayerlayer/videogravity
+int test_AVPlayerLayer_videoGravity(void) {
+  AVPlayerLayer *layer = [AVPlayerLayer playerLayerWithPlayer:nil];
+  if (![[layer videoGravity] isEqualToString:AVLayerVideoGravityResizeAspect])
+    return -1;
+  [layer setVideoGravity:AVLayerVideoGravityResizeAspectFill];
+  if (![[layer videoGravity]
+          isEqualToString:AVLayerVideoGravityResizeAspectFill])
+    return -2;
+  return 0;
+}
+
 int test_AVPlayerItem_preparation(void) {
   // Two mono 16-bit PCM frames at 8 kHz.
   static const uint8_t wav[] = {
@@ -11167,6 +11187,7 @@ struct {
     FUNC_DEF(test_decimal_round_trip),
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
+    FUNC_DEF(test_AVPlayerLayer_videoGravity),
     FUNC_DEF(test_UITextField_return_in_alert),
     FUNC_DEF(test_UIAlertView),
     FUNC_DEF(test_UIView_move_notifications),
