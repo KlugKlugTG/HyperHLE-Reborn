@@ -107,6 +107,16 @@ pub(crate) fn objc_msgSend(env: &mut Environment, receiver: id, selector: SEL) {
     messages::objc_msgSend(env, receiver, selector)
 }
 
+/// Like [objc_msgSend], for methods that return a struct through a pointer.
+pub(crate) fn objc_msgSend_stret_from_host(
+    env: &mut Environment,
+    stret: crate::mem::MutVoidPtr,
+    receiver: id,
+    selector: SEL,
+) {
+    messages::objc_msgSend_stret(env, stret, receiver, selector)
+}
+
 /// Typedef for `NSZone *`. This is a [fossil type] found in the signature of
 /// `allocWithZone:` and similar methods. Its value is always ignored.
 ///

@@ -339,13 +339,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
-    if system {
-        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
-    }
     env.framework_state.uikit.ui_responder.first_responder = nil;
-    if system {
-        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
-    }
 
     let name = get_static_str(env, "UITextViewTextDidEndEditingNotification");
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
@@ -354,6 +348,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     if delegate_alive {
         let selector = env.objc.register_host_selector("textViewDidEndEditing:".to_string(), &mut env.mem);
         if msg![env; delegate respondsToSelector:selector] { let _: () = msg![env; delegate textViewDidEndEditing:this]; }
+    }
+    // The keyboard stays if the delegate moved on to another responder.
+    if system && !env.framework_state.uikit.ui_responder.system_keyboard {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
     }
     true
 }

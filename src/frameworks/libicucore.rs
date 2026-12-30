@@ -2,19 +2,21 @@ use crate::dyld::{export_c_func, FunctionExports, HostDylib};
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use unicode_segmentation::UnicodeSegmentation;
 use crate::Environment;
-use regex::Regex;
+use super::icu_regex::{captures_from, compile, IcuRegexFlags};
+use fancy_regex::Regex;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-// Структуры для честного хранения состояния регулярок
 struct RegexState {
     re: Regex,
-    pattern_str: String,
 }
 
 struct TextState {
     text: String,
+    /// Where `uregex_findNext` continues.
     last_match_end_utf16: usize,
+    /// The last match was empty, so the next one must start further on.
+    last_match_was_empty: bool,
     // Границы захваченных групп в индексах UTF-16: (start, end)
     // -1 означает, что группа не найдена (например, опциональная)
     groups: Vec<(i32, i32)>,
@@ -29,36 +31,26 @@ lazy_static::lazy_static! {
 }
 
 const U_ZERO_ERROR: i32 = 0;
+const U_ILLEGAL_ARGUMENT_ERROR: i32 = 1;
+const U_INDEX_OUTOFBOUNDS_ERROR: i32 = 8;
+const U_BUFFER_OVERFLOW_ERROR: i32 = 15;
+const U_REGEX_RULE_SYNTAX: i32 = 0x10301;
+const U_REGEX_INVALID_STATE: i32 = 0x10302;
+
+// URegexpFlag
+const UREGEX_CASE_INSENSITIVE: u32 = 2;
+const UREGEX_COMMENTS: u32 = 4;
+const UREGEX_MULTILINE: u32 = 8;
+const UREGEX_LITERAL: u32 = 16;
+const UREGEX_DOTALL: u32 = 32;
+
+fn set_status(env: &mut Environment, status: MutPtr<i32>, code: i32) {
+    if !status.is_null() {
+        env.mem.write(status, code);
+    }
+}
 
 // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
-
-// Конвертируем специфичный ICU синтаксис \Q...\E (литералы) в экранированный
-// Rust regex
-fn convert_icu_to_rust_regex(pattern: &str) -> String {
-    let mut res = String::new();
-    let mut in_q = false;
-    let mut i = 0;
-    let chars: Vec<char> = pattern.chars().collect();
-    while i < chars.len() {
-        if i + 1 < chars.len() && chars[i] == '\\' && chars[i + 1] == 'Q' {
-            in_q = true;
-            i += 2;
-            continue;
-        }
-        if i + 1 < chars.len() && chars[i] == '\\' && chars[i + 1] == 'E' {
-            in_q = false;
-            i += 2;
-            continue;
-        }
-        if in_q {
-            res.push_str(&regex::escape(&chars[i].to_string()));
-        } else {
-            res.push(chars[i]);
-        }
-        i += 1;
-    }
-    res
-}
 
 // Конвертация смещений из UTF-8 в UTF-16 (требуется архитектурой iOS)
 fn utf8_to_utf16_index(s: &str, utf8_index: usize) -> i32 {
@@ -89,8 +81,8 @@ pub fn uregex_open(
     env: &mut Environment,
     pattern: ConstPtr<u16>,
     pattern_length: i32,
-    _flags: u32,
-    _pe: MutPtr<u8>,
+    flags: u32,
+    parse_error: MutPtr<i32>,
     status: MutPtr<i32>,
 ) -> u32 {
     let mut chars = Vec::new();
@@ -112,16 +104,37 @@ pub fn uregex_open(
         env.mem.write(status, U_ZERO_ERROR);
     }
 
-    // Транслируем синтаксис и компилируем настоящую регулярку!
-    let rust_pattern = convert_icu_to_rust_regex(&pattern_str);
-    let re = Regex::new(&rust_pattern).unwrap_or_else(|_| Regex::new(".*").unwrap());
+    let compiled = compile(
+        &pattern_str,
+        IcuRegexFlags {
+            case_insensitive: flags & UREGEX_CASE_INSENSITIVE != 0,
+            comments: flags & UREGEX_COMMENTS != 0,
+            dot_all: flags & UREGEX_DOTALL != 0,
+            multiline: flags & UREGEX_MULTILINE != 0,
+            literal: flags & UREGEX_LITERAL != 0,
+        },
+    );
+    let re = match compiled {
+        Ok(re) => re,
+        Err(error) => {
+            log!("uregex_open: cannot compile {:?}: {}", pattern_str, error);
+            if !parse_error.is_null() {
+                // UParseError { int32_t line, offset; UChar preContext[16],
+                // postContext[16]; }
+                env.mem.bytes_at_mut(parse_error.cast(), 8 + 64).fill(0);
+                env.mem.write(parse_error, 1);
+            }
+            set_status(env, status, U_REGEX_RULE_SYNTAX);
+            return 0;
+        }
+    };
 
     let mut map = UREGEX_MAP.lock().unwrap();
     let mut next_id = NEXT_HANDLE.lock().unwrap();
     let handle = *next_id;
     *next_id += 4;
 
-    map.insert(handle, RegexState { re, pattern_str });
+    map.insert(handle, RegexState { re });
     handle
 }
 
@@ -175,7 +188,8 @@ pub fn uregex_setText(
         i += 1;
     }
 
-    let text_str = String::from_utf16_lossy(&chars).replace('\0', "");
+    // Keep NULs: offsets count from the start of the caller's text.
+    let text_str = String::from_utf16_lossy(&chars);
 
     let mut text_map = UREGEX_TEXT_MAP.lock().unwrap();
     text_map.insert(
@@ -183,6 +197,7 @@ pub fn uregex_setText(
         TextState {
             text: text_str,
             last_match_end_utf16: 0,
+            last_match_was_empty: false,
             groups: Vec::new(),
         },
     );
@@ -210,40 +225,33 @@ pub fn uregex_find(
             start_index as usize
         };
 
-        let start_utf8 = utf16_to_utf8_index(&txt_state.text, start_utf16);
-        if start_utf8 > txt_state.text.len() {
-            return 0;
-        } // false
-
-        let search_text = &txt_state.text[start_utf8..];
-        if let Some(captures) = reg_state.re.captures(search_text) {
-            txt_state.groups.clear();
-
-            // Сохраняем границы всех найденных групп (они понадобятся в
-            // uregex_start)
-            for i in 0..reg_state.re.captures_len() {
-                if let Some(m) = captures.get(i) {
-                    let abs_start_utf8 = start_utf8 + m.start();
-                    let abs_end_utf8 = start_utf8 + m.end();
-                    txt_state.groups.push((
-                        utf8_to_utf16_index(&txt_state.text, abs_start_utf8),
-                        utf8_to_utf16_index(&txt_state.text, abs_end_utf8),
-                    ));
-                } else {
-                    txt_state.groups.push((-1, -1));
-                }
-            }
-
-            if let Some(full_match) = captures.get(0) {
-                let abs_end_utf8 = start_utf8 + full_match.end();
-                txt_state.last_match_end_utf16 =
-                    utf8_to_utf16_index(&txt_state.text, abs_end_utf8) as usize;
-            }
-
-            1 // true (нашли совпадение)
-        } else {
-            0 // false (совпадений нет)
+        txt_state.groups.clear();
+        let mut start_utf8 = utf16_to_utf8_index(&txt_state.text, start_utf16);
+        if start_index == -1 && txt_state.last_match_was_empty {
+            // Otherwise the same empty match is found forever.
+            let Some(next) = txt_state.text[start_utf8..].chars().next() else {
+                return 0;
+            };
+            start_utf8 += next.len_utf8();
         }
+        let Some(captures) = captures_from(&reg_state.re, &txt_state.text, start_utf8) else {
+            return 0;
+        };
+        // The groups for uregex_start() and uregex_end()
+        txt_state.groups = (0..reg_state.re.captures_len())
+            .map(|i| {
+                captures.get(i).map_or((-1, -1), |group| {
+                    (
+                        utf8_to_utf16_index(&txt_state.text, group.start()),
+                        utf8_to_utf16_index(&txt_state.text, group.end()),
+                    )
+                })
+            })
+            .collect();
+        let (start, end) = txt_state.groups[0];
+        txt_state.last_match_end_utf16 = end as usize;
+        txt_state.last_match_was_empty = start == end;
+        1
     } else {
         if !status.is_null() {
             env.mem.write(status, 1);
@@ -252,35 +260,79 @@ pub fn uregex_find(
     }
 }
 
+/// The bounds of a capture group of the last match, (-1, -1) for a group that
+/// took no part in it.
+fn group_bounds(
+    env: &mut Environment,
+    regexp: u32,
+    group_num: i32,
+    status: MutPtr<i32>,
+) -> (i32, i32) {
+    let result = match UREGEX_TEXT_MAP.lock().unwrap().get(&regexp) {
+        None => Err(U_REGEX_INVALID_STATE),
+        Some(state) if state.groups.is_empty() => Err(U_REGEX_INVALID_STATE),
+        Some(state) => usize::try_from(group_num)
+            .ok()
+            .and_then(|group| state.groups.get(group).copied())
+            .ok_or(U_INDEX_OUTOFBOUNDS_ERROR),
+    };
+    set_status(env, status, result.err().unwrap_or(U_ZERO_ERROR));
+    result.unwrap_or((-1, -1))
+}
+
 #[allow(non_snake_case)]
 pub fn uregex_start(
-    _env: &mut Environment,
+    env: &mut Environment,
     regexp: u32,
     group_num: i32,
     status: MutPtr<i32>,
 ) -> i32 {
-    if !status.is_null() {
-        _env.mem.write(status, U_ZERO_ERROR);
-    }
-    if let Some(txt_state) = UREGEX_TEXT_MAP.lock().unwrap().get(&regexp) {
-        if group_num >= 0 && (group_num as usize) < txt_state.groups.len() {
-            return txt_state.groups[group_num as usize].0;
-        }
-    }
-    -1
+    group_bounds(env, regexp, group_num, status).0
 }
 
 #[allow(non_snake_case)]
-pub fn uregex_end(_env: &mut Environment, regexp: u32, group_num: i32, status: MutPtr<i32>) -> i32 {
-    if !status.is_null() {
-        _env.mem.write(status, U_ZERO_ERROR);
+pub fn uregex_end(env: &mut Environment, regexp: u32, group_num: i32, status: MutPtr<i32>) -> i32 {
+    group_bounds(env, regexp, group_num, status).1
+}
+
+/// `int32_t u_strlen(const UChar *s)`
+/// <https://unicode-org.github.io/icu-docs/apidoc/released/icu4c/ustring_8h.html>
+pub fn u_strlen(env: &mut Environment, string: ConstPtr<u16>) -> i32 {
+    let mut length = 0;
+    while env.mem.read(string + length) != 0 {
+        length += 1;
     }
-    if let Some(txt_state) = UREGEX_TEXT_MAP.lock().unwrap().get(&regexp) {
-        if group_num >= 0 && (group_num as usize) < txt_state.groups.len() {
-            return txt_state.groups[group_num as usize].1;
-        }
-    }
-    -1
+    length as i32
+}
+
+/// `const char *u_errorName(UErrorCode code)`
+/// <https://unicode-org.github.io/icu-docs/apidoc/released/icu4c/utypes_8h.html>
+#[allow(non_snake_case)]
+pub fn u_errorName(env: &mut Environment, code: i32) -> ConstPtr<u8> {
+    let name: &'static [u8] = match code {
+        U_ZERO_ERROR => b"U_ZERO_ERROR",
+        U_ILLEGAL_ARGUMENT_ERROR => b"U_ILLEGAL_ARGUMENT_ERROR",
+        2 => b"U_MISSING_RESOURCE_ERROR",
+        3 => b"U_INVALID_FORMAT_ERROR",
+        4 => b"U_FILE_ACCESS_ERROR",
+        5 => b"U_INTERNAL_PROGRAM_ERROR",
+        6 => b"U_MESSAGE_PARSE_ERROR",
+        7 => b"U_MEMORY_ALLOCATION_ERROR",
+        U_INDEX_OUTOFBOUNDS_ERROR => b"U_INDEX_OUTOFBOUNDS_ERROR",
+        9 => b"U_PARSE_ERROR",
+        10 => b"U_INVALID_CHAR_FOUND",
+        11 => b"U_TRUNCATED_CHAR_FOUND",
+        12 => b"U_ILLEGAL_CHAR_FOUND",
+        U_BUFFER_OVERFLOW_ERROR => b"U_BUFFER_OVERFLOW_ERROR",
+        16 => b"U_UNSUPPORTED_ERROR",
+        0x10300 => b"U_REGEX_INTERNAL_ERROR",
+        U_REGEX_RULE_SYNTAX => b"U_REGEX_RULE_SYNTAX",
+        U_REGEX_INVALID_STATE => b"U_REGEX_INVALID_STATE",
+        _ => b"[BOGUS UErrorCode]",
+    };
+    // The names are static strings, but they are only asked for when
+    // something went wrong, so they are not worth a cache.
+    env.mem.alloc_and_write_cstr(name).cast_const()
 }
 
 /// `int32_t uregex_reset(URegularExpression *regexp, int32_t index,
@@ -315,6 +367,7 @@ pub fn uregex_reset(
         return -1;
     }
     txt_state.last_match_end_utf16 = index as usize;
+    txt_state.last_match_was_empty = false;
     txt_state.groups.clear();
     index
 }
@@ -808,6 +861,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(u_strToUpper(_, _, _, _, _, _)),
     export_c_func!(u_strToTitle(_, _, _, _, _, _, _)),
 
+    export_c_func!(u_strlen(_)),
+    export_c_func!(u_errorName(_)),
     export_c_func!(uregex_open(_, _, _, _, _)),
     export_c_func!(uregex_close(_)),
     export_c_func!(uregex_groupCount(_, _)),

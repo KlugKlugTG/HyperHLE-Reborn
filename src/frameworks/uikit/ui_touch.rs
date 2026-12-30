@@ -63,6 +63,46 @@ pub const UITouchTypeDirect: UITouchType = 0;
 pub struct State {
     pub current_touches: HashMap<FingerId, id>,
     cancelled_by_gesture: HashSet<id>,
+    /// The last finished tap, while it can still become a double tap.
+    last_tap: Option<LastTap>,
+}
+
+/// A finished tap that a new touch can continue. See [LastTap::next_count].
+struct LastTap {
+    location: CGPoint,
+    ended_at: NSTimeInterval,
+    count: u32,
+}
+
+impl LastTap {
+    /// Longest pause between two taps of one multi-tap. This matches the time
+    /// UIKit's own double-tap recognition allows.
+    const MAX_INTERVAL: NSTimeInterval = 0.35;
+    /// How far apart two taps of one multi-tap can be, in points.
+    const MAX_DISTANCE: CGFloat = 45.0;
+    /// How far a finger can slip during a tap before it counts as a drag.
+    const MAX_SLIP: CGFloat = 10.0;
+
+    /// `tapCount` for a touch that begins after `last`.
+    ///
+    /// Source: "The number of times the user tapped their finger within a
+    /// predefined timeframe",
+    /// <https://developer.apple.com/documentation/uikit/uitouch/tapcount>
+    fn next_count(last: Option<LastTap>, location: CGPoint, now: NSTimeInterval) -> u32 {
+        match last {
+            Some(last)
+                if now - last.ended_at <= Self::MAX_INTERVAL
+                    && distance(last.location, location) <= Self::MAX_DISTANCE =>
+            {
+                last.count + 1
+            }
+            _ => 1,
+        }
+    }
+}
+
+fn distance(a: CGPoint, b: CGPoint) -> CGFloat {
+    (a.x - b.x).hypot(a.y - b.y)
 }
 
 /// Cancel view delivery once a recognizer begins, while continuing to feed
@@ -1031,6 +1071,10 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             x: coords.0,
             y: coords.1,
         };
+        // Taking the previous tap means that only an uninterrupted series of
+        // taps counts up: a drag, a cancelled touch or another finger ends it.
+        let last_tap = env.framework_state.uikit.ui_touch.last_tap.take();
+        let tap_count = LastTap::next_count(last_tap, location, timestamp);
         let new_touch: id = msg_class![env; UITouch alloc];
         touch_ivars(env, new_touch, |v| {
             v.window = nil;
@@ -1039,7 +1083,7 @@ fn handle_touches_down(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             v.previous_location = location;
             v.timestamp = timestamp;
             v.phase = UITouchPhaseBegan;
-            v.tap_count = 1;
+            v.tap_count = tap_count;
         });
         env.objc.borrow_mut::<UITouchHostObject>(new_touch).start_location = location;
         autorelease(env, new_touch);
@@ -1457,6 +1501,14 @@ fn handle_touches_up(env: &mut Environment, map: HashMap<FingerId, Coords>) {
             v.timestamp = timestamp;
             v.phase = UITouchPhaseEnded;
         });
+        let count = touch_ivars(env, touch, |v| v.tap_count);
+        let started_at = env.objc.borrow::<UITouchHostObject>(touch).start_location;
+        env.framework_state.uikit.ui_touch.last_tap =
+            (distance(started_at, location) <= LastTap::MAX_SLIP).then_some(LastTap {
+                location,
+                ended_at: timestamp,
+                count,
+            });
 
         let _: () = msg![env;
             touches addObject:touch];
@@ -1652,6 +1704,49 @@ mod event_dispatch_tests {
         () = msg![&mut env; view setMultipleTouchEnabled:multi_touch];
         () = msg![&mut env; window makeKeyAndVisible];
         (env, pool, application, window, view, frame)
+    }
+
+    #[test]
+    fn tap_count_needs_a_quick_tap_close_to_the_last_one() {
+        let at = |x, y| CGPoint { x, y };
+        let tap = |count| {
+            Some(LastTap {
+                location: at(100.0, 100.0),
+                ended_at: 5.0,
+                count,
+            })
+        };
+        assert_eq!(LastTap::next_count(None, at(100.0, 100.0), 5.1), 1);
+        assert_eq!(LastTap::next_count(tap(1), at(110.0, 95.0), 5.2), 2);
+        assert_eq!(LastTap::next_count(tap(2), at(110.0, 95.0), 5.2), 3);
+        // too late, too far away
+        assert_eq!(LastTap::next_count(tap(1), at(100.0, 100.0), 5.5), 1);
+        assert_eq!(LastTap::next_count(tap(1), at(200.0, 100.0), 5.1), 1);
+    }
+
+    // https://developer.apple.com/documentation/uikit/uitouch/tapcount
+    #[test]
+    fn double_taps_are_counted_and_drags_are_not() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let (mut env, pool, _application, _window, _view, _frame) = setup(true);
+        let finger = FingerId::Mouse;
+        let mut gesture = |from: Coords, to: Coords| -> u32 {
+            let env = &mut env;
+            handle_event(env, Event::TouchesDown(HashMap::from([(finger, from)])));
+            let touch = env.framework_state.uikit.ui_touch.current_touches[&finger];
+            let count: NSUInteger = msg![env; touch tapCount];
+            if from != to {
+                handle_event(env, Event::TouchesMove(HashMap::from([(finger, to)])));
+            }
+            handle_event(env, Event::TouchesUp(HashMap::from([(finger, to)])));
+            count
+        };
+        assert_eq!(gesture((20.0, 30.0), (20.0, 30.0)), 1);
+        assert_eq!(gesture((22.0, 31.0), (22.0, 31.0)), 2);
+        assert_eq!(gesture((200.0, 300.0), (200.0, 300.0)), 1);
+        assert_eq!(gesture((200.0, 300.0), (200.0, 380.0)), 2);
+        assert_eq!(gesture((200.0, 380.0), (200.0, 380.0)), 1);
+        release(&mut env, pool);
     }
 
     // Check the full application -> window -> view path, including

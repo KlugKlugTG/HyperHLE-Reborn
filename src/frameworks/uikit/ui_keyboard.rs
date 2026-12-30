@@ -6,9 +6,13 @@
 //! `UIKeyboard` — host soft keyboard bridge and notification constants.
 
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::core_graphics::{CGRect, CGSize};
-use crate::frameworks::foundation::NSInteger;
-use crate::objc::{id, msg, msg_class, nil, objc_classes, ClassExports, TrivialHostObject};
+use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
+use crate::frameworks::foundation::ns_string::get_static_str;
+use crate::frameworks::foundation::{NSInteger, NSTimeInterval};
+use crate::objc::{
+    id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, TrivialHostObject,
+};
+use crate::Environment;
 
 // MARK: - Notification names
 
@@ -158,6 +162,9 @@ pub const CONSTANTS: ConstantExports = &[
 pub struct State {
     ui_keyboard_shared_instance: Option<id>,
     ui_keyboard_impl_shared_instance: Option<id>,
+    /// The did-show or did-hide `NSNotification*` that is due when the current
+    /// keyboard animation ends.
+    pending_notification: Option<id>,
 }
 
 pub fn start_text_input(env: &mut crate::Environment) {
@@ -170,26 +177,6 @@ pub fn stop_text_input(env: &mut crate::Environment) {
     if env.window.is_some() {
         env.on_parent_stack_in_coroutine(|window, _| window.stop_text_input());
     }
-}
-
-/// Report where the keyboard ends in guest coordinates. SDL's text input
-/// bridge does not place a keyboard window in the guest view hierarchy.
-pub(super) fn post_visibility_notification(env: &mut crate::Environment, name: &'static str, sender: id) {
-    let screen: id = msg_class![env; UIScreen mainScreen];
-    let bounds: CGRect = msg![env; screen bounds];
-    let frame = CGRect {
-        origin: crate::frameworks::core_graphics::CGPoint {
-            x: bounds.origin.x,
-            y: bounds.origin.y + bounds.size.height,
-        },
-        size: CGSize { width: bounds.size.width, height: 0.0 },
-    };
-    let value: id = msg_class![env; NSValue valueWithCGRect:frame];
-    let key = crate::frameworks::foundation::ns_string::get_static_str(env, UIKeyboardFrameEndUserInfoKey);
-    let info: id = msg_class![env; NSDictionary dictionaryWithObject:value forKey:key];
-    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
-    let name = crate::frameworks::foundation::ns_string::get_static_str(env, name);
-    () = msg![env; center postNotificationName:name object:sender userInfo:info];
 }
 
 pub fn is_text_input_active(env: &mut crate::Environment) -> bool {
@@ -389,13 +376,109 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
-/// Helper called by text-input views (UITextField, UITextView) to post the
-/// standard keyboard-will/did-show notifications with an empty frame userInfo.
-/// The host soft keyboard itself is shown through SDL text input.
-pub fn post_keyboard_notifications(env: &mut crate::Environment, will_show: bool) {
-    use crate::frameworks::foundation::ns_string::get_static_str;
-    use crate::objc::msg;
+/// How long the keyboard slides in or out, in seconds.
+const ANIMATION_DURATION: NSTimeInterval = 0.25;
+/// `UIViewAnimationCurve` value that UIKit uses for the keyboard.
+const ANIMATION_CURVE: NSInteger = 7;
 
+/// Post the keyboard notifications for a responder that apps move out of the
+/// way of the keyboard themselves.
+///
+/// The reported frames are those of the iPhone keyboard: it takes the bottom
+/// 216 points of the display in portrait and 162 in landscape. Minecraft PE
+/// 0.16.2 discards typed characters when the frame is missing.
+pub fn post_keyboard_notifications(env: &mut Environment, will_show: bool) {
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    let height = if bounds.size.width > bounds.size.height {
+        162.0
+    } else {
+        216.0
+    };
+    let app: id = msg_class![env; UIApplication sharedApplication];
+    post_notifications(env, will_show, app, height);
+}
+
+/// Post the keyboard notifications for a text field. SDL's text input bridge
+/// does not place a keyboard in the guest view hierarchy, so the keyboard
+/// covers nothing here and its height is reported as 0.
+pub(super) fn post_text_field_notifications(env: &mut Environment, will_show: bool, sender: id) {
+    post_notifications(env, will_show, sender, 0.0);
+}
+
+/// `userInfo` of the keyboard notifications.
+/// <https://developer.apple.com/documentation/uikit/uikeyboardframeenduserinfokey>
+///
+/// The bounds and center keys are how apps got the geometry before iOS 3.2.
+fn keyboard_user_info(env: &mut Environment, will_show: bool, height: CGFloat) -> id {
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let bounds: CGRect = msg![env; screen bounds];
+    let bottom = bounds.origin.y + bounds.size.height;
+    let size = CGSize {
+        width: bounds.size.width,
+        height,
+    };
+    let frame_at = |y| CGRect {
+        origin: CGPoint {
+            x: bounds.origin.x,
+            y,
+        },
+        size,
+    };
+    // A hidden keyboard waits just below the display.
+    let (visible, hidden) = (frame_at(bottom - height), frame_at(bottom));
+    let (begin, end) = if will_show {
+        (hidden, visible)
+    } else {
+        (visible, hidden)
+    };
+    let center_of = |frame: CGRect| CGPoint {
+        x: frame.origin.x + frame.size.width / 2.0,
+        y: frame.origin.y + frame.size.height / 2.0,
+    };
+
+    let info: id = msg_class![env; NSMutableDictionary dictionary];
+    let keyboard_bounds = CGRect {
+        origin: CGPoint { x: 0.0, y: 0.0 },
+        size,
+    };
+    for (key, rect) in [
+        (UIKeyboardFrameBeginUserInfoKey, begin),
+        (UIKeyboardFrameEndUserInfoKey, end),
+        (UIKeyboardBoundsUserInfoKey, keyboard_bounds),
+    ] {
+        let value: id = msg_class![env; NSValue valueWithCGRect:rect];
+        let key = get_static_str(env, key);
+        () = msg![env; info setObject:value forKey:key];
+    }
+    for (key, frame) in [
+        (UIKeyboardCenterBeginUserInfoKey, begin),
+        (UIKeyboardCenterEndUserInfoKey, end),
+    ] {
+        let point = center_of(frame);
+        let value: id = msg_class![env; NSValue valueWithCGPoint:point];
+        let key = get_static_str(env, key);
+        () = msg![env; info setObject:value forKey:key];
+    }
+    let duration: id = msg_class![env; NSNumber numberWithDouble:ANIMATION_DURATION];
+    let key = get_static_str(env, UIKeyboardAnimationDurationUserInfoKey);
+    () = msg![env; info setObject:duration forKey:key];
+    let curve: id = msg_class![env; NSNumber numberWithInteger:ANIMATION_CURVE];
+    let key = get_static_str(env, UIKeyboardAnimationCurveUserInfoKey);
+    () = msg![env; info setObject:curve forKey:key];
+    info
+}
+
+/// Post the will-show or will-hide notification now, and the matching did-show
+/// or did-hide one when the animation is over.
+///
+/// The second one must not come before the responder change is complete. Apple
+/// describes UIKeyboardDidHideNotification as posted "immediately after the
+/// dismissal of the keyboard", which is animated. Apps rely on having received
+/// `textFieldDidEndEditing:` by then: Peggle leaves its name entry dialog in
+/// its did-hide handler, but only if the text was accepted before.
+/// <https://developer.apple.com/documentation/uikit/uikeyboarddidhidenotification>
+fn post_notifications(env: &mut Environment, will_show: bool, sender: id, height: CGFloat) {
     let (will_name, did_name) = if will_show {
         (
             UIKeyboardWillShowNotification,
@@ -407,81 +490,31 @@ pub fn post_keyboard_notifications(env: &mut crate::Environment, will_show: bool
             UIKeyboardDidHideNotification,
         )
     };
+    let center: id = msg_class![env; NSNotificationCenter defaultCenter];
+    let post_selector = env
+        .objc
+        .register_host_selector("postNotification:".to_string(), &mut env.mem);
 
-    let app: crate::objc::id = msg_class![env; UIApplication sharedApplication];
-    let center: crate::objc::id = msg_class![env; NSNotificationCenter defaultCenter];
-
-    let user_info: crate::objc::id = msg_class![env; NSMutableDictionary new];
-
-    // iOS puts the keyboard's geometry in the notification's userInfo, and
-    // apps use it to move their own content out of the way:
-    //
-    //   UIKeyboardFrameBeginUserInfoKey  — NSValue(CGRect), starting frame
-    //   UIKeyboardFrameEndUserInfoKey    — NSValue(CGRect), final frame
-    //   UIKeyboardAnimationDurationUserInfoKey — NSNumber, seconds
-    //   UIKeyboardAnimationCurveUserInfoKey    — NSNumber, UIViewAnimationCurve
-    //
-    // Both frames are in *screen* coordinates and describe the keyboard's
-    // rectangle at the bottom of the display. Posting an empty dictionary, as
-    // this used to do, leaves apps reading a nil frame: Minecraft PE 0.16.2
-    // asks for `UIKeyboardFrameBeginUserInfoKey` and, with no frame, never
-    // considers the keyboard visible — so every typed character it receives is
-    // discarded (issue reported for 0.16.2).
-    //
-    // https://developer.apple.com/documentation/uikit/uikeyboardframeenduserinfokey
-    let screen: crate::objc::id = msg_class![env; UIScreen mainScreen];
-    let bounds: crate::frameworks::core_graphics::CGRect = msg![env; screen bounds];
-    let (screen_width, screen_height) = (bounds.size.width, bounds.size.height);
-    // The simulated keyboard is the iPhone one: it takes the bottom of the
-    // display. Apple's on-screen keyboard is ~216 points tall in portrait and
-    // ~162 in landscape on this device class.
-    let keyboard_height = if screen_width > screen_height {
-        162.0
-    } else {
-        216.0
-    };
-    let visible_frame = crate::frameworks::core_graphics::CGRect {
-        origin: crate::frameworks::core_graphics::CGPoint {
-            x: 0.0,
-            y: screen_height - keyboard_height,
-        },
-        size: crate::frameworks::core_graphics::CGSize {
-            width: screen_width,
-            height: keyboard_height,
-        },
-    };
-    // Hidden: same size, pushed just below the display.
-    let hidden_frame = crate::frameworks::core_graphics::CGRect {
-        origin: crate::frameworks::core_graphics::CGPoint {
-            x: 0.0,
-            y: screen_height,
-        },
-        size: visible_frame.size,
-    };
-    let (begin_frame, end_frame) = if will_show {
-        (hidden_frame, visible_frame)
-    } else {
-        (visible_frame, hidden_frame)
-    };
-    let begin_value: crate::objc::id = msg_class![env; NSValue valueWithCGRect:begin_frame];
-    let end_value: crate::objc::id = msg_class![env; NSValue valueWithCGRect:end_frame];
-    let duration_value: crate::objc::id = msg_class![env; NSNumber numberWithDouble:0.25];
-    let curve_value: crate::objc::id = msg_class![env; NSNumber numberWithInteger:7];
-    let begin_key = get_static_str(env, UIKeyboardFrameBeginUserInfoKey);
-    let end_key = get_static_str(env, UIKeyboardFrameEndUserInfoKey);
-    let duration_key = get_static_str(env, UIKeyboardAnimationDurationUserInfoKey);
-    let curve_key = get_static_str(env, UIKeyboardAnimationCurveUserInfoKey);
-    let _: () = msg![env; user_info setObject:begin_value forKey:begin_key];
-    let _: () = msg![env; user_info setObject:end_value forKey:end_key];
-    let _: () = msg![env; user_info setObject:duration_value forKey:duration_key];
-    let _: () = msg![env; user_info setObject:curve_value forKey:curve_key];
-
-    for name in [will_name, did_name] {
-        let ns_name = get_static_str(env, name);
-        let _: () = msg![env; center postNotificationName:ns_name
-                                                   object:app
-                                                 userInfo:user_info];
+    // A reversed animation never finishes.
+    let state = &mut env.framework_state.uikit.ui_keyboard;
+    if let Some(pending) = state.pending_notification.take() {
+        () = msg_class![env; NSObject cancelPreviousPerformRequestsWithTarget:center
+                                                                     selector:post_selector
+                                                                       object:pending];
+        release(env, pending);
     }
 
-    crate::objc::release(env, user_info);
+    let info = keyboard_user_info(env, will_show, height);
+    let did_name = get_static_str(env, did_name);
+    let did: id = msg_class![env; NSNotification notificationWithName:did_name
+                                                               object:sender
+                                                             userInfo:info];
+    retain(env, did);
+    env.framework_state.uikit.ui_keyboard.pending_notification = Some(did);
+    () = msg![env; center performSelector:post_selector
+                               withObject:did
+                               afterDelay:ANIMATION_DURATION];
+
+    let will_name = get_static_str(env, will_name);
+    () = msg![env; center postNotificationName:will_name object:sender userInfo:info];
 }

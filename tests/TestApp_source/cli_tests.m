@@ -1083,6 +1083,73 @@ int test_custom_input_view(void) {
   return custom && standard ? 0 : -1;
 }
 
+// The keyboard notifications around an edit, in the order they arrive.
+// https://developer.apple.com/documentation/uikit/uikeyboarddidhidenotification
+@interface KeyboardOrderProbe : NSObject {
+@public
+  char log[16];
+  BOOL completeInfo;
+}
+@end
+@implementation KeyboardOrderProbe
+- (void)note:(char)event {
+  size_t length = strlen(log);
+  if (length + 1 < sizeof(log))
+    log[length] = event;
+}
+- (void)willShow:(NSNotification *)notification {
+  NSDictionary *info = [notification userInfo];
+  completeInfo = [info objectForKey:@"UIKeyboardBoundsUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardCenterBeginUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardCenterEndUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardFrameBeginUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardFrameEndUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardAnimationDurationUserInfoKey"];
+  [self note:'s'];
+}
+- (void)didShow:(NSNotification *)notification { [self note:'S']; }
+- (void)willHide:(NSNotification *)notification { [self note:'h']; }
+- (void)didHide:(NSNotification *)notification { [self note:'H']; }
+- (void)textFieldDidBeginEditing:(id)field { [self note:'b']; }
+- (void)textFieldDidEndEditing:(id)field { [self note:'e']; }
+@end
+
+int test_keyboard_notification_order(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  KeyboardOrderProbe *probe = [[KeyboardOrderProbe new] autorelease];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  [center addObserver:probe selector:@selector(willShow:)
+                 name:@"UIKeyboardWillShowNotification" object:nil];
+  [center addObserver:probe selector:@selector(didShow:)
+                 name:@"UIKeyboardDidShowNotification" object:nil];
+  [center addObserver:probe selector:@selector(willHide:)
+                 name:@"UIKeyboardWillHideNotification" object:nil];
+  [center addObserver:probe selector:@selector(didHide:)
+                 name:@"UIKeyboardDidHideNotification" object:nil];
+  UITextField *field = [[[UITextField alloc]
+      initWithFrame:(CGRect){{0, 0}, {160, 22}}] autorelease];
+  [field setDelegate:probe];
+
+  [field becomeFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  [field resignFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  BOOL complete = strcmp(probe->log, "sbSehH") == 0;
+
+  // An interrupted animation has no did-show.
+  memset(probe->log, 0, sizeof(probe->log));
+  [field becomeFirstResponder];
+  [field resignFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  BOOL interrupted = strcmp(probe->log, "sbehH") == 0;
+
+  [field setDelegate:nil];
+  [center removeObserver:probe];
+  BOOL info = probe->completeInfo;
+  [pool drain];
+  return !complete ? -1 : !interrupted ? -2 : !info ? -3 : 0;
+}
+
 int test_view_backing_layer(void) {
   UIViewController *controller = [[UIViewController alloc] init];
   BOOL portrait = [controller shouldAutorotateToInterfaceOrientation:1];
@@ -4727,6 +4794,64 @@ int test_fread_consumes_pushback_as_items(void) {
   return 0;
 }
 
+// The getc() and putc() macros of Apple's stdio.h compile accesses to these
+// fields of FILE into the app, and only call libc when the count runs out.
+// https://github.com/apple-oss-distributions/Libc/blob/main/include/_stdio.h
+struct test_sFILE {
+  unsigned char *_p;
+  int _r;
+  int _w;
+  short _flags;
+  short _file;
+};
+extern int __srget(FILE *);
+extern int __swbuf(int, FILE *);
+static int macro_getc(FILE *file) {
+  struct test_sFILE *p = (struct test_sFILE *)file;
+  return --p->_r < 0 ? __srget(file) : (int)(*p->_p++);
+}
+static int macro_putc(int c, FILE *file) {
+  struct test_sFILE *p = (struct test_sFILE *)file;
+  return --p->_w >= 0 ? (*p->_p++ = c) : __swbuf(c, file);
+}
+
+int test_stdio_macros(void) {
+  FILE *file = fopen("test_ungetc", "rb");
+  if (file == NULL)
+    return -1;
+  struct test_sFILE *fields = (struct test_sFILE *)file;
+  if (fields->_file != fileno(file))
+    return -2;
+  // Mix the macro with function calls, as compiled apps do.
+  if (macro_getc(file) != 'a' || fgetc(file) != 'a' || macro_getc(file) != 'a')
+    return -3;
+  if (ftell(file) != 3 || (fields->_flags & 0x20))
+    return -4;
+  // End of file: __SEOF is what the feof() macro checks.
+  if (macro_getc(file) != EOF || !(fields->_flags & 0x20) || !feof(file))
+    return -5;
+  clearerr(file);
+  if (fields->_flags & 0x20)
+    return -6;
+  if (fseek(file, 1, SEEK_SET) != 0 || macro_getc(file) != 'a')
+    return -7;
+  fclose(file);
+
+  file = tmpfile();
+  if (file == NULL)
+    return -8;
+  // On iPhone OS __swbuf() returns the character. Only the result matters
+  // here.
+  macro_putc('x', file);
+  macro_putc('y', file);
+  char buf[3] = {0};
+  rewind(file);
+  if (fread(buf, 1, 2, file) != 2 || strcmp(buf, "xy") != 0)
+    return -9;
+  fclose(file);
+  return 0;
+}
+
 int test_fscanf() {
   char str[256];
   int a;
@@ -8355,6 +8480,88 @@ int test_NSInvocation_pointer() {
   return 0;
 }
 
+// The Cocos2D pattern behind Gravity Guy's scene changes: a guest method
+// invokes an invocation whose target method is guest code too, and uses the
+// return value right away.
+@interface InvocationReturnTarget : NSObject {
+  NSObject *made;
+}
+- (id)makeObject;
+- (double)scale:(double)value by:(short)factor minus:(signed char)offset;
+- (CGRect)rectAt:(CGPoint)origin side:(CGFloat)side;
+@end
+@implementation InvocationReturnTarget
+- (id)makeObject {
+  made = [[NSObject new] autorelease];
+  return made;
+}
+- (double)scale:(double)value by:(short)factor minus:(signed char)offset {
+  return value * factor - offset;
+}
+- (CGRect)rectAt:(CGPoint)origin side:(CGFloat)side {
+  return (CGRect){origin, {side, side + 1}};
+}
+@end
+@interface NSObject (InvocationReturnTest)
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)selector;
+@end
+@interface NSInvocation (InvocationReturnTest)
+- (void)getReturnValue:(void *)buffer;
+@end
+
+int test_NSInvocation_return_value(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  InvocationReturnTarget *target =
+      [[InvocationReturnTarget new] autorelease];
+  int result = 0;
+
+  SEL sel = @selector(makeObject);
+  NSInvocation *inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  [inv setTarget:target];
+  [inv setSelector:sel];
+  [inv invoke];
+  id object = nil;
+  [inv getReturnValue:&object];
+  if (object == nil || object == target || [object class] != [NSObject class])
+    result = -1;
+
+  // Arguments that take two words or less than one
+  sel = @selector(scale:by:minus:);
+  inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  double value = 1.5, scaled = 0;
+  short factor = -4;
+  signed char offset = -1;
+  [inv setSelector:sel];
+  [inv setArgument:&value atIndex:2];
+  [inv setArgument:&factor atIndex:3];
+  [inv setArgument:&offset atIndex:4];
+  [inv invokeWithTarget:target];
+  [inv getReturnValue:&scaled];
+  if (result == 0 && scaled != -5.0)
+    result = -2;
+
+  // Structs in both directions
+  sel = @selector(rectAt:side:);
+  inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  CGPoint origin = {3, 4};
+  CGFloat side = 5;
+  CGRect rect = {{0, 0}, {0, 0}};
+  [inv setSelector:sel];
+  [inv setArgument:&origin atIndex:2];
+  [inv setArgument:&side atIndex:3];
+  [inv invokeWithTarget:target];
+  [inv getReturnValue:&rect];
+  if (result == 0 && (rect.origin.x != 3 || rect.origin.y != 4 ||
+                      rect.size.width != 5 || rect.size.height != 6))
+    result = -3;
+
+  [pool drain];
+  return result;
+}
+
 @interface CharBufferObject : NSObject {
 @public
   char *buffer;
@@ -9807,6 +10014,7 @@ struct {
 #endif
     FUNC_DEF(test_CTFont_registration_names_descriptors),
     FUNC_DEF(test_custom_input_view),
+    FUNC_DEF(test_keyboard_notification_order),
     FUNC_DEF(test_attributed_string_drawing),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
@@ -9867,6 +10075,7 @@ struct {
     FUNC_DEF(test_realpath),
     FUNC_DEF(test_ungetc),
     FUNC_DEF(test_fread_consumes_pushback_as_items),
+    FUNC_DEF(test_stdio_macros),
     FUNC_DEF(test_fscanf),
     XFUNC_DEF(test_fscanf_new),
     FUNC_DEF(test_CFStringFind),
@@ -9964,6 +10173,7 @@ struct {
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
     FUNC_DEF(test_NSInvocation_pointer),
+    FUNC_DEF(test_NSInvocation_return_value),
     FUNC_DEF(test_Initialize),
     FUNC_DEF(test_Block_lifetime),
     FUNC_DEF(test_Block_byref_lifetime),

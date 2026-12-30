@@ -11,12 +11,8 @@ use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{ns_string, NSInteger, NSRange, NSUInteger};
 use crate::frameworks::uikit::ui_font::{UITextAlignment, UITextAlignmentLeft};
-use crate::frameworks::uikit::ui_keyboard::post_visibility_notification;
+use crate::frameworks::uikit::ui_keyboard::post_text_field_notifications;
 use crate::frameworks::uikit::ui_view::ui_alert_view;
-use crate::frameworks::uikit::ui_view::ui_window::{
-    UIKeyboardDidHideNotification, UIKeyboardDidShowNotification, UIKeyboardWillHideNotification,
-    UIKeyboardWillShowNotification,
-};
 use crate::impl_HostObject_with_superclass;
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, todo_objc_setter,
@@ -506,13 +502,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let system = crate::frameworks::uikit::ui_responder::uses_system_keyboard(env, this);
     env.framework_state.uikit.ui_responder.system_keyboard = system;
     if system {
-        post_visibility_notification(env, UIKeyboardWillShowNotification, this);
+        post_text_field_notifications(env, true, this);
     }
 
     env.framework_state.uikit.ui_responder.first_responder = this;
     if system {
         crate::frameworks::uikit::ui_keyboard::start_text_input(env);
-        post_visibility_notification(env, UIKeyboardDidShowNotification, this);
     }
 
     env.objc.borrow_mut::<UITextFieldHostObject>(this).editing = true;
@@ -542,18 +537,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         if msg![env; delegate respondsToSelector:sel] && !msg![env; delegate textFieldShouldEndEditing:this] { return false; }
     }
 
+    // The delegate can drop the last reference to the text field.
+    retain(env, this);
+    autorelease(env, this);
+
     let center: id = msg_class![env; NSNotificationCenter defaultCenter];
     let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
-    if system {
-        post_visibility_notification(env, UIKeyboardWillHideNotification, this);
-    }
-
     env.framework_state.uikit.ui_responder.first_responder = nil;
-    if system {
-        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
-        post_visibility_notification(env, UIKeyboardDidHideNotification, this);
-    }
-
     env.objc.borrow_mut::<UITextFieldHostObject>(this).editing = false;
 
     let name = ns_string::get_static_str(env, UITextFieldTextDidEndEditingNotification);
@@ -562,6 +552,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     if delegate_alive {
         let sel: SEL = env.objc.register_host_selector("textFieldDidEndEditing:".to_string(), &mut env.mem);
         if msg![env; delegate respondsToSelector:sel] { let _: () = msg![env; delegate textFieldDidEndEditing:this]; }
+    }
+
+    // The keyboard stays if the delegate moved on to the next text field.
+    if system && !env.framework_state.uikit.ui_responder.system_keyboard {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+        post_text_field_notifications(env, false, this);
     }
     true
 }
