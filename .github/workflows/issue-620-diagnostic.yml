@@ -12,4 +12,4 @@ jobs:
       - run: |
           pip install -q capstone
           curl -fLsS --retry 4 -o /tmp/game.ipa "https://archive.org/download/talking-larry-1.1/Talking%20Larry%201.1.ipa"
-          python3 .github/issue-620/disasm.py 7e54,8210,8234,82f0 'layback|RandomPlayer|playSound|stopPlay|[Pp]layer|speak|repeat|stopTalk'
+          python3 .github/issue-620/disasm.py 7e54,8210,8234,82f0 'layback|RandomPlayer|playSound|stopPlay|[Pp]layer|speak|repeat|stopTalk' 'stopPlayQueue|stopPlayingAudio|playbackQueueStarted:|playbackQueueStopped:|player'

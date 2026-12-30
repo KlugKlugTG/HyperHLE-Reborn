@@ -94,3 +94,15 @@ for t in [int(x, 16) for x in sys.argv[1].split(",")]:
 for a, n in meth.items():
     if re.search(sys.argv[2], n) and a not in done:
         done.add(a); e = min([y for y in starts if y > a] + [a + 0x400]); dump(a, min(e, a + 0x500))
+
+# methods that load any of these selectors
+want = re.compile(sys.argv[3]); refs = {}
+sr = next(x for x in secs if x[0] == "__objc_selrefs")
+sel = {sr[1] + 4 * k: cs(u32(sr[1] + 4 * k)) for k in range(sr[2] // 4)}
+for a in range(tx[1], tx[1] + tx[2] - 4, 4):
+    v = u32(a)
+    if v in sel and sel[v] and want.fullmatch(sel[v]): refs.setdefault(enc(a), set()).add(sel[v])
+print("### selector users:", {meth.get(k): v for k, v in refs.items()})
+for a in refs:
+    if a and a not in done:
+        done.add(a); e = min([y for y in starts if y > a] + [a + 0x600]); dump(a, min(e, a + 0x900))
