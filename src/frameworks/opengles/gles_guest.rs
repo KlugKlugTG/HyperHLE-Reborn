@@ -10796,7 +10796,7 @@ mod pvrtc_subimage_matching_tests {
 mod shader_preprocessor_normalization_tests {
     use super::{
         normalize_asphalt8_shader_source, normalize_shader_preprocessor_whitespace,
-        rewrite_nonconstant_global_initializers,
+        rewrite_nonconstant_global_initializers, strip_constructor_precision_qualifiers,
     };
 
     #[test]

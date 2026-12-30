@@ -5,13 +5,13 @@
   "omnom": {
    "url": "https://archive.org/download/Om_Nom__Run_1.0.0_ios_9.0/Om_Nom__Run_1.0.0_ios_9.0.ipa",
    "steps": [
-    "70:-",
-    "10:-"
+    "90:-",
+    "5:-"
    ],
    "args": [
     "--gdb=127.0.0.1:9001"
    ],
-   "gdb": "80 1f9d78=InitLoad 1f8a70=ApplySettings 1f8c66=Consent 1fab22=logo_show d2d1c=FirstLoad d368a=AudioFiles d4d48=Bundles 1568d8=load1 15719c=load2 e0274=InitPlugins 1f94dc=@LoadDone 1fa93c=@progress d477e=@LoadSceneAsync d4726=@LoadScene 1fcf94=@WriteError 20941e=@quit"
+   "gdb": "80 1f9d78=InitLoad 1f8a70=ApplySettings 1f8c66=Consent 1fab22=logo_show d2d1c=FirstLoad d368a=AudioFiles d4d48=Bundles 1568d8=load1 15719c=load2 e0274=InitPlugins 1f94dc=@LoadDone d477e=@LoadSceneAsync d4726=@LoadScene 1fcf94=@WriteError 20941e=@quit"
   }
  }
 }

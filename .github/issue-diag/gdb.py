@@ -40,7 +40,10 @@ try:
         k=(n,)+v; seen[k]=seen.get(k,0)+1
         if seen[k]<4: print(f'{time.time()-t0:7.2f} {n} {v} lr={g[14]:x}',flush=True)
         last=(last+[k])[-40:]
-        wr(pc,O[pc]); cmd('s'); wr(pc,b'\x00\xbe')
+        op=struct.unpack('<H',O[pc])[0]; assert op>>9==0x5a,hex(op)
+        l=[g[i] for i in range(8) if op>>i&1]+([g[14]] if op&256 else [])
+        g=list(g); g[13]-=4*len(l); wr(g[13],struct.pack('<%dI'%len(l),*l)); g[15]=pc+2
+        raw=bytes.fromhex(cmd('g')); cmd('G'+(struct.pack('<16I',*g)+raw[64:]).hex())
         if time.time()>end:
             for a in O: wr(a,O[a])
             cmd('c',False); break
