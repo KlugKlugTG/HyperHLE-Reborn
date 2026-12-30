@@ -25,8 +25,11 @@ use std::collections::HashMap;
 pub struct State {
     /// List of visible windows for internal purposes. Non-retaining!
     ///
-    /// This is public because Core Animation also uses it.
+    /// This is public because Core Animation also uses it. The topmost window
+    /// is the last one: they are sorted by their level.
     pub windows: Vec<id>,
+    /// The windows whose `windowLevel` isn't `UIWindowLevelNormal`.
+    levels: HashMap<id, f32>,
     /// The most recent window which received `makeKeyAndVisible` message.
     /// Non-retaining!
     pub key_window: Option<id>,
@@ -43,6 +46,35 @@ pub struct State {
     /// Hidden windows that don't show the view of their root view controller
     /// yet, with the number of subviews they had when it was set.
     pending_root_views: HashMap<id, usize>,
+}
+
+impl State {
+    fn level(&self, window: id) -> f32 {
+        self.levels.get(&window).copied().unwrap_or(0.0)
+    }
+
+    /// Put a window above the others of its level, but below higher levels.
+    /// <https://developer.apple.com/documentation/uikit/uiwindow/windowlevel>
+    fn bring_to_front(&mut self, window: id) {
+        self.windows.retain(|&other| other != window);
+        let level = self.level(window);
+        let index = self
+            .windows
+            .iter()
+            .rposition(|&other| self.level(other) <= level)
+            .map_or(0, |index| index + 1);
+        self.windows.insert(index, window);
+    }
+}
+
+/// The app's own windows, without those of alerts.
+pub(crate) fn app_windows(env: &Environment) -> Vec<id> {
+    let windows = &env.framework_state.uikit.ui_view.ui_window.windows;
+    windows
+        .iter()
+        .copied()
+        .filter(|&window| !super::ui_alert_panel::is_alert_window(env, window))
+        .collect()
 }
 
 /// Load the root view controller's view, if necessary, and fill the window
@@ -91,7 +123,7 @@ pub(crate) fn key_or_visible_window(env: &mut Environment) -> id {
     if let Some(window) = state.key_window {
         return window;
     }
-    state.windows.clone().into_iter().rev().find(|&window| {
+    app_windows(env).into_iter().rev().find(|&window| {
         let hidden: bool = msg![env; window isHidden];
         !hidden
     }).unwrap_or(nil)
@@ -226,11 +258,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::frameworks::uikit::ui_touch::send_event_to_views(env, this, event);
 }
 
-// UIWindow levels are only relevant when multiple windows overlap. The
-// compositor already draws windows in insertion order, so retain the value
-// for API compatibility without changing the single-screen ordering.
-- (())setWindowLevel:(f32)_level { }
-- (f32)windowLevel { 0.0 }
+- (())setWindowLevel:(f32)level {
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    if level.is_nan() || state.level(this) == level {
+        return;
+    }
+    state.levels.insert(this, level);
+    if state.windows.contains(&this) {
+        state.bring_to_front(this);
+    }
+}
+- (f32)windowLevel {
+    env.framework_state.uikit.ui_view.ui_window.level(this)
+}
 
 // Early UIKit paired this initializer with setContentView:.
 - (id)initWithContentRect:(CGRect)rect {
@@ -244,12 +284,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     // a notification.
     () = msg_super![env; this setHidden:true];
 
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    list.push(this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.bring_to_front(this);
     log_dbg!(
         "New window: {:?}. New list of all windows: {:?}",
         this,
-        list,
+        state.windows,
     );
 
     this
@@ -286,12 +326,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this setFrame:screen_bounds];
     }
 
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    list.push(this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.bring_to_front(this);
     log_dbg!(
         "New window: {:?}. New list of all windows: {:?}",
         this,
-        list,
+        state.windows,
     );
 
     this
@@ -305,6 +345,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     }
     env.framework_state.uikit.ui_view.ui_window.pending_root_views.remove(&this);
+    env.framework_state.uikit.ui_view.ui_window.levels.remove(&this);
     // Release the strong `rootViewController` reference, if any.
     if let Some(root_vc) = env
         .framework_state
@@ -445,10 +486,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     // Bump the window to the top of the touch list (was a FIXME upstream).
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    if let Some(idx) = list.iter().position(|&w| w == this) {
-        let w = list.remove(idx);
-        list.push(w);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    if state.windows.contains(&this) {
+        state.bring_to_front(this);
     }
 
     () = msg![env; this makeKeyWindow];
@@ -735,3 +775,25 @@ pub const CONSTANTS: ConstantExports = &[
     // _UIKeyboardBoundsUserInfoKey are exported from
     // uikit::ui_keyboard::CONSTANTS; not duplicated here.
 ];
+
+#[cfg(test)]
+mod level_tests {
+    use super::*;
+
+    // https://developer.apple.com/documentation/uikit/uiwindow/windowlevel
+    #[test]
+    fn windows_are_sorted_by_level_and_then_by_age() {
+        let mut state = State::default();
+        let [game, overlay, alert] = [16u32, 32, 48].map(id::from_bits);
+        state.bring_to_front(game);
+        state.levels.insert(alert, 2000.0);
+        state.bring_to_front(alert);
+        state.bring_to_front(overlay);
+        assert_eq!(state.windows, [game, overlay, alert]);
+        state.bring_to_front(game);
+        assert_eq!(state.windows, [overlay, game, alert]);
+        state.levels.insert(game, -1.0);
+        state.bring_to_front(game);
+        assert_eq!(state.windows, [game, overlay, alert]);
+    }
+}

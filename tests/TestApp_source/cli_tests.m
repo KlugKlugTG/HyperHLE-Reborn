@@ -369,6 +369,118 @@ int test_UITextField_return_in_alert(void) {
   return result;
 }
 
+@interface UIAlertView (AlertTest)
+- (NSInteger)numberOfButtons;
+- (NSString *)buttonTitleAtIndex:(NSInteger)index;
+- (NSInteger)firstOtherButtonIndex;
+- (NSInteger)cancelButtonIndex;
+- (void)dismissWithClickedButtonIndex:(NSInteger)index animated:(BOOL)animated;
+@end
+
+@interface AlertDelegate : NSObject {
+@public
+  int clicks;
+  NSInteger willDismiss, didDismiss;
+}
+@end
+@implementation AlertDelegate
+- (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index {
+  clicks++;
+}
+- (void)alertView:(UIAlertView *)alert willDismissWithButtonIndex:(NSInteger)index {
+  willDismiss = index;
+}
+- (void)alertView:(UIAlertView *)alert didDismissWithButtonIndex:(NSInteger)index {
+  didDismiss = index;
+}
+@end
+
+// -show returns at once, all of the "other" titles count, and an app that
+// dismisses the alert itself isn't told about a click.
+// https://developer.apple.com/documentation/uikit/uialertview
+int test_UIAlertView(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  AlertDelegate *delegate = [AlertDelegate new];
+  delegate->willDismiss = delegate->didDismiss = -1;
+  UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Title"
+                                                 message:@"Message"
+                                                delegate:delegate
+                                       cancelButtonTitle:@"Cancel"
+                                       otherButtonTitles:@"One", @"Two", nil];
+  int result = 0;
+  if ([alert numberOfButtons] != 3 ||
+      ![[alert buttonTitleAtIndex:2] isEqualToString:@"Two"] ||
+      [alert buttonTitleAtIndex:3] != nil || [alert cancelButtonIndex] != 0 ||
+      [alert firstOtherButtonIndex] != 1)
+    result = -1;
+  if ([alert isVisible])
+    result = -2;
+  UIView *extra = [[UIView alloc] initWithFrame:(CGRect){{0, 0}, {10, 10}}];
+  [alert addSubview:extra];
+  [alert show];
+  if (![alert isVisible] || [extra superview] != alert ||
+      [alert bounds].size.width == 0)
+    result = -3;
+  [alert dismissWithClickedButtonIndex:2 animated:NO];
+  if ([alert isVisible] || [alert superview] != nil || delegate->clicks != 0 ||
+      delegate->willDismiss != 2 || delegate->didDismiss != 2)
+    result = -4;
+  [extra release];
+  [alert release];
+  [delegate release];
+  [pool drain];
+  return result;
+}
+
+@interface NSObject (IvarCodingTest)
+- (void)setValue:(id)value forKey:(NSString *)key;
+@end
+
+@interface IvarCoding : NSObject {
+@public
+  float speed;
+  int _count;
+  BOOL isOpen;
+  double exact;
+  id object;
+}
+@end
+@implementation IvarCoding
+- (void)dealloc {
+  [object release];
+  [super dealloc];
+}
+@end
+
+// Without a setter, key-value coding stores the unwrapped value.
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/SearchImplementation.html
+int test_KVC_instance_variables(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  IvarCoding *coding = [IvarCoding new];
+  [coding setValue:[NSNumber numberWithFloat:2.5f] forKey:@"speed"];
+  [coding setValue:[NSNumber numberWithInt:-7] forKey:@"count"];
+  [coding setValue:[NSNumber numberWithBool:YES] forKey:@"open"];
+  [coding setValue:[NSNumber numberWithDouble:0.1] forKey:@"exact"];
+  int result = 0;
+  if (coding->speed != 2.5f || coding->_count != -7 || coding->isOpen != YES ||
+      coding->exact != 0.1)
+    result = -1;
+  if (![[coding valueForKey:@"speed"]
+          isEqual:[NSNumber numberWithFloat:2.5f]])
+    result = -2;
+  NSObject *value = [NSObject new];
+  [coding setValue:value forKey:@"object"];
+  if (coding->object != value || [value retainCount] != 2)
+    result = -3;
+  [coding setValue:nil forKey:@"object"];
+  if (coding->object != nil || [value retainCount] != 1)
+    result = -4;
+  [value release];
+  [coding release];
+  [pool drain];
+  return result;
+}
+
 @interface NibTopLevelProbe : NSObject
 - (id)initWithCoder:(id)coder;
 @end
@@ -10477,6 +10589,7 @@ int test_attributed_string_drawing(void);
 int test_CTFont_draw_glyphs_bitmap(void);
 int test_CTFont_cff_symbol_bitmap(void);
 int test_CTFont_descriptor_attribute_merging(void);
+int test_CTFontCreateForString(void);
 int test_CTTypesetter_ranges_utf16_metrics(void);
 
 // https://github.com/apple-oss-distributions/Libc/blob/main/string/FreeBSD/memccpy.3
@@ -10558,6 +10671,7 @@ struct {
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
     FUNC_DEF(test_CTFont_descriptor_attribute_merging),
+    FUNC_DEF(test_CTFontCreateForString),
     FUNC_DEF(test_CTTypesetter_ranges_utf16_metrics),
     FUNC_DEF(test_NSScanner_case_sensitivity),
     FUNC_DEF(test_NSProcessInfo_allocated_instance),
@@ -10625,6 +10739,8 @@ struct {
     FUNC_DEF(test_UIApplication_subclass_storage),
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
+    FUNC_DEF(test_UIAlertView),
+    FUNC_DEF(test_KVC_instance_variables),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),

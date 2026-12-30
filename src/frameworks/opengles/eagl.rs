@@ -4717,24 +4717,12 @@ fn attach_orphaned_eagl_view_to_root(env: &mut Environment, drawable: id) -> boo
     {
         return false;
     }
-    let window_count = env.framework_state.uikit.ui_view.ui_window.windows.len();
+    let mut windows = crate::frameworks::uikit::ui_view::ui_window::app_windows(env);
+    // The topmost first, but the key window before all others.
+    windows.reverse();
     let key_window = env.framework_state.uikit.ui_view.ui_window.key_window;
-    let search_count = window_count + if key_window.is_some() { 1 } else { 0 };
-    for search_index in 0..search_count {
-        let window = match key_window {
-            Some(key_window) if search_index == 0 => key_window,
-            Some(key_window) => {
-                let window = env.framework_state.uikit.ui_view.ui_window.windows
-                    [window_count - search_index];
-                if window == key_window {
-                    continue;
-                }
-                window
-            }
-            None => {
-                env.framework_state.uikit.ui_view.ui_window.windows[window_count - search_index - 1]
-            }
-        };
+    windows.sort_by_key(|&window| Some(window) != key_window);
+    for window in windows {
         let window_hidden: bool = msg![env; window isHidden];
         if window_hidden {
             continue;

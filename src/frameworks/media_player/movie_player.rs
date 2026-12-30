@@ -553,7 +553,7 @@ fn present_unparented_movie_view(env: &mut Environment, player: id, view: id) {
     let app: id = msg_class![env; UIApplication sharedApplication];
     let mut window: id = msg![env; app keyWindow];
     if window == nil {
-        let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+        let windows = crate::frameworks::uikit::ui_view::ui_window::app_windows(env);
         for candidate in windows.into_iter().rev() {
             let hidden: bool = msg![env; candidate isHidden];
             if !hidden {

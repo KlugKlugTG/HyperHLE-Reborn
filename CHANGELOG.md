@@ -17,6 +17,14 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Alerts and action sheets are real UIKit views in a window of their own, and showing one returns at once, as on iOS. They used to be a dialog of the host system that stopped the app until it was answered, which left Gina, Doodle Fly and Heavy Mach 2 stuck. All buttons, text fields and delegate methods work, and an action sheet no longer cancels itself. (#405, #432, #458)
+- `UIWindow.windowLevel` decides which window is in front.
+- An image made with `CGImageCreate` follows the memory it was made from when it is copied, drawn or set as a layer's contents. Games that contain an emulator draw every frame that way, so Sonic the Hedgehog 1.0.0 stayed black. 16-bit, 1-, 2- and 4-bit and indexed images are decoded too; they were black. (#560)
+- Localized resources are found in any `.lproj` folder iOS understands, such as `eng.lproj` or `pt_BR.lproj`, and `-localizations` and `-preferredLocalizations` report the folders. (#560)
+- `CTFontCreateForString`, `CTFontCopyDisplayName` and `CTFontGetUnderlinePosition` are implemented. Zenonia 4 waited forever for a font. (#423)
+- About 30 more string encodings, among them the Korean, Chinese, Greek and Hebrew ones of Windows. Text in an encoding that can't hold it uses the right substitute, and `CFStringGetBytes` no longer returns UTF-8 for Windows Latin 1. (#423)
+- `-setValue:forKey:` without a setter stores numbers and structs in the instance variable instead of a pointer to the `NSNumber`, and `-valueForKey:` reads variables directly. PocketGuitar froze on its effects. (#427)
+- Free disk space also stays large for apps that mask its value. Inotia 2 said there was not enough space. (#416)
 - `SCNetworkReachabilityScheduleWithRunLoop` delivers its first notification from the run loop, as iOS does, instead of from within the call. Where's My Water, Perry, Mickey and Summer start over from their callback and recursed until the emulator crashed. Notifications on a dispatch queue work as well. (#562)
 - Touches reach view controllers whose view is a plain transparent layer over the game's OpenGL view, as the iOS responder chain does. The emulator took such a view for an empty overlay and handed the touch to the view below. This fixes the touch controls of Advena, Zenonia 3 and NOM 5. (#413, #418, #422)
 - `UIActivityIndicatorView` is drawn and animated. It was invisible, so an app that waited for something looked frozen. Its style, size and nib keys are honoured.

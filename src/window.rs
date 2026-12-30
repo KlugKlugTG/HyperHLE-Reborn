@@ -4220,46 +4220,6 @@ pub fn get_preferred_country_codes(env: &mut Environment) -> Vec<String> {
     })
 }
 
-/// Show a UIAlertView-style dialog using SDL2 message box.
-/// Returns the index of the clicked button, or 0 if closed.
-pub fn show_alert_dialog(
-    env: &mut Environment,
-    title: &str,
-    message: &str,
-    buttons: &[&str],
-) -> i32 {
-    let title = title.to_string();
-    let message = message.to_string();
-    let buttons: Vec<String> = buttons.iter().map(|s| s.to_string()).collect();
-
-    env.on_parent_stack_in_coroutine(move |window, _options| {
-        use sdl2::messagebox;
-
-        let button_data: Vec<messagebox::ButtonData> = buttons
-            .iter()
-            .enumerate()
-            .map(|(i, text)| messagebox::ButtonData {
-                flags: messagebox::MessageBoxButtonFlag::NOTHING,
-                button_id: i as i32,
-                text: text.as_str(),
-            })
-            .collect();
-
-        match messagebox::show_message_box(
-            messagebox::MessageBoxFlag::INFORMATION,
-            &button_data,
-            &title,
-            &message,
-            Some(&window.window),
-            None,
-        ) {
-            Ok(messagebox::ClickedButton::CustomButton(btn)) => btn.button_id,
-            _ => 0,
-        }
-    })
-}
-
-
 #[cfg(test)]
 mod device_family_tests {
     use super::DeviceFamily;

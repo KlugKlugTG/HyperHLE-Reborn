@@ -1094,7 +1094,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 pub struct State {
     ui_accelerometer: ui_accelerometer::State,
     ui_activity_indicator_view: ui_activity_indicator_view::State,
-    ui_alert_view: ui_view::ui_alert_view::State,
+    ui_alert_panel: ui_view::ui_alert_panel::State,
     ui_application: ui_application::State,
     ui_appearance: ui_appearance::State,
     ui_color: ui_color::State,

@@ -741,12 +741,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)windows {
-    let windows: Vec<id> = (*env
-        .framework_state
-        .uikit
-        .ui_view
-        .ui_window
-        .windows).to_vec();
+    let windows = crate::frameworks::uikit::ui_view::ui_window::app_windows(env);
     for window in &windows {
         retain(env, *window);
     }

@@ -7,7 +7,7 @@
 
 use super::ui_application::*;
 use super::ui_device;
-use super::ui_view::ui_window;
+use super::ui_view::{ui_alert_panel, ui_window};
 use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -339,6 +339,7 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
         if let Some(bounds) = previous_bounds {
             ui_window::resize_fullscreen_windows(env, bounds);
         }
+        ui_alert_panel::orientation_changed(env);
     }
 
     let pose = display_pose(env);

@@ -9,7 +9,7 @@
 use crate::frameworks::core_graphics::{cg_image, CGRect, CGSize};
 use crate::image::Image;
 use crate::libc::time::current_minute;
-use crate::objc::{id, msg, msg_class};
+use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
 
 pub(super) fn enabled(env: &Environment) -> bool {
@@ -32,6 +32,17 @@ pub(super) enum Surface {
     PickerWheel,
     /// Marks the selected row. iOS 7 has two lines instead of a tinted bar.
     PickerSelection { classic: bool },
+    /// The background of an alert, or of an action sheet along the bottom.
+    AlertCard { sheet: bool },
+    AlertButton { sheet: bool, cancel: bool, red: bool, pressed: bool },
+    /// A button of an alert since iOS 7.
+    Flat { pressed: bool },
+}
+
+/// Premultiplied alpha.
+fn translucent(rgba: [u8; 4], alpha: f32) -> [u8; 4] {
+    let [r, g, b, _] = rgba.map(|part| (part as f32 * alpha) as u8);
+    [r, g, b, (255.0 * alpha) as u8]
 }
 
 fn blend(a: u32, b: u32, t: f32) -> [u8; 4] {
@@ -93,6 +104,48 @@ impl Surface {
                 let shade = (2.0 * t - 1.0).powi(4) * 0.6;
                 return blend(0xf8f8fb, 0x1c1d28, shade);
             }
+            Self::Flat { pressed } => {
+                return if pressed { [217, 217, 217, 255] } else { [0; 4] };
+            }
+            Self::AlertCard { sheet: true } => {
+                let color = match y {
+                    0 => [20, 22, 26, 255],
+                    1 => [140, 146, 156, 255],
+                    2..24 => blend(0x757c88, 0x4c525d, y as f32 / 24.0),
+                    _ => blend(0x3f444e, 0x24272d, t),
+                };
+                return translucent(color, 0.92);
+            }
+            Self::AlertCard { sheet: false } => {
+                let corner = |radius: i32, inset: i32| {
+                    let (dx, dy) = (dx - inset, dy - inset);
+                    let edge = (radius - dx).max(0).pow(2) + (radius - dy).max(0).pow(2);
+                    dx >= 0 && dy >= 0 && edge <= radius * (radius + 1)
+                };
+                if !corner(12, 0) { return [0; 4]; }
+                if !corner(10, 2) { return translucent([255; 4], 0.85); }
+                // The light falls on it from above, in a wide arc.
+                let from_middle = (2 * x - w) as f32 / w as f32;
+                let arc = 28.0 - 14.0 * from_middle * from_middle;
+                let color = if (y as f32) < arc {
+                    blend(0x9aa7c0, 0x4a5c82, y as f32 / arc)
+                } else {
+                    [13, 32, 75, 255]
+                };
+                return translucent(color, 0.88);
+            }
+            Self::AlertButton { sheet, cancel, red, pressed } => {
+                let colors = match (sheet, cancel, red, pressed) {
+                    (true, _, _, true) => [0x6aa5f2, 0x2f78e4, 0x1c62d6, 0x2a73e8],
+                    (true, _, true, _) => [0xe08a8a, 0xc43b3b, 0xb01717, 0xc42222],
+                    (true, true, _, _) => [0x767b85, 0x3f444d, 0x24282f, 0x30353e],
+                    (true, ..) => [0xffffff, 0xeeeff1, 0xdfe1e5, 0xd3d6db],
+                    (_, _, _, true) => [0x5f6d8c, 0x2c3c62, 0x0c1a3e, 0x16264e],
+                    (_, true, _, _) => [0x74819c, 0x46567b, 0x2a3b63, 0x374870],
+                    _ => [0xa3adc0, 0x7684a2, 0x5a6b8f, 0x6a7a9b],
+                };
+                (if sheet { 10 } else { 6 }, 0x10182c, colors)
+            }
             Self::PickerSelection { classic: false } => {
                 return if dy == 0 { [178, 178, 178, 255] } else { [0; 4] };
             }
@@ -141,12 +194,11 @@ fn status_symbol(
     None
 }
 
-/// Paint behind the view's subviews. The layer owns the resulting CGImage.
-pub(super) fn paint(env: &mut Environment, view: id, surface: Surface) {
-    let bounds: CGRect = msg![env; view bounds];
-    let w = bounds.size.width.round() as i32;
-    let h = bounds.size.height.round() as i32;
-    if !(1..=2048).contains(&w) || !(1..=256).contains(&h) { return; }
+/// Returns a `CGImage` that the caller owns, or null.
+fn render(env: &mut Environment, size: CGSize, surface: Surface) -> cg_image::CGImageRef {
+    let w = size.width.round() as i32;
+    let h = size.height.round() as i32;
+    if !(1..=2048).contains(&w) || !(1..=1024).contains(&h) { return nil; }
     let mut pixels = Vec::with_capacity((w * h * 4) as usize);
     for y in 0..h {
         for x in 0..w {
@@ -154,7 +206,23 @@ pub(super) fn paint(env: &mut Environment, view: id, surface: Surface) {
         }
     }
     let image = Image::from_pixels(w as u32, h as u32, pixels);
-    let cg = cg_image::from_image(env, image);
+    cg_image::from_image(env, image)
+}
+
+/// An autoreleased `UIImage*`, or nil.
+pub(super) fn image(env: &mut Environment, size: CGSize, surface: Surface) -> id {
+    let cg = render(env, size, surface);
+    if cg == nil { return nil; }
+    let image: id = msg_class![env; UIImage imageWithCGImage:cg];
+    cg_image::CGImageRelease(env, cg);
+    image
+}
+
+/// Paint behind the view's subviews. The layer owns the resulting CGImage.
+pub(super) fn paint(env: &mut Environment, view: id, surface: Surface) {
+    let bounds: CGRect = msg![env; view bounds];
+    let cg = render(env, bounds.size, surface);
+    if cg == nil { return; }
     let layer: id = msg![env; view layer];
     () = msg![env; layer setContents:cg];
     cg_image::CGImageRelease(env, cg);
@@ -197,7 +265,7 @@ pub(super) fn status_height(env: &mut Environment, window: id) -> f32 {
 pub(super) fn update_status(env: &mut Environment, window: id) {
     use crate::frameworks::core_graphics::CGPoint;
     use crate::frameworks::foundation::ns_string::from_rust_string;
-    use crate::objc::{nil, release};
+    use crate::objc::release;
     if !enabled(env) || window == nil { return; }
     let hidden: bool = msg![env; window isHidden];
     if hidden && status_height(env, window) == 0.0 { return; }
