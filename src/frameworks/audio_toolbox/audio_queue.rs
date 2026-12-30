@@ -229,7 +229,7 @@ pub type AudioQueuePropertyID = u32;
 pub const kAudioQueueProperty_IsRunning: AudioQueuePropertyID = fourcc(b"aqrn");
 const kAudioQueueProperty_MagicCookie: AudioQueuePropertyID = fourcc(b"aqmc");
 const kAudioQueueProperty_StreamDescription: AudioQueuePropertyID = fourcc(b"aqft");
-const kAudioQueueProperty_MaximumOutputPacketSize: AudioQueuePropertyID = fourcc(b"aqmv");
+const kAudioQueueProperty_MaximumOutputPacketSize: AudioQueuePropertyID = fourcc(b"xops");
 const kAudioQueueProperty_EnableLevelMetering: AudioQueuePropertyID = fourcc(b"aqme");
 /// `kAudioQueueProperty_CurrentLevelMeterDB` ('aqmd') from Apple's
 /// `AudioQueue.h`: an array of [AudioQueueLevelMeterState], one element per
@@ -237,6 +237,9 @@ const kAudioQueueProperty_EnableLevelMetering: AudioQueuePropertyID = fourcc(b"a
 /// microphone stream for input queues (see `crate::audio::mic`) and by the
 /// OpenAL output level for output queues.
 const kAudioQueueProperty_CurrentLevelMeterDB: AudioQueuePropertyID = fourcc(b"aqmd");
+
+/// `kAudioQueueProperty_CurrentLevelMeter`: the same with values from 0 to 1.
+const kAudioQueueProperty_CurrentLevelMeter: AudioQueuePropertyID = fourcc(b"aqmv");
 
 /// `AudioQueueLevelMeterState` from Apple's `AudioQueue.h`: one entry per
 /// audio channel of the queue, holding the average and peak power in dB.
@@ -246,15 +249,15 @@ pub struct AudioQueueLevelMeterState {
     pub mPeakPower: f32,
 }
 unsafe impl SafeRead for AudioQueueLevelMeterState {}
-/// `kAudioQueueDeviceProperty_SampleRate` ('devr') from Apple's
+/// `kAudioQueueDeviceProperty_SampleRate` ('aqsr') from Apple's
 /// `AudioQueue.h`: the hardware sample rate the queue plays at. We always
 /// play at the format's native rate, so this reports the queue's format
 /// sample rate.
-const kAudioQueueProperty_DeviceSampleRate: AudioQueuePropertyID = fourcc(b"devr");
-/// `kAudioQueueDeviceProperty_NumberChannels` ('dev#') from Apple's
+const kAudioQueueProperty_DeviceSampleRate: AudioQueuePropertyID = fourcc(b"aqsr");
+/// `kAudioQueueDeviceProperty_NumberChannels` ('aqdc') from Apple's
 /// `AudioQueue.h`: the number of channels the device mixes. Reports the
 /// queue format's channel count.
-const kAudioQueueProperty_DeviceNumberChannels: AudioQueuePropertyID = fourcc(b"dev#");
+const kAudioQueueProperty_DeviceNumberChannels: AudioQueuePropertyID = fourcc(b"aqdc");
 /// `kAudioQueueProperty_HardwareCodecPolicy` from Apple's `AudioQueue.h`.
 /// Controls whether the queue uses hardware or software codecs. touchHLE only
 /// ships software codecs (the host has no audio hardware codec), so this is
@@ -827,6 +830,13 @@ fn property_size(property_id: AudioQueuePropertyID) -> Option<GuestUSize> {
     }
 }
 
+fn is_level_meter(property_id: AudioQueuePropertyID) -> bool {
+    matches!(
+        property_id,
+        kAudioQueueProperty_CurrentLevelMeter | kAudioQueueProperty_CurrentLevelMeterDB
+    )
+}
+
 fn AudioQueueGetPropertySize(
     env: &mut Environment,
     in_aq: AudioQueueRef,
@@ -837,7 +847,7 @@ fn AudioQueueGetPropertySize(
 
     // The level meter array is sized "one entry per channel", so it needs the
     // queue at hand; everything else has a fixed size.
-    let size = if in_property_id == kAudioQueueProperty_CurrentLevelMeterDB {
+    let size = if is_level_meter(in_property_id) {
         let Some(host_object) = State::get(&mut env.framework_state)
             .audio_queues
             .get(&in_aq)
@@ -880,7 +890,7 @@ fn AudioQueueGetProperty(
 
     // The level meter array is sized "one entry per channel" and needs the
     // queue at hand; everything else has a fixed size.
-    let required_size = if in_property_id == kAudioQueueProperty_CurrentLevelMeterDB {
+    let required_size = if is_level_meter(in_property_id) {
         let Some(host_object) = State::get(&mut env.framework_state)
             .audio_queues
             .get(&in_aq)
@@ -987,7 +997,7 @@ fn AudioQueueGetProperty(
                 host_object.hardware_codec_policy,
             );
         }
-        kAudioQueueProperty_CurrentLevelMeterDB => {
+        kAudioQueueProperty_CurrentLevelMeter | kAudioQueueProperty_CurrentLevelMeterDB => {
             // One meter per channel. Only the host microphone stream has a
             // measurable level; playback metering would require tapping the
             // OpenAL source, so output queues report silence.
@@ -997,13 +1007,22 @@ fn AudioQueueGetProperty(
             } else {
                 (MIN_LEVEL_METER_DB, MIN_LEVEL_METER_DB)
             };
+            let level = |db: f32| {
+                if in_property_id == kAudioQueueProperty_CurrentLevelMeterDB {
+                    db
+                } else if db <= MIN_LEVEL_METER_DB {
+                    0.0
+                } else {
+                    10f32.powf(db / 20.0).min(1.0)
+                }
+            };
             for channel in 0..channels {
                 let entry = AudioQueueLevelMeterState {
                     // Mono capture duplicated to N channels reports the same
                     // level on each channel, like a mono device feeding a
                     // multi-tap meter on real hardware.
-                    mAveragePower: avg_db,
-                    mPeakPower: peak_db,
+                    mAveragePower: level(avg_db),
+                    mPeakPower: level(peak_db),
                 };
                 let dst: MutPtr<AudioQueueLevelMeterState> = out_property_data.cast();
                 env.mem.write(dst + channel, entry);
@@ -3582,10 +3601,8 @@ fn restart_queue_timeline(host_object: &mut AudioQueueHostObject) {
 /// whatever was on its stack) makes such loops wait for a timeout or never
 /// finish.
 ///
-/// `AudioQueueCreateTimeline` is not implemented, so HyperHLE never hands
-/// out timeline objects; a non-NULL `inTimeline` is treated as the queue's
-/// own timeline, which is what a queue playing to the default output
-/// device reports anyway (no discontinuity).
+/// The output device never overloads or changes here, so no timeline has a
+/// discontinuity.
 fn AudioQueueGetCurrentTime(
     env: &mut Environment,
     in_aq: AudioQueueRef,
@@ -3614,6 +3631,36 @@ fn AudioQueueGetCurrentTime(
     env.mem.memmove(out_time_stamp, timestamp.cast_const(), bytes);
     if !in_timeline.is_null() && !out_timeline_discontinuity.is_null() {
         env.mem.write(out_timeline_discontinuity.cast::<u8>(), 0u8);
+    }
+    0
+}
+
+/// `OSStatus AudioQueueCreateTimeline(AudioQueueRef inAQ,
+///     AudioQueueTimelineRef *outTimeline)`
+///
+/// "You need to instantiate a timeline object if you want to know about any
+/// timeline discontinuities." It holds no state here: see
+/// [AudioQueueGetCurrentTime].
+/// <https://developer.apple.com/documentation/audiotoolbox/audioqueuecreatetimeline(_:_:)>
+fn AudioQueueCreateTimeline(
+    env: &mut Environment,
+    in_aq: AudioQueueRef,
+    out_timeline: MutPtr<MutVoidPtr>,
+) -> OSStatus {
+    return_if_null!(in_aq);
+    let timeline = env.mem.alloc(4);
+    env.mem.write(out_timeline, timeline);
+    0
+}
+
+fn AudioQueueDisposeTimeline(
+    env: &mut Environment,
+    in_aq: AudioQueueRef,
+    in_timeline: MutVoidPtr,
+) -> OSStatus {
+    return_if_null!(in_aq);
+    if !in_timeline.is_null() {
+        env.mem.free(in_timeline);
     }
     0
 }
@@ -3667,6 +3714,8 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioQueueGetPropertySize(_, _, _)),
     export_c_func!(AudioQueueGetProperty(_, _, _, _)),
     export_c_func!(AudioQueueSetProperty(_, _, _, _)),
+    export_c_func!(AudioQueueCreateTimeline(_, _)),
+    export_c_func!(AudioQueueDisposeTimeline(_, _)),
     export_c_func!(AudioQueueGetCurrentTime(_, _, _, _)),
     export_c_func!(AudioQueueDeviceGetCurrentTime(_, _)),
     export_c_func!(AudioQueueSetOfflineRenderFormat(_, _, _)),

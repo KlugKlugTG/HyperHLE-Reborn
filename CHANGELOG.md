@@ -47,6 +47,14 @@ Compatibility:
 - `glInsertEventMarkerEXT` is implemented as a no-op instead of being resolved through the generic unimplemented-function stub, and `NSRegularExpression` now implements `-copy`/`-copyWithZone:` instead of returning nil to callers that copy a compiled expression.
 - An Objective-C exception that reaches the guest runtime is now logged with its class, reason and the guest return address. Crash reporters that install `NSSetUncaughtExceptionHandler` swallow the exception (and often call `exit(0)`); without this line the log only showed the app quitting.
 - `TOUCHHLE_TRACE_HOST_CALLS=N` logs the next N guest→host calls with their return addresses. This is what made the Zombie Catchers exit diagnosable: the last calls before the process ended were the ad SDK's `CFRunLoopStop` path, not an app-level `exit`.
+- The `getc()`, `putc()`, `feof()` and `ferror()` macros of Apple's `stdio.h` work. They read and write the fields of `FILE` from the app's own code, and HyperHLE's `FILE` had a different layout, so each use damaged it. Need for Speed Shift read its fonts and textures from the wrong files and stayed black. (#658)
+- `NSInvocation` has run its method by the time `invoke` returns. A guest method that was called from guest code ran only afterwards, so the caller used an empty return value: Gravity Guy lost its next scene. Struct, `double`, `long long` and `short` arguments and results work too. (#657)
+- GLSL precision qualifiers in front of a constructor, such as `highp vec2(…)`, are accepted like on the PowerVR compiler. Burnout Crash! had no usable shaders and stayed white. (#662)
+- `tapCount` counts double and triple taps, and controls send `UIControlEventTouchDownRepeat`. It was always 1, so actions that need a double tap were impossible, such as the ones in Crayon Physics Deluxe. (#651)
+- The keyboard's did-show and did-hide notifications come after its animation instead of immediately, a text field ends editing before the keyboard hides, and the notifications carry the frame, bounds, centre and animation values. Peggle stopped after the player's name was entered. (#659)
+- Objective-C exceptions work in apps that do not link the C++ runtime. Any `@throw` ended them with “requires guest runtime symbol”, for example Blast Off. (#659)
+- Regular expressions (`NSRegularExpression` and ICU's `uregex_*`) support look-ahead, look-behind, back-references and atomic groups. They also honour the option flags, report invalid patterns, advance past empty matches and expand `$1` templates like ICU. (#659)
+- Audio queues use Apple's codes for the device sample rate, the number of channels, the packet size and the linear level meter. Added `AudioQueueCreateTimeline`, `AudioQueueDisposeTimeline`, `CGBitmapContextGetColorSpace`, `fgetws`, `fgetwc`, `getwc`, `ungetwc`, `xmlNewPI`, `xmlNodeDumpOutput`, `xmlOutputBufferCreateIO`, `u_strlen` and `u_errorName`. (#657, #658, #662)
 
 Quality and performance:
 

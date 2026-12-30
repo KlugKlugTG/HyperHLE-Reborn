@@ -11,8 +11,11 @@ use super::posix_io::{
 };
 use crate::dyld::{export_c_func, export_c_func_aliased, ConstantExports, FunctionExports, HostConstant};
 use crate::fs::{FsError, GuestPath};
-use crate::libc::errno::{set_errno, EACCES, EBADF, EINVAL, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW};
+use crate::libc::errno::{
+    get_errno, set_errno, EACCES, EBADF, EILSEQ, EINVAL, ENOENT, ENOTDIR, ENOTEMPTY, EOVERFLOW,
+};
 use crate::libc::string::strlen;
+use crate::libc::wchar::{wchar_t, wint_t, WEOF};
 use crate::mem::{
     guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
@@ -748,6 +751,89 @@ fn fgets(
     str
 }
 
+/// Read one character, encoded as UTF-8 like in every iPhone OS locale.
+///
+/// The bytes of an invalid sequence are consumed, and `errno` tells the error
+/// and the end of the file apart.
+fn getwc(env: &mut Environment, stream: MutPtr<FILE>) -> wint_t {
+    let Ok(first) = u8::try_from(fgetc(env, stream)) else {
+        return WEOF;
+    };
+    let length = match first {
+        0x00..=0x7f => 1,
+        0xc2..=0xdf => 2,
+        0xe0..=0xef => 3,
+        0xf0..=0xf4 => 4,
+        _ => {
+            set_errno(env, EILSEQ);
+            return WEOF;
+        }
+    };
+    let mut bytes = [first, 0, 0, 0];
+    for byte in &mut bytes[1..length] {
+        match u8::try_from(fgetc(env, stream)) {
+            Ok(next) => *byte = next,
+            Err(_) => {
+                set_errno(env, EILSEQ);
+                return WEOF;
+            }
+        }
+    }
+    match std::str::from_utf8(&bytes[..length]) {
+        Ok(string) => string.chars().next().unwrap() as wint_t,
+        Err(_) => {
+            set_errno(env, EILSEQ);
+            WEOF
+        }
+    }
+}
+
+fn fgetwc(env: &mut Environment, stream: MutPtr<FILE>) -> wint_t {
+    getwc(env, stream)
+}
+
+fn ungetwc(env: &mut Environment, c: wint_t, stream: MutPtr<FILE>) -> wint_t {
+    let Some(character) = u32::try_from(c).ok().and_then(char::from_u32) else {
+        return WEOF;
+    };
+    for &byte in character.encode_utf8(&mut [0; 4]).as_bytes().iter().rev() {
+        if ungetc(env, byte.into(), stream) == EOF {
+            return WEOF;
+        }
+    }
+    c
+}
+
+/// `wchar_t *fgetws(wchar_t *ws, int n, FILE *stream)`
+/// <https://pubs.opengroup.org/onlinepubs/9699919799/functions/fgetws.html>
+fn fgetws(
+    env: &mut Environment,
+    ws: MutPtr<wchar_t>,
+    n: i32,
+    stream: MutPtr<FILE>,
+) -> MutPtr<wchar_t> {
+    let mut read = 0;
+    while (read as i32) < n - 1 {
+        let c = getwc(env, stream);
+        if c == WEOF {
+            if get_errno(env) == EILSEQ || ferror(env, stream) != 0 {
+                return Ptr::null();
+            }
+            break;
+        }
+        env.mem.write(ws + read, c);
+        read += 1;
+        if c == '\n' as wint_t {
+            break;
+        }
+    }
+    if read == 0 {
+        return Ptr::null();
+    }
+    env.mem.write(ws + read, 0);
+    ws
+}
+
 fn fputs(env: &mut Environment, str: ConstPtr<u8>, stream: MutPtr<FILE>) -> i32 {
     // errno is cleared at entry; posix_io (and explicit error paths)
     // set the real errno when an operation fails.
@@ -1303,6 +1389,10 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(getchar()),
     export_c_func!(ungetc(_, _)),
     export_c_func!(fgets(_, _, _)),
+    export_c_func!(getwc(_)),
+    export_c_func!(fgetwc(_)),
+    export_c_func!(ungetwc(_, _)),
+    export_c_func!(fgetws(_, _, _)),
     export_c_func!(fputs(_, _)),
     export_c_func!(fputc(_, _)),
     export_c_func!(putc(_, _)),

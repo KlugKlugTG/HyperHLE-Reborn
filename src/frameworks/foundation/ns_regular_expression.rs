@@ -64,6 +64,22 @@ pub const CLASSES: ClassExports = objc_classes! {
         autorelease(env, new)
     }
 
+    // + (NSString *)escapedPatternForString:(NSString *)string
+    + (id)escapedPatternForString:(id)string {
+        let escaped = regex::escape(&ns_string::to_rust_string(env, string));
+        let escaped = ns_string::from_rust_string(env, escaped);
+        autorelease(env, escaped)
+    }
+
+    // + (NSString *)escapedTemplateForString:(NSString *)string
+    + (id)escapedTemplateForString:(id)string {
+        let escaped = ns_string::to_rust_string(env, string)
+            .replace('\\', "\\\\")
+            .replace('$', "\\$");
+        let escaped = ns_string::from_rust_string(env, escaped);
+        autorelease(env, escaped)
+    }
+
     // - (id)initWithPattern:(NSString *)pattern
     //              options:(NSRegularExpressionOptions)options
     //                error:(NSError **)error
@@ -113,22 +129,6 @@ pub const CLASSES: ClassExports = objc_classes! {
                 nil
             }
         }
-    }
-
-    // + (NSString *)escapedPatternForString:(NSString *)string
-    + (id)escapedPatternForString:(id)string {
-        let escaped = regex::escape(&ns_string::to_rust_string(env, string));
-        let escaped = ns_string::from_rust_string(env, escaped);
-        autorelease(env, escaped)
-    }
-
-    // + (NSString *)escapedTemplateForString:(NSString *)string
-    + (id)escapedTemplateForString:(id)string {
-        let escaped = ns_string::to_rust_string(env, string)
-            .replace('\\', "\\\\")
-            .replace('$', "\\$");
-        let escaped = ns_string::from_rust_string(env, escaped);
-        autorelease(env, escaped)
     }
 
     // - (NSRegularExpressionOptions)options

@@ -58,7 +58,7 @@ pub type CGColorSpaceRef = CFTypeRef;
 
 // MARK: - Internal alloc helper
 
-fn alloc_color_space(env: &mut Environment, name: &'static str) -> CGColorSpaceRef {
+pub(super) fn alloc_color_space(env: &mut Environment, name: &'static str) -> CGColorSpaceRef {
     let isa = env
         .objc
         .get_known_class("_touchHLE_CGColorSpace", &mut env.mem);

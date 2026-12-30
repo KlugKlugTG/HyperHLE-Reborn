@@ -391,6 +391,7 @@ extern "C" {
     ) -> *mut xmlNode;
     pub fn xmlNewText(content: *const xmlChar) -> *mut xmlNode;
     pub fn xmlNewDocText(doc: *mut xmlDoc, content: *const xmlChar) -> *mut xmlNode;
+    pub fn xmlNewPI(name: *const xmlChar, content: *const xmlChar) -> *mut xmlNode;
     pub fn xmlNewComment(content: *const xmlChar) -> *mut xmlNode;
     pub fn xmlNewCDataBlock(doc: *mut xmlDoc, content: *const xmlChar, len: c_int) -> *mut xmlNode;
     pub fn xmlNewChild(
@@ -496,6 +497,14 @@ extern "C" {
     pub fn xmlOutputBufferCreateBuffer(buffer: *mut xmlBuffer, encoder: *mut std::ffi::c_void) -> *mut xmlOutputBuffer;
     pub fn xmlOutputBufferClose(buffer: *mut xmlOutputBuffer) -> c_int;
     pub fn xmlOutputBufferFlush(buffer: *mut xmlOutputBuffer) -> c_int;
+    pub fn xmlNodeDumpOutput(
+        buffer: *mut xmlOutputBuffer,
+        doc: *mut xmlDoc,
+        node: *mut xmlNode,
+        level: c_int,
+        format: c_int,
+        encoding: *const c_char,
+    );
     pub fn htmlNodeDumpOutput(buffer: *mut xmlOutputBuffer, doc: *mut xmlDoc, node: *mut xmlNode, encoding: *const c_char);
 
     // ------------------------ TextReader (xmlreader.h) ------------------

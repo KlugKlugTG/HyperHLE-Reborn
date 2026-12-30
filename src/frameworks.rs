@@ -109,6 +109,7 @@ pub struct State {
     opengles: opengles::State,
     replay_kit: replay_kit::State,
     uikit: uikit::State,
+    user_notifications: user_notifications::State,
     watch_connectivity: watch_connectivity::State,
 }
 

@@ -10,7 +10,7 @@ use super::cg_affine_transform::{CGAffineTransform, CGAffineTransformIdentity};
 use super::cg_color_space::{
     kCGColorSpaceGenericCMYK, kCGColorSpaceGenericGray, kCGColorSpaceGenericRGB,
     kCGColorSpaceModelCMYK, kCGColorSpaceModelMonochrome, kCGColorSpaceModelRGB,
-    CGColorSpaceHostObject, CGColorSpaceRef,
+    alloc_color_space, CGColorSpaceHostObject, CGColorSpaceRef,
 };
 use super::cg_context::{CGContextHostObject, CGContextRef, CGContextSubclass};
 use super::cg_image::{
@@ -192,6 +192,18 @@ fn CGBitmapContextGetBytesPerRow(env: &mut Environment, context: CGContextRef) -
     let host_obj = env.objc.borrow::<CGContextHostObject>(context);
     let CGContextSubclass::CGBitmapContext(bitmap_data) = host_obj.subclass;
     bitmap_data.bytes_per_row
+}
+
+/// The caller does not own the result.
+/// <https://developer.apple.com/documentation/coregraphics/cgbitmapcontextgetcolorspace(_:)>
+fn CGBitmapContextGetColorSpace(env: &mut Environment, context: CGContextRef) -> CGColorSpaceRef {
+    if context.is_null() {
+        return crate::objc::nil;
+    }
+    let host_obj = env.objc.borrow::<CGContextHostObject>(context);
+    let CGContextSubclass::CGBitmapContext(bitmap_data) = host_obj.subclass;
+    let color_space = alloc_color_space(env, bitmap_data.color_space);
+    crate::objc::autorelease(env, color_space)
 }
 
 pub fn CGBitmapContextCreateImage(env: &mut Environment, context: CGContextRef) -> CGImageRef {
@@ -760,6 +772,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGBitmapContextCreate(_, _, _, _, _, _, _)),
     export_c_func!(CGBitmapContextCreateImage(_)),
     export_c_func!(CGBitmapContextGetData(_)),
+    export_c_func!(CGBitmapContextGetColorSpace(_)),
     export_c_func!(CGBitmapContextGetWidth(_)),
     export_c_func!(CGBitmapContextGetHeight(_)),
     export_c_func!(CGBitmapContextGetBytesPerRow(_)),
