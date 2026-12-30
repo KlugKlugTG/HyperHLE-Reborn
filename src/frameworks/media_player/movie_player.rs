@@ -446,9 +446,10 @@ fn playback_position(host: &MPMoviePlayerControllerHostObject) -> f64 {
 }
 
 /// Whether to use the opt-in movie-player behavior that fixes GTA III while
-/// preserving the legacy lifecycle for other games by default.
+/// preserving the legacy lifecycle for other games by default. That behavior
+/// is of the embeddable player, which is newer than some apps.
 fn fix_movie_player_enabled(env: &Environment) -> bool {
-    env.options.fix_movie_player
+    env.options.fix_movie_player && !is_built_for_fullscreen_api(env)
 }
 
 /// Ensure the player has a valid dummy view, creating one lazily if needed.
@@ -494,10 +495,13 @@ fn ensure_background_view(env: &mut Environment, this: id) -> id {
     view
 }
 
+/// Before iPhone OS 3.2, movies could only be played on the full screen.
+fn is_built_for_fullscreen_api(env: &Environment) -> bool {
+    env.bundle.build_sdk_version().is_some_and(|sdk| sdk < (3, 2))
+}
+
 fn uses_movie_window(env: &Environment) -> bool {
-    !fix_movie_player_enabled(env)
-        && !env.options.skip_movie_player
-        && env.bundle.build_sdk_version().is_some_and(|sdk| sdk < (3, 2))
+    !env.options.skip_movie_player && is_built_for_fullscreen_api(env)
 }
 
 struct MovieWindow {
@@ -523,7 +527,8 @@ fn present_movie_window(env: &mut Environment, player: id, view: id) {
     let previous_key: id = msg![env; app keyWindow];
     let screen: id = msg_class![env; UIScreen mainScreen];
     let bounds: CGRect = msg![env; screen bounds];
-    let window: id = msg_class![env; UIWindow alloc];
+    // Apps look for this class to put their own controls above the movie.
+    let window: id = msg_class![env; UIEventObservableWindow alloc];
     let window: id = msg![env; window initWithFrame:bounds];
     retain(env, previous_key);
     env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player).legacy_window =
@@ -1020,6 +1025,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
+// The window of a movie before iPhone OS 3.2.
+// https://github.com/iMokhles/MyTheosHeaders/blob/master/include/MediaPlayer/UIEventObservableWindow.h
+@implementation UIEventObservableWindow: UIWindow
+@end
+
 @implementation MPMoviePlayerController: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
@@ -1083,6 +1093,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if !fix_movie_player_enabled(env) {
         // Legacy behavior: loading starts as soon as the controller is created.
+        // Apps wait for its notification before they call -play.
+        // https://github.com/cokecoffe/ios-demo/blob/master/MoviePlayer_iPhone/Classes/MyViewController.m
         schedule_preload_sequence(env, this);
     }
 

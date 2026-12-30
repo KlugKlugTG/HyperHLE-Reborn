@@ -859,6 +859,80 @@ int test_UINib_visible_windows_become_key(void) {
 - (void)viewDidAppear:(BOOL)animated { transitions = transitions * 10 + 4; }
 @end
 
+@interface WindowAppearanceProbe : UIViewController {
+@public
+  int transitions;
+}
+@end
+
+@implementation WindowAppearanceProbe
+- (void)viewWillAppear:(BOOL)animated { transitions = transitions * 10 + 1; }
+- (void)viewDidAppear:(BOOL)animated {
+  transitions = transitions * 10 + ([[self view] superview] ? 2 : 9);
+}
+- (void)viewWillDisappear:(BOOL)animated { transitions = transitions * 10 + 3; }
+- (void)viewDidDisappear:(BOOL)animated {
+  transitions = transitions * 10 + ([[self view] superview] ? 9 : 4);
+}
+@end
+
+// Controllers are told when their view enters or leaves a window, also if an
+// app put it in a container view of its own. Dragon's Lair stores the place for
+// its other screens in -viewDidAppear:.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/viewdidappear(_:)
+// https://github.com/BigZaphod/Chameleon/blob/master/UIKit/Classes/UIView.m
+int test_UIViewController_appearance_in_window(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  WindowAppearanceProbe *outer = [[WindowAppearanceProbe alloc] initWithNibName:nil bundle:nil];
+  WindowAppearanceProbe *inner = [[WindowAppearanceProbe alloc] initWithNibName:nil bundle:nil];
+  int result = 0;
+
+  [container addSubview:[outer view]];
+  if (outer->transitions != 0)
+    result = -1;
+  // The container brings the view with it.
+  [window addSubview:container];
+  if (!result && outer->transitions != 12)
+    result = -2;
+  // Not a change of the window.
+  [container addSubview:[outer view]];
+  if (!result && outer->transitions != 12)
+    result = -3;
+  // The outer controller is responsible for this one.
+  [[outer view] addSubview:[inner view]];
+  if (!result && inner->transitions != 0)
+    result = -4;
+  [[inner view] removeFromSuperview];
+  if (!result && (inner->transitions != 0 || outer->transitions != 12))
+    result = -5;
+  [[outer view] removeFromSuperview];
+  if (!result && outer->transitions != 1234)
+    result = -6;
+  // Directly in the window, in all ways to add it, and only once.
+  outer->transitions = 0;
+  [window addSubview:[outer view]];
+  [window addSubview:[outer view]];
+  if (!result && outer->transitions != 12)
+    result = -7;
+  [[outer view] removeFromSuperview];
+  if (!result && outer->transitions != 1234)
+    result = -8;
+  outer->transitions = 0;
+  [window insertSubview:[outer view] atIndex:0];
+  if (!result && outer->transitions != 12)
+    result = -9;
+  [[outer view] removeFromSuperview];
+
+  [inner release];
+  [outer release];
+  [container release];
+  [window release];
+  [pool drain];
+  return result;
+}
+
 @interface UINavigationController : UIViewController
 - (instancetype)initWithRootViewController:(UIViewController *)controller;
 - (UIViewController *)topViewController;
@@ -11426,6 +11500,7 @@ struct {
     FUNC_DEF(test_UIView_flexible_margins),
     FUNC_DEF(test_UINavigationController_legacy_orientation),
     FUNC_DEF(test_UINavigationController_modal_layout),
+    FUNC_DEF(test_UIViewController_appearance_in_window),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
     FUNC_DEF(test_table_touch_and_progress),

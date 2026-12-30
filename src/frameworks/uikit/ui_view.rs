@@ -138,12 +138,23 @@ impl Default for State {
     }
 }
 
+/// What the controller of a view has been told about its place in a window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum ControllerAppearance {
+    #[default]
+    Disappeared,
+    Appearing,
+    Appeared,
+    Disappearing,
+}
+
 pub(crate) struct UIViewHostObject {
     appearance_applied: bool,
     pub(crate) layer: id,
     pub(crate) subviews: Vec<id>,
     pub(crate) superview: id,
     view_controller: id,
+    controller_appearance: ControllerAppearance,
     needs_layout: bool,
     laying_out: bool,
     interface_rotation: Option<crate::window::DeviceOrientation>,
@@ -201,6 +212,7 @@ impl Default for UIViewHostObject {
             subviews: Vec::new(),
             superview: nil,
             view_controller: nil,
+            controller_appearance: ControllerAppearance::Disappeared,
             needs_layout: true,
             laying_out: false,
             interface_rotation: None,
@@ -409,22 +421,106 @@ enum SubviewPosition {
     Above(id),
 }
 
+fn is_in_controller_view(env: &Environment, view: id) -> bool {
+    let mut current = view;
+    while current != nil {
+        let host = env.objc.borrow::<UIViewHostObject>(current);
+        if host.view_controller != nil {
+            return true;
+        }
+        current = host.superview;
+    }
+    false
+}
+
+/// UIKit tells a controller that its view appears or disappears when the view
+/// enters or leaves a window, no matter how deep it is in the hierarchy. Apps
+/// depend on this for views that they put in a container view of their own.
+/// A controller whose view is inside that of another one is not included:
+/// iPhone OS leaves that to the outer controller, like a navigation controller.
+///
+/// https://developer.apple.com/documentation/uikit/uiviewcontroller/viewdidappear(_:)
+/// https://github.com/BigZaphod/Chameleon/blob/master/UIKit/Classes/UIView.m
+fn send_controller_appearance(env: &mut Environment, view: id, new_window: Option<id>) {
+    use ControllerAppearance::*;
+    let host = env.objc.borrow::<UIViewHostObject>(view);
+    let (controller, state) = (host.view_controller, host.controller_appearance);
+    if controller == nil {
+        return;
+    }
+    let new_state = match (new_window, state) {
+        (Some(window), Disappeared) if window != nil => {
+            let hidden: bool = msg![env; view isHidden];
+            // A presentation sends these messages itself.
+            if hidden || super::ui_view_controller::is_presenting(env, controller) {
+                return;
+            }
+            Appearing
+        }
+        (Some(window), Appeared) if window == nil => {
+            let presented: id = msg![env; controller presentedViewController];
+            // It has disappeared behind the controller that it presents.
+            if presented != nil {
+                Disappeared
+            } else {
+                Disappearing
+            }
+        }
+        (None, Appearing) => Appeared,
+        (None, Disappearing) => Disappeared,
+        _ => return,
+    };
+    set_controller_appearance(env, view, new_state);
+    retain(env, controller);
+    match (state, new_state) {
+        (_, Appearing) => () = msg![env; controller viewWillAppear:false],
+        (_, Appeared) => () = msg![env; controller viewDidAppear:false],
+        (_, Disappearing) => () = msg![env; controller viewWillDisappear:false],
+        (Disappearing, Disappeared) => () = msg![env; controller viewDidDisappear:false],
+        _ => (),
+    }
+    release(env, controller);
+}
+
+pub(super) fn controller_appearance(env: &Environment, view: id) -> ControllerAppearance {
+    env.objc.borrow::<UIViewHostObject>(view).controller_appearance
+}
+
+pub(super) fn set_controller_appearance(
+    env: &mut Environment,
+    view: id,
+    state: ControllerAppearance,
+) {
+    env.objc.borrow_mut::<UIViewHostObject>(view).controller_appearance = state;
+}
+
 /// Sends `willMoveToWindow:` with a new window, or `didMoveToWindow`, to a view
-/// and everything in it.
-fn send_window_change(env: &mut Environment, view: id, new_window: Option<id>) {
+/// and everything in it, and tells the controllers of these views.
+/// `in_controller` is for a view that is inside the view of a controller.
+fn send_window_change(
+    env: &mut Environment,
+    view: id,
+    new_window: Option<id>,
+    in_controller: bool,
+) {
     if let Some(window) = new_window {
         () = msg![env; view willMoveToWindow:window];
     } else {
         () = msg![env; view didMoveToWindow];
     }
     // The app can change the hierarchy in response.
-    let subviews = env.objc.borrow::<UIViewHostObject>(view).subviews.clone();
+    let host = env.objc.borrow::<UIViewHostObject>(view);
+    let subviews = host.subviews.clone();
+    let has_controller = in_controller || host.view_controller != nil;
     for &subview in &subviews {
         retain(env, subview);
     }
     for subview in subviews {
-        send_window_change(env, subview, new_window);
+        send_window_change(env, subview, new_window, has_controller);
         release(env, subview);
+    }
+    if !in_controller {
+        send_controller_appearance(env, view, new_window);
     }
 }
 
@@ -459,11 +555,12 @@ fn insert_subview(env: &mut Environment, this: id, view: id, position: SubviewPo
     let moves = old_superview != this;
     let old_window: id = msg![env; view window];
     let new_window: id = msg![env; this window];
+    let in_controller = is_in_controller_view(env, this);
     // This reference is for the list of subviews.
     retain(env, view);
     if moves {
         if old_window != new_window {
-            send_window_change(env, view, Some(new_window));
+            send_window_change(env, view, Some(new_window), in_controller);
         }
         () = msg![env; view willMoveToSuperview:this];
         if old_superview != nil {
@@ -515,7 +612,7 @@ fn insert_subview(env: &mut Environment, this: id, view: id, position: SubviewPo
         // The app may release the view in response.
         retain(env, view);
         if old_window != new_window {
-            send_window_change(env, view, None);
+            send_window_change(env, view, None, in_controller);
         }
         () = msg![env; view didMoveToSuperview];
         () = msg![env; this didAddSubview:view];
@@ -1845,14 +1942,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     if superview == nil { return; }
     retain(env, this);
     let window: id = msg![env; this window];
+    let in_controller = is_in_controller_view(env, superview);
     () = msg![env; superview willRemoveSubview:this];
     if window != nil {
-        send_window_change(env, this, Some(nil));
+        send_window_change(env, this, Some(nil), in_controller);
     }
     () = msg![env; this willMoveToSuperview:nil];
     detach_from_superview(env, this);
     if window != nil {
-        send_window_change(env, this, None);
+        send_window_change(env, this, None, in_controller);
     }
     () = msg![env; this didMoveToSuperview];
     release(env, this);

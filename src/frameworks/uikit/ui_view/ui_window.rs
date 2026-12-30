@@ -9,7 +9,7 @@
 //! - [Technical Q&A QA1588: Automatic orientation support for iPhone and iPad apps](https://developer.apple.com/library/archive/qa/qa1588/_index.html)
 //! - [Technical Q&A QA1688: Why won't my UIViewController rotate with the device?](https://developer.apple.com/library/archive/qa/qa1688/_index.html)
 
-use super::UIViewHostObject;
+use super::{ControllerAppearance, UIViewHostObject};
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string;
@@ -629,8 +629,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let view_hidden: bool = msg![env; view isHidden];
     // Full-screen presentation runs its own appearance callbacks.
     let is_presenting = ui_view_controller::is_presenting(env, vc);
-    let notify_appearance = !view_hidden && !is_presenting;
+    let notify_appearance = !view_hidden && !is_presenting
+        && super::controller_appearance(env, view) == ControllerAppearance::Disappeared;
     if notify_appearance {
+        super::set_controller_appearance(env, view, ControllerAppearance::Appeared);
         () = msg![env; vc viewWillAppear:false];
     }
     () = msg_super![env; this addSubview:view];

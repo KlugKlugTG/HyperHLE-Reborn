@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Apps are told when a view of a controller enters or leaves a window, also in a container view (`-viewDidAppear:` and its relatives). "Play Game" works in Dragon's Lair. (#677)
+- Movies of apps from before iPhone OS 3.2 are shown in a `UIEventObservableWindow`, where apps like Dragon's Lair put their controls, and "Fix movie player" no longer stops these apps from starting a movie. (#677)
 - A thread that locks a normal mutex twice now waits until another thread unlocks it, like on a real device, instead of continuing at once. Games use this to wait for their loader threads. Payback 2 started its races before the textures were loaded and used up all memory, so the scenery was missing or in wrong colors and the race froze.
 - Games that need iOS 7 or later no longer run on an iPhone 3GS if no device is chosen in the settings, but on the oldest model that got the iOS version they need. This gives them more memory and a Retina display.
 - Arrays and dictionaries inside of property lists can be changed, like on a real device. Bunny In Island couldn't store its scores and progress correctly after a level was finished. (#663)
