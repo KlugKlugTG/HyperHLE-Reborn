@@ -9,7 +9,7 @@ defaults:
   run:
     shell: bash
 concurrency:
-  group: issue-diag-${{ github.ref }}
+  group: issue-diag-${{ github.sha }}
   cancel-in-progress: false
 env:
   CFLAGS: -std=gnu17
