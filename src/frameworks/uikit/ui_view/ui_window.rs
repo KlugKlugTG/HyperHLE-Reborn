@@ -601,6 +601,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_class![env; UIApplication sharedApplication]
 }
 
+- (id)window {
+    this
+}
+
 - (())addSubview:(id)view {
     log_dbg!("[(UIWindow*){:?} addSubview:{:?}] => ()", this, view);
 

@@ -1534,7 +1534,7 @@ pub(super) fn objc_destructInstance(env: &mut crate::Environment, object: id) ->
     object
 }
 
-pub(super) fn object_dispose(env: &mut crate::Environment, object: id) -> id {
+pub fn object_dispose(env: &mut crate::Environment, object: id) -> id {
     objc_destructInstance(env, object);
     env.objc.dealloc_object(object, &mut env.mem);
     nil
@@ -1614,6 +1614,40 @@ pub fn class_getInstanceSize(env: &mut crate::Environment, cls: Class) -> GuestU
     size.checked_add(3).expect("Class instance size overflows") & !3
 }
 
+/// The built-in classes keep state outside of guest memory, which their
+/// `+allocWithZone:` creates. Call that implementation if `cls` inherits from
+/// such a class, but not an app's override, which may be the caller.
+fn alloc_with_host_state(env: &mut crate::Environment, cls: Class) -> Option<id> {
+    let sel = env
+        .objc
+        .lookup_selector_or_register("allocWithZone:", &mut env.mem);
+    let mut subclass = None;
+    let mut metaclass = super::ObjC::read_isa(cls, &env.mem);
+    loop {
+        let host_object = env.objc.get_host_object(metaclass)?;
+        let class: &ClassHostObject = host_object.as_any().downcast_ref()?;
+        if let Some(super::IMP::Host(_)) = class.methods.get(&sel) {
+            if class.name == "NSObject" {
+                return None;
+            }
+            break;
+        }
+        subclass = Some(metaclass);
+        metaclass = class.superclass;
+    }
+    let zone = crate::mem::MutVoidPtr::null();
+    let Some(class) = subclass else {
+        return Some(crate::objc::msg![env; cls allocWithZone:zone]);
+    };
+    let super_ptr = env.mem.alloc_and_write(super::objc_super {
+        receiver: cls,
+        class,
+    });
+    let object = super::msg_send_super2(env, (super_ptr.cast_const(), sel, zone));
+    env.mem.free(super_ptr.cast());
+    Some(object)
+}
+
 /// Allocate zeroed instance storage without sending +alloc or -init.
 /// Apple's runtime reserves at least 16 bytes and runs C++ constructors.
 /// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.mm
@@ -1624,6 +1658,9 @@ pub fn class_createInstance(
 ) -> id {
     if cls == nil {
         return nil;
+    }
+    if let Some(object) = alloc_with_host_state(env, cls) {
+        return object;
     }
     let Some(size) = class_getInstanceSize(env, cls).checked_add(extra_bytes) else {
         return nil;

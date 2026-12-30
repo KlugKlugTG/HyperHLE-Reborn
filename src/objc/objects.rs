@@ -419,6 +419,19 @@ impl super::ObjC {
         false
     }
 
+    /// Call when `-dealloc` has returned. Classes that recycle their objects
+    /// don't call `[super dealloc]`. The object then has one reference again:
+    /// the runtime stores the number of additional ones, which is still zero.
+    /// https://github.com/apple-oss-distributions/objc4/blob/objc4-437.1/runtime/NSObject.mm
+    pub fn revive(&mut self, object: id) {
+        if let Some(entry) = self.objects.get_mut(&object) {
+            if entry.deallocating {
+                entry.deallocating = false;
+                entry.refcount = NonZeroU32::new(1);
+            }
+        }
+    }
+
     /// Look up the instance size (in bytes, including the `isa` pointer) for
     /// a class. Falls back to the size of a bare `objc_object` (just the isa)
     /// when the class has no registered [ClassHostObject] — matching the

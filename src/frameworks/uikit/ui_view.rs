@@ -402,6 +402,127 @@ pub(super) fn gesture_recognizers(env: &Environment, view: id) -> Vec<id> {
         .clone()
 }
 
+enum SubviewPosition {
+    Front,
+    Index(usize),
+    Below(id),
+    Above(id),
+}
+
+/// Sends `willMoveToWindow:` with a new window, or `didMoveToWindow`, to a view
+/// and everything in it.
+fn send_window_change(env: &mut Environment, view: id, new_window: Option<id>) {
+    if let Some(window) = new_window {
+        () = msg![env; view willMoveToWindow:window];
+    } else {
+        () = msg![env; view didMoveToWindow];
+    }
+    // The app can change the hierarchy in response.
+    let subviews = env.objc.borrow::<UIViewHostObject>(view).subviews.clone();
+    for &subview in &subviews {
+        retain(env, subview);
+    }
+    for subview in subviews {
+        send_window_change(env, subview, new_window);
+        release(env, subview);
+    }
+}
+
+fn detach_from_superview(env: &mut Environment, view: id) {
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
+    let superview = std::mem::take(&mut host.superview);
+    let layer = host.layer;
+    if superview == nil {
+        return;
+    }
+    () = msg![env; layer removeFromSuperlayer];
+    ui_web_view::sync_overlays(env);
+    let siblings = &mut env.objc.borrow_mut::<UIViewHostObject>(superview).subviews;
+    if let Some(index) = siblings.iter().position(|&sibling| sibling == view) {
+        siblings.remove(index);
+        set_needs_layout(env, superview);
+        release(env, view);
+    }
+}
+
+/// All ways to add a subview. Views often set themselves up when they are told
+/// about it, also while a nib is loaded. The order of the messages is that of
+/// Chameleon:
+/// https://github.com/BigZaphod/Chameleon/blob/master/UIKit/Classes/UIView.m
+/// https://developer.apple.com/documentation/uikit/uiview/didmovetosuperview()
+fn insert_subview(env: &mut Environment, this: id, view: id, position: SubviewPosition) {
+    // UIKit ignores nil, which games pass as a placeholder.
+    if view == nil || view == this {
+        return;
+    }
+    let old_superview = env.objc.borrow::<UIViewHostObject>(view).superview;
+    let moves = old_superview != this;
+    let old_window: id = msg![env; view window];
+    let new_window: id = msg![env; this window];
+    // This reference is for the list of subviews.
+    retain(env, view);
+    if moves {
+        if old_window != new_window {
+            send_window_change(env, view, Some(new_window));
+        }
+        () = msg![env; view willMoveToSuperview:this];
+        if old_superview != nil {
+            () = msg![env; old_superview willRemoveSubview:view];
+        }
+    }
+    detach_from_superview(env, view);
+    preserve_window_canvas(env, this, view);
+
+    let host = env.objc.borrow_mut::<UIViewHostObject>(view);
+    host.superview = this;
+    let layer = host.layer;
+    let UIViewHostObject {
+        subviews,
+        layer: this_layer,
+        ..
+    } = env.objc.borrow_mut(this);
+    let this_layer = *this_layer;
+    let find = |sibling: id| subviews.iter().position(|&subview| subview == sibling);
+    let (index, sibling) = match position {
+        SubviewPosition::Front => (subviews.len(), nil),
+        SubviewPosition::Index(index) => (index.min(subviews.len()), nil),
+        SubviewPosition::Below(sibling) => match find(sibling) {
+            Some(index) => (index, sibling),
+            None => (subviews.len(), nil),
+        },
+        SubviewPosition::Above(sibling) => match find(sibling) {
+            Some(index) => (index + 1, sibling),
+            None => (subviews.len(), nil),
+        },
+    };
+    subviews.insert(index, view);
+    if sibling != nil {
+        let sibling_layer = env.objc.borrow::<UIViewHostObject>(sibling).layer;
+        if matches!(position, SubviewPosition::Below(_)) {
+            () = msg![env; this_layer insertSublayer:layer below:sibling_layer];
+        } else {
+            () = msg![env; this_layer insertSublayer:layer above:sibling_layer];
+        }
+    } else if matches!(position, SubviewPosition::Index(_)) {
+        () = msg![env; this_layer insertSublayer:layer atIndex:(index as u32)];
+    } else {
+        () = msg![env; this_layer addSublayer:layer];
+    }
+    set_needs_layout(env, this);
+    set_needs_layout(env, view);
+
+    if moves {
+        // The app may release the view in response.
+        retain(env, view);
+        if old_window != new_window {
+            send_window_change(env, view, None);
+        }
+        () = msg![env; view didMoveToSuperview];
+        () = msg![env; this didAddSubview:view];
+        release(env, view);
+    }
+}
+
 // A legacy controller can move a full-window GL canvas under an otherwise
 // empty root after UIKit has rotated that root. In this case the renderer
 // already rotates its projection. Keep the container in window coordinates:
@@ -1466,11 +1587,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())removeConstraints:(id)_constraints { }
 - (id)constraints { msg_class![env; NSArray array] }
 
-// Broad UIKit/Cocos compatibility. A lot of Cocos2D-era games call
-// these optional UIView hooks directly on their GL view subclasses. The default
-// UIView behavior is effectively no-op, but having the selectors prevents the
-// dynamic dispatcher from treating harmless lifecycle notifications as missing
-// methods.
+// For subclasses to override, see insert_subview().
 - (())willMoveToSuperview:(id)_newSuperview { }
 - (())didMoveToSuperview { }
 - (())willMoveToWindow:(id)_newWindow { }
@@ -1659,98 +1776,20 @@ pub const CLASSES: ClassExports = objc_classes! {
     if env.objc.borrow::<UIViewHostObject>(view).superview == this {
         () = msg![env; this bringSubviewToFront:view];
     } else {
-        retain(env, view);
-        () = msg![env; view removeFromSuperview];
-        preserve_window_canvas(env, this, view);
-        let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
-        subview_obj.superview = this;
-        let subview_layer = subview_obj.layer;
-        let this_obj = env.objc.borrow_mut::<UIViewHostObject>(this);
-        this_obj.subviews.push(view);
-        let this_layer = this_obj.layer;
-        () = msg![env; this_layer addSublayer:subview_layer];
-        set_needs_layout(env, this);
-        set_needs_layout(env, view);
+        insert_subview(env, this, view, SubviewPosition::Front);
     }
 }
 
 - (())insertSubview:(id)view atIndex:(NSInteger)index {
-    // Apple's UIView silently ignores -insertSubview:atIndex: when `view` is
-    // nil, so do the same instead of asserting. Ancient War (and likely
-    // other games) call this with a nil placeholder during interface
-    // construction.
-    if view == nil { return; }
-    retain(env, view);
-    () = msg![env; view removeFromSuperview];
-
-    let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
-    subview_obj.superview = this;
-    let subview_layer = subview_obj.layer;
-
-    let &mut UIViewHostObject { ref mut subviews, layer: this_layer, .. } = env.objc.borrow_mut(this);
-    let clamped_index = if index < 0 {
-        0
-    } else {
-        (index as usize).min(subviews.len())
-    };
-    subviews.insert(clamped_index, view);
-
-    () = msg![env; this_layer insertSublayer:subview_layer atIndex:(clamped_index as u32)];
+    insert_subview(env, this, view, SubviewPosition::Index(index.max(0) as usize));
 }
 
 - (())insertSubview:(id)view belowSubview:(id)sibling {
-    if view == nil { return; }
-    retain(env, view);
-    () = msg![env; view removeFromSuperview];
-
-    let subview_obj = env.objc.borrow_mut::<UIViewHostObject>(view);
-    subview_obj.superview = this;
-    let subview_layer = subview_obj.layer;
-
-    let sibling_layer = if sibling != nil {
-        env.objc.borrow_mut::<UIViewHostObject>(sibling).layer
-    } else {
-        crate::objc::nil
-    };
-
-    let &mut UIViewHostObject { ref mut subviews, layer: this_layer, .. } = env.objc.borrow_mut(this);
-    let idx = subviews
-        .iter()
-        .position(|&subview2| subview2 == sibling)
-        .unwrap_or(subviews.len());
-    subviews.insert(idx, view);
-
-    if sibling_layer != crate::objc::nil {
-        () = msg![env; this_layer insertSublayer:subview_layer below:sibling_layer];
-    } else {
-        () = msg![env; this_layer addSublayer:subview_layer];
-    }
+    insert_subview(env, this, view, SubviewPosition::Below(sibling));
 }
 
 - (())insertSubview:(id)view aboveSubview:(id)sibling {
-    if view == nil { return; }
-    retain(env, view);
-    let _: () = msg![env; view removeFromSuperview];
-
-    let subview_layer = env.objc.borrow::<UIViewHostObject>(view).layer;
-    let sibling_idx = env.objc.borrow::<UIViewHostObject>(this).subviews.iter().position(|&s| s == sibling);
-
-    let insert_idx = match sibling_idx {
-        Some(idx) => idx + 1,
-        None => env.objc.borrow::<UIViewHostObject>(this).subviews.len()
-    };
-
-    env.objc.borrow_mut::<UIViewHostObject>(view).superview = this;
-    env.objc.borrow_mut::<UIViewHostObject>(this).subviews.insert(insert_idx, view);
-
-    let this_layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    let sibling_layer = if sibling != nil { env.objc.borrow::<UIViewHostObject>(sibling).layer } else { crate::objc::nil };
-
-    if sibling_layer != crate::objc::nil {
-        let _: () = msg![env; this_layer insertSublayer:subview_layer above:sibling_layer];
-    } else {
-        let _: () = msg![env; this_layer addSublayer:subview_layer];
-    }
+    insert_subview(env, this, view, SubviewPosition::Above(sibling));
 }
 
 - (())bringSubviewToFront:(id)subview {
@@ -1802,21 +1841,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())removeFromSuperview {
-    let &mut UIViewHostObject { ref mut superview, layer: this_layer, .. } = env.objc.borrow_mut(this);
-    let superview = std::mem::take(superview);
+    let superview = env.objc.borrow::<UIViewHostObject>(this).superview;
     if superview == nil { return; }
-    let _: () = msg![env; this_layer removeFromSuperlayer];
-    ui_web_view::sync_overlays(env);
-
-    let superview_obj = env.objc.borrow_mut::<UIViewHostObject>(superview);
-    let subviews = &mut superview_obj.subviews;
-
-    if let Some(idx) = subviews.iter().position(|&subview| subview == this) {
-        let subview = subviews.remove(idx);
-        assert!(subview == this);
-        set_needs_layout(env, superview);
-        release(env, this);
+    retain(env, this);
+    let window: id = msg![env; this window];
+    () = msg![env; superview willRemoveSubview:this];
+    if window != nil {
+        send_window_change(env, this, Some(nil));
     }
+    () = msg![env; this willMoveToSuperview:nil];
+    detach_from_superview(env, this);
+    if window != nil {
+        send_window_change(env, this, None);
+    }
+    () = msg![env; this didMoveToSuperview];
+    release(env, this);
 }
 
 - (())dealloc {

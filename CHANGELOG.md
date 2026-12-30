@@ -17,11 +17,15 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Views are told when their superview or window changes (`-didMoveToSuperview`, `-willMoveToWindow:`, `-didAddSubview:` and so on). Views that set themselves up there, such as the one of the Sparrow engine, stayed black. (#472)
+- `ADBannerView` is a real view with a frame and a layer.
 - Alerts and action sheets are real UIKit views in a window of their own, and showing one returns at once, as on iOS. They used to be a dialog of the host system that stopped the app until it was answered, which left Gina, Doodle Fly and Heavy Mach 2 stuck. All buttons, text fields and delegate methods work, and an action sheet no longer cancels itself. (#405, #432, #458)
 - `UIWindow.windowLevel` decides which window is in front.
 - An image made with `CGImageCreate` follows the memory it was made from when it is copied, drawn or set as a layer's contents. Games that contain an emulator draw every frame that way, so Sonic the Hedgehog 1.0.0 stayed black. 16-bit, 1-, 2- and 4-bit and indexed images are decoded too; they were black. (#560)
 - Games that contain libpng 1.6 can read their images. It needs `inflateReset2` and a `windowBits` of 0, which the bundled zlib 1.2.3 does not know. (#572)
 - `-fileCreationDate` and the other attribute getters of `NSDictionary` are implemented. (#572)
+- Text is measured and drawn with `-[NSString boundingRectWithSize:options:attributes:context:]`, `-drawInRect:withAttributes:`, `-drawAtPoint:withAttributes:` and `-drawWithRect:…`, which apps for iOS 7 and later use. (#572)
+- `NSAllocateObject` creates the object itself instead of sending `+alloc`, and an object whose `-dealloc` keeps it can be used again. The object pools of the Sparrow framework need both. Red Ball 2 Pro showed black levels and crashed. (#472)
 - Localized resources are found in any `.lproj` folder iOS understands, such as `eng.lproj` or `pt_BR.lproj`, and `-localizations` and `-preferredLocalizations` report the folders. (#560)
 - `CTFontCreateForString`, `CTFontCopyDisplayName` and `CTFontGetUnderlinePosition` are implemented. Zenonia 4 waited forever for a font. (#423)
 - About 30 more string encodings, among them the Korean, Chinese, Greek and Hebrew ones of Windows. Text in an encoding that can't hold it uses the right substitute, and `CFStringGetBytes` no longer returns UTF-8 for Windows Latin 1. (#423)

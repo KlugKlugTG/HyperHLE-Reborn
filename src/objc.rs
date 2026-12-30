@@ -485,8 +485,8 @@ fn objc_loadClassref(env: &mut Environment, classref: MutVoidPtr) -> u32 {
 use classes::{
     _objc_realizeClassFromSwift, _touchHLE_default_imageNameHook, _touchHLE_empty_getClassHook,
     class_getImageName, objc_destructInstance, objc_setHook_getClass, objc_setHook_getImageName,
-    object_dispose,
 };
+pub use classes::object_dispose;
 
 fn _objc_rootAutorelease(env: &mut crate::Environment, object: id) -> id {
     autorelease(env, object)

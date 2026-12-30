@@ -398,6 +398,78 @@ int test_UITextField_return_in_alert(void) {
 // -show returns at once, all of the "other" titles count, and an app that
 // dismisses the alert itself isn't told about a click.
 // https://developer.apple.com/documentation/uikit/uialertview
+// The messages that a view gets when its superview or window changes.
+// https://developer.apple.com/documentation/uikit/uiview/didmovetosuperview()
+static NSMutableString *moveLog;
+@interface MoveProbeView : UIView
+@end
+@implementation MoveProbeView
+- (void)willMoveToSuperview:(UIView *)view {
+  [moveLog appendString:view ? @"s+" : @"s-"];
+}
+- (void)didMoveToSuperview {
+  [moveLog appendString:[self superview] ? @"S+" : @"S-"];
+}
+- (void)willMoveToWindow:(UIWindow *)window {
+  [moveLog appendString:window ? @"w+" : @"w-"];
+}
+- (void)didMoveToWindow {
+  [moveLog appendString:[self window] ? @"W+" : @"W-"];
+}
+- (void)didAddSubview:(UIView *)view {
+  [moveLog appendString:[view superview] == self ? @"A" : @"?"];
+}
+- (void)willRemoveSubview:(UIView *)view {
+  [moveLog appendString:[view superview] == self ? @"R" : @"?"];
+}
+@end
+
+int test_UIView_move_notifications(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  CGRect frame = {{0, 0}, {10, 10}};
+  moveLog = [NSMutableString string];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:frame];
+  MoveProbeView *parent = [[MoveProbeView alloc] initWithFrame:frame];
+  MoveProbeView *child = [[MoveProbeView alloc] initWithFrame:frame];
+  UIView *plain = [[UIView alloc] initWithFrame:frame];
+  int result = 0;
+  if ([window window] != window)
+    result = -1;
+  // Without a window only the superview changes.
+  [parent addSubview:child];
+  if (![moveLog isEqualToString:@"s+S+A"])
+    result = -2;
+  // Moving within the superview isn't reported.
+  [moveLog setString:@""];
+  [parent insertSubview:plain atIndex:0];
+  [moveLog setString:@""];
+  [parent addSubview:child];
+  [parent insertSubview:child belowSubview:plain];
+  if (![moveLog isEqualToString:@""] ||
+      [[parent subviews] objectAtIndex:0] != child)
+    result = -3;
+  // Everything inside learns about the window.
+  [window insertSubview:parent atIndex:5];
+  if (![moveLog isEqualToString:@"w+w+s+W+W+S+"])
+    result = -4;
+  [moveLog setString:@""];
+  [child removeFromSuperview];
+  if (![moveLog isEqualToString:@"Rw-s-W-S-"])
+    result = -5;
+  [moveLog setString:@""];
+  [child removeFromSuperview];
+  [parent insertSubview:child aboveSubview:plain];
+  if (![moveLog isEqualToString:@"w+s+W+S+A"])
+    result = -6;
+  [parent removeFromSuperview];
+  [child release];
+  [plain release];
+  [parent release];
+  [window release];
+  [pool drain];
+  return result;
+}
+
 int test_UIAlertView(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   AlertDelegate *delegate = [AlertDelegate new];
@@ -454,6 +526,81 @@ int test_UIAlertView(void) {
 
 // Without a setter, key-value coding stores the unwrapped value.
 // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/SearchImplementation.html
+// An object pool like the one of the Sparrow framework: +allocWithZone: makes
+// objects with NSAllocateObject, and -dealloc keeps them for later.
+// https://github.com/PrimaryFeather/Sparrow-Framework/blob/v1.4/sparrow/src/Classes/SPPoolObject.m
+id NSAllocateObject(Class, NSUInteger, void *);
+void NSDeallocateObject(id);
+
+@interface PoolObject : NSObject {
+@public
+  PoolObject *next;
+  int value;
+}
+@end
+static PoolObject *pool_object_free;
+static int pool_object_created, pool_object_recycled;
+@implementation PoolObject
++ (id)allocWithZone:(void *)zone {
+  if (!pool_object_free) {
+    pool_object_created++;
+    return NSAllocateObject(self, 0, NULL);
+  }
+  PoolObject *object = pool_object_free;
+  pool_object_free = object->next;
+  object->next = nil;
+  object->value = 0;
+  return object;
+}
+- (void)dealloc {
+  pool_object_recycled++;
+  next = pool_object_free;
+  pool_object_free = self;
+  // -[super dealloc] is called when the pool is purged.
+  if (0)
+    [super dealloc];
+}
+@end
+
+// The same for a class whose superclass is not NSObject.
+@interface PooledData : NSMutableArray
+@end
+@implementation PooledData
++ (id)allocWithZone:(void *)zone {
+  return NSAllocateObject(self, 0, NULL);
+}
+@end
+
+int test_NSAllocateObject_pool(void) {
+  PoolObject *first = [[PoolObject alloc] init];
+  if (!first || first->value || [first retainCount] != 1)
+    return -1;
+  first->value = 5;
+  for (int i = 1; i <= 3; i++) {
+    [first retain];
+    [first release];
+    [first release];
+    if (pool_object_recycled != i)
+      return -2;
+    PoolObject *again = [[PoolObject alloc] init];
+    if (again != first || again->value || [again retainCount] != 1)
+      return -3;
+  }
+  PoolObject *second = [[PoolObject alloc] init];
+  if (second == first || pool_object_created != 2)
+    return -4;
+  NSDeallocateObject(second);
+  return 0;
+}
+
+int test_NSAllocateObject_builtin_superclass(void) {
+  PooledData *array = [[PooledData alloc] init];
+  [array addObject:@"a"];
+  int result = [array count] == 1 ? 0 : -1;
+  [array release];
+  return result;
+}
+
 // libpng 1.6 opens its stream with windowBits 0 and reuses it for the next
 // image with inflateReset2.
 // https://github.com/madler/zlib/blob/v1.2.5/zlib.h
@@ -10656,6 +10803,7 @@ int test_CTFont_draw_glyphs_bitmap(void);
 int test_CTFont_cff_symbol_bitmap(void);
 int test_CTFont_descriptor_attribute_merging(void);
 int test_CTFontCreateForString(void);
+int test_NSString_boundingRectWithSize(void);
 int test_CTTypesetter_ranges_utf16_metrics(void);
 
 // https://github.com/apple-oss-distributions/Libc/blob/main/string/FreeBSD/memccpy.3
@@ -10737,6 +10885,7 @@ struct {
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
     FUNC_DEF(test_CTFont_descriptor_attribute_merging),
+    FUNC_DEF(test_NSString_boundingRectWithSize),
     FUNC_DEF(test_CTFontCreateForString),
     FUNC_DEF(test_CTTypesetter_ranges_utf16_metrics),
     FUNC_DEF(test_NSScanner_case_sensitivity),
@@ -10806,6 +10955,9 @@ struct {
     FUNC_DEF(test_AVPlayerItem_preparation),
     FUNC_DEF(test_UITextField_return_in_alert),
     FUNC_DEF(test_UIAlertView),
+    FUNC_DEF(test_UIView_move_notifications),
+    FUNC_DEF(test_NSAllocateObject_pool),
+    FUNC_DEF(test_NSAllocateObject_builtin_superclass),
     FUNC_DEF(test_inflate_window_from_header),
     FUNC_DEF(test_KVC_instance_variables),
     FUNC_DEF(test_c_locale_codecs_and_collation),

@@ -450,6 +450,43 @@ int test_CTFontCreateForString(void) {
   return result;
 }
 
+@interface NSString (IOS7StringDrawing)
+- (CGSize)sizeWithAttributes:(NSDictionary *)attributes;
+- (CGRect)boundingRectWithSize:(CGSize)size
+                       options:(NSInteger)options
+                    attributes:(NSDictionary *)attributes
+                       context:(id)context;
+@end
+
+// https://developer.apple.com/documentation/foundation/nsstring/1524729-boundingrectwithsize
+int test_NSString_boundingRectWithSize(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  int result = 0;
+  CTFontRef font = CTFontCreateWithName((CFStringRef) @"Helvetica", 20, NULL);
+  NSDictionary *attrs = @{@"NSFont" : (id)font};
+  NSString *string = @"several words to wrap";
+  CGSize line = [string sizeWithAttributes:attrs];
+  CGSize limit = {line.width / 2, 1000};
+  // NSStringDrawingUsesLineFragmentOrigin
+  CGRect wrapped = [string boundingRectWithSize:limit
+                                        options:1
+                                     attributes:attrs
+                                        context:nil];
+  CGRect single = [string boundingRectWithSize:limit
+                                       options:0
+                                    attributes:attrs
+                                       context:nil];
+  if (wrapped.size.width <= 0 || wrapped.size.width > limit.width)
+    result = -1;
+  else if (wrapped.size.height < line.height * 1.5)
+    result = -2;
+  else if (single.size.height > line.height * 1.5)
+    result = -3;
+  CFRelease(font);
+  [pool release];
+  return result;
+}
+
 // Ranges and string indices use UTF-16; widths use the same points as glyph
 // drawing. A zero-length typesetter range means the remaining source text.
 // https://developer.apple.com/documentation/coretext/cttypesettercreateline(_:_:)

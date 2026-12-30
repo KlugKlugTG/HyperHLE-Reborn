@@ -18,7 +18,8 @@ use crate::frameworks::foundation::ns_thread::{self, detach_new_thread_inner};
 use crate::libc::semaphore::{host_create_semaphore, host_destroy_semaphore, sem_post, sem_wait};
 use crate::mem::{GuestUSize, MutPtr, MutVoidPtr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, msg_send, msg_send_no_type_checking, nil, objc_classes,
+    autorelease, class_createInstance, id, msg, msg_class, msg_send, msg_send_no_type_checking, nil,
+    object_dispose, objc_classes,
     release, retain, Class, ClassExports, NSZonePtr, ObjC, TrivialHostObject, SEL,
 };
 use crate::Environment;
@@ -85,10 +86,29 @@ fn NSCopyObject(
     env.objc.object_copy(object, extra_bytes, &mut env.mem)
 }
 
-/// Exports `NSCopyObject` for the dynamic linker. `NSAllocateObject` is
-/// already exported from `ns_file_manager::FUNCTIONS` — do not duplicate it
-/// here or the linker will see two definitions for the same symbol.
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(NSCopyObject(_, _, _))];
+/// `+[NSObject allocWithZone:]` is implemented with this function, so it must
+/// not send that message: object pools override it and call this function.
+/// https://developer.apple.com/documentation/foundation/1587930-nsallocateobject
+fn NSAllocateObject(
+    env: &mut Environment,
+    class: Class,
+    extra_bytes: NSUInteger,
+    _zone: NSZonePtr,
+) -> id {
+    class_createInstance(env, class, extra_bytes)
+}
+
+/// Frees the object without sending it a message, like `-[NSObject dealloc]`.
+/// https://developer.apple.com/documentation/foundation/1587934-nsdeallocateobject
+fn NSDeallocateObject(env: &mut Environment, object: id) {
+    object_dispose(env, object);
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(NSAllocateObject(_, _, _)),
+    export_c_func!(NSDeallocateObject(_)),
+    export_c_func!(NSCopyObject(_, _, _)),
+];
 
 /// Builds a KVO change dictionary and sends
 /// `observeValueForKeyPath:ofObject:change:context:` to one observer.
@@ -537,6 +557,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     log_dbg!("[{:?} release]", this);
     if env.objc.decrement_refcount(this) {
         () = msg![env; this dealloc];
+        env.objc.revive(this);
     }
 }
 - (id)autorelease {
