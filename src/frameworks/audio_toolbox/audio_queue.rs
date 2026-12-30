@@ -4141,8 +4141,8 @@ mod start_and_stop_tests {
     fn listeners_hear_about_each_change_once() {
         with_queue(|env, queue, _buffer| {
             // ldr r3, [r0]; adds r3, #1; str r3, [r0]; bx lr
-            let code = env.mem.alloc_and_write(0x3301_6803u32);
-            let code: MutPtr<u32> = env.mem.realloc(code.cast(), 8).cast();
+            let code: MutPtr<u32> = env.mem.alloc(8).cast();
+            env.mem.write(code, 0x3301_6803u32);
             env.mem.write(code + 1, 0x4770_6003u32);
             let listener = GuestFunction::from_addr_with_thumb_bit(code.to_bits() | 1);
             let calls = env.mem.alloc_and_write(0u32);

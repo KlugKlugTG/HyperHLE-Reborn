@@ -78,7 +78,7 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 40:0.5,0.33 6:0.5,0.79 14:0.2,0.12 20:- 30:-", "santa": "50:0.06,0.065 40:0.06,0.065 9:0.75,0.4 9:- 9:0.68,0.4 9:- 20:- 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
+steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 40:0.5,0.33 6:0.5,0.79 14:0.2,0.12 9:0.94,0.94 30:0.5,0.5 20:-", "santa": "50:0.06,0.065 40:0.06,0.065 9:0.75,0.4 9:- 9:0.68,0.4 9:- 20:- 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
 cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "560s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]

@@ -74,9 +74,6 @@ struct UIPickerViewHostObject {
     shows_selection_indicator: bool,
     /// Whether `components` matches what the data source said.
     loaded: bool,
-    /// Whether the picker has been on screen. Until then an answer of the data
-    /// source is not kept, since apps are still setting it up.
-    shown: bool,
     /// The picker's width when it loaded, which it divided among the wheels.
     loaded_width: CGFloat,
     components: Vec<Component>,
@@ -151,7 +148,7 @@ fn load_if_needed(env: &mut Environment, this: id) {
     let data_source = counting_object(env, this);
     let host = picker(env, this);
     let width = bounds.size.width;
-    if data_source == nil || (host.loaded && host.shown && host.loaded_width == width) {
+    if data_source == nil || (host.loaded && host.loaded_width == width) {
         return;
     }
     host.loaded = true;
@@ -488,7 +485,9 @@ pub const CLASSES: ClassExports = objc_classes! {
        animated:(bool)animated {
     load_if_needed(env, this);
     let Some(component) = component(env, this, index) else { return; };
-    let row = row.clamp(0, (component.rows - 1).max(0));
+    // UIKit ignores rows that don't exist, see `_scrollRowAtIndexPath...` in
+    // https://github.com/EthanArbuckle/iPhone17-1_18.2_22C152_Restore/blob/main/System/Library/PrivateFrameworks/UIKitCore.framework/UIPickerTableView.m
+    if !(0..component.rows).contains(&row) { return; }
     component.selected = row;
     let offset = row as CGFloat * component.row_size.height;
     let window: id = msg![env; this window];
@@ -508,8 +507,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())layoutSubviews {
     () = msg_super![env; this layoutSubviews];
     load_if_needed(env, this);
-    let window: id = msg![env; this window];
-    picker(env, this).shown |= window != nil;
 
     let bounds: CGRect = msg![env; this bounds];
     let classic = legacy::enabled(env);
