@@ -15,8 +15,7 @@
 //! whole interval, frames start to miss it, and the game drops to half the
 //! refresh rate even though the device could easily have kept up.
 //!
-//! Two standard remedies, both Android-only and both harmless no-ops
-//! elsewhere:
+//! Three standard remedies, all Android-only and harmless no-ops elsewhere:
 //!
 //! - **ADPF performance hint session**: report the per-frame CPU time of the
 //!   emulator thread to the OS together with the frame-time target, through
@@ -24,11 +23,13 @@
 //!   older releases are unaffected). The power HAL then keeps the core
 //!   clocked for the reported load instead of for the idle time between
 //!   frames. This is what games use for the same reason.
+//! - **CPU affinity**: keep the emulator thread on the fastest cores, and only
+//!   that thread: the GPU driver's and other helper threads get all cores.
 //! - **Thread priority**: raise the emulator thread to Android's "display"
 //!   priority band (the same one the UI toolkit's render thread runs at),
 //!   so background work on the device doesn't steal time slices from it.
 //!
-//! Both can be switched off with `--no-perf-hints` / `TOUCHHLE_PERF_HINTS=0`.
+//! They can be switched off with `--no-perf-hints` / `TOUCHHLE_PERF_HINTS=0`.
 
 use std::time::Duration;
 
@@ -37,6 +38,8 @@ use std::time::Duration;
 pub struct PerfHints {
     #[cfg(target_os = "android")]
     inner: Option<android::HintSession>,
+    #[cfg(target_os = "android")]
+    pinning: Option<affinity::Pinning>,
 }
 
 impl PerfHints {
@@ -54,11 +57,14 @@ impl PerfHints {
         {
             if !enabled {
                 log!("Performance hints disabled (--no-perf-hints).");
-                return PerfHints { inner: None };
+                return PerfHints {
+                    inner: None,
+                    pinning: None,
+                };
             }
             android::raise_thread_priority();
-            android::pin_to_big_cores(affinity);
             PerfHints {
+                pinning: android::pin_to_big_cores(affinity),
                 inner: android::HintSession::open(target_frame_time),
             }
         }
@@ -73,6 +79,108 @@ impl PerfHints {
             if let Some(session) = self.inner.as_mut() {
                 session.frame_presented();
             }
+            if let Some(pinning) = self.pinning.as_mut() {
+                pinning.frame_presented();
+            }
+        }
+    }
+}
+
+/// Pinning the emulator thread without pinning the threads it starts.
+///
+/// A new thread inherits the CPU affinity mask of the thread that creates it:
+/// <https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html>. Nearly
+/// everything in the process is started from the emulator thread, including
+/// the workers of ANGLE and of the GPU driver. Left alone, all of them would
+/// compete with the emulator thread for its two or so fast cores, while the
+/// other cores idle.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+mod affinity {
+    use std::io::{Error, Result};
+    use std::sync::OnceLock;
+
+    pub struct Pinning {
+        pinned: ::libc::cpu_set_t,
+        original: ::libc::cpu_set_t,
+        frames: u64,
+    }
+
+    /// `tid` 0 is the calling thread.
+    pub fn get(tid: ::libc::pid_t) -> Result<::libc::cpu_set_t> {
+        // SAFETY: a zeroed set is valid, and the size matches the pointer.
+        unsafe {
+            let mut set: ::libc::cpu_set_t = std::mem::zeroed();
+            match ::libc::sched_getaffinity(tid, std::mem::size_of_val(&set), &mut set) {
+                -1 => Err(Error::last_os_error()),
+                _ => Ok(set),
+            }
+        }
+    }
+
+    fn set(tid: ::libc::pid_t, set: &::libc::cpu_set_t) -> Result<()> {
+        // SAFETY: the size matches the pointer.
+        match unsafe { ::libc::sched_setaffinity(tid, std::mem::size_of_val(set), set) } {
+            0 => Ok(()),
+            _ => Err(Error::last_os_error()),
+        }
+    }
+
+    impl Pinning {
+        /// Pin the calling thread. The CPU numbers must be below `CPU_SETSIZE`.
+        pub fn pin_current_thread(cores: &[usize]) -> Result<Pinning> {
+            // Each app started from the app picker gets a new window on the
+            // same thread, which is still pinned from the last one.
+            static ORIGINAL: OnceLock<::libc::cpu_set_t> = OnceLock::new();
+            let current = get(0)?;
+            let original = *ORIGINAL.get_or_init(|| current);
+            // SAFETY: a zeroed set is valid, and the caller checked the range.
+            let pinned = unsafe {
+                let mut pinned: ::libc::cpu_set_t = std::mem::zeroed();
+                for &cpu in cores {
+                    ::libc::CPU_SET(cpu, &mut pinned);
+                }
+                pinned
+            };
+            set(0, &pinned)?;
+            Ok(Pinning {
+                pinned,
+                original,
+                frames: 0,
+            })
+        }
+
+        /// Call this on the pinned thread.
+        pub fn frame_presented(&mut self) {
+            // Most threads appear while the app starts up, but drivers may
+            // start some at any time. The scan takes a fraction of a
+            // millisecond, too long for every frame.
+            self.frames += 1;
+            if self.frames.is_power_of_two() || self.frames % 1024 == 0 {
+                let released = self.release_other_threads();
+                if released != 0 {
+                    log_dbg!("{} threads may use all cores again.", released);
+                }
+            }
+        }
+
+        /// Give the threads that inherited the mask the original one back.
+        pub fn release_other_threads(&self) -> usize {
+            // SAFETY: no preconditions.
+            let own_tid = unsafe { ::libc::gettid() };
+            let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
+                return 0;
+            };
+            tasks
+                .filter_map(|task| task.ok()?.file_name().to_str()?.parse().ok())
+                .filter(|&tid| tid != own_tid)
+                // A thread can end at any time, so errors are expected. Leave
+                // threads alone that chose a mask of their own.
+                .filter(|&tid| {
+                    // SAFETY: both sets are initialized.
+                    get(tid).is_ok_and(|mask| unsafe { ::libc::CPU_EQUAL(&mask, &self.pinned) })
+                        && set(tid, &self.original).is_ok()
+                })
+                .count()
         }
     }
 }
@@ -175,6 +283,39 @@ fn arm_core_is_high_performance(implementer: u32, part: u32) -> Option<bool> {
 mod tests {
     use super::{arm_core_performance_cores, select_high_capacity_cores};
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pinning_does_not_spread_to_new_threads() {
+        use super::affinity::{get, Pinning};
+        use std::sync::mpsc::channel;
+
+        // On a thread of its own, so the test runner's thread is not pinned.
+        std::thread::spawn(|| {
+            let count = |tid| unsafe { ::libc::CPU_COUNT(&get(tid).unwrap()) };
+            let all_cores = count(0);
+            let first = (0..::libc::CPU_SETSIZE as usize)
+                .find(|&cpu| unsafe { ::libc::CPU_ISSET(cpu, &get(0).unwrap()) })
+                .unwrap();
+            let pinning = Pinning::pin_current_thread(&[first]).unwrap();
+
+            let (tid_sender, tid_receiver) = channel();
+            let (end_sender, end_receiver) = channel::<()>();
+            let child = std::thread::spawn(move || {
+                tid_sender.send(unsafe { ::libc::gettid() }).unwrap();
+                let _ = end_receiver.recv();
+            });
+            let child_tid = tid_receiver.recv().unwrap();
+            assert_eq!(count(child_tid), 1);
+            pinning.release_other_threads();
+            assert_eq!(count(child_tid), all_cores);
+            assert_eq!(count(0), 1);
+            drop(end_sender);
+            child.join().unwrap();
+        })
+        .join()
+        .unwrap();
+    }
+
     #[test]
     fn selects_high_capacity_cluster() {
         assert_eq!(
@@ -273,7 +414,7 @@ mod android {
     ///
     /// `affinity_override` comes from `--affinity=`; the `TOUCHHLE_AFFINITY`
     /// environment variable, when set, takes precedence over it.
-    pub fn pin_to_big_cores(affinity_override: Option<&str>) {
+    pub fn pin_to_big_cores(affinity_override: Option<&str>) -> Option<super::affinity::Pinning> {
         let override_ = std::env::var("TOUCHHLE_AFFINITY")
             .ok()
             .filter(|v| !v.trim().is_empty())
@@ -281,16 +422,11 @@ mod android {
             .unwrap_or_default();
         let override_ = override_.trim();
         if override_.is_empty() || override_.eq_ignore_ascii_case("big") {
-            if let Some(cores) = big_core_cpus() {
-                if set_affinity(&cores, "big cluster") {
-                    return;
-                }
-            }
-            return;
+            return set_affinity(&big_core_cpus()?, "big cluster");
         }
         if override_.eq_ignore_ascii_case("off") || override_.eq_ignore_ascii_case("all") {
             log!("CPU affinity override: staying on all cores.");
-            return;
+            return None;
         }
         let cores: Vec<usize> = override_
             .split(',')
@@ -308,9 +444,9 @@ mod android {
             .collect();
         if cores.is_empty() {
             log!("TOUCHHLE_AFFINITY={override_}: no valid CPU list, ignoring.");
-            return;
+            return None;
         }
-        set_affinity(&cores, &format!("CPU list {override_}"));
+        set_affinity(&cores, &format!("CPU list {override_}"))
     }
 
     fn scheduler_capacity_cores() -> Option<Vec<usize>> {
@@ -372,14 +508,14 @@ mod android {
 
     /// Apply a CPU affinity mask to the calling thread. Logging is best
     /// effort: affinity is an optimization, never a correctness requirement.
-    fn set_affinity(cores: &[usize], what: &str) -> bool {
+    fn set_affinity(cores: &[usize], what: &str) -> Option<super::affinity::Pinning> {
         let cpu_set_size = ::libc::CPU_SETSIZE as usize;
         if cores.is_empty() {
             log!(
                 "Could not pin the emulator thread to the {}: empty CPU set.",
                 what
             );
-            return false;
+            return None;
         }
         if let Some(&cpu) = cores.iter().find(|&&cpu| cpu >= cpu_set_size) {
             log!(
@@ -388,32 +524,26 @@ mod android {
                 cpu,
                 cpu_set_size
             );
-            return false;
+            return None;
         }
 
-        // SAFETY: each CPU index is below CPU_SETSIZE and `set` is zeroed.
-        unsafe {
-            let mut set: ::libc::cpu_set_t = std::mem::zeroed();
-            ::libc::CPU_ZERO(&mut set);
-            for &cpu in cores {
-                ::libc::CPU_SET(cpu, &mut set);
-            }
-            let res = ::libc::sched_setaffinity(0, std::mem::size_of::<::libc::cpu_set_t>(), &set);
-            if res == 0 {
+        match super::affinity::Pinning::pin_current_thread(cores) {
+            Ok(pinning) => {
                 log!(
                     "Emulator thread pinned to the {} (cores {:?}).",
                     what,
                     cores
                 );
-                true
-            } else {
+                Some(pinning)
+            }
+            Err(e) => {
                 log!(
                     "Could not pin the emulator thread to the {} (cores {:?}): {}",
                     what,
                     cores,
-                    std::io::Error::last_os_error()
+                    e
                 );
-                false
+                None
             }
         }
     }
