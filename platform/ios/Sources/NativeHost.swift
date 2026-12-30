@@ -1114,34 +1114,36 @@ private struct GameRow: View {
             TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !editing || reduceMotion)) { tick in
                 let phase = tick.date.timeIntervalSinceReferenceDate * (2 * Double.pi / 0.30) + Double(index) * 1.7
                 ZStack(alignment: .topLeading) {
-                    VStack(spacing: 3) {
-                        Group {
-                            if let icon = game.icon {
-                                Image(uiImage: icon).resizable().scaledToFill()
-                            } else {
-                                ZStack {
-                                    ClassicChrome.navigation
-                                    Image(systemName: "gamecontroller.fill").foregroundStyle(.white)
+                    // A button, like every other control here. Composing the tap
+                    // from gestures did not launch on iOS 15 (#674). The release that ends
+                    // a long press does not launch, because `editing` is then set.
+                    Button {
+                        if !editing { launch() }
+                    } label: {
+                        VStack(spacing: 3) {
+                            Group {
+                                if let icon = game.icon {
+                                    Image(uiImage: icon).resizable().scaledToFill()
+                                } else {
+                                    ZStack {
+                                        ClassicChrome.navigation
+                                        Image(systemName: "gamecontroller.fill").foregroundStyle(.white)
+                                    }
                                 }
                             }
+                            .frame(width: 57, height: 57)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .circular))
+                            .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
+                            Text(game.displayName)
+                                .font(.custom("HelveticaNeue-Bold", size: 12))
+                                .lineLimit(1)
+                                .shadow(color: .black, radius: 1, y: 1)
                         }
-                        .frame(width: 57, height: 57)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .circular))
-                        .shadow(color: .black.opacity(0.45), radius: 1, y: 2)
-                        Text(game.displayName)
-                            .font(.custom("HelveticaNeue-Bold", size: 12))
-                            .lineLimit(1)
-                            .shadow(color: .black, radius: 1, y: 1)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(LongPressGesture(minimumDuration: 0.5).exclusively(before: TapGesture())
-                        .onEnded { result in
-                            switch result {
-                            case .first: edit()
-                            case .second: if !editing { launch() }
-                            }
-                        })
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in edit() })
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(game.displayName).accessibilityAddTraits(.isButton)
                     .accessibilityAction { if !editing { launch() } }

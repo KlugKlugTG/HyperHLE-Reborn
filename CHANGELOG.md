@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- iOS: game icons in the library are now ordinary buttons, so that tapping one launches the game on iOS 15 as well. (#674)
 - The fixed-point calls of the OpenGL ES 1.1 translator (`glTexParameterx`, `glTexEnvx`, `glFogx`) no longer reject enumerants. The menu texts of Red Bull FMX were black boxes. (#672)
 - Depth buffers get 24 bits where the driver has them, also if the app asks for 16. Distant scenery was missing in 16 bits, for example a large part of the sky in Six Guns was black. (#410)
 - `UIFont` returns the same object for the same font again and keeps it, as on iOS. Chronicles of Inotia relies on it and showed no text in its help, high score list and dialogues. (#415)
