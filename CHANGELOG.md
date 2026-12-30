@@ -116,6 +116,12 @@ Compatibility:
 - Point size arrays (`glPointSizePointerOES`), which many particle effects use, work with desktop OpenGL. Enabling one ended the app, for example when a level of Blast Off started.
 - Audio queues use Apple's codes for the device sample rate, the number of channels, the packet size and the linear level meter. Added `CFDate`, `+[NSBundle pathsForResourcesOfType:inDirectory:]`, `CFAttributedStringRemoveAttribute`, `AudioQueueCreateTimeline`, `AudioQueueDisposeTimeline`, `CGBitmapContextGetColorSpace`, `fgetws`, `fgetwc`, `getwc`, `ungetwc`, `xmlNewPI`, `xmlNodeDumpOutput`, `xmlOutputBufferCreateIO`, `u_strlen` and `u_errorName`. (#657, #658, #662)
 
+Usability:
+
+- Apps in the app picker can be moved to another place or page, and put into folders: hold an icon until all of them jiggle, then drag it. The order, the folders and their names are kept. (#404)
+- Shortcuts to apps can be added to the desktop on Windows, macOS and Linux, and to the home screen on Android: hold an icon until all of them jiggle, then tap it. Shortcuts start an app with the settings from the app picker. (#579)
+- Apps that are launched automatically (`HyperHLE_auto_launch.txt`) use the settings from the app picker, too.
+
 Quality and performance:
 
 - Unity games and other apps with a pool of worker threads run much faster. `pthread_cond_timedwait_relative_np` dropped the sub-second part of its timeout, so workers that meant to sleep for a few milliseconds never slept at all and took CPU time from the thread that draws the game. In Talking Tom Gold Run the main thread needs roughly a quarter less CPU time while playing, and almost half less in quiet scenes.

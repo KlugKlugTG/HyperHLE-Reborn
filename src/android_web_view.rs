@@ -440,6 +440,7 @@ mod imp {
         open_url: *mut c_void,
         open_content_uri: *mut c_void,
         install_apk: Option<*mut c_void>,
+        add_shortcut: Option<*mut c_void>,
     }
 
     // SAFETY: the class is held as a global reference, which is valid from
@@ -495,6 +496,11 @@ mod imp {
                 open_url: method(jni, class, "openExternalUrl", "(Ljava/lang/String;)I")?,
                 open_content_uri: method(jni, class, "openContentUri", "(Ljava/lang/String;)I")?,
                 install_apk: jni.get_static_method(class, "installApk", "(Ljava/lang/String;)I"),
+                add_shortcut: jni.get_static_method(
+                    class,
+                    "addShortcut",
+                    "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+                ),
             })
         }
         fn resolve(jni: &Jni) -> Option<JniCache> {
@@ -714,6 +720,25 @@ mod imp {
         jni.delete_local_ref(path_j);
         ret == 0
     }
+
+    /// Ask the launcher to add a shortcut to the app in the file `app`.
+    pub fn add_shortcut(app: &str, name: &str, icon_png: &str) -> bool {
+        let Some(jni) = Jni::attach() else {
+            return false;
+        };
+        let Some(c) = cached() else {
+            return false;
+        };
+        let Some(add_shortcut) = c.add_shortcut else {
+            return false;
+        };
+        let strings = [app, name, icon_png].map(|string| jni.new_jstring(string));
+        let ret = jni.call_static_int(c.class, add_shortcut, &strings.map(|l| JValue { l }));
+        for string in strings {
+            jni.delete_local_ref(string);
+        }
+        ret == 0
+    }
 }
 
 #[cfg(not(target_os = "android"))]
@@ -750,6 +775,9 @@ mod imp {
         false
     }
     pub fn install_apk(_path: &str) -> bool {
+        false
+    }
+    pub fn add_shortcut(_app: &str, _name: &str, _icon_png: &str) -> bool {
         false
     }
 }

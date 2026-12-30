@@ -533,10 +533,123 @@ public class MainActivity extends SDLActivity {
         }
     }
 
+    // The app that a shortcut starts, by its path in the apps directory.
+    private static final String EXTRA_APP = "org.touchhle.android.APP";
+    // Must match src/paths.rs.
+    private static final String APPS_DIR = "HyperHLE_apps";
+
+    // Any other app can send an intent to this activity, so only accept what
+    // is in the apps directory.
+    private static File appForIntent(android.app.Activity act, Intent intent) {
+        String name = intent == null ? null : intent.getStringExtra(EXTRA_APP);
+        File base = act.getExternalFilesDir(null);
+        if (name == null || base == null) {
+            return null;
+        }
+        try {
+            File apps = new File(base, APPS_DIR).getCanonicalFile();
+            File app = new File(apps, name).getCanonicalFile();
+            boolean valid = app.getPath().startsWith(apps.getPath() + File.separator);
+            return valid && app.exists() ? app : null;
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "Couldn't find the app of a shortcut", e);
+            return null;
+        }
+    }
+
+    // These are the arguments of SDL_main() in src/lib.rs.
     @Override
     protected String[] getArguments() {
         setSystemUiLanguage(systemLanguageCode());
+        File app = appForIntent(this, getIntent());
+        if (app != null) {
+            return new String[]{"--app-picker-settings", app.getPath()};
+        }
         return super.getArguments();
+    }
+
+    private static native boolean isShowingAppPicker();
+
+    private boolean isRunning(File app) {
+        if (mBrokenLibraries || isShowingAppPicker()) {
+            return false;
+        }
+        // Rust writes this whenever an app starts. See src/paths.rs.
+        File lastApp = new File(getExternalFilesDir(null), "HyperHLE_last_app.txt");
+        try (java.io.BufferedReader reader =
+                     new java.io.BufferedReader(new java.io.FileReader(lastApp))) {
+            String path = reader.readLine();
+            return path != null && new File(path.trim()).getCanonicalFile().equals(app);
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
+    // A shortcut was used while the emulator was running already.
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        File app = appForIntent(this, intent);
+        if (app == null || isRunning(app)) {
+            return;
+        }
+        // There is no way to replace a running app, so start over.
+        Intent restart = Intent.makeRestartActivityTask(
+                new android.content.ComponentName(this, MainActivity.class));
+        restart.putExtra(EXTRA_APP, intent.getStringExtra(EXTRA_APP));
+        startActivity(restart);
+        Runtime.getRuntime().exit(0);
+    }
+
+    // Ask the launcher to add a shortcut to the app in the file appPath, with
+    // the PNG file iconPath as its icon. Called from Rust via JNI. Returns 0 if
+    // the launcher supports it.
+    public static int addShortcut(String appPath, String name, String iconPath) {
+        final android.app.Activity act = mSingleton;
+        if (act == null || appPath == null || name == null || iconPath == null) {
+            return -1;
+        }
+        try {
+            File base = act.getExternalFilesDir(null);
+            String apps = new File(base, APPS_DIR).getCanonicalPath() + File.separator;
+            String app = new File(appPath).getCanonicalPath();
+            android.graphics.Bitmap icon = android.graphics.BitmapFactory.decodeFile(iconPath);
+            if (!app.startsWith(apps) || icon == null) {
+                return -1;
+            }
+            app = app.substring(apps.length());
+            Intent intent = new Intent(act, MainActivity.class);
+            intent.setAction(Intent.ACTION_MAIN);
+            intent.putExtra(EXTRA_APP, app);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                android.content.pm.ShortcutManager manager =
+                        act.getSystemService(android.content.pm.ShortcutManager.class);
+                if (manager == null || !manager.isRequestPinShortcutSupported()) {
+                    return -1;
+                }
+                android.content.pm.ShortcutInfo info =
+                        new android.content.pm.ShortcutInfo.Builder(act, "app:" + app)
+                                .setShortLabel(name)
+                                .setIcon(android.graphics.drawable.Icon.createWithBitmap(icon))
+                                .setIntent(intent)
+                                .build();
+                return manager.requestPinShortcut(info, null) ? 0 : -1;
+            }
+            // Older launchers listen for a broadcast instead. They can't take
+            // big icons.
+            int size = act.getResources().getDimensionPixelSize(
+                    android.R.dimen.app_icon_size);
+            Intent install = new Intent("com.android.launcher.action.INSTALL_SHORTCUT");
+            install.putExtra(Intent.EXTRA_SHORTCUT_INTENT, intent);
+            install.putExtra(Intent.EXTRA_SHORTCUT_NAME, name);
+            install.putExtra(Intent.EXTRA_SHORTCUT_ICON,
+                    android.graphics.Bitmap.createScaledBitmap(icon, size, size, true));
+            act.sendBroadcast(install);
+            return 0;
+        } catch (Throwable t) {
+            Log.e(TAG, "addShortcut failed for " + appPath, t);
+            return -1;
+        }
     }
 
     @Override

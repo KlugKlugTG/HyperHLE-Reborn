@@ -234,8 +234,8 @@ fn take_host_exit_request() -> bool {
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "C" fn SDL_main(
-    _argc: std::ffi::c_int,
-    _argv: *const *const std::ffi::c_char,
+    argc: std::ffi::c_int,
+    argv: *const *const std::ffi::c_char,
 ) -> std::ffi::c_int {
     // Rust's default panic handler prints to stderr, but on Android that just
     // gets discarded, so we set a custom hook to make debugging easier.
@@ -253,8 +253,16 @@ pub extern "C" fn SDL_main(
             echo_no_panic!("Panic: {}", payload);
         }
     }));
-    // Empty args: brings up app picker.
-    match main([String::new()].into_iter()) {
+    // There are arguments if this was started with a shortcut to an app. See
+    // `getArguments()` in MainActivity.java. Otherwise, this brings up the app
+    // picker.
+    // SAFETY: SDL passes valid strings.
+    let arguments = (1..argc as usize).map(|i| unsafe {
+        let argument = std::ffi::CStr::from_ptr(*argv.add(i));
+        argument.to_string_lossy().into_owned()
+    });
+    let arguments: Vec<String> = [String::new()].into_iter().chain(arguments).collect();
+    match main(arguments.into_iter()) {
         Ok(termination) => {
             let code = termination.map_or(0, |result| result.exit_code());
             echo!("HyperHLE finished with status {code}");
@@ -281,6 +289,11 @@ Special options:
 
     --info
         Print basic information about the app bundle without running the app.
+
+    --app-picker-settings
+        Run the app at PATH like the app picker would, with the settings that
+        were made there. Shortcuts use this. If the app no longer exists, the
+        app picker is displayed.
 ";
 /// Run a guest session, keeping its termination separate from emulator errors.
 /// `None` denotes a host-only operation or a return without guest termination.
@@ -394,6 +407,7 @@ fn run_session<T: Iterator<Item = String>>(
 
     let mut bundle_path: Option<PathBuf> = None;
     let mut just_info = false;
+    let mut use_picker_settings = false;
     let mut option_args = Vec::new();
     // Global picker settings are defaults, not explicit command-line arguments.
     let mut picker_option_args = Vec::new();
@@ -410,6 +424,8 @@ fn run_session<T: Iterator<Item = String>>(
             return Ok(None);
         } else if arg == "--info" {
             just_info = true;
+        } else if arg == "--app-picker-settings" {
+            use_picker_settings = true;
         // Parse an option and store a backup in option_args so that we can
         // reapply them after file options are loaded. This ensures that
         // command line options take precedence over file options.
@@ -422,6 +438,16 @@ fn run_session<T: Iterator<Item = String>>(
             echo!("{}", options::OPTIONS_HELP);
             return Err(format!("Unexpected argument: {arg:?}"));
         }
+    }
+
+    if use_picker_settings {
+        bundle_path = bundle_path.filter(|path| {
+            let exists = path.exists();
+            if !exists {
+                echo!("{} no longer exists.", path.display());
+            }
+            exists
+        });
     }
 
     // Reset debug logging on every invocation, including a return to the picker.
@@ -437,6 +463,10 @@ fn run_session<T: Iterator<Item = String>>(
     }
 
     let bundle_path = if let Some(bundle_path) = bundle_path {
+        if use_picker_settings {
+            picker_option_args =
+                environment::app_picker::options_for_shortcut(&options, &bundle_path);
+        }
         bundle_path
     } else {
         let mut options = options::Options::default();

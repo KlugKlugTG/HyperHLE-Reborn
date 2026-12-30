@@ -8,6 +8,12 @@ HyperHLE is a high-level emulator for early iPhone OS apps. It reimplements sele
 
 The repository does not distribute commercial apps or iOS firmware. Put an app bundle (`.app`) or IPA (`.ipa`) that you are entitled to use in `HyperHLE_apps/`; it will appear in the app picker.
 
+In the app picker, hold an icon until the icons jiggle. Then:
+
+- drag it to another place or, at the edge of the screen, to another page;
+- hold it on another app to make a folder. Tap the folder to open it, change its name or drag apps out of it;
+- tap it to add a shortcut to the app to your desktop, or to the home screen of an Android device.
+
 ## Platforms and features
 
 - Builds for Android, iOS, Windows, macOS, and Linux. The iOS app comes from [Applesauce](https://github.com/johnny901901901/Applesauce); see [`platform/ios`](platform/ios/README.md).
