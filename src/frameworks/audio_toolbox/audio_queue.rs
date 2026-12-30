@@ -92,6 +92,15 @@ struct AudioQueueHostObject {
     /// Keyed by the guest buffer pointer and overwritten on each enqueue.
     buffer_packet_descs: HashMap<AudioQueueBufferRef, Vec<(u32, u32)>>,
     is_running: AudioQueueIsRunning,
+    /// The queue has started, but its `kAudioQueueProperty_IsRunning` listeners
+    /// have not been told yet. See [deliver_start_notification].
+    start_notification_due: bool,
+    /// Whether the queue was started since it last stopped. Pausing it doesn't
+    /// change this, unlike `is_running`.
+    started: bool,
+    /// An asynchronous [AudioQueueStop] arrived while buffers were queued but
+    /// the queue had not started yet. See [AudioQueueHostObject::start_state].
+    stop_after_queued_buffers: bool,
     al_source: Option<ALuint>,
     al_unused_buffers: Vec<ALuint>,
     aq_is_running_proc: Option<AudioQueuePropertyListenerProc>,
@@ -143,6 +152,20 @@ struct AudioQueueHostObject {
     /// Sample time reached at `device_epoch`. Pause keeps it so the
     /// timeline resumes where it left off; Stop and Reset zero it.
     device_epoch_sample_time: f64,
+}
+
+impl AudioQueueHostObject {
+    /// The state that [AudioQueueStart] puts a playback queue in. A clip that
+    /// is shorter than the queue's buffers ends while the app still fills
+    /// them, so its callback asks for an asynchronous stop before the start.
+    /// The queued audio must play, and then the queue must stop.
+    fn start_state(&mut self) -> AudioQueueIsRunning {
+        if std::mem::take(&mut self.stop_after_queued_buffers) {
+            AudioQueueIsRunning::Stopping
+        } else {
+            AudioQueueIsRunning::Running
+        }
+    }
 }
 
 /// Track whether the audio queue is meant to be running, in order to handle
@@ -337,6 +360,9 @@ pub fn AudioQueueNewOutput(
         buffer_queue: VecDeque::new(),
         buffer_packet_descs: HashMap::new(),
         is_running: AudioQueueIsRunning::Stopped,
+        start_notification_due: false,
+        started: false,
+        stop_after_queued_buffers: false,
         al_source: None,
         al_unused_buffers: Vec::new(),
         aq_is_running_proc: None,
@@ -691,6 +717,8 @@ pub fn AudioQueueEnqueueBuffer(
     }
 
     host_object.buffer_queue.push_back(in_buffer);
+    // More audio follows, so the end announced earlier no longer applies.
+    host_object.stop_after_queued_buffers = false;
 
     log_dbg!("New buffer enqueued: {:?}", in_buffer);
 
@@ -1711,6 +1739,18 @@ pub fn decode_buffer(
     decode_buffer_from_bytes(format, data_slice, packet_descs)
 }
 
+/// Convert a 32-bit integer PCM sample. The format flags may say how many of
+/// its bits are a fraction: the canonical iOS `AudioUnitSampleType` is 8.24
+/// fixed point, where full scale is `1 << 24` rather than `1 << 31`.
+/// <https://developer.apple.com/documentation/coreaudiotypes/klinearpcmformatflagssamplefractionmask>
+fn pcm32_to_i16(sample: i32, format_flags: u32) -> i16 {
+    let fraction_bits = match (format_flags >> 7) & 0x3f {
+        bits @ 15..=31 => bits,
+        _ => 31,
+    };
+    (sample >> (fraction_bits - 15)).clamp(i16::MIN.into(), i16::MAX.into()) as i16
+}
+
 pub fn decode_buffer_from_bytes(
     format: &AudioStreamBasicDescription,
     data_slice: &[u8],
@@ -1845,7 +1885,7 @@ pub fn decode_buffer_from_bytes(
                         }
                         (false, 32, true) => {
                             let v = i32::from_be_bytes(sample.try_into().unwrap());
-                            (v >> 16) as i16
+                            pcm32_to_i16(v, format.format_flags)
                         }
                         (false, 8, _) => {
                             // OpenAL MONO8/STEREO8 is unsigned; 8-bit BE/LE is
@@ -1934,7 +1974,7 @@ pub fn decode_buffer_from_bytes(
                         // 32-bit signed integer PCM: shift down to 16-bit
                         for chunk in processed_data.chunks(4) {
                             let val: i32 = i32::from_le_bytes(chunk.try_into().unwrap());
-                            let new_val: i16 = (val >> 16) as i16;
+                            let new_val = pcm32_to_i16(val, format.format_flags);
                             new_processed_data.extend(new_val.to_le_bytes());
                         }
                     }
@@ -1963,7 +2003,7 @@ pub fn decode_buffer_from_bytes(
                         // 32-bit signed integer PCM: shift down to 16-bit
                         for chunk in processed_data.chunks(4) {
                             let val: i32 = i32::from_le_bytes(chunk.try_into().unwrap());
-                            let new_val: i16 = (val >> 16) as i16;
+                            let new_val = pcm32_to_i16(val, format.format_flags);
                             new_processed_data.extend(new_val.to_le_bytes());
                         }
                     }
@@ -2101,6 +2141,7 @@ pub fn decode_buffer_from_bytes(
         }
     }
 }
+
 
 fn prime_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
     let (state, context) =
@@ -2740,6 +2781,8 @@ fn handle_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
 }
 
 pub fn handle_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
+    deliver_start_notification(env, in_aq);
+
     // Input queues never get an OpenAL source; they are driven by the host
     // microphone stream (crate::audio::mic) instead of the OpenAL buffer
     // lifecycle. Note: handle_input_audio_queue re-checks that the queue is
@@ -2977,6 +3020,24 @@ fn notify_aq_is_running(env: &mut Environment, in_aq: AudioQueueRef) {
     }
 }
 
+/// Tell the listeners of a queue that it has started. [AudioQueueStart] leaves
+/// this to the queue's run loop, because on iOS the notification "may occur
+/// sometime after" that function is called:
+/// <https://developer.apple.com/documentation/audiotoolbox/kaudioqueueproperty_isrunning>
+///
+/// Apps depend on the delay. Players derived from Apple's SpeakHere sample
+/// copy the property to a variable in the listener, and code that runs right
+/// after the start may stop whatever that variable says is playing.
+fn deliver_start_notification(env: &mut Environment, in_aq: AudioQueueRef) {
+    let due = State::get(&mut env.framework_state)
+        .audio_queues
+        .get_mut(&in_aq)
+        .is_some_and(|host_object| std::mem::take(&mut host_object.start_notification_due));
+    if due {
+        notify_aq_is_running(env, in_aq);
+    }
+}
+
 pub fn AudioQueueStart(
     env: &mut Environment,
     in_aq: AudioQueueRef,
@@ -2998,8 +3059,9 @@ pub fn AudioQueueStart(
     {
         if host_object.offline_render_format.is_some() {
             host_object.is_running = AudioQueueIsRunning::Running;
+            host_object.started = true;
+            host_object.start_notification_due = true;
             host_object.device_epoch = Some(std::time::Instant::now());
-            notify_aq_is_running(env, in_aq);
             return 0;
         }
     }
@@ -3030,7 +3092,7 @@ pub fn AudioQueueStart(
             );
             return kAudioQueueErr_InvalidProperty;
         };
-        host_object.is_running = AudioQueueIsRunning::Running;
+        host_object.is_running = host_object.start_state();
         host_object.device_epoch = Some(std::time::Instant::now());
         unsafe { context.SourcePlay(al_source) };
         let err = unsafe { context.GetError() };
@@ -3047,6 +3109,8 @@ pub fn AudioQueueStart(
             log_once!("Audio: AudioQueueStart({:?}) started with no queued audio buffers", in_aq);
         }
         log_dbg!("Audio: AudioQueueStart({:?}), source={}, queued={}", in_aq, al_source, queued);
+        host_object.started = true;
+        host_object.start_notification_due = true;
     } else {
         log!(
             "AudioQueueStart: Unsupported format {:?}, not starting",
@@ -3054,8 +3118,6 @@ pub fn AudioQueueStart(
         );
         return kAudioQueueErr_InvalidProperty;
     }
-
-    notify_aq_is_running(env, in_aq);
 
     0 // success
 }
@@ -3092,6 +3154,7 @@ pub fn AudioQueuePause(env: &mut Environment, in_aq: AudioQueueRef) -> OSStatus 
 
 fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
     AudioQueueReset(env, in_aq);
+    let mut was_started = false;
     if let Some(host_object) = State::get(&mut env.framework_state)
         .audio_queues
         .get_mut(&in_aq)
@@ -3104,6 +3167,10 @@ fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
             mic::stop();
         }
         host_object.is_running = AudioQueueIsRunning::Stopped;
+        // The listeners hear about the stop below; a start they have not
+        // heard about yet is over.
+        host_object.start_notification_due = false;
+        was_started = std::mem::take(&mut host_object.started);
         // The device timeline is invalid while stopped: Apple's
         // AudioQueueDeviceGetCurrentTime returns kAudioQueueErr_InvalidRunState.
         // The queue's own timeline is relative to its next start, so it
@@ -3112,7 +3179,11 @@ fn finish_stopping_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
         host_object.device_epoch_sample_time = 0.0;
     }
 
-    notify_aq_is_running(env, in_aq);
+    // "A notification is sent when the audio queue starts or stops", so not for
+    // a queue that was stopped already. Listeners may stop the queue again.
+    if was_started {
+        notify_aq_is_running(env, in_aq);
+    }
 }
 
 /// AudioQueueStart for input queues. Returns `Some(status)` when the queue
@@ -3141,9 +3212,6 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
     // reference), so only acquire the stream once per Stop..Start cycle.
     host_object.is_running = AudioQueueIsRunning::Running;
     host_object.device_epoch = Some(std::time::Instant::now());
-    // Recording starts "now": skip anything captured before this moment.
-    host_object.input_host_cursor =
-        mic::total_samples() as f64 + f64::from(host_object.input_delay);
     if !host_object.input_capture_ref {
         host_object.input_capture_ref = true;
         if !mic::start() {
@@ -3154,10 +3222,12 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
             );
         }
     }
+    // Recording starts "now": skip anything captured before this moment.
+    host_object.input_host_cursor =
+        mic::total_samples() as f64 + f64::from(host_object.input_delay);
 
-    // The state borrow ends with the last use of host_object, so guest
-    // code (the property listeners) can run now.
-    notify_aq_is_running(env, in_aq);
+    host_object.started = true;
+    host_object.start_notification_due = true;
 
     Some(0)
 }
@@ -3199,10 +3269,9 @@ pub fn AudioQueueStop(env: &mut Environment, in_aq: AudioQueueRef, in_immediate:
 
             host_object.is_running = AudioQueueIsRunning::Stopping;
         } else {
-            log_dbg!(
-                "Ignoring asynchronous AudioQueueStop for {:?} (already stopped).",
-                in_aq
-            );
+            log_dbg!("Asynchronous AudioQueueStop for {:?} before its start.", in_aq);
+
+            host_object.stop_after_queued_buffers = !host_object.buffer_queue.is_empty();
         }
     }
 
@@ -3240,6 +3309,7 @@ fn AudioQueueReset(env: &mut Environment, in_aq: AudioQueueRef) -> OSStatus {
     }
 
     host_object.buffer_queue.clear();
+    host_object.stop_after_queued_buffers = false;
     host_object.offline_pcm.clear();
     // Whatever's enqueued next needn't follow on from what came before.
     host_object.frame_decoder = None;
@@ -3422,6 +3492,9 @@ pub fn AudioQueueNewInput(
         buffer_queue: VecDeque::new(),
         buffer_packet_descs: HashMap::new(),
         is_running: AudioQueueIsRunning::Stopped,
+        start_notification_due: false,
+        started: false,
+        stop_after_queued_buffers: false,
         al_source: None,
         al_unused_buffers: Vec::new(),
         aq_is_running_proc: None,
@@ -3969,5 +4042,156 @@ mod offline_render_tests {
         let (al_fmt24, _, pcm24) = decode_buffer_from_bytes(&le24, &[0x99, 0x34, 0x12], &[]);
         assert_eq!(al_fmt24, al::AL_FORMAT_MONO16);
         assert_eq!(pcm24, [0x34, 0x12]);
+    }
+}
+
+#[cfg(test)]
+mod pcm32_tests {
+    use super::pcm32_to_i16;
+    use crate::frameworks::core_audio_types::kAudioFormatFlagIsSignedInteger;
+
+    #[test]
+    fn fixed_point_samples_keep_their_level() {
+        let plain = kAudioFormatFlagIsSignedInteger;
+        assert_eq!(pcm32_to_i16(1 << 30, plain), 16384);
+        let canonical = plain | (24 << 7);
+        assert_eq!(pcm32_to_i16(1 << 23, canonical), 16384);
+        assert_eq!(pcm32_to_i16(-(1 << 23), canonical), -16384);
+        // Headroom above full scale clips instead of wrapping around.
+        assert_eq!(pcm32_to_i16(3 << 24, canonical), i16::MAX);
+    }
+}
+
+#[cfg(test)]
+mod start_and_stop_tests {
+    use super::*;
+    use crate::frameworks::core_audio_types::kAudioFormatFlagIsSignedInteger;
+
+    fn with_queue(test: impl FnOnce(&mut Environment, AudioQueueRef, AudioQueueBufferRef)) {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+
+        let format = env.mem.alloc_and_write(AudioStreamBasicDescription {
+            sample_rate: 44100.0,
+            format_id: kAudioFormatLinearPCM,
+            format_flags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+            bytes_per_packet: 2,
+            frames_per_packet: 1,
+            bytes_per_frame: 2,
+            channels_per_frame: 1,
+            bits_per_channel: 16,
+            _reserved: 0,
+        });
+        // Never called: these tests don't run the queue's run loop.
+        let callback = GuestFunction::from_addr_with_thumb_bit(0);
+        let out_queue = env.mem.alloc_and_write(Ptr::null());
+        let status = AudioQueueNewOutput(
+            env,
+            format.cast_const(),
+            callback,
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::null(),
+            0,
+            out_queue,
+        );
+        assert_eq!(status, 0);
+        let queue = env.mem.read(out_queue);
+        let out_buffer = env.mem.alloc_and_write(Ptr::null());
+        assert_eq!(AudioQueueAllocateBuffer(env, queue, 64, out_buffer), 0);
+        let buffer = env.mem.read(out_buffer);
+
+        test(env, queue, buffer);
+    }
+
+    fn host_object(env: &mut Environment, queue: AudioQueueRef) -> &mut AudioQueueHostObject {
+        State::get(&mut env.framework_state)
+            .audio_queues
+            .get_mut(&queue)
+            .unwrap()
+    }
+
+    /// The listeners must not run inside `AudioQueueStart`: "A notification is
+    /// sent when the associated audio queue starts or stops, which may occur
+    /// sometime after the `AudioQueueStart` or `AudioQueueStop` function is
+    /// called."
+    /// <https://developer.apple.com/documentation/audiotoolbox/kaudioqueueproperty_isrunning>
+    #[test]
+    fn start_leaves_the_notification_to_the_run_loop() {
+        with_queue(|env, queue, _buffer| {
+            // An offline queue needs no sound device.
+            let queue_object = host_object(env, queue);
+            queue_object.offline_render_format = Some(queue_object.format);
+            assert_eq!(AudioQueueStart(env, queue, Ptr::null()), 0);
+            assert!(host_object(env, queue).start_notification_due);
+
+            deliver_start_notification(env, queue);
+            assert!(!host_object(env, queue).start_notification_due);
+        });
+    }
+
+    /// Talking Carl's listener calls `AudioQueueStop` when the queue stops.
+    #[test]
+    fn listeners_hear_about_each_change_once() {
+        with_queue(|env, queue, _buffer| {
+            // ldr r3, [r0]; adds r3, #1; str r3, [r0]; bx lr
+            let code: MutPtr<u32> = env.mem.alloc(8).cast();
+            env.mem.write(code, 0x3301_6803u32);
+            env.mem.write(code + 1, 0x4770_6003u32);
+            let listener = GuestFunction::from_addr_with_thumb_bit(code.to_bits() | 1);
+            let calls = env.mem.alloc_and_write(0u32);
+            let status = AudioQueueAddPropertyListener(
+                env,
+                queue,
+                kAudioQueueProperty_IsRunning,
+                listener,
+                calls.cast(),
+            );
+            assert_eq!(status, 0);
+
+            assert_eq!(AudioQueueStop(env, queue, true), 0);
+            assert_eq!(env.mem.read(calls), 0);
+
+            let queue_object = host_object(env, queue);
+            queue_object.offline_render_format = Some(queue_object.format);
+            assert_eq!(AudioQueueStart(env, queue, Ptr::null()), 0);
+            assert_eq!(env.mem.read(calls), 0);
+            deliver_start_notification(env, queue);
+            assert_eq!(env.mem.read(calls), 1);
+
+            for _ in 0..2 {
+                assert_eq!(AudioQueueStop(env, queue, true), 0);
+                assert_eq!(env.mem.read(calls), 2);
+            }
+        });
+    }
+
+    /// Apple's SpeakHere sample stops its queue asynchronously from the buffer
+    /// callback, which also runs while the buffers are filled for the start.
+    #[test]
+    fn asynchronous_stop_before_the_start_plays_the_queued_buffers() {
+        with_queue(|env, queue, buffer| {
+            // With nothing queued there is nothing to stop after.
+            assert_eq!(AudioQueueStop(env, queue, false), 0);
+            assert!(host_object(env, queue).start_state() == AudioQueueIsRunning::Running);
+
+            let enqueue = |env: &mut Environment| {
+                AudioQueueEnqueueBuffer(env, queue, buffer, 0, Ptr::null())
+            };
+            assert_eq!(enqueue(env), 0);
+            assert_eq!(AudioQueueStop(env, queue, false), 0);
+            assert!(host_object(env, queue).start_state() == AudioQueueIsRunning::Stopping);
+
+            // Audio that follows the stop belongs to the next playback.
+            assert_eq!(AudioQueueStop(env, queue, false), 0);
+            assert_eq!(enqueue(env), 0);
+            assert!(host_object(env, queue).start_state() == AudioQueueIsRunning::Running);
+        });
     }
 }
