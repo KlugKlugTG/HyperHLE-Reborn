@@ -8593,6 +8593,23 @@ int test_weak_reference_during_dealloc(void) {
   return weakSlot ? -4 : 0;
 }
 
+int test_NSEnumerator_allObjects(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSArray *array = [NSArray arrayWithObjects:@"a", @"b", @"c", nil];
+  id enumerator = [array objectEnumerator];
+  int result = 0;
+  if ([enumerator nextObject] != [array objectAtIndex:0])
+    result = -1;
+  // Only what was not enumerated yet, and nothing is left afterwards.
+  NSArray *rest = [enumerator allObjects];
+  if ([rest count] != 2 || [rest objectAtIndex:1] != [array objectAtIndex:2])
+    result = -2;
+  if ([enumerator nextObject] || [[enumerator allObjects] count] != 0)
+    result = -3;
+  [pool drain];
+  return result;
+}
+
 int test_stringByAppending_is_autoreleased(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *appended = [[@"ab" stringByAppendingString:@"cd"] retain];
@@ -10514,6 +10531,7 @@ struct {
     FUNC_DEF(test_stringByReplacingCharactersInRange),
     FUNC_DEF(test_stringByAppending_is_autoreleased),
     FUNC_DEF(test_weak_reference_during_dealloc),
+    FUNC_DEF(test_NSEnumerator_allObjects),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),

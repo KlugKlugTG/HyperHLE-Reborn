@@ -1318,7 +1318,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @end
 
-@implementation NSDirectoryEnumerator: NSObject
+@implementation NSDirectoryEnumerator: NSEnumerator
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     // Дефолтная пустышка, реальные данные уже заполняются в твоем
