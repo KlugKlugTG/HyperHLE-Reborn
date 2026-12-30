@@ -19,7 +19,7 @@ use crate::Environment;
 type thread_act_t = mach_port_t;
 
 const ARM_THREAD_STATE: thread_state_flavor_t = 1;
-const MACHINE_THREAD_STATE: thread_state_flavor_t = ARM_THREAD_STATE;
+const ARM_THREAD_STATE32: thread_state_flavor_t = 9;
 
 #[repr(C, packed)]
 struct arm_thread_state {
@@ -30,6 +30,25 @@ struct arm_thread_state {
     cpsr: u32,
 }
 unsafe impl SafeRead for arm_thread_state {}
+
+/// `arm_unified_thread_state_t`: a header, then a union of the 32-bit and the
+/// (larger) 64-bit state.
+///
+/// <https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/arm/thread_status.h>
+#[repr(C, packed)]
+struct arm_unified_thread_state {
+    flavor: thread_state_flavor_t,
+    count: mach_msg_type_number_t,
+    ts_32: arm_thread_state,
+    rest_of_ts_64: [u32; 51],
+}
+unsafe impl SafeRead for arm_unified_thread_state {}
+
+const ARM_THREAD_STATE32_COUNT: mach_msg_type_number_t =
+    guest_size_of::<arm_thread_state>() / guest_size_of::<integer_t>();
+const ARM_UNIFIED_THREAD_STATE_COUNT: mach_msg_type_number_t =
+    guest_size_of::<arm_unified_thread_state>() / guest_size_of::<integer_t>();
+const _: () = assert!(ARM_THREAD_STATE32_COUNT == 17 && ARM_UNIFIED_THREAD_STATE_COUNT == 70);
 
 fn thread_get_state(
     env: &mut Environment,
@@ -46,12 +65,31 @@ fn thread_get_state(
     let Some(thread_id) = live_thread_id(env, target_thread) else {
         return KERN_INVALID_ARGUMENT;
     };
-    let size = guest_size_of::<arm_thread_state>();
-    let out_size_expected = size / guest_size_of::<integer_t>();
-    if flavor != MACHINE_THREAD_STATE
-        || !guest_range_is_valid(&env.mem, old_state.to_bits(), size)
-        || !guest_range_is_valid(&env.mem, old_state_count.to_bits(), guest_size_of::<integer_t>())
-        || env.mem.read(old_state_count) < out_size_expected
+    if !guest_range_is_valid(
+        &env.mem,
+        old_state_count.to_bits(),
+        guest_size_of::<integer_t>(),
+    ) {
+        return KERN_INVALID_ARGUMENT;
+    }
+    let count = env.mem.read(old_state_count);
+    // Code built with a newer SDK passes a larger buffer and expects a header
+    // before the registers. A garbage collector that finds the registers
+    // elsewhere takes the PC for the SP and scans everything up to the stack.
+    // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/arm64/status.c
+    let unified = flavor == ARM_THREAD_STATE && count >= ARM_UNIFIED_THREAD_STATE_COUNT;
+    let out_count = if unified {
+        ARM_UNIFIED_THREAD_STATE_COUNT
+    } else {
+        ARM_THREAD_STATE32_COUNT
+    };
+    if !matches!(flavor, ARM_THREAD_STATE | ARM_THREAD_STATE32)
+        || count < out_count
+        || !guest_range_is_valid(
+            &env.mem,
+            old_state.to_bits(),
+            out_count * guest_size_of::<integer_t>(),
+        )
     {
         return KERN_INVALID_ARGUMENT;
     }
@@ -74,8 +112,18 @@ fn thread_get_state(
         pc: regs[crate::cpu::Cpu::PC],
         cpsr,
     };
-    env.mem.write(old_state.cast(), state);
-    env.mem.write(old_state_count, out_size_expected);
+    if unified {
+        let state = arm_unified_thread_state {
+            flavor: ARM_THREAD_STATE32,
+            count: ARM_THREAD_STATE32_COUNT,
+            ts_32: state,
+            rest_of_ts_64: [0; 51],
+        };
+        env.mem.write(old_state.cast(), state);
+    } else {
+        env.mem.write(old_state.cast(), state);
+    }
+    env.mem.write(old_state_count, out_count);
 
     KERN_SUCCESS
 }

@@ -1949,6 +1949,9 @@ int test_NSBundle_resource_subdirectory(void) {
 // TODO: include from <mach/thread_act.h> once available in the common-sdk
 extern kern_return_t thread_suspend(mach_port_t target_act);
 extern kern_return_t thread_resume(mach_port_t target_act);
+extern kern_return_t thread_get_state(mach_port_t target_act, int flavor,
+                                      natural_t *old_state,
+                                      natural_t *old_state_count);
 extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
                                  integer_t *thread_info_out,
                                  natural_t *thread_info_out_cnt);
@@ -3655,6 +3658,27 @@ int test_thread_suspend_resume() {
     return -5;
   if (thr_info.run_state != TH_STATE_WAITING)
     return -6;
+
+  // Collectors find the stacks to scan like this. A buffer with room for a
+  // 64-bit state gets a header: ARM_THREAD_STATE32 and its count.
+  // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/arm64/status.c
+  natural_t legacy[17], unified[70], plain[70];
+  natural_t legacy_count = 17, unified_count = 70, plain_count = 70;
+  if (thread_get_state(thr_port, 1, legacy, &legacy_count) != KERN_SUCCESS ||
+      thread_get_state(thr_port, 1, unified, &unified_count) != KERN_SUCCESS ||
+      thread_get_state(thr_port, 9, plain, &plain_count) != KERN_SUCCESS)
+    return -10;
+  if (legacy_count != 17 || unified_count != 70 || plain_count != 17 ||
+      unified[0] != 9 || unified[1] != 17 ||
+      memcmp(unified + 2, legacy, sizeof(legacy)) != 0 ||
+      memcmp(plain, legacy, sizeof(legacy)) != 0)
+    return -11;
+  natural_t stack_end = (natural_t)pthread_get_stackaddr_np(thr);
+  if (legacy[13] >= stack_end || stack_end - legacy[13] > 0x100000)
+    return -12;
+  legacy_count = 16;
+  if (thread_get_state(thr_port, 1, legacy, &legacy_count) == KERN_SUCCESS)
+    return -13;
 
   // Post the semaphore while the thread is suspended - it should not wake up.
   sem_post(thread_suspend_semaphore);
