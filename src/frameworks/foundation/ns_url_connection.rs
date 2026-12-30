@@ -12,6 +12,7 @@
 //! on the guest run loop. The app-specific fake-success override is retained.
 
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::frameworks::foundation::ns_url_session::responds_to;
 use crate::frameworks::foundation::url_loading;
 use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
 use crate::objc::{
@@ -105,17 +106,6 @@ fn invoke_completion_handler(
     let invoke = GuestFunction::from_addr_with_thumb_bit(invoke_addr);
     let block_arg: ConstVoidPtr = handler.cast_const().cast();
     let _: () = invoke.call_from_host(env, (block_arg, response, data, error));
-}
-
-fn responds_to(env: &mut crate::Environment, target: id, selector_name: &str) -> bool {
-    if target == nil {
-        return false;
-    }
-    let sel = env
-        .objc
-        .lookup_selector(selector_name)
-        .unwrap_or_else(|| env.objc.register_host_selector(selector_name.to_string(), &mut env.mem));
-    msg![env; target respondsToSelector:sel]
 }
 
 /// Finish the connection exactly once and deliver the result on the guest
