@@ -11,6 +11,7 @@ use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant}
 use crate::frameworks::foundation::ns_error::{NSCocoaErrorDomain, NSFileReadNoSuchFileError};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::fs::{FsError, GuestPath, GuestPathBuf};
+use crate::libc::sys::mount;
 use crate::mem::{ConstPtr, MutPtr, Ptr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject,
@@ -130,6 +131,18 @@ pub const CONSTANTS: ConstantExports = &[
     (
         "_NSFileSystemSize",
         HostConstant::NSString(NSFileSystemSize),
+    ),
+    (
+        "_NSFileSystemNodes",
+        HostConstant::NSString(NSFileSystemNodes),
+    ),
+    (
+        "_NSFileSystemFreeNodes",
+        HostConstant::NSString(NSFileSystemFreeNodes),
+    ),
+    (
+        "_NSFileSystemNumber",
+        HostConstant::NSString(NSFileSystemNumber),
     ),
     ("_NSFileType", HostConstant::NSString(NSFileType)),
     (
@@ -1202,21 +1215,28 @@ pub const CLASSES: ClassExports = objc_classes! {
         return nil;
     }
 
-    // Return dummy file system attributes
+    // touchHLE exposes a single filesystem, the same one as statfs().
+    // https://developer.apple.com/documentation/foundation/filemanager/attributesoffilesystem(forpath:)
     let dict: id = msg_class![env; NSMutableDictionary dictionary];
-
-    let size_num: id = msg_class![env; NSNumber numberWithUnsignedLongLong:(1024 * 1024 * 1024 * 16_u64)];
-    // 16GB
-    let size_key = get_static_str(env, NSFileSystemSize);
-    () = msg![env; dict setObject:size_num forKey:size_key];
-
-    let free_num: id = msg_class![env; NSNumber numberWithUnsignedLongLong:(1024 * 1024 * 1024 * 8_u64)];
-    // 8GB
-    let free_key = get_static_str(env, NSFileSystemFreeSize);
-    () = msg![env; dict setObject:free_num forKey:free_key];
+    for (key, value) in [
+        (NSFileSystemSize, mount::FILESYSTEM_SIZE),
+        (NSFileSystemFreeSize, mount::FILESYSTEM_FREE_SIZE),
+        (NSFileSystemNodes, mount::FILESYSTEM_NODES),
+        (NSFileSystemFreeNodes, mount::FILESYSTEM_FREE_NODES),
+    ] {
+        let key = get_static_str(env, key);
+        let value: id = msg_class![env; NSNumber numberWithUnsignedLongLong:value];
+        () = msg![env; dict setObject:value forKey:key];
+    }
 
     let dict_imm = msg![env; dict copy];
     autorelease(env, dict_imm)
+}
+
+// Deprecated in iPhone OS 2.0, but early apps still use it.
+- (id)fileSystemAttributesAtPath:(id)path {
+    let error: MutPtr<id> = Ptr::null();
+    msg![env; this attributesOfFileSystemForPath:path error:error]
 }
 
 - (bool)setAttributes:(id)attributes
