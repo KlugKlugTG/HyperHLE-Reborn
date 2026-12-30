@@ -15,7 +15,6 @@ jobs:
       matrix:
         include:
           - {name: head, ref: ''}
-          - {name: before, ref: cf9c5076a0366a18c2a938f1d9c94468d4076e6a}
     env:
       CFLAGS: -std=gnu17
       CARGO_PROFILE_RELEASE_LTO: "off"
