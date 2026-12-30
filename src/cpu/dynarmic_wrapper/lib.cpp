@@ -39,6 +39,9 @@ bool touchHLE_cpu_write_u8(touchHLE_Mem *mem, VAddr addr, std::uint8_t value);
 bool touchHLE_cpu_write_u16(touchHLE_Mem *mem, VAddr addr, std::uint16_t value);
 bool touchHLE_cpu_write_u32(touchHLE_Mem *mem, VAddr addr, std::uint32_t value);
 bool touchHLE_cpu_write_u64(touchHLE_Mem *mem, VAddr addr, std::uint64_t value);
+// Try to serve a host call without leaving the JIT. Returns false if the call
+// needs the general path. The guest registers may be read and written.
+bool touchHLE_cpu_try_leaf_call(void *host_env, std::uint32_t svc);
 struct touchHLE_DynarmicContext {
   std::array<std::uint32_t, 16> regs;
   std::array<std::uint32_t, 64> extregs;
@@ -57,6 +60,8 @@ public:
   touchHLE_Mem *mem = nullptr;
   std::uint64_t ticks_remaining;
   uint32_t halting_svc;
+  // Passed to touchHLE_cpu_try_leaf_call(). Null when that is disabled.
+  void *host_env = nullptr;
   // The dynarmic page table, when direct memory access is in use. Every
   // non-null entry holds the base of the contiguous guest address space
   // (absolute_offset_page_table is always enabled by the wrapper); null
@@ -377,7 +382,32 @@ private:
     cpu->Regs()[15] = pc + (thumb16 ? 2 : 4);
     ExceptionRaised(pc, Dynarmic::A32::Exception::UndefinedInstruction);
   }
+  bool try_leaf_call(std::uint32_t svc) {
+#if defined(__aarch64__) && (defined(__GNUC__) || defined(__clang__))
+    // The arm64 backend runs callbacks with the guest's FPCR. Host code
+    // expects the default rounding and denormal modes (x86-64 already
+    // switches MXCSR around callbacks).
+    std::uint64_t fpcr;
+    __asm__ volatile("mrs %0, fpcr" : "=r"(fpcr));
+    if (fpcr != 0) {
+      __asm__ volatile("msr fpcr, %0" : : "r"(std::uint64_t{0}));
+    }
+    const bool done = touchHLE_cpu_try_leaf_call(host_env, svc);
+    if (fpcr != 0) {
+      __asm__ volatile("msr fpcr, %0" : : "r"(fpcr));
+    }
+    return done;
+#else
+    return touchHLE_cpu_try_leaf_call(host_env, svc);
+#endif
+  }
   void CallSVC(std::uint32_t svc) override {
+    // The registers and PC have been written back to the JIT state at this
+    // point, and the code after an SVC reloads them, so returning without a
+    // halt continues at whatever state the call left behind.
+    if (host_env != nullptr && try_leaf_call(svc)) {
+      return;
+    }
     halting_svc = svc;
     cpu->HaltExecution(HaltReasonSvc);
   }
@@ -624,8 +654,10 @@ public:
     *context = tmp;
   }
 
-  std::int32_t run_or_step(touchHLE_Mem *mem, std::uint64_t *ticks) {
+  std::int32_t run_or_step(touchHLE_Mem *mem, std::uint64_t *ticks,
+                           void *host_env) {
     env.mem = mem;
+    env.host_env = host_env;
     Dynarmic::HaltReason hr;
     if (ticks) {
       env.ticks_remaining = *ticks;
@@ -720,7 +752,8 @@ void touchHLE_DynarmicWrapper_invalidate_cache_range(DynarmicWrapper *cpu,
 
 std::int32_t touchHLE_DynarmicWrapper_run_or_step(DynarmicWrapper *cpu,
                                                   touchHLE_Mem *mem,
-                                                  std::uint64_t *ticks) {
+                                                  std::uint64_t *ticks,
+                                                  void *host_env) {
   // The guest can steer the emulated PC into data, and Dynarmic reports
   // anything it cannot compile by failing an assertion (see
   // externals/mcl/src/assert.cpp in the vendored copy, which throws instead of
@@ -730,7 +763,7 @@ std::int32_t touchHLE_DynarmicWrapper_run_or_step(DynarmicWrapper *cpu,
   // an actionable log line naming the fault.
   static std::atomic_bool reported = false;
   try {
-    return cpu->run_or_step(mem, ticks);
+    return cpu->run_or_step(mem, ticks, host_env);
   } catch (const std::exception &e) {
     if (!reported.exchange(true)) {
       std::fprintf(stderr,
