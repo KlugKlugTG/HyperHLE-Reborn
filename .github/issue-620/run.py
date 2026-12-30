@@ -140,6 +140,6 @@ for l in tl:
 print("--- tail"); print("\n".join(l[:260] for l in log.splitlines()[-18:]))
 print("--- tap tail"); print("\n".join((out / "tap.log").read_text(errors="replace").splitlines()[-14:]))
 import base64
-sh("bash", "-c", "cd results/shots && montage step0[0-9].png -tile 9x1 -geometry 190x285+2+2 -quality 55 /tmp/sheet.jpg")
+sh("bash", "-c", "cd results/shots && montage step0[0-9].png -tile 10x1 -geometry 190x285+2+2 -quality 55 /tmp/sheet.jpg")
 b = base64.b64encode(open("/tmp/sheet.jpg", "rb").read()).decode()
 print("SHEET-BEGIN"); print("\n".join(b[k:k + 4000] for k in range(0, len(b), 4000))); print("SHEET-END")

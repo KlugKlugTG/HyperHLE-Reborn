@@ -2,7 +2,7 @@
 name: Issue 620 diagnostics
 on:
   push:
-    branches: ["fix/620-audio-input-storekit-freespace"]
+    branches: ["tmp/620-screens"]
 permissions:
   contents: read
 defaults:
@@ -81,7 +81,7 @@ jobs:
       max-parallel: 16
       matrix:
         build: [fixed]
-        game: [ben-3, carl]
+        game: [ben-3]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
