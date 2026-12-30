@@ -680,6 +680,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let title_str: String = if raw_title.is_empty() { "Alert".into() } else { raw_title };
     let message_str: String = raw_message;
+    log!("UIAlertView: {:?}: {:?}", title_str, message_str);
 
     let btn_count: NSUInteger = msg![env; buttons count];
     let mut btn_strings: Vec<String> = Vec::new();

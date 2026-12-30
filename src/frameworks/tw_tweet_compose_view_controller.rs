@@ -7,9 +7,13 @@
 #![allow(dead_code)]
 //! `TWTweetComposeViewController`.
 
+use crate::abi::CallFromHost;
 use crate::frameworks::foundation::NSInteger;
+use crate::frameworks::uikit::ui_activity::block_invoke;
+use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
 use crate::objc::{
-    id, msg, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, objc_retainBlock,
+    release, retain, ClassExports, HostObject, NSZonePtr,
 };
 
 // Константы результатов, которые Twitter возвращает в completionHandler
@@ -20,12 +24,13 @@ const TWTweetComposeViewControllerResultDone: NSInteger = 1;
 
 #[derive(Default)]
 struct TWTweetComposeViewControllerHostObject {
+    superclass: UIViewControllerHostObject,
     /// TWTweetComposeViewControllerCompletionHandler (блок)
     completion_handler: id,
     /// NSString*
     initial_text: id,
 }
-impl HostObject for TWTweetComposeViewControllerHostObject {}
+impl_HostObject_with_superclass!(TWTweetComposeViewControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -38,10 +43,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation TWTweetComposeViewController: UIViewController
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(TWTweetComposeViewControllerHostObject {
-        completion_handler: nil,
-        initial_text: nil,
-    });
+    let host_object = Box::<TWTweetComposeViewControllerHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
@@ -54,10 +56,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 // https://developer.apple.com/documentation/twitter/twtweetcomposeviewcontroller/1622184-cansendtweet
 + (bool)canSendTweet {
     false
-}
-
-- (id)init {
-    this
 }
 
 - (())dealloc {
@@ -108,8 +106,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // В Objective-C блоки всегда должны копироваться (copy), а не просто
     // удерживаться (retain)
     let copied_handler: id = if handler != nil {
-        msg![env;
-        handler copy]
+        objc_retainBlock(env, handler)
     } else {
         nil
     };
@@ -124,32 +121,30 @@ pub const CLASSES: ClassExports = objc_classes! {
     log!("TWTweetComposeViewController viewDidLoad: (UI not shown)");
 }
 
-- (())viewWillAppear:(bool)_animated {
-    log!("TWTweetComposeViewController viewWillAppear: simulating instant closure");
-
-    let handler = env.objc.borrow::<TWTweetComposeViewControllerHostObject>(this).completion_handler;
-    if handler != nil {
-        // Примечание: Для честного вызова Objective-C блока (вместо делегата)
-        // из Rust нужно использовать
-        // внутреннее FFI эмулятора (вызов указателя функции).
-        // Чтобы избежать паник компилятора из-за
-        // разницы в версиях touchHLE, мы оставляем логирование.
-        // Игра не зависнет, так как
-        // окно будет считаться "закрытым" через базовый UIViewController.
-        log!("TWTweetComposeViewController: Completion handler is present. Simulating result 'Done'.");
+- (())viewDidAppear:(bool)animated {
+    () = msg_super![env; this viewDidAppear:animated];
+    // There is no Twitter account, so act as if the user cancelled.
+    // https://developer.apple.com/documentation/twitter/twtweetcomposeviewcontroller/completionhandler
+    retain(env, this);
+    let handler = std::mem::replace(
+        &mut env
+            .objc
+            .borrow_mut::<TWTweetComposeViewControllerHostObject>(this)
+            .completion_handler,
+        nil,
+    );
+    let presenter: id = msg![env; this presentingViewController];
+    if presenter != nil {
+        () = msg![env; presenter dismissViewControllerAnimated:animated completion:nil];
     }
-}
-
-- (())viewDidAppear:(bool)_animated {
-    // Уже "закрыто"
-}
-
-- (())presentModalViewController:(id)_vc animated:(bool)_animated {
-    log!("TWTweetComposeViewController presentModalViewController");
-}
-
-- (())dismissModalViewControllerAnimated:(bool)_animated {
-    log!("TWTweetComposeViewController dismissModalViewControllerAnimated");
+    if let Some(invoke) = block_invoke(env, handler) {
+        let _: () = invoke.call_from_host(
+            env,
+            (handler, TWTweetComposeViewControllerResultCancelled),
+        );
+    }
+    release(env, handler);
+    release(env, this);
 }
 
 @end

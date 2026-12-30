@@ -13,15 +13,16 @@
 //! The emulator never contacts Apple or creates a genuine signed receipt.
 //! Apps may still make their usual network calls with the synthetic receipt.
 //!
-//! With emulation disabled (Cheat Engine inactive — the default), every
-//! entry point behaves exactly like the original pre-emulation stubs:
-//! `canMakePayments` is false, `addPayment:` notifies the observer with an
-//! empty transaction array, and nothing is fabricated — no transactions,
-//! no receipts, no product responses.
+//! With emulation disabled (Cheat Engine inactive — the default), the queue
+//! behaves like a device where purchases are not allowed: `canMakePayments`
+//! is false and `addPayment:` leads to a transaction in the *failed* state.
+//! Apps wait for that transaction to dismiss their "purchasing" screen.
+//! Nothing is ever granted: no purchased transactions and no receipts.
 
 use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};
 use crate::frameworks::store_kit::{
-    emulation_enabled, SK_PAYMENT_TRANSACTION_STATE_PURCHASED,
+    emulation_enabled, store_kit_error, SK_ERROR_PAYMENT_NOT_ALLOWED,
+    SK_PAYMENT_TRANSACTION_STATE_FAILED, SK_PAYMENT_TRANSACTION_STATE_PURCHASED,
     SK_PAYMENT_TRANSACTION_STATE_RESTORED,
 };
 use crate::objc::{
@@ -197,6 +198,8 @@ struct SKPaymentTransactionHostObject {
     payment: id,
     original_transaction: id,
     transaction_date: id,
+    /// Only set in the failed state.
+    error: id,
 }
 impl HostObject for SKPaymentTransactionHostObject {}
 
@@ -230,6 +233,26 @@ fn make_transaction(
     if original_transaction != nil {
         retain(env, original_transaction);
     }
+    transaction
+}
+
+/// Create a failed transaction for `payment`, owned by the caller.
+fn make_failed_transaction(env: &mut Environment, payment: id) -> id {
+    // StoreKit snapshots mutable payments when they enter the queue.
+    let payment: id = msg![env; payment copy];
+    let transaction = make_transaction(
+        env,
+        SK_PAYMENT_TRANSACTION_STATE_FAILED,
+        payment,
+        nil,
+        nil,
+    );
+    release(env, payment);
+    let error = store_kit_error(env, SK_ERROR_PAYMENT_NOT_ALLOWED);
+    retain(env, error);
+    env.objc
+        .borrow_mut::<SKPaymentTransactionHostObject>(transaction)
+        .error = error;
     transaction
 }
 
@@ -447,14 +470,29 @@ pub const CLASSES: ClassExports = objc_classes! {
     let identifier = identifier_string(env, identifier_object);
 
     if !emulation_enabled() {
-        // Cheat Engine inactive: exact pre-emulation stub behavior — notify
-        // the observer with an EMPTY transaction array. No transaction
-        // object is created, so nothing in the game can see a success.
-        log!("SKPaymentQueue addPayment: stubbed — failing transaction immediately");
-        let transactions = transaction_array(env, &[]);
-        for observer in observer_snapshot(env, this) {
-            deliver_to_observer(env, this, observer, transactions);
-        }
+        // The observer must see the payment fail, or apps wait forever.
+        // https://developer.apple.com/documentation/storekit/skpaymenttransactionstate/failed
+        log!(
+            "SKPaymentQueue addPayment: no App Store; product {:?} fails",
+            identifier
+        );
+        let transaction = make_failed_transaction(env, payment);
+        // The pending queue owns the reference until finishTransaction:.
+        env.objc
+            .borrow_mut::<SKPaymentQueueHostObject>(this)
+            .pending
+            .push(transaction);
+        // StoreKit answers asynchronously. Apps commonly show their progress
+        // screen only after addPayment: returns.
+        let selector = env.objc.register_host_selector(
+            "_touchHLE_deliverTransactionTimer:".to_string(),
+            &mut env.mem,
+        );
+        let _: id = msg_class![env; NSTimer scheduledTimerWithTimeInterval:0.05
+                                                                     target:this
+                                                                   selector:selector
+                                                                   userInfo:transaction
+                                                                    repeats:false];
         return;
     }
 
@@ -485,6 +523,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         identifier,
         count
     );
+    deliver_transactions(env, this, &[transaction]);
+}
+
+- (())_touchHLE_deliverTransactionTimer:(id)timer { // NSTimer*
+    let transaction: id = msg![env; timer userInfo];
+    // An observer may finish the transaction during delivery.
+    retain(env, transaction);
+    autorelease(env, transaction);
     deliver_transactions(env, this, &[transaction]);
 }
 
@@ -751,7 +797,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)error {
-    nil
+    env.objc
+        .borrow::<SKPaymentTransactionHostObject>(this)
+        .error
 }
 
 - (id)receipt {
@@ -796,19 +844,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let (transaction_identifier, payment, original_transaction, transaction_date) = {
+    let (transaction_identifier, payment, original_transaction, transaction_date, error) = {
         let host = env.objc.borrow::<SKPaymentTransactionHostObject>(this);
         (
             host.transaction_identifier,
             host.payment,
             host.original_transaction,
             host.transaction_date,
+            host.error,
         )
     };
     release(env, transaction_identifier);
     release(env, payment);
     release(env, original_transaction);
     release(env, transaction_date);
+    release(env, error);
     env.objc.dealloc_object(this, &mut env.mem)
 }
 
@@ -890,6 +940,36 @@ mod tests {
         assert!(length > 0);
         release(env, receipt);
         release(env, queue);
+    }
+
+    // https://developer.apple.com/documentation/storekit/skpaymenttransaction/error
+    #[test]
+    fn refused_payment_fails_with_an_error_and_no_receipt() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        let payment = payment_for_identifier(env, "test.product");
+        let transaction = make_failed_transaction(env, payment);
+
+        let state: NSInteger = msg![env; transaction transactionState];
+        assert_eq!(state, SK_PAYMENT_TRANSACTION_STATE_FAILED);
+        let error: id = msg![env; transaction error];
+        let code: NSInteger = msg![env; error code];
+        assert_eq!(code, SK_ERROR_PAYMENT_NOT_ALLOWED);
+        let receipt: id = msg![env; transaction transactionReceipt];
+        assert_eq!(receipt, nil);
+        let item: id = msg![env; transaction payment];
+        let product: id = msg![env; item productIdentifier];
+        assert_eq!(identifier_string(env, product), "test.product");
+
+        release(env, transaction);
+        release(env, pool);
     }
 
     #[test]
