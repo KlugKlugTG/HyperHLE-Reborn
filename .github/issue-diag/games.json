@@ -1,87 +1,17 @@
 {
  "baseline_artifact": 18208819981,
- "build": true,
+ "build": false,
  "games": {
-  "crash": {
-   "url": "https://archive.org/download/ios_40_42_ipa/Crash!_v1.0.3_os40.ipa",
-   "steps": [
-    "10:-",
-    "10:-",
-    "10:0.5,0.5",
-    "10:-",
-    "10:0.5,0.5",
-    "10:-",
-    "10:0.5,0.7",
-    "10:-"
-   ]
-  },
   "omnom": {
    "url": "https://archive.org/download/Om_Nom__Run_1.0.0_ios_9.0/Om_Nom__Run_1.0.0_ios_9.0.ipa",
    "steps": [
-    "20:-",
-    "20:-",
-    "30:-"
-   ]
-  },
-  "peggle": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.popcap.Peggle/Peggle-(com.popcap.Peggle)-6-(iOS_2.1)-0d36220bd84d570aeeeca293b07c05d7.ipa",
-   "steps": [
-    "8:-",
-    "10:0.5,0.5",
-    "5:-",
-    "2:text:NAME",
-    "3:key:Return",
-    "8:-",
-    "5:0.5,0.4",
-    "8:-"
-   ]
-  },
-  "shift": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.ea.nfss.bv/NFS%20Shift-(com.ea.nfss.bv)-1.0.0-(iOS_2.2.1)-32153e21c446cf87f9becaba9145a6c1.ipa",
-   "steps": [
-    "6:-",
-    "10:-",
-    "10:0.5,0.5",
-    "8:-",
-    "10:0.5,0.5",
-    "8:-",
-    "8:0.5,0.5",
+    "70:-",
     "10:-"
-   ]
-  },
-  "gravity": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%203/com.miniclip.gravityguy/Gravity%20Guy-(com.miniclip.gravityguy)-128-(iOS_3.0)-efeb9ee2c77bd5048b9a888d9a804ec5.ipa",
-   "steps": [
-    "8:-",
-    "8:0.5,0.5",
-    "6:-",
-    "6:0.5,0.5",
-    "6:-",
-    "6:0.3,0.5",
-    "8:-",
-    "2:0.5,0.5",
-    "3:-"
-   ]
-  },
-  "crayon": {
-   "url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/jp.co.hudson.crayonphysics_1.0.4_ios-2.2.1_crayon_3c08b40e.ipa",
-   "steps": [
-    "8:-",
-    "8:0.64,0.20",
-    "8:-",
-    "5:0.5,0.5",
-    "5:-"
-   ]
-  },
-  "blastoff": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.Halfbrick.BlastOff/BlastOff-(com.Halfbrick.BlastOff)-1.01-(iOS_2.2.1)-503e25c73e88ac26e691fedd58126b5d.ipa",
-   "steps": [
-    "8:-",
-    "8:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
+   ],
+   "args": [
+    "--gdb=127.0.0.1:9001"
+   ],
+   "gdb": "80 1f9d78=InitLoad 1f8a70=ApplySettings 1f8c66=Consent 1fab22=logo_show d2d1c=FirstLoad d368a=AudioFiles d4d48=Bundles 1568d8=load1 15719c=load2 e0274=InitPlugins 1f94dc=@LoadDone 1fa93c=@progress d477e=@LoadSceneAsync d4726=@LoadScene 1fcf94=@WriteError 20941e=@quit"
   }
  }
 }

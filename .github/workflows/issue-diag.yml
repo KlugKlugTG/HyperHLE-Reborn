@@ -109,6 +109,7 @@ jobs:
           while read -r s; do [ -n "$s" ] && export "${s?}"; done < <(cfg '.env[]?')
           export ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 TOUCHHLE_TRACE_TOUCHES=1
           mkdir -p results
+          g=$(cfg '.gdb // empty'); [ -z "$g" ] || { python3 .github/issue-diag/gdb.py $g > results/gdb.log 2>&1 & }
           xvfb-run -a -s "-screen 0 1280x960x24" timeout --kill-after=5s 900s \
             python3 dev-scripts/ai-tap-sequence.py /tmp/game.ipa --exe emulator/HyperHLE --cwd emulator \
             --out results/shots "${steps[@]}" --final-wait 5 -- --no-error-popup --overlay=off "${args[@]}" \
