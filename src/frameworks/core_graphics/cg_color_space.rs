@@ -196,6 +196,29 @@ fn CGColorSpaceCreateIndexed(
     space
 }
 
+/// The table of an indexed color space, converted to RGB.
+pub(super) fn rgb_palette(env: &mut Environment, space: CGColorSpaceRef) -> Option<Vec<[u8; 3]>> {
+    if space == nil || CGColorSpaceGetModel(env, space) != kCGColorSpaceModelIndexed {
+        return None;
+    }
+    let base = env.objc.borrow::<CGColorSpaceHostObject>(space).base;
+    let components = CGColorSpaceGetNumberOfComponents(env, base) as usize;
+    let palette = &env.objc.borrow::<CGColorSpaceHostObject>(space).palette;
+    let colors = palette.chunks_exact(components);
+    Some(
+        colors
+            .map(|color| match *color {
+                [gray] => [gray; 3],
+                [r, g, b] => [r, g, b],
+                [c, m, y, k] => [c, m, y].map(|ink| {
+                    (u16::from(255 - ink) * u16::from(255 - k) / 255) as u8
+                }),
+                _ => [0; 3],
+            })
+            .collect(),
+    )
+}
+
 fn CGColorSpaceGetBaseColorSpace(env: &mut Environment, space: CGColorSpaceRef) -> CGColorSpaceRef {
     if space == nil { nil } else { env.objc.borrow::<CGColorSpaceHostObject>(space).base }
 }

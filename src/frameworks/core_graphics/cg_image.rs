@@ -101,8 +101,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation _touchHLE_CGImage: NSObject
 
 - (())dealloc {
-    let color_space = env.objc.borrow::<CGImageHostObject>(this).color_space;
+    let host = env.objc.borrow::<CGImageHostObject>(this);
+    let color_space = host.color_space;
+    let provider = host.source.as_ref().map(|source| source.provider);
     CFRelease(env, color_space);
+    if let Some(provider) = provider {
+        cg_data_provider::CGDataProviderRelease(env, provider);
+    }
     env.objc.dealloc_object(this, &mut env.mem);
 }
 
@@ -136,8 +141,178 @@ struct CGImageHostObject {
     /// reports a different format for it (`CGImageIsMask` is true,
     /// `CGImageGetColorSpace` is NULL, one component per pixel).
     mask: Option<ImageMask>,
+    /// Set for images created by `CGImageCreate`.
+    source: Option<BitmapSource>,
 }
 impl HostObject for CGImageHostObject {}
+
+/// What `CGImageCreate` was given. Core Graphics doesn't copy the pixels, it
+/// reads them again whenever it draws. Emulators and video players rely on it:
+/// they draw into the memory behind one image, and hand out copies of that.
+/// <https://developer.apple.com/library/archive/qa/qa1509/_index.html>
+#[derive(Clone)]
+struct BitmapSource {
+    provider: CGDataProviderRef,
+    width: GuestUSize,
+    height: GuestUSize,
+    bits_per_component: GuestUSize,
+    bits_per_pixel: GuestUSize,
+    bytes_per_row: GuestUSize,
+    bitmap_info: CGBitmapInfo,
+    /// The colors of an indexed color space.
+    palette: Option<Vec<[u8; 3]>>,
+    /// Of the bytes that were decoded last.
+    checksum: u64,
+}
+
+fn checksum(bytes: &[u8]) -> u64 {
+    let (words, rest) = bytes.as_chunks::<8>();
+    let mix = |sum: u64, word: u64| (sum.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+    let sum = words.iter().fold(0, |sum, word| mix(sum, u64::from_le_bytes(*word)));
+    rest.iter().fold(sum, |sum, &byte| mix(sum, u64::from(byte)))
+}
+
+impl BitmapSource {
+    fn byte_count(&self) -> Option<usize> {
+        Some(self.bytes_per_row.checked_mul(self.height)? as usize)
+    }
+
+    /// Convert to premultiplied RGBA8.
+    fn decode(&self, src: &[u8]) -> Vec<u8> {
+        let alpha_info = self.bitmap_info & kCGBitmapAlphaInfoMask;
+        let byte_order = self.bitmap_info & kCGBitmapByteOrderMask;
+        let components = self.bits_per_pixel / self.bits_per_component;
+        let bytes_per_pixel = (self.bits_per_pixel / 8) as usize;
+        let (r, g, b, a) = rgb_pixel_offsets(alpha_info, byte_order, bytes_per_pixel);
+        let straight_alpha = matches!(alpha_info, kCGImageAlphaFirst | kCGImageAlphaLast);
+        let (width, height) = (self.width as usize, self.height as usize);
+        let mut dst = vec![0u8; width * height * 4];
+        let rows = src.chunks_exact(self.bytes_per_row as usize);
+        for (row, out) in rows.zip(dst.chunks_exact_mut(width * 4)) {
+            for (col, out) in out.chunks_exact_mut(4).enumerate() {
+                let pixel = || &row[col * bytes_per_pixel..][..bytes_per_pixel];
+                match (self.bits_per_component, components) {
+                    (8, 4..) => {
+                        let pixel = pixel();
+                        let alpha = a.map_or(255, |offset| pixel[offset]);
+                        for (out, offset) in out.iter_mut().zip([r, g, b]) {
+                            let value = pixel[offset];
+                            *out = if straight_alpha {
+                                ((u16::from(value) * u16::from(alpha) + 127) / 255) as u8
+                            } else {
+                                value
+                            };
+                        }
+                        out[3] = alpha;
+                    }
+                    (8, 3) => {
+                        out[..3].copy_from_slice(&pixel()[..3]);
+                        out[3] = 255;
+                    }
+                    (5, 3) => {
+                        // The unused bit is the first or the last one.
+                        let pixel: [u8; 2] = pixel().try_into().unwrap();
+                        let word = if byte_order == kCGImageByteOrder16Little {
+                            u16::from_le_bytes(pixel)
+                        } else {
+                            u16::from_be_bytes(pixel)
+                        };
+                        let word = match alpha_info {
+                            kCGImageAlphaNoneSkipLast => word >> 1,
+                            _ => word,
+                        };
+                        let expand = |bits: u16| ((bits << 3) | (bits >> 2)) as u8;
+                        out.copy_from_slice(&[
+                            expand((word >> 10) & 0x1f),
+                            expand((word >> 5) & 0x1f),
+                            expand(word & 0x1f),
+                            255,
+                        ]);
+                    }
+                    (bits @ (1 | 2 | 4 | 8), 1) => {
+                        let bit = col * bits as usize;
+                        let shift = 8 - bits as usize - bit % 8;
+                        let max = (1u16 << bits) - 1;
+                        let sample = (u16::from(row[bit / 8]) >> shift) & max;
+                        if let Some(palette) = &self.palette {
+                            let color = palette.get(sample as usize).copied().unwrap_or_default();
+                            out[..3].copy_from_slice(&color);
+                            out[3] = 255;
+                            continue;
+                        }
+                        let value = (sample * 255 / max) as u8;
+                        if alpha_info == kCGImageAlphaOnly {
+                            out[3] = value;
+                        } else {
+                            out.copy_from_slice(&[value, value, value, 255]);
+                        }
+                    }
+                    _ => out[3] = 255,
+                }
+            }
+        }
+        dst
+    }
+}
+
+/// Read the pixels of an image again if the app has changed them.
+pub fn refresh_image(env: &mut Environment, image: CGImageRef) {
+    let Some(host) = env.objc.get_host_object(image) else {
+        return;
+    };
+    let host = host.as_any().downcast_ref::<CGImageHostObject>();
+    let Some(source) = host.and_then(|host| host.source.clone()) else {
+        return;
+    };
+    if !cg_data_provider::is_backed_by_app_memory(env, source.provider) {
+        return;
+    }
+    let Some(length) = source.byte_count() else {
+        return;
+    };
+    let bytes = &cg_data_provider::borrow_bytes(env, source.provider)[..length];
+    let new_checksum = checksum(bytes);
+    if new_checksum == source.checksum {
+        return;
+    }
+    let pixels = source.decode(bytes);
+    let host = env.objc.borrow_mut::<CGImageHostObject>(image);
+    host.image = Image::from_pixels(source.width, source.height, pixels);
+    if let Some(samples) = &mut host.grayscale_samples {
+        *samples = OnceCell::new();
+    }
+    host.source.as_mut().unwrap().checksum = new_checksum;
+}
+
+#[cfg(test)]
+fn test_source(bits: u32, bits_per_pixel: u32, bytes_per_row: u32, info: u32) -> BitmapSource {
+    BitmapSource {
+        provider: nil,
+        width: 2,
+        height: 1,
+        bits_per_component: bits,
+        bits_per_pixel,
+        bytes_per_row,
+        bitmap_info: info,
+        palette: None,
+        checksum: 0,
+    }
+}
+
+#[test]
+fn bitmaps_with_small_samples_are_decoded() {
+    let info = kCGImageByteOrder16Little | kCGImageAlphaNoneSkipFirst;
+    let rgb555 = test_source(5, 16, 4, info);
+    let red_and_blue = [0x00, 0x7c, 0x1f, 0x00];
+    assert_eq!(rgb555.decode(&red_and_blue), [255, 0, 0, 255, 0, 0, 255, 255]);
+    let big = test_source(5, 16, 4, kCGImageAlphaNoneSkipFirst);
+    assert_eq!(big.decode(&[0x7c, 0x00, 0x00, 0x1f]), [255, 0, 0, 255, 0, 0, 255, 255]);
+    let mut nibbles = test_source(4, 4, 1, kCGImageAlphaNone);
+    assert_eq!(nibbles.decode(&[0xf1]), [255, 255, 255, 255, 17, 17, 17, 255]);
+    nibbles.palette = Some(vec![[1, 2, 3], [4, 5, 6]]);
+    assert_eq!(nibbles.decode(&[0x10]), [4, 5, 6, 255, 1, 2, 3, 255]);
+    assert_ne!(checksum(&[0; 9]), checksum(&[0, 0, 0, 0, 0, 0, 0, 0, 1]));
+}
 
 /// The packed bitmap an image mask was created from, kept alongside the RGBA
 /// pixels so `CGImageGetDataProvider`, `CGImageGetBytesPerRow` and
@@ -311,6 +486,7 @@ fn from_image_with_format_of(
         grayscale_samples: source.grayscale_samples.as_ref().map(|_| OnceCell::new()),
         color_space: source.color_space,
         mask: None,
+        source: None,
     };
     CFRetain(env, host_obj.color_space);
     let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
@@ -362,8 +538,12 @@ pub(super) fn provider_bytes(objc: &ObjC, image: CGImageRef) -> &[u8] {
 
 /// Copy a `CGImage` with its pixel format and colour space.
 fn copy_image(env: &mut Environment, image: CGImageRef) -> CGImageRef {
+    refresh_image(env, image);
     let new_host_obj = env.objc.borrow::<CGImageHostObject>(image).clone();
     CFRetain(env, new_host_obj.color_space);
+    if let Some(source) = &new_host_obj.source {
+        cg_data_provider::CGDataProviderRetain(env, source.provider);
+    }
     let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
     env.objc
         .alloc_object(class, Box::new(new_host_obj), &mut env.mem)
@@ -461,6 +641,9 @@ fn CGImageGetAlphaInfo(env: &mut Environment, image: CGImageRef) -> CGImageAlpha
     if host_obj.mask.is_some() || host_obj.grayscale_samples.is_some() {
         return kCGImageAlphaNone;
     }
+    if let Some(source) = &host_obj.source {
+        return source.bitmap_info & kCGBitmapAlphaInfoMask;
+    }
     if host_obj.rgb555 {
         return kCGImageAlphaNoneSkipFirst;
     }
@@ -523,6 +706,9 @@ fn CGImageGetBitsPerPixel(env: &mut Environment, image: CGImageRef) -> GuestUSiz
     if let Some(mask) = &host_obj.mask {
         return mask.bits_per_pixel;
     }
+    if let Some(source) = &host_obj.source {
+        return source.bits_per_pixel;
+    }
     if host_obj.grayscale_samples.is_some() {
         return 8;
     }
@@ -540,6 +726,9 @@ fn CGImageGetBytesPerRow(env: &mut Environment, image: CGImageRef) -> GuestUSize
     if let Some(mask) = &host_obj.mask {
         return mask.bytes_per_row;
     }
+    if let Some(source) = &host_obj.source {
+        return source.bytes_per_row;
+    }
     let (width, _height) = host_obj.image.dimensions();
     if host_obj.grayscale_samples.is_some() {
         width
@@ -552,6 +741,9 @@ fn CGImageGetDataProvider(env: &mut Environment, image: CGImageRef) -> CGDataPro
     if image.is_null() {
         return nil;
     }
+    if let Some(source) = &env.objc.borrow::<CGImageHostObject>(image).source {
+        return source.provider;
+    }
     let cg_data_provider = cg_data_provider::from_cg_image(env, image);
     autorelease(env, cg_data_provider)
 }
@@ -563,6 +755,9 @@ fn CGImageGetBitsPerComponent(env: &mut Environment, image: CGImageRef) -> Guest
     let host_obj = env.objc.borrow::<CGImageHostObject>(image);
     if let Some(mask) = &host_obj.mask {
         return mask.bits_per_component;
+    }
+    if let Some(source) = &host_obj.source {
+        return source.bits_per_component;
     }
     if host_obj.rgb555 {
         return 5;
@@ -735,6 +930,9 @@ fn CGImageGetBitmapInfo(env: &mut Environment, image: CGImageRef) -> CGBitmapInf
         // with the default byte order, which is what CoreGraphics reports.
         return kCGImageAlphaNone | kCGImageByteOrderDefault;
     }
+    if let Some(source) = &host_obj.source {
+        return source.bitmap_info;
+    }
     // Report 32-bit big-endian RGBA, which matches our Image format.
     CGImageGetAlphaInfo(env, image) | kCGImageByteOrder32Big
 }
@@ -772,7 +970,7 @@ fn CGImageCreate(
     bits_per_component: GuestUSize,
     bits_per_pixel: GuestUSize,
     bytes_per_row: GuestUSize,
-    _space: CGColorSpaceRef,
+    space: CGColorSpaceRef,
     bitmap_info: CGBitmapInfo,
     provider: CGDataProviderRef,
     _decode: ConstPtr<CGFloat>,
@@ -783,16 +981,28 @@ fn CGImageCreate(
         return nil;
     }
 
-    let src = cg_data_provider::borrow_bytes(env, provider);
-
-    let alpha_info = bitmap_info & kCGBitmapAlphaInfoMask;
-    let byte_order = bitmap_info & kCGBitmapByteOrderMask;
-
-    let Some(expected_len) = bytes_per_row.checked_mul(height) else {
+    let palette = super::cg_color_space::rgb_palette(env, space);
+    let mut source = BitmapSource {
+        provider,
+        width,
+        height,
+        bits_per_component,
+        bits_per_pixel,
+        bytes_per_row,
+        bitmap_info,
+        palette,
+        checksum: 0,
+    };
+    let Some(expected_len) = source.byte_count() else {
         return nil;
     };
-    let expected_len = expected_len as usize;
-    if src.len() < expected_len {
+    if width as u64 * bits_per_pixel as u64 > bytes_per_row as u64 * 8
+        || width.checked_mul(height).and_then(|pixels| pixels.checked_mul(4)).is_none()
+    {
+        return nil;
+    }
+    let src = cg_data_provider::borrow_bytes(env, provider);
+    let Some(src) = src.get(..expected_len) else {
         log!(
             "CGImageCreate: provider has {} bytes but {}×{} at {} bpr needs {}",
             src.len(),
@@ -802,63 +1012,22 @@ fn CGImageCreate(
             expected_len,
         );
         return nil;
-    }
-
-    let src_components = (bits_per_pixel / bits_per_component) as usize;
-    let src_bytes_per_pixel = (bits_per_pixel / 8) as usize;
-    if width as u64 * src_bytes_per_pixel as u64 > bytes_per_row as u64 {
-        return nil;
-    }
-    let Some(dst_len) = width.checked_mul(height).and_then(|pixels| pixels.checked_mul(4)) else {
-        return nil;
     };
-    let mut dst = vec![0u8; dst_len as usize];
-    let (r, g, b, a) = rgb_pixel_offsets(alpha_info, byte_order, src_bytes_per_pixel);
-    let straight_alpha = matches!(alpha_info, kCGImageAlphaFirst | kCGImageAlphaLast);
+    source.checksum = checksum(src);
+    let image = Image::from_pixels(width, height, source.decode(src));
 
-    for row in 0..height as usize {
-        for col in 0..width as usize {
-            let si = row * bytes_per_row as usize + col * src_bytes_per_pixel;
-            let di = (row * width as usize + col) * 4;
-
-            if bits_per_component == 8 && src_components >= 4 {
-                let alpha = a.map_or(255, |offset| src[si + offset]);
-                for (output, offset) in dst[di..di + 3].iter_mut().zip([r, g, b]) {
-                    let value = src[si + offset];
-                    *output = if straight_alpha {
-                        ((u16::from(value) * u16::from(alpha) + 127) / 255) as u8
-                    } else {
-                        value
-                    };
-                }
-                dst[di + 3] = alpha;
-            } else if bits_per_component == 8 && src_components == 3 {
-                dst[di..di + 3].copy_from_slice(&src[si..si + 3]);
-                dst[di + 3] = 255;
-            } else if bits_per_component == 8 && src_components == 1 {
-                let v = src[si];
-                if alpha_info == kCGImageAlphaOnly {
-                    dst[di + 3] = v;
-                } else {
-                    dst[di..di + 4].copy_from_slice(&[v, v, v, 255]);
-                }
-            } else {
-                dst[di] = 0;
-                dst[di + 1] = 0;
-                dst[di + 2] = 0;
-                dst[di + 3] = 255;
-            }
-        }
-    }
-
-    let image = Image::from_pixels(width, height, dst);
-    if src_components == 1 && alpha_info == kCGImageAlphaNone {
+    let alpha_info = bitmap_info & kCGBitmapAlphaInfoMask;
+    let is_gray = bits_per_pixel == bits_per_component && source.palette.is_none();
+    let result = if bits_per_component == 8 && is_gray && alpha_info == kCGImageAlphaNone {
         from_grayscale_image(env, image)
     } else if lacks_alpha(alpha_info) {
         from_no_alpha_image(env, image)
     } else {
         from_image(env, image)
-    }
+    };
+    cg_data_provider::CGDataProviderRetain(env, provider);
+    env.objc.borrow_mut::<CGImageHostObject>(result).source = Some(source);
+    result
 }
 
 /// `CGImageMaskCreate` — create an image mask from a one-component bitmap.

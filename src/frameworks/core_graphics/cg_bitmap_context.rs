@@ -781,6 +781,7 @@ pub(crate) fn draw_image_region(
     source: Option<CGRect>,
     tile_scale: (Option<f32>, Option<f32>),
 ) {
+    cg_image::refresh_image(env, image);
     let image = cg_image::borrow_image(&env.objc, image);
     let mut drawer = CGBitmapContextDrawer::new(&env.objc, &mut env.mem, context);
     let alpha = drawer.alpha;

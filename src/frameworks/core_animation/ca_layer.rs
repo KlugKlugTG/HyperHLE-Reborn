@@ -1181,6 +1181,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)contents { env.objc.borrow::<CALayerHostObject>(this).contents }
 - (())setContents:(id)new_contents {
+    // Not all contents are images, but this ignores anything else.
+    crate::frameworks::core_graphics::cg_image::refresh_image(env, new_contents);
     let host_obj = env.objc.borrow_mut::<CALayerHostObject>(this);
     host_obj.gles_texture_is_up_to_date = false;
     let old_contents = std::mem::replace(&mut host_obj.contents, new_contents);

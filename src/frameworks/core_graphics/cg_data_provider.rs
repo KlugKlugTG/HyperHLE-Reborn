@@ -163,6 +163,14 @@ pub(super) fn from_cg_image(env: &mut Environment, cg_image: CGImageRef) -> CGDa
     )
 }
 
+/// Whether the bytes can change behind the back of the provider.
+pub(super) fn is_backed_by_app_memory(env: &Environment, provider: CGDataProviderRef) -> bool {
+    matches!(
+        env.objc.borrow(provider),
+        CGDataProviderHostObject::DataWithSize { .. } | CGDataProviderHostObject::Direct { .. }
+    )
+}
+
 /// Generic interface for host code.
 pub(super) fn borrow_bytes(env: &mut Environment, provider: CGDataProviderRef) -> &[u8] {
     match *env.objc.borrow(provider) {
