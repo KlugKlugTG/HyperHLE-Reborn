@@ -1,0 +1,41 @@
+name: TEMP games on arm64
+on:
+  push:
+    branches: [claude/sweet-goodall-9yxrge]
+    paths: ["ci-tmp/games/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {g: tom, u: "https://archive.org/download/iklassika_archive/com.outfit7.talkingtomgoldrun-iOS7.0-(Clutch-2.0+RC8).ipa"}
+          - {g: green-lantern, u: "https://archive.org/download/Green_Lantern_1.3_ios_4.1/Green_Lantern_1.3_ios_4.1.ipa"}
+          - {g: guitar-hero, u: "https://archive.org/download/ios-ipa-collection/Guitar%20Hero%200.1.0.ipa"}
+          - {g: fargoal, u: "https://archive.org/download/Over700iOSGames/Sword%20of%20Fargoal.ipa"}
+          - {g: angry-birds, u: "https://archive.org/download/angry-birds-collection_202208/Angry%20Birds%20HD/Angry%20Birds%20HD%202.3.0.ipa"}
+          - {g: motorblast, u: "https://archive.org/download/iklassika_archive/Motorblast1.1.ipa"}
+          - {g: floe, u: "https://archive.org/download/iPadGames/Floe-A.Little.Bear.Needs.Your.Help-v1.1-most_uniQue.ipa"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: exe-before, path: exe-before, run-id: 52724583669, github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: exe-head, path: exe-head, run-id: 52730240342, github-token: "${{ github.token }}"}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool x11-utils imagemagick python3 libsndio7.0 libgl1 libegl1 libgl1-mesa-dri
+          chmod +x exe-*/HyperHLE; Xvfb :99 -screen 0 1280x1200x24 -ac > /dev/null 2>&1 &
+          sleep 1
+      - env: {DISPLAY: ":99"}
+        run: |
+          pgrep Xvfb || (Xvfb :99 -screen 0 1280x1200x24 -ac > /dev/null 2>&1 &)
+          sleep 1; ci-tmp/games/cmp.sh "${{ matrix.g }}" "${{ matrix.u }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "game-${{ matrix.g }}", path: results, retention-days: 3}
