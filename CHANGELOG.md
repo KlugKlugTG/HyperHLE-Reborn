@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Depth buffers get 24 bits where the driver has them, also if the app asks for 16. Distant scenery was missing in 16 bits, for example a large part of the sky in Six Guns was black. (#410)
 - `UIFont` returns the same object for the same font again and keeps it, as on iOS. Chronicles of Inotia relies on it and showed no text in its help, high score list and dialogues. (#415)
 - The OpenGL ES 1.1 translator for devices without a usable driver ("OpenGL ES 1.1 on 2.0") follows the specification: textures with only alpha keep the color of the text, `GL_REPLACE` ignores the vertex color, indexed drawing uses the current alpha test and fog, `glDrawTexOES` shows the right part of a texture, point sprites have texture coordinates, mipmaps are made after the image is set, and coordinates are no longer rounded to half precision. Texts in Zombie Smash and other games were black or garbled. It is also faster, since it looks up its shader variables once instead of for each draw call. (#454, #450)
 - A button shows its image and its title next to each other, and lays them out again when the font changes. The title used to be hidden, so the "Skip" and "Subtitles" buttons in the cutscenes of Prince of Persia: Warrior Within were only arrows. Title shadows, and the font and line break mode of a button in a nib, are used too. (#670)

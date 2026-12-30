@@ -2090,6 +2090,54 @@ fn glDrawTexsvOES(env: &mut Environment, coords: ConstPtr<i16>) {
         unsafe { gles.DrawTexsvOES(coords) }
     })
 }
+/// Whether the driver has renderbuffers with 24 depth bits. Desktop OpenGL and
+/// OpenGL ES 3.0 always do, older OpenGL ES needs an extension:
+/// https://registry.khronos.org/OpenGL/extensions/OES/OES_depth24.txt
+fn driver_has_depth24(version: &str, extensions: &str) -> bool {
+    match version.strip_prefix("OpenGL ES") {
+        Some(rest) => {
+            let number = rest.trim_start_matches(|c: char| !c.is_ascii_digit());
+            number.starts_with('3')
+                || extensions
+                    .split_ascii_whitespace()
+                    .any(|name| name == "GL_OES_depth24")
+        }
+        None => true,
+    }
+}
+
+/// The format to allocate for a renderbuffer the app asks for. The size in
+/// the format is a request, and the implementation picks the resolution
+/// (OpenGL ES 2.0.25 specification, section 4.4.3). Apps rely on having more
+/// than 16 bits: Six Guns draws its sky with `GL_LESS` so close to the far
+/// plane that 16 bits round it to the cleared depth, which made it black.
+unsafe fn renderbuffer_format(gles: &mut dyn GLES, format: GLenum) -> GLenum {
+    use crate::gles::gles30_raw as gles30;
+    if format != gles11::DEPTH_COMPONENT16_OES {
+        return format;
+    }
+    let mut string = |name| {
+        let string = gles.GetString(name);
+        if string.is_null() {
+            return String::new();
+        }
+        std::ffi::CStr::from_ptr(string.cast())
+            .to_string_lossy()
+            .into_owned()
+    };
+    let version = string(gles11::VERSION);
+    let extensions = if version.starts_with("OpenGL ES") {
+        string(gles11::EXTENSIONS)
+    } else {
+        String::new()
+    };
+    if driver_has_depth24(&version, &extensions) {
+        gles30::DEPTH_COMPONENT24
+    } else {
+        format
+    }
+}
+
 fn glRenderbufferStorageMultisampleAPPLE(
     env: &mut Environment,
     target: GLenum,
@@ -2103,6 +2151,7 @@ fn glRenderbufferStorageMultisampleAPPLE(
     let factor = env.options.scale_hack.get() as GLsizei;
     let (width, height) = (width * factor, height * factor);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageMultisampleAPPLE(target, samples, internalformat, width, height)
     })
 }
@@ -4787,6 +4836,7 @@ fn glRenderbufferStorageOES(
         height
     );
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageOES(target, internalformat, width, height)
     })
 }
@@ -4863,9 +4913,10 @@ fn glFramebufferRenderbufferOES(
                     let mut depth_rb: GLuint = 0;
                     gles.GenRenderbuffersOES(1, &mut depth_rb);
                     gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, depth_rb);
+                    let format = renderbuffer_format(gles, gles11::DEPTH_COMPONENT16_OES);
                     gles.RenderbufferStorageOES(
                         gles11::RENDERBUFFER_OES,
-                        gles11::DEPTH_COMPONENT16_OES,
+                        format,
                         w,
                         h,
                     );
@@ -8521,6 +8572,7 @@ fn glRenderbufferStorageMultisample(
     height: GLsizei,
 ) {
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageMultisample(target, samples, internalformat, width, height)
     });
 }
@@ -10559,6 +10611,23 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(glLabelObjectEXT(_, _, _, _)),
     export_c_func!(glGetObjectLabelEXT(_, _, _, _, _)),
 ];
+
+#[cfg(test)]
+mod depth_format_tests {
+    use super::driver_has_depth24;
+
+    #[test]
+    fn depth24_is_used_where_the_driver_has_it() {
+        assert!(driver_has_depth24("4.5 (Compatibility Profile) Mesa", ""));
+        assert!(driver_has_depth24("OpenGL ES 3.2 V@0502.0", ""));
+        assert!(driver_has_depth24(
+            "OpenGL ES-CM 1.1 (ANGLE 2.1)",
+            "GL_OES_x GL_OES_depth24"
+        ));
+        assert!(!driver_has_depth24("OpenGL ES 2.0", "GL_OES_depth24_x"));
+        assert!(!driver_has_depth24("OpenGL ES-CM 1.1", ""));
+    }
+}
 
 #[cfg(test)]
 mod es3_query_tests {
