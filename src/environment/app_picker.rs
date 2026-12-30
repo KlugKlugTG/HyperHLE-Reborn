@@ -1573,13 +1573,7 @@ fn show_app_picker_gui(
     }
 
     let icon = {
-        let bytes: &[u8] = match crate::branding() {
-            "" | "UNOFFICIAL" => include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/res/icon.png")),
-            "PREVIEW" => {
-                include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/res/icon_preview.png"))
-            }
-            _ => panic!(),
-        };
+        let bytes: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/res/icon.png"));
         let mut image = Image::from_bytes(bytes).unwrap();
         // Should match Bundle::load_icon(): the corner radius scales with the
         // icon's resolution.

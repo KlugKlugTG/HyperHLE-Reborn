@@ -353,6 +353,8 @@ Quality and performance:
 
 Usability:
 
+- The window title, log and app name no longer call builds from this repository “UNOFFICIAL”; only builds made by forks are. The version shown is now the number of the actual release (e.g. v1.5.12) instead of always v0.2.3.
+
 - Opening the app picker now plays the iOS 4-style home screen unlock animation: the app icons and their labels fly in radially from outside the screen into their grid slots, with inner icons leading and outer corners settling right after.
 
 - The lock screen no longer plays a sound when it is dismissed. iOS did not do this, so the synthesised unlock sound and the optional `touchHLE_unlock.caf` override are gone.
