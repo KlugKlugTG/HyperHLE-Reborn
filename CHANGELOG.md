@@ -17,6 +17,12 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Touches reach view controllers whose view is a plain transparent layer over the game's OpenGL view, as the iOS responder chain does. The emulator took such a view for an empty overlay and handed the touch to the view below. This fixes the touch controls of Advena, Zenonia 3 and NOM 5. (#413, #418, #422)
+- `UIActivityIndicatorView` is drawn and animated. It was invisible, so an app that waited for something looked frozen. Its style, size and nib keys are honoured.
+- User defaults that an app changes while it terminates, enters the background or calls `exit()` are saved, and changes are written every 10 seconds even if the app never calls `-synchronize`. Previously they were lost. (#432)
+- `+[NSMutableArray arrayWithObject:]` and `+[NSMutableDictionary dictionaryWithObject:forKey:]` return mutable collections. (#663)
+- New option `--report-network-reachable` tells an app that there is a network while connections still fail, like an iPhone whose game server is gone. Enabled for NOM 5, which otherwise never closes its loading overlay. (#413)
+- The date that apps see can be changed in Settings > Device > Date, or with `--date=YYYY-MM-DD`. (#666)
 - Apps that record and play through the same RemoteIO unit keep their output. `kAudioOutputUnitProperty_SetInputCallback` replaced a global-scope render callback, and otherwise the capture callback was played as if it produced output. It is now a separate callback that announces captured audio on bus 1, as on iOS. (#620)
 - Microphone audio is converted properly: `AudioUnitRender` resamples it, honours the capture format (output scope, element 1) including 8.24 fixed point, and doesn't drop samples between calls. The capture thread no longer inserts silence between the chunks a host delivers. (#620)
 - `AVAudioRecorder` implements `recordForDuration:`, resuming after `pause`, `deleteRecording`, WAVE files and the `audioRecorderDidFinishRecording:successfully:` delegate method, and no longer loses audio when the app doesn't poll it. (#620)
