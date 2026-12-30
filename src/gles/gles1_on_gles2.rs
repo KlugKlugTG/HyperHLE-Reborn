@@ -665,6 +665,37 @@ struct TextureInfo {
 static TEXTURES: Mutex<BTreeMap<(u32, GLuint), TextureInfo>> = Mutex::new(BTreeMap::new());
 
 /// `u_tex_format` in the shader for an `internalformat`
+/// Whether a parameter takes an enumerant or a boolean. The fixed-point calls
+/// take those unscaled (OpenGL ES 1.1.12 specification, section 2.3).
+fn is_enum_parameter(pname: GLenum) -> bool {
+    matches!(
+        pname,
+        es1::TEXTURE_MIN_FILTER
+            | es1::TEXTURE_MAG_FILTER
+            | es1::TEXTURE_WRAP_S
+            | es1::TEXTURE_WRAP_T
+            | es1::GENERATE_MIPMAP
+            | es1::TEXTURE_ENV_MODE
+            | es1::COMBINE_RGB
+            | es1::COMBINE_ALPHA
+            | es1::SRC0_RGB..=es1::SRC2_RGB
+            | es1::SRC0_ALPHA..=es1::SRC2_ALPHA
+            | es1::OPERAND0_RGB..=es1::OPERAND2_RGB
+            | es1::OPERAND0_ALPHA..=es1::OPERAND2_ALPHA
+            | COORD_REPLACE_OES
+            | es1::FOG_MODE
+            | es1::LIGHT_MODEL_TWO_SIDE
+    )
+}
+
+fn fixed_parameter(pname: GLenum, param: GLfixed) -> GLfloat {
+    if is_enum_parameter(pname) {
+        param as GLfloat
+    } else {
+        fixed_to_float(param)
+    }
+}
+
 fn texture_format(internal_format: GLenum) -> GLint {
     match internal_format {
         es1::ALPHA => 1,
@@ -1534,8 +1565,15 @@ impl GLES for GLES1OnGLES2<'_> {
         }
         let mut values = [0.0; 4];
         self.GetTexEnvfv(target, pname, values.as_mut_ptr());
-        for (index, value) in values.iter().enumerate() {
-            *params.add(index) = float_to_fixed(*value);
+        // Only the color has more than one value.
+        if is_enum_parameter(pname) {
+            *params = values[0] as GLfixed;
+        } else if pname == es1::TEXTURE_ENV_COLOR {
+            for (index, value) in values.iter().enumerate() {
+                *params.add(index) = float_to_fixed(*value);
+            }
+        } else {
+            *params = float_to_fixed(values[0]);
         }
     }
     unsafe fn GetLightfv(&mut self, light: GLenum, pname: GLenum, params: *mut GLfloat) {
@@ -1628,11 +1666,7 @@ impl GLES for GLES1OnGLES2<'_> {
         if params.is_null() {
             return;
         }
-        let is_enum = pname == es1::TEXTURE_MIN_FILTER
-            || pname == es1::TEXTURE_MAG_FILTER
-            || pname == es1::TEXTURE_WRAP_S
-            || pname == es1::TEXTURE_WRAP_T;
-        if is_enum {
+        if is_enum_parameter(pname) {
             let mut value = 0;
             gl::GetTexParameteriv(target, pname, &mut value);
             *params = value as GLfixed;
@@ -2062,7 +2096,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn LightModelx(&mut self, pname: GLenum, param: GLfixed) {
-        self.LightModelf(pname, fixed_to_float(param));
+        self.LightModelf(pname, fixed_parameter(pname, param));
     }
     unsafe fn LightModelfv(&mut self, pname: GLenum, params: *const GLfloat) {
         if params.is_null() {
@@ -2086,7 +2120,7 @@ impl GLES for GLES1OnGLES2<'_> {
                 .try_into()
                 .unwrap();
         } else {
-            self.LightModelf(pname, fixed_to_float(*params));
+            self.LightModelx(pname, *params);
         }
     }
     unsafe fn Materialf(&mut self, face: GLenum, pname: GLenum, param: GLfloat) {
@@ -2393,7 +2427,7 @@ impl GLES for GLES1OnGLES2<'_> {
             self.set_generate_mipmap(target, param != 0);
             return;
         }
-        gl::TexParameterf(target, pname, fixed_to_float(param));
+        gl::TexParameterf(target, pname, fixed_parameter(pname, param));
     }
     unsafe fn TexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
         if params.is_null() {
@@ -2445,11 +2479,7 @@ impl GLES for GLES1OnGLES2<'_> {
                 .unwrap());
             return;
         }
-        let is_enum = pname == es1::TEXTURE_MIN_FILTER
-            || pname == es1::TEXTURE_MAG_FILTER
-            || pname == es1::TEXTURE_WRAP_S
-            || pname == es1::TEXTURE_WRAP_T;
-        if is_enum {
+        if is_enum_parameter(pname) {
             gl::TexParameteri(target, pname, *params as GLint);
         } else {
             gl::TexParameterf(target, pname, fixed_to_float(*params));
@@ -2805,7 +2835,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn TexEnvx(&mut self, target: GLenum, pname: GLenum, param: GLfixed) {
-        self.TexEnvf(target, pname, fixed_to_float(param));
+        self.TexEnvf(target, pname, fixed_parameter(pname, param));
     }
     unsafe fn TexEnviv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
         if params.is_null() {
@@ -3014,7 +3044,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn Fogx(&mut self, pname: GLenum, param: GLfixed) {
-        self.Fogf(pname, fixed_to_float(param));
+        self.Fogf(pname, fixed_parameter(pname, param));
     }
     unsafe fn Fogfv(&mut self, pname: GLenum, params: *const GLfloat) {
         if pname == es1::FOG_COLOR {
@@ -4081,6 +4111,21 @@ mod tests {
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT0), Some(0));
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7), Some(7));
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7 + 1), None);
+    }
+
+    #[test]
+    fn fixed_point_calls_take_enumerants_unscaled() {
+        for (pname, value) in [
+            (es1::TEXTURE_MIN_FILTER, es1::LINEAR),
+            (es1::TEXTURE_WRAP_T, es1::CLAMP_TO_EDGE),
+            (es1::TEXTURE_ENV_MODE, es1::REPLACE),
+            (es1::SRC1_ALPHA, es1::PREVIOUS),
+            (es1::FOG_MODE, es1::LINEAR),
+        ] {
+            assert_eq!(fixed_parameter(pname, value as GLfixed), value as GLfloat);
+        }
+        assert_eq!(fixed_parameter(es1::RGB_SCALE, 2 << 16), 2.0);
+        assert_eq!(fixed_parameter(es1::FOG_DENSITY, 1 << 15), 0.5);
     }
 
     #[test]
