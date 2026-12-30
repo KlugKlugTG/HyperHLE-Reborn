@@ -56,6 +56,8 @@ fn main() {
     rerun_if_changed(&unity_build);
     rerun_if_changed(&package_root.join("arm64_patches.cmake"));
     rerun_if_changed(&package_root.join("arm64_fast_dispatch.patch"));
+    rerun_if_changed(&package_root.join("arm64_fpsr.patch"));
+    rerun_if_changed(&package_root.join("arm64_fpcr.patch"));
     build.define("CMAKE_PROJECT_dynarmic_INCLUDE", &unity_build);
     // Compiler caches such as sccache cannot cache a translation unit that
     // uses a precompiled header, so with a CMake compiler launcher set (as CI

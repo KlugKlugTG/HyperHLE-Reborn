@@ -2,8 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Build dynarmic's arm64 backend with the changes in arm64_fast_dispatch.patch.
-# Only the files the patch touches are copied and patched; the submodule stays
+# Build dynarmic's arm64 backend with the changes in the arm64_*.patch files.
+# Only the files the patches touch are copied and patched; the submodule stays
 # untouched.
 function(touchHLE_patch_arm64_backend)
     get_target_property(sources dynarmic SOURCES)
@@ -12,13 +12,24 @@ function(touchHLE_patch_arm64_backend)
         return() # not an arm64 build
     endif()
 
-    set(patch_file "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fast_dispatch.patch")
+    # Applied in this order.
+    set(patch_files
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fast_dispatch.patch"
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpsr.patch"
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpcr.patch")
     set(staging "${CMAKE_BINARY_DIR}/touchHLE_patching")
     set(patched "${CMAKE_BINARY_DIR}/touchHLE_patched")
     set(files
         backend/arm64/address_space.h
         backend/arm64/address_space.cpp
-        backend/arm64/a32_address_space.cpp)
+        backend/arm64/a32_address_space.cpp
+        backend/arm64/a64_address_space.cpp
+        backend/arm64/emit_arm64_a32.cpp
+        backend/arm64/emit_arm64_a64.cpp
+        backend/arm64/emit_arm64_packed.cpp
+        backend/arm64/emit_arm64_vector_floating_point.cpp
+        backend/arm64/fpsr_manager.cpp
+        backend/arm64/fpsr_manager.h)
 
     file(REMOVE_RECURSE "${staging}")
     foreach(file IN LISTS files)
@@ -32,30 +43,29 @@ function(touchHLE_patch_arm64_backend)
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env
                 "GIT_CEILING_DIRECTORIES=${CMAKE_BINARY_DIR}"
-                "${GIT_EXECUTABLE}" apply --ignore-whitespace "${patch_file}"
+                "${GIT_EXECUTABLE}" apply --ignore-whitespace ${patch_files}
         WORKING_DIRECTORY "${staging}"
         RESULT_VARIABLE result
         ERROR_VARIABLE error)
     if(NOT result EQUAL 0)
-        message(FATAL_ERROR "Could not apply ${patch_file}: ${error}")
+        message(FATAL_ERROR "Could not patch dynarmic: ${error}")
     endif()
 
     foreach(file IN LISTS files)
         file(SHA256 "${source_dir}/${file}" old_hash)
         file(SHA256 "${staging}/src/dynarmic/${file}" new_hash)
         if(old_hash STREQUAL new_hash)
-            message(FATAL_ERROR "${patch_file} did not change ${file}")
+            message(FATAL_ERROR "The patches did not change ${file}")
         endif()
         # Does not touch files that are already up to date.
         configure_file("${staging}/src/dynarmic/${file}"
                        "${patched}/dynarmic/${file}" COPYONLY)
     endforeach()
 
-    list(TRANSFORM sources REPLACE
-         "^(backend/arm64/(a32_)?address_space\\.cpp)$"
-         "${patched}/dynarmic/\\1")
+    foreach(file IN LISTS files)
+        list(TRANSFORM sources REPLACE "^${file}$" "${patched}/dynarmic/${file}")
+    endforeach()
     set_property(TARGET dynarmic PROPERTY SOURCES "${sources}")
-    # Other files include the patched header as
-    # "dynarmic/backend/arm64/address_space.h".
+    # Other files include the patched headers as "dynarmic/backend/arm64/….h".
     target_include_directories(dynarmic BEFORE PRIVATE "${patched}")
 endfunction()
