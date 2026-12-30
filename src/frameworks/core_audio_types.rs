@@ -143,6 +143,17 @@ impl AudioStreamBasicDescription {
                 bits_per_channel,
                 _reserved: 0,
             },
+            AudioFormat::AppleIma4 => AudioStreamBasicDescription {
+                sample_rate,
+                format_id: kAudioFormatAppleIMA4,
+                format_flags: 0,
+                bytes_per_packet,
+                frames_per_packet,
+                bytes_per_frame: 0,
+                channels_per_frame,
+                bits_per_channel,
+                _reserved: 0,
+            },
         }
     }
 }

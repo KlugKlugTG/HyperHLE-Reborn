@@ -485,7 +485,32 @@ pub fn AudioFileInitializeWithCallbacks(
 // MARK: - Opening and Closing Audio Files
 // =========================================================================
 
-pub fn AudioFileOpenURL(
+fn AudioFileOpenURL(
+    env: &mut Environment,
+    in_file_ref: CFURLRef,
+    in_permissions: AudioFilePermissions,
+    in_file_type_hint: AudioFileTypeID,
+    out_audio_file: MutPtr<AudioFileID>,
+) -> OSStatus {
+    let result = open_url_for_host(
+        env,
+        in_file_ref,
+        in_permissions,
+        in_file_type_hint,
+        out_audio_file,
+    );
+    if result == kAudioFileSuccess && !out_audio_file.is_null() {
+        let file = env.mem.read(out_audio_file);
+        let files = &mut State::get(&mut env.framework_state).audio_files;
+        if let Some(AudioFileHostObject::Real(opened)) = files.remove(&file) {
+            files.insert(file, AudioFileHostObject::Real(opened.packets_for_guest()));
+        }
+    }
+    result
+}
+
+/// `AudioFileOpenURL` for our own frameworks, which read PCM.
+pub fn open_url_for_host(
     env: &mut Environment,
     in_file_ref: CFURLRef,
     in_permissions: AudioFilePermissions,
@@ -651,7 +676,7 @@ pub fn AudioFileOpenWithCallbacks(
     // every AudioFile.
     let opened = match audio::AudioFile::read_mp3_packets_from_vec(data_vec.clone()) {
         Some(file) => Ok(file),
-        None => audio::AudioFile::read_from_vec(data_vec),
+        None => audio::AudioFile::read_from_vec(data_vec).map(|file| file.packets_for_guest()),
     };
     let host_object = match opened {
         Ok(file) => AudioFileHostObject::Real(file),
@@ -1358,6 +1383,17 @@ pub fn AudioFileGetProperty(
                         audio::AudioFormat::MpegLayer3 => AudioStreamBasicDescription {
                             sample_rate,
                             format_id: fourcc(b".mp3"),
+                            format_flags: 0,
+                            bytes_per_packet,
+                            frames_per_packet,
+                            bytes_per_frame: 0,
+                            channels_per_frame,
+                            bits_per_channel,
+                            _reserved: 0,
+                        },
+                        audio::AudioFormat::AppleIma4 => AudioStreamBasicDescription {
+                            sample_rate,
+                            format_id: kAudioFormatAppleIMA4,
                             format_flags: 0,
                             bytes_per_packet,
                             frames_per_packet,

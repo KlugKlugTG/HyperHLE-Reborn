@@ -45,62 +45,7 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
     if std::env::var_os("TOUCHHLE_DISABLE_AIFC_DECODER").is_some() {
         return Err("TOUCHHLE_DISABLE_AIFC_DECODER is set");
     }
-    if !super::is_aiff_aifc(bytes) {
-        return Err("not an AIFF/AIFC file");
-    }
-
-    let mut comm: Option<CommChunk> = None;
-    let mut ssnd: Option<&[u8]> = None;
-    let mut pos = 12usize;
-    while bytes.len() - pos >= 8 {
-        let id = &bytes[pos..pos + 4];
-        let size = u32::from_be_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
-        let body_start = pos + 8;
-        let body_end = body_start.saturating_add(size).min(bytes.len());
-        let body = &bytes[body_start..body_end];
-        match id {
-            b"COMM" => {
-                comm = Some(parse_comm(body)?);
-            }
-            b"SSND" => {
-                let (offset, block_size) = {
-                    if body.len() < 8 {
-                        return Err("SSND chunk too small");
-                    }
-                    (
-                        u32::from_be_bytes(body[0..4].try_into().unwrap()) as usize,
-                        u32::from_be_bytes(body[4..8].try_into().unwrap()) as usize,
-                    )
-                };
-                // The sound data starts after the offset into it. A non-zero
-                // block size means the data is padded to a block boundary,
-                // which only matters for interleaved access — the payload we
-                // hand back is flat, so both are consumed the same way.
-                let data_start = 8 + offset;
-                if data_start > body.len() {
-                    return Err("SSND offset past end of chunk");
-                }
-                let data = if block_size == 0 {
-                    &body[data_start..]
-                } else {
-                    // Trim trailing block padding: total size rounded up to
-                    // block_size frames would exceed the chunk, so just take
-                    // what's actually there frame by frame later. Apple says
-                    // block-aligned readers must skip `block_size`-sized
-                    // blocks; we decode the raw payload instead.
-                    &body[data_start..]
-                };
-                ssnd = Some(data);
-            }
-            // INST, MARK, MIDI, AESD, APPL, FVER, … — ignorable.
-            _ => {}
-        }
-        // IFF chunks are two-byte aligned.
-        pos = body_start + size + (size & 1);
-    }
-
-    let comm = comm.ok_or("AIFC file had no COMM chunk")?;
-    let data = ssnd.ok_or("AIFC file had no SSND chunk")?;
+    let (comm, data) = parse_aifc(bytes)?;
     let channels = comm.channels.max(1) as usize;
     if channels == 0 || comm.frames == 0 {
         return Err("AIFC file has no audio frames");
@@ -234,6 +179,75 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
         sample_rate: comm.sample_rate,
         channels: u32::from(comm.channels),
     })
+}
+
+/// The IMA4 packets of an AIFC file, still compressed.
+pub fn ima4_packets(bytes: &[u8]) -> Option<super::Ima4Packets> {
+    let (comm, data) = parse_aifc(bytes).ok()?;
+    if !comm.compression.eq_ignore_ascii_case(b"ima4") {
+        return None;
+    }
+    super::Ima4Packets::new(comm.sample_rate.into(), comm.channels.into(), data)
+}
+
+fn parse_aifc(bytes: &[u8]) -> Result<(CommChunk, &[u8]), &'static str> {
+    if !super::is_aiff_aifc(bytes) {
+        return Err("not an AIFF/AIFC file");
+    }
+
+    let mut comm: Option<CommChunk> = None;
+    let mut ssnd: Option<&[u8]> = None;
+    let mut pos = 12usize;
+    while bytes.len() - pos >= 8 {
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_be_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        let body_start = pos + 8;
+        let body_end = body_start.saturating_add(size).min(bytes.len());
+        let body = &bytes[body_start..body_end];
+        match id {
+            b"COMM" => {
+                comm = Some(parse_comm(body)?);
+            }
+            b"SSND" => {
+                let (offset, block_size) = {
+                    if body.len() < 8 {
+                        return Err("SSND chunk too small");
+                    }
+                    (
+                        u32::from_be_bytes(body[0..4].try_into().unwrap()) as usize,
+                        u32::from_be_bytes(body[4..8].try_into().unwrap()) as usize,
+                    )
+                };
+                // The sound data starts after the offset into it. A non-zero
+                // block size means the data is padded to a block boundary,
+                // which only matters for interleaved access — the payload we
+                // hand back is flat, so both are consumed the same way.
+                let data_start = 8 + offset;
+                if data_start > body.len() {
+                    return Err("SSND offset past end of chunk");
+                }
+                let data = if block_size == 0 {
+                    &body[data_start..]
+                } else {
+                    // Trim trailing block padding: total size rounded up to
+                    // block_size frames would exceed the chunk, so just take
+                    // what's actually there frame by frame later. Apple says
+                    // block-aligned readers must skip `block_size`-sized
+                    // blocks; we decode the raw payload instead.
+                    &body[data_start..]
+                };
+                ssnd = Some(data);
+            }
+            // INST, MARK, MIDI, AESD, APPL, FVER, … — ignorable.
+            _ => {}
+        }
+        // IFF chunks are two-byte aligned.
+        pos = body_start + size + (size & 1);
+    }
+
+    let comm = comm.ok_or("AIFC file had no COMM chunk")?;
+    let data = ssnd.ok_or("AIFC file had no SSND chunk")?;
+    Ok((comm, data))
 }
 
 /// The `COMM` (Common) chunk: channels, frames, sample size, 80-bit extended

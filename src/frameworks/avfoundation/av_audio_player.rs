@@ -16,7 +16,7 @@ use crate::frameworks::audio_toolbox::audio_converter::{
 use crate::frameworks::audio_toolbox::audio_file::{
     self, kAudioFileCAFType, kAudioFilePropertyDataFormat, kAudioFilePropertyPacketSizeUpperBound,
     kAudioFileReadPermission, kAudioFileWaveType, AudioFileClose, AudioFileCreateWithURL,
-    AudioFileGetProperty, AudioFileHostObject, AudioFileID, AudioFileOpenURL, AudioFileReadPackets,
+    AudioFileGetProperty, AudioFileHostObject, AudioFileID, open_url_for_host, AudioFileReadPackets,
     AudioFileTypeID, AudioFileWriteBytes,
 };
 use crate::frameworks::audio_toolbox::audio_queue::{
@@ -288,7 +288,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     retain(env, url);
     env.objc.borrow_mut::<AVAudioPlayerHostObject>(this).audio_file_url = url;
     let tmp_afi_ptr: MutPtr<AudioFileID> = env.mem.alloc(guest_size_of::<AudioFileID>()).cast();
-    let status = AudioFileOpenURL(env, url, kAudioFileReadPermission, 0, tmp_afi_ptr) as NSInteger;
+    let status = open_url_for_host(env, url, kAudioFileReadPermission, 0, tmp_afi_ptr) as NSInteger;
     let audio_file_id = if status == 0 {
         Some(env.mem.read(tmp_afi_ptr))
     } else {
