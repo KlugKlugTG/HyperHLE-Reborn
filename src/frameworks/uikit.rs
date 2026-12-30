@@ -1093,6 +1093,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 #[derive(Default)]
 pub struct State {
     ui_accelerometer: ui_accelerometer::State,
+    ui_activity_indicator_view: ui_activity_indicator_view::State,
     ui_alert_view: ui_view::ui_alert_view::State,
     ui_application: ui_application::State,
     ui_appearance: ui_appearance::State,
@@ -1124,7 +1125,8 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
 
     legacy::refresh_clock(env);
     let next_rotation = orientation_diagnostics::handle_events(env)
-        .into_iter().chain(ui_device::sample_hardware_orientation(env)).min();
+        .into_iter().chain(ui_device::sample_hardware_orientation(env))
+        .chain(ui_activity_indicator_view::animate(env)).min();
     ui_device::publish_initial_orientation(env);
     // In headless mode there is no window to pull events from. This used to be
     // assumed unreachable without a window, but an app that fully finishes
