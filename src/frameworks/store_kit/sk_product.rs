@@ -12,13 +12,12 @@
 //! buttons until the product list arrives show them and the queue completes
 //! the purchase (see `sk_payment_queue.rs`).
 //!
-//! With emulation disabled (Cheat Engine inactive — the default), the
-//! original pre-emulation stubs apply: `initWithProductIdentifiers:` and
-//! `start` fail, so a products request never begins and no response is
-//! ever delivered.
+//! With emulation disabled (Cheat Engine inactive — the default), a request
+//! fails like on a device that can't reach the App Store: the delegate gets
+//! `request:didFailWithError:`, so apps can leave their loading screen.
 
 use crate::frameworks::foundation::ns_string;
-use crate::frameworks::store_kit::emulation_enabled;
+use crate::frameworks::store_kit::{emulation_enabled, store_kit_error, SK_ERROR_UNKNOWN};
 use crate::objc::{autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr};
 use crate::Environment;
 
@@ -153,6 +152,22 @@ fn deliver_products_response(env: &mut Environment, this: id) {
     }
 }
 
+/// https://developer.apple.com/documentation/storekit/skrequestdelegate/request(_:didfailwitherror:)
+fn deliver_products_failure(env: &mut Environment, this: id) {
+    log!("SKProductsRequest: no App Store; reporting failure.");
+    let delegate = env.objc.borrow::<SKProductsRequestHostObject>(this).delegate;
+    if delegate == nil {
+        return;
+    }
+    let sel = env
+        .objc
+        .register_host_selector("request:didFailWithError:".to_string(), &mut env.mem);
+    let responds: bool = msg![env; delegate respondsToSelector:sel];
+    if responds {
+        let error = store_kit_error(env, SK_ERROR_UNKNOWN);
+        let _: () = msg![env; delegate request:this didFailWithError:error];
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -315,13 +330,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithProductIdentifiers:(id)product_identifiers { // NSSet*
-    if !emulation_enabled() {
-        // Cheat Engine inactive: pre-emulation stub — requests can never
-        // start, so games keep their stock no-store behavior.
-        log!("SKProductsRequest initWithProductIdentifiers: stubbed (IAP emulation off)");
-        release(env, this);
-        return nil;
-    }
     {
         let host = env.objc.borrow_mut::<SKProductsRequestHostObject>(this);
         host.product_identifiers = product_identifiers;
@@ -344,12 +352,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)start {
-    if !emulation_enabled() {
-        // Defensive twin of the init stub above (e.g. a request created
-        // before the toggle changed).
-        log!("SKProductsRequest start: stubbed (IAP emulation off)");
-        return false;
-    }
     stop_response_timer(env, this);
     let Some(selector) = env.objc.lookup_selector("_touchHLE_iapProductsTimer:") else {
         log!("Warning: SKProductsRequest timer selector missing; cannot answer.");
@@ -369,9 +371,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())_touchHLE_iapProductsTimer:(id)_timer {
     stop_response_timer(env, this);
-    // The overlay may have disabled emulation while this timer was pending.
+    // Delegates commonly release the request from these callbacks.
+    retain(env, this);
+    autorelease(env, this);
     if emulation_enabled() {
         deliver_products_response(env, this);
+    } else {
+        deliver_products_failure(env, this);
     }
 }
 

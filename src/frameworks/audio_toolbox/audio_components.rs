@@ -152,10 +152,24 @@ pub struct AudioComponentInstanceHostObject {
 
     /// Absolute host-sample cursor into the shared microphone ring (see
     /// `crate::audio::mic`), consumed by this unit's `AudioUnitRender` calls.
-    /// Unlike `read_mic_chunk()`'s process-wide cursor, every input unit
-    /// consumes its own timeline so neighbouring render callbacks cannot
+    /// Every input unit consumes its own timeline so neighbouring render
+    /// callbacks cannot
     /// steal each other's samples.
     pub mic_cursor: u64,
+
+    /// Client format of captured audio: the stream format of the *output*
+    /// scope of RemoteIO's input element (1).
+    /// <https://developer.apple.com/library/archive/technotes/tn2091/>
+    pub mic_stream_format: Option<AudioStreamBasicDescription>,
+    /// Guest memory (pointer, size) lent to apps that call `AudioUnitRender`
+    /// with null buffers, by buffer index. Valid until the next call.
+    pub mic_buffers: Vec<(MutVoidPtr, u32)>,
+    /// `kAudioOutputUnitProperty_SetInputCallback`: tells the app that
+    /// captured audio can be pulled. Not a playback callback.
+    pub input_callback: Option<AURenderCallbackStruct>,
+    /// When `input_callback` was last due, and frames announced so far.
+    pub last_input_time: Option<Instant>,
+    pub input_sample_time: f64,
 
     /// Описание компонента (type, subtype, manufacturer), с которым был
     /// создан инстанс (из `AudioComponentFindNext` или узла AUGraph).
@@ -214,6 +228,11 @@ impl Default for AudioComponentInstanceHostObject {
             mixer_buses: HashMap::new(),
             mic_input_enabled: false,
             mic_cursor: 0,
+            mic_stream_format: None,
+            mic_buffers: Vec::new(),
+            input_callback: None,
+            last_input_time: None,
+            input_sample_time: 0.0,
             component_desc: None,
             audio_channel_layouts: HashMap::new(),
             should_allocate_buffers: HashMap::new(),
@@ -449,6 +468,29 @@ pub fn create_audio_unit_instance(
     guest_instance
 }
 
+/// <https://developer.apple.com/documentation/audiotoolbox/audiocomponentgetdescription(_:_:)>
+fn AudioComponentGetDescription(
+    env: &mut Environment,
+    in_component: AudioComponent,
+    out_desc: MutPtr<AudioComponentDescription>,
+) -> OSStatus {
+    if in_component.is_null() || out_desc.is_null() {
+        return paramErr;
+    }
+    let component = env.mem.read(in_component);
+    env.mem.write(
+        out_desc,
+        AudioComponentDescription {
+            component_type: component.component_type,
+            component_sub_type: component.component_sub_type,
+            component_manufacturer: component.component_manufacturer,
+            component_flags: 0,
+            component_flags_mask: 0,
+        },
+    );
+    0
+}
+
 fn AudioComponentInstanceDispose(
     env: &mut Environment,
     in_instance: AudioComponentInstance,
@@ -459,7 +501,17 @@ fn AudioComponentInstanceDispose(
     }
 
     let state = State::get(&mut env.framework_state);
-    state.audio_component_instances.remove(&in_instance);
+    let removed = state.audio_component_instances.remove(&in_instance);
+    if let Some(unit) = removed {
+        if unit.mic_input_enabled {
+            // Balance the start from kAudioOutputUnitProperty_EnableIO.
+            crate::audio::mic::stop();
+        }
+        for (buffer, _) in unit.mic_buffers {
+            env.mem.free(buffer);
+        }
+    }
+    let state = State::get(&mut env.framework_state);
     state
         .connections
         .retain(|&(dest, _), src| dest != in_instance && *src != in_instance);
@@ -470,6 +522,7 @@ fn AudioComponentInstanceDispose(
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioComponentFindNext(_, _)),
+    export_c_func!(AudioComponentGetDescription(_, _)),
     export_c_func!(AudioComponentInstanceNew(_, _)),
     export_c_func!(AudioComponentInstanceDispose(_)),
 ];

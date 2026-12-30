@@ -14,7 +14,7 @@
 //! which is correct but not SIMD-optimized (sufficient for emulation).
 
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::mem::{ConstPtr, GuestUSize, MutPtr, MutVoidPtr, SafeRead};
+use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead, SafeWrite};
 use crate::Environment;
 
 use std::f32::consts::PI;
@@ -351,6 +351,130 @@ fn vDSP_minv(
         }
     }
     env.mem.write(output, min_val);
+}
+
+/// Reduce the magnitudes of a strided vector to one value.
+fn fold_magnitudes(
+    env: &Environment,
+    input: ConstPtr<f32>,
+    stride: i32,
+    n: vDSP_Length,
+    initial: f32,
+    fold: impl Fn(f32, f32) -> f32,
+) -> f32 {
+    (0..n).fold(initial, |value, i| {
+        let sample: f32 = env.mem.read(strided(input, stride, i));
+        fold(value, sample.abs())
+    })
+}
+
+/// Address of element `i` of a vector whose stride may be negative.
+fn strided<T, const MUT: bool>(base: Ptr<T, MUT>, stride: i32, i: u32) -> Ptr<T, MUT> {
+    let offset = (i as i32)
+        .wrapping_mul(stride)
+        .wrapping_mul(guest_size_of::<T>() as i32);
+    Ptr::from_bits(base.to_bits().wrapping_add_signed(offset))
+}
+
+/// `vDSP_maxmgv` — maximum magnitude, 0 for an empty vector. Voice-activated
+/// apps use this as their microphone level.
+/// <https://developer.apple.com/documentation/accelerate/vdsp_maxmgv>
+fn vDSP_maxmgv(
+    env: &mut Environment,
+    input: ConstPtr<f32>,
+    stride: i32,
+    output: MutPtr<f32>,
+    n: vDSP_Length,
+) {
+    let value = fold_magnitudes(env, input, stride, n, 0.0, f32::max);
+    env.mem.write(output, value);
+}
+
+/// `vDSP_minmgv` — minimum magnitude.
+fn vDSP_minmgv(
+    env: &mut Environment,
+    input: ConstPtr<f32>,
+    stride: i32,
+    output: MutPtr<f32>,
+    n: vDSP_Length,
+) {
+    let value = fold_magnitudes(env, input, stride, n, f32::INFINITY, f32::min);
+    env.mem.write(output, value);
+}
+
+/// `vDSP_meamgv` — mean magnitude.
+fn vDSP_meamgv(
+    env: &mut Environment,
+    input: ConstPtr<f32>,
+    stride: i32,
+    output: MutPtr<f32>,
+    n: vDSP_Length,
+) {
+    let sum = fold_magnitudes(env, input, stride, n, 0.0, |sum, x| sum + x);
+    env.mem.write(output, sum / n as f32);
+}
+
+/// `vDSP_measqv` — mean of squares.
+fn vDSP_measqv(
+    env: &mut Environment,
+    input: ConstPtr<f32>,
+    stride: i32,
+    output: MutPtr<f32>,
+    n: vDSP_Length,
+) {
+    let sum = fold_magnitudes(env, input, stride, n, 0.0, |sum, x| sum + x * x);
+    env.mem.write(output, sum / n as f32);
+}
+
+/// Convert each element of a strided vector.
+fn convert_vector<T: SafeRead, U: SafeWrite>(
+    env: &mut Environment,
+    (input, input_stride): (ConstPtr<T>, i32),
+    (output, output_stride): (MutPtr<U>, i32),
+    n: vDSP_Length,
+    convert: impl Fn(T) -> U,
+) {
+    for i in 0..n {
+        let value = convert(env.mem.read(strided(input, input_stride, i)));
+        env.mem.write(strided(output, output_stride, i), value);
+    }
+}
+
+// The vDSP_vflt* functions convert integers to floats, vDSP_vfix* convert
+// floats to integers with truncation and vDSP_vfixr* with rounding.
+// https://developer.apple.com/documentation/accelerate/vdsp_vflt16
+// https://developer.apple.com/documentation/accelerate/vdsp_vfix16
+// https://developer.apple.com/documentation/accelerate/vdsp_vfixr16
+macro_rules! vector_conversions {
+    ($($name:ident: $from:ty => $to:ty, $convert:expr;)*) => {
+        $(fn $name(
+            env: &mut Environment,
+            input: ConstPtr<$from>,
+            input_stride: i32,
+            output: MutPtr<$to>,
+            output_stride: i32,
+            n: vDSP_Length,
+        ) {
+            convert_vector(env, (input, input_stride), (output, output_stride), n, $convert);
+        })*
+    };
+}
+vector_conversions! {
+    vDSP_vflt8: i8 => f32, |x| x as f32;
+    vDSP_vfltu8: u8 => f32, |x| x as f32;
+    vDSP_vflt16: i16 => f32, |x| x as f32;
+    vDSP_vfltu16: u16 => f32, |x| x as f32;
+    vDSP_vflt32: i32 => f32, |x| x as f32;
+    vDSP_vfltu32: u32 => f32, |x| x as f32;
+    vDSP_vfix8: f32 => i8, |x| x as i8;
+    vDSP_vfixu8: f32 => u8, |x| x as u8;
+    vDSP_vfix16: f32 => i16, |x| x as i16;
+    vDSP_vfixu16: f32 => u16, |x| x as u16;
+    vDSP_vfix32: f32 => i32, |x| x as i32;
+    vDSP_vfixu32: f32 => u32, |x| x as u32;
+    vDSP_vfixr8: f32 => i8, |x| x.round_ties_even() as i8;
+    vDSP_vfixr16: f32 => i16, |x| x.round_ties_even() as i16;
+    vDSP_vfixr32: f32 => i32, |x| x.round_ties_even() as i32;
 }
 
 /// `vDSP_rmsqv` — root mean square of a vector (single-precision).
@@ -1203,6 +1327,25 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(vDSP_maxv(_, _, _, _)),
     export_c_func!(vDSP_minv(_, _, _, _)),
     export_c_func!(vDSP_rmsqv(_, _, _, _)),
+    export_c_func!(vDSP_maxmgv(_, _, _, _)),
+    export_c_func!(vDSP_minmgv(_, _, _, _)),
+    export_c_func!(vDSP_meamgv(_, _, _, _)),
+    export_c_func!(vDSP_measqv(_, _, _, _)),
+    export_c_func!(vDSP_vflt8(_, _, _, _, _)),
+    export_c_func!(vDSP_vfltu8(_, _, _, _, _)),
+    export_c_func!(vDSP_vflt16(_, _, _, _, _)),
+    export_c_func!(vDSP_vfltu16(_, _, _, _, _)),
+    export_c_func!(vDSP_vflt32(_, _, _, _, _)),
+    export_c_func!(vDSP_vfltu32(_, _, _, _, _)),
+    export_c_func!(vDSP_vfix8(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixu8(_, _, _, _, _)),
+    export_c_func!(vDSP_vfix16(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixu16(_, _, _, _, _)),
+    export_c_func!(vDSP_vfix32(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixu32(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixr8(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixr16(_, _, _, _, _)),
+    export_c_func!(vDSP_vfixr32(_, _, _, _, _)),
     export_c_func!(vDSP_vadd(_, _, _, _, _, _, _)),
     export_c_func!(vDSP_vmul(_, _, _, _, _, _, _)),
     export_c_func!(vDSP_vfill(_, _, _, _)),
@@ -1233,3 +1376,44 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(cblas_scopy(_, _, _, _, _)),
     export_c_func!(cblas_sgemv(_, _, _, _, _, _, _, _, _, _, _, _)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn microphone_level_and_sample_conversions() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let samples: MutPtr<i16> = env.mem.alloc(8).cast();
+        for (i, sample) in [100i16, -3000, 2000, 5].into_iter().enumerate() {
+            env.mem.write(samples + i as u32, sample);
+        }
+        let floats: MutPtr<f32> = env.mem.alloc(16).cast();
+        vDSP_vflt16(env, samples.cast_const(), 1, floats, 1, 4);
+
+        let level: MutPtr<f32> = env.mem.alloc(4).cast();
+        vDSP_maxmgv(env, floats.cast_const(), 1, level, 4);
+        assert_eq!(env.mem.read(level), 3000.0);
+        vDSP_maxmgv(env, floats.cast_const(), 2, level, 2);
+        assert_eq!(env.mem.read(level), 2000.0);
+        vDSP_maxmgv(env, (floats + 3).cast_const(), -1, level, 2);
+        assert_eq!(env.mem.read(level), 2000.0);
+        vDSP_maxmgv(env, floats.cast_const(), 1, level, 0);
+        assert_eq!(env.mem.read(level), 0.0);
+
+        env.mem.write(floats, -1.75);
+        env.mem.write(floats + 1, 1.0e9);
+        vDSP_vfix16(env, floats.cast_const(), 1, samples, 1, 2);
+        assert_eq!(env.mem.read(samples), -1);
+        assert_eq!(env.mem.read(samples + 1), i16::MAX);
+        vDSP_vfixr16(env, floats.cast_const(), 1, samples, 1, 1);
+        assert_eq!(env.mem.read(samples), -2);
+    }
+}

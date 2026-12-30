@@ -33,10 +33,12 @@ pub struct State {
     pub(crate) av_player_playbacks: HashMap<id, av_player::Playback>,
     pub(crate) av_player_preparing_items: Vec<id>,
     pub(crate) av_player_layers_ready: HashSet<id>,
+    pub(crate) av_audio_recorder: av_audio_player::RecorderState,
 }
 
 pub fn handle_players(env: &mut crate::Environment) {
     av_player::handle_players(env);
+    av_audio_player::handle_recorders(env);
 }
 
 pub fn has_active_video(env: &mut crate::Environment) -> bool {

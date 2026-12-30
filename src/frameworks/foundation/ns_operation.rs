@@ -4,11 +4,25 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-use super::ns_string::get_static_str;
+//! `NSOperation`, `NSOperationQueue` and friends.
+//!
+//! The life cycle follows GNUstep's `NSOperation.m`: a queue keeps an
+//! operation until it reports `isFinished`, which subclasses that manage their
+//! own state do through KVO. Only then does the completion block run and do
+//! dependent operations become ready.
+//!
+//! Difference from iOS: an operation that is ready when it's added starts on
+//! the adding thread, before `addOperation:` returns.
+
+use super::ns_string::{get_static_str, to_rust_string};
+use super::NSUInteger;
+use crate::environment::ThreadId;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
-    NSZonePtr, SEL,
+    autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports,
+    HostObject, NSZonePtr, SEL,
 };
+use crate::Environment;
+use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum OperationState {
@@ -23,6 +37,13 @@ struct NSOperationHostObject {
     // State tracking
     state: OperationState,
     cancelled: bool,
+    /// The queue this was added to, retained until the operation finishes.
+    queue: id,
+    /// Whether the queue has sent `start`. Subclasses can manage
+    /// `isExecuting` themselves, so `state` doesn't tell.
+    started: bool,
+    /// Whether finishing has been handled, which must happen only once.
+    completed: bool,
 
     // Dependencies
     dependencies: id,
@@ -53,9 +74,180 @@ struct NSOperationQueueHostObject {
     max_concurrent_operations: i32,
     name: id,
     underlying_queue: id,
+    /// Threads that are in [run_ready_operations] for this queue.
+    running_on: Vec<ThreadId>,
 }
 
 impl HostObject for NSOperationQueueHostObject {}
+
+#[derive(Default)]
+pub struct State {
+    main_queue: Option<id>,
+    /// Queues of operations that haven't finished, once per operation. These
+    /// are kept alive by the operations' references.
+    busy_queues: Vec<id>,
+}
+impl State {
+    fn get(env: &mut Environment) -> &mut Self {
+        &mut env.framework_state.foundation.ns_operation
+    }
+}
+
+/// Snapshot an NSArray, or nil, as retained and autoreleased objects.
+fn array_objects(env: &mut Environment, array: id) -> Vec<id> {
+    if array == nil {
+        return Vec::new();
+    }
+    let count: NSUInteger = msg![env; array count];
+    (0..count)
+        .map(|i| {
+            let object: id = msg![env; array objectAtIndex:i];
+            retain(env, object);
+            autorelease(env, object)
+        })
+        .collect()
+}
+
+fn pending_operations(env: &mut Environment, queue: id) -> Vec<id> {
+    let operations = env
+        .objc
+        .borrow::<NSOperationQueueHostObject>(queue)
+        .operations;
+    array_objects(env, operations)
+}
+
+/// `operations` and `operationCount` are documented to be KVO-compliant. Apps
+/// observe them to learn when a queue has become empty.
+fn change_operations(env: &mut Environment, queue: id, change: impl FnOnce(&mut Environment, id)) {
+    let keys = ["operations", "operationCount"].map(|key| get_static_str(env, key));
+    for key in keys {
+        () = msg![env; queue willChangeValueForKey:key];
+    }
+    let operations = env
+        .objc
+        .borrow::<NSOperationQueueHostObject>(queue)
+        .operations;
+    change(env, operations);
+    for key in keys.into_iter().rev() {
+        () = msg![env; queue didChangeValueForKey:key];
+    }
+}
+
+/// The next operation the queue may start now, if any.
+fn next_startable_operation(env: &mut Environment, queue: id) -> Option<id> {
+    let host = env.objc.borrow::<NSOperationQueueHostObject>(queue);
+    if host.suspended {
+        return None;
+    }
+    let limit = host.max_concurrent_operations;
+    let (started, waiting): (Vec<id>, Vec<id>) = pending_operations(env, queue)
+        .into_iter()
+        .partition(|&op| env.objc.borrow::<NSOperationHostObject>(op).started);
+    if limit >= 0 && started.len() >= limit as usize {
+        return None;
+    }
+    waiting.into_iter().find(|&op| msg![env; op isReady])
+}
+
+/// Start operations on this thread until the queue has none that may start.
+fn run_ready_operations(env: &mut Environment, queue: id) {
+    let thread = env.current_thread;
+    retain(env, queue);
+    env.objc
+        .borrow_mut::<NSOperationQueueHostObject>(queue)
+        .running_on
+        .push(thread);
+    while let Some(op) = next_startable_operation(env, queue) {
+        env.objc.borrow_mut::<NSOperationHostObject>(op).started = true;
+        retain(env, op);
+        () = msg![env; op start];
+        // A subclass can finish within `start` without a KVO notification.
+        operation_changed(env, op);
+        release(env, op);
+    }
+    let running_on = &mut env
+        .objc
+        .borrow_mut::<NSOperationQueueHostObject>(queue)
+        .running_on;
+    if let Some(index) = running_on.iter().rposition(|&other| other == thread) {
+        running_on.remove(index);
+    }
+    release(env, queue);
+}
+
+/// Start operations that became ready outside of `addOperation:`, on a thread
+/// that is right for the queue.
+fn schedule_ready_operations(env: &mut Environment, queue: id) {
+    let thread = env.current_thread;
+    if env
+        .objc
+        .borrow::<NSOperationQueueHostObject>(queue)
+        .running_on
+        .contains(&thread)
+    {
+        // The loop further up the stack will see them.
+        return;
+    }
+    if next_startable_operation(env, queue).is_none() {
+        return;
+    }
+    let selector = env
+        .objc
+        .register_host_selector("_touchHLE_runReadyOperations".to_string(), &mut env.mem);
+    if State::get(env).main_queue == Some(queue) {
+        () = msg![env; queue performSelectorOnMainThread:selector
+                                              withObject:nil
+                                           waitUntilDone:false];
+    } else {
+        () = msg![env; queue performSelectorInBackground:selector withObject:nil];
+    }
+}
+
+/// Handle an operation that may have finished.
+fn operation_changed(env: &mut Environment, op: id) {
+    if env.objc.borrow::<NSOperationHostObject>(op).completed {
+        return;
+    }
+    let finished: bool = msg![env; op isFinished];
+    if !finished {
+        return;
+    }
+    retain(env, op);
+    let host = env.objc.borrow_mut::<NSOperationHostObject>(op);
+    host.completed = true;
+    let completion = host.completion_block;
+    let queue = std::mem::replace(&mut host.queue, nil);
+    if completion != nil {
+        retain(env, completion);
+        () = msg![env; completion invoke];
+        release(env, completion);
+    }
+    if queue != nil {
+        change_operations(env, queue, |env, operations| {
+            () = msg![env; operations removeObject:op];
+        });
+    }
+    // This can make operations ready in any queue: dependent ones, and in
+    // this queue also those held back by its concurrency limit.
+    let mut queues = State::get(env).busy_queues.clone();
+    queues.sort_by_key(|queue| queue.to_bits());
+    queues.dedup();
+    for &queue in &queues {
+        retain(env, queue);
+    }
+    if queue != nil {
+        let busy_queues = &mut State::get(env).busy_queues;
+        if let Some(index) = busy_queues.iter().position(|&other| other == queue) {
+            busy_queues.remove(index);
+        }
+        release(env, queue);
+    }
+    for queue in queues {
+        schedule_ready_operations(env, queue);
+        release(env, queue);
+    }
+    release(env, op);
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -152,13 +344,27 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this willChangeValueForKey:finished_str];
     env.objc.borrow_mut::<NSOperationHostObject>(this).state = OperationState::Finished;
     () = msg![env; this didChangeValueForKey:executing_str_2];
+    // This also runs the completion block, see below.
     () = msg![env; this didChangeValueForKey:finished_str];
+}
 
-    // Call completion block if present
-    let completion = env.objc.borrow::<NSOperationHostObject>(this).completion_block;
-    if completion != nil {
-        // Invoke the block
-        let _: () = msg![env; completion invoke];
+// Subclasses that manage their own state announce it this way.
+// https://developer.apple.com/documentation/foundation/operation#1661262
+- (())didChangeValueForKey:(id)key {
+    () = msg_super![env; this didChangeValueForKey:key];
+    if key == nil {
+        return;
+    }
+    let key = to_rust_string(env, key);
+    match &*key {
+        "isFinished" | "finished" => operation_changed(env, this),
+        "isReady" | "ready" => {
+            let queue = env.objc.borrow::<NSOperationHostObject>(this).queue;
+            if queue != nil {
+                schedule_ready_operations(env, queue);
+            }
+        }
+        _ => (),
     }
 }
 
@@ -176,6 +382,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this willChangeValueForKey:cancelled_str];
         env.objc.borrow_mut::<NSOperationHostObject>(this).cancelled = true;
         () = msg![env; this didChangeValueForKey:cancelled_str];
+        // The queue still has to start it, so that it can finish.
+        let queue = env.objc.borrow::<NSOperationHostObject>(this).queue;
+        if queue != nil {
+            schedule_ready_operations(env, queue);
+        }
     }
 }
 
@@ -189,6 +400,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let state = env.objc.borrow::<NSOperationHostObject>(this).state;
     if state != OperationState::Ready {
         return false;
+    }
+    // A cancelled operation doesn't wait for its dependencies.
+    let cancelled: bool = msg![env; this isCancelled];
+    if cancelled {
+        return true;
     }
 
     // Check if all dependencies are finished
@@ -265,6 +481,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if deps != nil {
         let _: () = msg![env; deps removeObject:op];
     }
+    let queue = env.objc.borrow::<NSOperationHostObject>(this).queue;
+    if queue != nil {
+        schedule_ready_operations(env, queue);
+    }
 }
 
 - (id)dependencies {
@@ -321,8 +541,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Waiting
 
 - (())waitUntilFinished {
-    // In HLE, operations are synchronous, so this is a no-op
-    // In a real implementation, this would block until isFinished is true
+    loop {
+        let finished: bool = msg![env; this isFinished];
+        if finished {
+            break;
+        }
+        env.sleep_guest(Duration::from_millis(2));
+    }
 }
 
 @end
@@ -500,13 +725,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)mainQueue {
-    // Return a singleton main queue
-    // In a real implementation, this would be a true singleton
+    if let Some(queue) = State::get(env).main_queue {
+        return queue;
+    }
     let queue: id = msg_class![env; NSOperationQueue alloc];
     let queue: id = msg![env; queue init];
     let name: id = get_static_str(env, "NSOperationQueue Main Queue");
     () = msg![env; queue setName:name];
-    autorelease(env, queue)
+    env.objc
+        .borrow_mut::<NSOperationQueueHostObject>(queue)
+        .max_concurrent_operations = 1;
+    // The initial reference belongs to the state.
+    State::get(env).main_queue = Some(queue);
+    queue
 }
 
 + (id)currentQueue {
@@ -553,23 +784,37 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    retain(env, op);
-
-    let operations = env.objc.borrow::<NSOperationQueueHostObject>(this).operations;
-    () = msg![env; operations addObject:op];
-
-    // Execute immediately if not suspended
-    let suspended = env.objc.borrow::<NSOperationQueueHostObject>(this).suspended;
-    if !suspended {
-        let is_ready: bool = msg![env; op isReady];
-        if is_ready {
-            () = msg![env; op start];
-        }
+    let host = env.objc.borrow_mut::<NSOperationHostObject>(op);
+    let finished: bool = if host.queue != nil || host.started || host.completed {
+        true
+    } else {
+        msg![env; op isFinished]
+    };
+    if finished {
+        // iOS raises NSInvalidArgumentException.
+        log!(
+            "Warning: [(NSOperationQueue*){:?} addOperation:{:?}] already queued or finished; ignoring",
+            this,
+            op
+        );
+        return;
     }
+    retain(env, this);
+    env.objc.borrow_mut::<NSOperationHostObject>(op).queue = this;
+    State::get(env).busy_queues.push(this);
+    change_operations(env, this, |env, operations| {
+        () = msg![env; operations addObject:op];
+    });
 
-    // Remove from queue after execution
-    () = msg![env; operations removeObject:op];
-    release(env, op);
+    if State::get(env).main_queue == Some(this) && env.current_thread != 0 {
+        schedule_ready_operations(env, this);
+    } else {
+        run_ready_operations(env, this);
+    }
+}
+
+- (())_touchHLE_runReadyOperations {
+    run_ready_operations(env, this);
 }
 
 - (())addOperations:(id)ops waitUntilFinished:(bool)wait {
@@ -577,14 +822,14 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    let count: usize = msg![env; ops count];
-    for i in 0..count {
-        let op: id = msg![env; ops objectAtIndex:i];
+    let ops = array_objects(env, ops);
+    for &op in &ops {
         () = msg![env; this addOperation:op];
     }
-
     if wait {
-        () = msg![env; this waitUntilAllOperationsAreFinished];
+        for op in ops {
+            () = msg![env; op waitUntilFinished];
+        }
     }
 }
 
@@ -602,23 +847,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setSuspended:(bool)suspended {
     env.objc.borrow_mut::<NSOperationQueueHostObject>(this).suspended = suspended;
 
-    // If resuming, start ready operations
     if !suspended {
-        let operations = env.objc.borrow::<NSOperationQueueHostObject>(this).operations;
-        let count: usize = msg![env; operations count];
-
-        for i in 0..count {
-            let op: id = msg![env; operations objectAtIndex:i];
-            if op != nil {
-                let is_ready: bool = msg![env; op isReady];
-                let is_executing: bool = msg![env; op isExecuting];
-                let is_finished: bool = msg![env; op isFinished];
-
-                if is_ready && !is_executing && !is_finished {
-                    () = msg![env; op start];
-                }
-            }
-        }
+        schedule_ready_operations(env, this);
     }
 }
 
@@ -628,6 +858,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())setMaxConcurrentOperationCount:(i32)count {
     env.objc.borrow_mut::<NSOperationQueueHostObject>(this).max_concurrent_operations = count;
+    schedule_ready_operations(env, this);
 }
 
 - (i32)maxConcurrentOperationCount {
@@ -637,23 +868,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Cancellation
 
 - (())cancelAllOperations {
-    let operations = env.objc.borrow::<NSOperationQueueHostObject>(this).operations;
-    let count: usize = msg![env; operations count];
-
-    for i in 0..count {
-        let op: id = msg![env; operations objectAtIndex:i];
-        if op != nil {
-            () = msg![env; op cancel];
-        }
+    for op in pending_operations(env, this) {
+        () = msg![env; op cancel];
     }
 }
 
 // MARK: - Waiting
 
 - (())waitUntilAllOperationsAreFinished {
-    // In HLE, operations are synchronous, so this is effectively a no-op
-    // All operations added to the queue have already finished by the time
-    // addOperation: returns
+    loop {
+        let count: NSUInteger = msg![env; this operationCount];
+        if count == 0 {
+            break;
+        }
+        env.sleep_guest(Duration::from_millis(2));
+    }
 }
 
 // MARK: - Properties
@@ -696,3 +925,71 @@ pub const CLASSES: ClassExports = objc_classes! {
 @end
 
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn with_env(test: impl FnOnce(&mut Environment)) {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let pool: id = msg_class![env; NSAutoreleasePool new];
+        test(env);
+        release(env, pool);
+    }
+
+    fn is_finished(env: &mut Environment, op: id) -> bool {
+        msg![env; op isFinished]
+    }
+
+    #[test]
+    fn queue_keeps_operations_that_wait_for_a_dependency() {
+        with_env(|env| {
+            let queue: id = msg_class![env; NSOperationQueue new];
+            let first: id = msg_class![env; NSOperation new];
+            let second: id = msg_class![env; NSOperation new];
+            () = msg![env; second addDependency:first];
+
+            () = msg![env; queue addOperation:second];
+            let count: NSUInteger = msg![env; queue operationCount];
+            assert_eq!(count, 1);
+            assert!(!is_finished(env, second));
+
+            // The dependent operation was added first, but runs second.
+            () = msg![env; queue addOperation:first];
+            assert!(is_finished(env, first));
+            assert!(is_finished(env, second));
+            let count: NSUInteger = msg![env; queue operationCount];
+            assert_eq!(count, 0);
+
+            release(env, first);
+            release(env, second);
+            release(env, queue);
+            assert!(State::get(env).busy_queues.is_empty());
+        });
+    }
+
+    #[test]
+    fn suspended_queue_keeps_operations() {
+        with_env(|env| {
+            let queue: id = msg_class![env; NSOperationQueue new];
+            () = msg![env; queue setSuspended:true];
+            let op: id = msg_class![env; NSOperation new];
+            () = msg![env; queue addOperation:op];
+            assert!(!is_finished(env, op));
+            env.objc
+                .borrow_mut::<NSOperationQueueHostObject>(queue)
+                .suspended = false;
+            run_ready_operations(env, queue);
+            assert!(is_finished(env, op));
+            release(env, op);
+            release(env, queue);
+        });
+    }
+}

@@ -27,6 +27,22 @@ pub const SK_PAYMENT_TRANSACTION_STATE_FAILED: crate::frameworks::foundation::NS
 /// restored.
 pub const SK_PAYMENT_TRANSACTION_STATE_RESTORED: crate::frameworks::foundation::NSInteger = 3;
 
+/// `SKErrorUnknown`
+pub const SK_ERROR_UNKNOWN: crate::frameworks::foundation::NSInteger = 0;
+/// `SKErrorPaymentNotAllowed`, matching `canMakePayments` returning `NO`.
+pub const SK_ERROR_PAYMENT_NOT_ALLOWED: crate::frameworks::foundation::NSInteger = 3;
+
+/// Create an autoreleased `NSError` in `SKErrorDomain`.
+fn store_kit_error(
+    env: &mut crate::Environment,
+    code: crate::frameworks::foundation::NSInteger,
+) -> crate::objc::id {
+    use crate::frameworks::foundation::ns_string;
+    use crate::objc::{id, msg_class, nil};
+    let domain: id = ns_string::get_static_str(env, "SKErrorDomain");
+    msg_class![env; NSError errorWithDomain:domain code:code userInfo:nil]
+}
+
 /// Current IAP emulation switch.
 pub fn emulation_enabled() -> bool {
     IAP_EMULATION.load(std::sync::atomic::Ordering::Relaxed)

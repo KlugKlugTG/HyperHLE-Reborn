@@ -492,7 +492,7 @@ pub(super) fn abl_frames<const MUT: bool>(
     Some(frames)
 }
 
-fn read_pcm_abl(
+pub(super) fn read_pcm_abl(
     env: &Environment,
     abl: ConstPtr<AudioBufferList>,
     layout: PcmLayout,

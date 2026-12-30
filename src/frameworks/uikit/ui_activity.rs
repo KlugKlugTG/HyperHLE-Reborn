@@ -21,11 +21,13 @@
 //! sharing options — the view controller behaves like an empty modal that
 //! invokes its completion handler with `completed = NO` when presented.
 
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::NSInteger;
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg, nil, objc_classes, release, retain, ClassExports,
-    HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, objc_retainBlock,
+    release, retain, ClassExports, HostObject, NSZonePtr,
 };
+use crate::Environment;
 
 pub type UIActivityCategory = NSInteger;
 pub const UIActivityCategoryAction: UIActivityCategory = 0;
@@ -43,11 +45,30 @@ pub struct UIActivityViewControllerHostObject {
     superclass: super::ui_view_controller::UIViewControllerHostObject,
     activity_items: id,         // NSArray *
     application_activities: id, // NSArray *
-    completion_handler: id,     // Objective-C block, kept for the ABI; we never invoke it
+    completion_handler: id,     // Objective-C block
     completion_with_items_handler: id,
     excluded_activity_types: id,
 }
 impl_HostObject_with_superclass!(UIActivityViewControllerHostObject);
+
+/// The function of an Objective-C block, or [None] for a nil block.
+pub(crate) fn block_invoke(env: &Environment, block: id) -> Option<GuestFunction> {
+    if block == nil {
+        return None;
+    }
+    // struct Block_literal { void *isa; int flags; int reserved; invoke; }
+    let invoke: u32 = env.mem.read(block.cast::<u32>() + 3u32);
+    (invoke != 0).then(|| GuestFunction::from_addr_with_thumb_bit(invoke))
+}
+
+/// Copy a handler block, which may still be on the caller's stack.
+pub(crate) fn copy_handler(env: &mut Environment, block: id) -> id {
+    if block == nil {
+        nil
+    } else {
+        objc_retainBlock(env, block)
+    }
+}
 
 pub const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
@@ -167,7 +188,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<UIActivityViewControllerHostObject>(this).completion_handler
 }
 - (())setCompletionHandler:(id)handler {
-    let new_value = retain(env, handler);
+    let new_value = copy_handler(env, handler);
     let host = env.objc.borrow_mut::<UIActivityViewControllerHostObject>(this);
     let old = host.completion_handler;
     host.completion_handler = new_value;
@@ -178,11 +199,35 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<UIActivityViewControllerHostObject>(this).completion_with_items_handler
 }
 - (())setCompletionWithItemsHandler:(id)handler {
-    let new_value = retain(env, handler);
+    let new_value = copy_handler(env, handler);
     let host = env.objc.borrow_mut::<UIActivityViewControllerHostObject>(this);
     let old = host.completion_with_items_handler;
     host.completion_with_items_handler = new_value;
     release(env, old);
+}
+
+- (())viewDidAppear:(bool)animated {
+    () = msg_super![env; this viewDidAppear:animated];
+    // There are no sharing services, so act as if the user cancelled. The
+    // app is told once the sheet is gone.
+    // https://developer.apple.com/documentation/uikit/uiactivityviewcontroller/completionwithitemshandler-swift.property
+    retain(env, this);
+    let presenter: id = msg![env; this presentingViewController];
+    if presenter != nil {
+        () = msg![env; presenter dismissViewControllerAnimated:animated completion:nil];
+    }
+    let host = env.objc.borrow_mut::<UIActivityViewControllerHostObject>(this);
+    let handler = std::mem::replace(&mut host.completion_handler, nil);
+    let items_handler = std::mem::replace(&mut host.completion_with_items_handler, nil);
+    // UIKit calls only the newer handler if both are set.
+    if let Some(invoke) = block_invoke(env, items_handler) {
+        let _: () = invoke.call_from_host(env, (items_handler, nil, false, nil, nil));
+    } else if let Some(invoke) = block_invoke(env, handler) {
+        let _: () = invoke.call_from_host(env, (handler, nil, false));
+    }
+    release(env, handler);
+    release(env, items_handler);
+    release(env, this);
 }
 
 - (())viewDidLoad {

@@ -24,12 +24,12 @@
 //! requested range that is no longer in the ring (on real hardware, late
 //! data is simply gone too).
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "macos")))]
 use std::sync::atomic::AtomicU8;
 use std::sync::{Mutex, MutexGuard};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::audio::openal;
 
@@ -44,6 +44,12 @@ const RING_SECONDS: f64 = 2.0;
 
 /// How often the capture thread polls the platform backend.
 const POLL_INTERVAL: Duration = Duration::from_millis(15);
+
+/// How long an open backend may deliver nothing before the stream is padded
+/// with silence. Hosts hand over PCM in chunks that are longer than
+/// [POLL_INTERVAL], so an empty poll is normal; padding on each one would
+/// insert gaps between the chunks and stretch the recording.
+const STALL_TIMEOUT: Duration = Duration::from_millis(250);
 
 /// OpenAL capture device buffer size in samples (~100 ms).
 const CAPTURE_BUFFER_SAMPLES: u32 = MIC_SAMPLE_RATE / 10;
@@ -60,7 +66,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Ring {
     /// Most recent samples, newest last (mono 16-bit).
     data: Vec<i16>,
-    /// Total samples appended since the stream last (re)started.
+    /// Total samples appended in all capture sessions.
     total: u64,
     /// Fractional-sample accumulator used when synthesising silence.
     silence_frac: f64,
@@ -80,9 +86,6 @@ static THREAD_ALIVE: AtomicBool = AtomicBool::new(false);
 
 /// Whether the currently-open stream has a real backend behind it.
 static STREAM_AVAILABLE: AtomicBool = AtomicBool::new(false);
-
-/// Cursor for [read_mic_chunk]: everything newer than this is returned next.
-static CONSUMED: AtomicU64 = AtomicU64::new(0);
 
 /// Cached OpenAL probe result on other hosts: 0 unknown, 1 yes, 2 no.
 #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "macos")))]
@@ -216,11 +219,12 @@ pub fn start() -> bool {
     // First consumer: (re)initialise the stream.
     {
         let mut ring = lock(&RING);
+        // Keep counting from the previous session: a cursor taken before a
+        // restart would otherwise point into the future, and its owner would
+        // get nothing until the new session outlasts the previous one.
         ring.data.clear();
-        ring.total = 0;
         ring.silence_frac = 0.0;
     }
-    CONSUMED.store(0, Ordering::SeqCst);
 
     let available = init_backend();
     STREAM_AVAILABLE.store(available, Ordering::SeqCst);
@@ -317,37 +321,49 @@ fn shutdown_backend() {
 }
 
 fn mic_thread() {
+    let mut last_data = Instant::now();
     while THREAD_ALIVE.load(Ordering::Relaxed) {
-        poll_once();
+        if poll_once() {
+            last_data = Instant::now();
+        } else if stream_stalled(last_data.elapsed()) {
+            append_silence_tick();
+        }
         std::thread::sleep(POLL_INTERVAL);
     }
 }
 
-fn poll_once() {
+/// Whether a backend that has been quiet for `idle` has stopped delivering
+/// (e.g. the recording permission is still pending) and needs silence so that
+/// consumers keep seeing a running stream.
+fn stream_stalled(idle: Duration) -> bool {
+    idle >= STALL_TIMEOUT
+}
+
+/// Poll the backend once. Returns false if it had no new samples.
+fn poll_once() -> bool {
     let backend = lock(&BACKEND);
     match &*backend {
-        Backend::None => append_silence_tick(),
+        Backend::None => {
+            append_silence_tick();
+            true
+        }
         #[cfg(target_os = "android")]
         Backend::Android => {
             let chunk = crate::android_media::jni_read_mic_chunk();
-            if chunk.is_empty() {
-                // No fresh data this tick; advance with silence so the
-                // stream keeps the real-time rate.
-                append_silence_tick();
-            } else {
-                append_samples(&chunk);
-            }
+            append_samples(&chunk);
+            !chunk.is_empty()
         }
         Backend::OpenAL(dev) => unsafe {
             let dev = dev.0;
             let mut available: openal::alc_types::ALCint = 0;
             openal::alcGetIntegerv(dev, openal::ALC_CAPTURE_SAMPLES, 1, &mut available);
             if available <= 0 {
-                append_silence_tick();
+                false
             } else {
                 let mut samples = vec![0i16; available as usize];
                 openal::alcCaptureSamples(dev, samples.as_mut_ptr().cast(), available);
                 append_samples(&samples);
+                true
             }
         },
     }
@@ -386,18 +402,6 @@ fn trim_ring(ring: &mut Ring) {
     }
 }
 
-/// New samples since the previous call to this function (one shared cursor
-/// per process, matching the historical `android_media::read_mic_chunk`
-/// contract). Mono 16-bit PCM at [MIC_SAMPLE_RATE].
-pub fn read_mic_chunk() -> Vec<i16> {
-    let total = total_samples();
-    let from = CONSUMED.swap(total, Ordering::SeqCst);
-    if from >= total {
-        return Vec::new();
-    }
-    take_samples(from, (total - from) as usize)
-}
-
 /// `count` mono samples starting at absolute sample `from` (a cursor from
 /// [total_samples]). Parts of the range that were evicted from the ring are
 /// zeros, like late data on a real device.
@@ -420,7 +424,7 @@ pub fn take_samples(from: u64, count: usize) -> Vec<i16> {
 }
 
 /// The absolute sample counter: how many samples have been "captured" since
-/// the stream last (re)started. Monotonic within a capture session.
+/// the emulator started. It never goes back, also not when capture restarts.
 pub fn total_samples() -> u64 {
     lock(&RING).total
 }
@@ -456,4 +460,27 @@ pub fn levels_db() -> (f32, f32) {
         }
     };
     (to_db(rms), to_db(peak))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sample_counter_survives_a_restart() {
+        append_samples(&[1; 100]);
+        let before = total_samples();
+        assert!(before >= 100);
+        start();
+        assert!(total_samples() >= before);
+        stop();
+        assert!(total_samples() >= before);
+    }
+
+    #[test]
+    fn short_gaps_between_host_chunks_are_not_padded() {
+        assert!(!stream_stalled(POLL_INTERVAL));
+        assert!(!stream_stalled(Duration::from_millis(100)));
+        assert!(stream_stalled(STALL_TIMEOUT));
+    }
 }

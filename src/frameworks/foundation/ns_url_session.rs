@@ -227,7 +227,7 @@ fn make_task(
     autorelease(env, task)
 }
 
-fn responds_to(env: &mut crate::Environment, target: id, selector_name: &str) -> bool {
+pub(crate) fn responds_to(env: &mut crate::Environment, target: id, selector_name: &str) -> bool {
     if target == nil {
         return false;
     }
