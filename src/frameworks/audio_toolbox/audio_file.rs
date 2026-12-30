@@ -415,7 +415,6 @@ pub fn AudioFileCreateWithURL(
         user_data: Vec::new(),
     };
 
-    if let AudioFileHostObject::Real(f) = &host_object { log!("DIAG620 open {:?} {:?} packet={}", path, f.audio_description().format, f.packet_size_fixed()); } // DIAG620
     let guest_audio_file = env.mem.alloc_and_write(OpaqueAudioFileID { _filler: 0 });
     State::get(&mut env.framework_state)
         .audio_files
@@ -542,6 +541,7 @@ pub fn AudioFileOpenURL(
         }
     };
 
+    if let AudioFileHostObject::Real(f) = &host_object { log!("DIAG620 open {:?} {:?} packet={}", path, f.audio_description().format, f.packet_size_fixed()); } // DIAG620
     let guest_audio_file = env.mem.alloc_and_write(OpaqueAudioFileID { _filler: 0 });
     State::get(&mut env.framework_state)
         .audio_files
