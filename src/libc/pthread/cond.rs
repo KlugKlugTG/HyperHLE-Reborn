@@ -147,6 +147,17 @@ pub fn pthread_cond_timedwait(
     let nanos: u64 = time.tv_nsec.max(0) as u64;
     let deadline = Duration::from_secs(secs) + Duration::from_nanos(nanos);
 
+    wait_until(env, cond, mutex, Some(deadline))
+}
+
+/// Shared implementation of the condition variable waits. `deadline` is the
+/// guest wall clock time (since the Unix epoch) to give up at, if any.
+fn wait_until(
+    env: &mut Environment,
+    cond: MutPtr<pthread_cond_t>,
+    mutex: MutPtr<pthread_mutex_t>,
+    deadline: Option<Duration>,
+) -> i32 {
     if let Err(e) = check_or_register_cond(env, cond) {
         return e;
     }
@@ -157,7 +168,7 @@ pub fn pthread_cond_timedwait(
     // мы не паникуем, а возвращаем ошибку обратно в игру, как делает реальная
     // ОС.
     if res != 0 {
-        log_dbg!("Warning: pthread_cond_timedwait called with unlocked/invalid mutex, returning error {}", res);
+        log_dbg!("Warning: pthread_cond_(timed)wait called with unlocked/invalid mutex, returning error {}", res);
         return res;
     }
 
@@ -184,7 +195,7 @@ pub fn pthread_cond_timedwait(
     host_object.curr_mutex = Some(mutex_id);
     host_object.waiting.push_back(current_thread);
 
-    env.yield_thread(ThreadBlock::Condition(cond, Some(deadline)));
+    env.yield_thread(ThreadBlock::Condition(cond, deadline));
 
     let host_object = State::get_mut(env)
         .condition_variables
@@ -204,51 +215,8 @@ pub fn pthread_cond_wait(
     cond: MutPtr<pthread_cond_t>,
     mutex: MutPtr<pthread_mutex_t>,
 ) -> i32 {
-    if let Err(e) = check_or_register_cond(env, cond) {
-        return e;
-    }
-    let res = pthread_mutex_unlock(env, mutex);
-    // ЧЕСТНЫЙ ФИКС: Аналогичная обработка для обычного wait без таймаута
-    if res != 0 {
-        log_dbg!(
-            "Warning: pthread_cond_wait called with unlocked/invalid mutex, returning error {}",
-            res
-        );
-        return res;
-    }
-
-    log_dbg!(
-        "Thread {} is blocking on condition variable {:?}",
-        env.current_thread,
-        cond
-    );
     cond_trace(env, "wait", cond);
-
-    let current_thread = env.current_thread;
-    let mutex_id = env.mem.read(mutex).mutex_id;
-    let host_object = State::get_mut(env)
-        .condition_variables
-        .get_mut(&cond)
-        .unwrap();
-
-    // The mutex used must be the same as the currently waiting mutex, or there
-    // must be no other waiters.
-    assert!(
-        host_object.curr_mutex == Some(mutex_id)
-            || host_object.waking.is_empty() && host_object.waiting.is_empty()
-    );
-    host_object.curr_mutex = Some(mutex_id);
-    host_object.waiting.push_back(current_thread);
-
-    env.yield_thread(ThreadBlock::Condition(cond, None));
-
-    let host_object = State::get_mut(env)
-        .condition_variables
-        .get_mut(&cond)
-        .unwrap();
-
-    host_object.timed_out.remove(&current_thread);
-    0 // success
+    wait_until(env, cond, mutex, None)
 }
 
 pub fn pthread_cond_signal(env: &mut Environment, cond: MutPtr<pthread_cond_t>) -> i32 {
@@ -309,33 +277,34 @@ pub fn pthread_cond_destroy(env: &mut Environment, cond: MutPtr<pthread_cond_t>)
     0 // success
 }
 
-/// pthread_cond_timedwait_relative_np — Apple extension with a relative
-//timeout.
-/// Same stub approach as timedwait in the fork, effectively acting as wait.
+/// Apple extension: like [pthread_cond_timedwait], but the timeout is relative
+/// to now. A null timeout waits indefinitely.
+///
+/// The timeout must keep its sub-second part. Engines park their worker
+/// threads here for a few milliseconds at a time, and a deadline rounded down
+/// to a whole second is already over: every worker then spins through the
+/// scheduler and takes the time of the thread that renders.
+/// <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-301.50.1/src/pthread_cond.c>
 pub fn pthread_cond_timedwait_relative_np(
     env: &mut Environment,
     cond: MutPtr<pthread_cond_t>,
     mutex: MutPtr<pthread_mutex_t>,
     reltime: ConstPtr<timespec>,
 ) -> i32 {
-    let duration = if reltime.is_null() {
-        Duration::ZERO
-    } else {
-        let ts = env.mem.read(reltime);
-        Duration::from_secs(ts.tv_sec.max(0) as u64)
-            .saturating_add(Duration::from_nanos(ts.tv_nsec.max(0) as u64))
-    };
-    let abs_time = env.mem.alloc_and_write(timespec {
-        tv_sec: (SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .unwrap_or_default()
-            .saturating_add(duration)
-            .as_secs()) as _,
-        tv_nsec: 0,
-    });
-    let result = pthread_cond_timedwait(env, cond, mutex, abs_time.cast_const());
-    env.mem.free(abs_time.cast());
-    result
+    if reltime.is_null() {
+        return wait_until(env, cond, mutex, None);
+    }
+    let timespec { tv_sec, tv_nsec } = env.mem.read(reltime);
+    if tv_nsec >= 1_000_000_000 {
+        return EINVAL;
+    }
+    let timeout = Duration::new(tv_sec.max(0) as u64, tv_nsec.max(0) as u32);
+    let now = env
+        .guest_clock
+        .system_time()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap_or_default();
+    wait_until(env, cond, mutex, Some(now.saturating_add(timeout)))
 }
 
 /// pthread_condattr_init — initialise a cond attr object (always default).
