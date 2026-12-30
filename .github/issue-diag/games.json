@@ -5,13 +5,12 @@
   "crash": {
    "url": "https://archive.org/download/ios_40_42_ipa/Crash!_v1.0.3_os40.ipa",
    "steps": [
+    "15:-",
+    "2:0.66,0.49",
     "10:-",
+    "2:0.75,0.62",
     "10:-",
-    "10:0.5,0.5",
-    "10:-",
-    "10:0.5,0.5",
-    "10:-",
-    "10:0.5,0.7",
+    "4:0.5,0.5",
     "10:-"
    ]
   },
@@ -52,35 +51,37 @@
   "gravity": {
    "url": "https://archive.org/download/iOSObscura/iPhoneOS%203/com.miniclip.gravityguy/Gravity%20Guy-(com.miniclip.gravityguy)-128-(iOS_3.0)-efeb9ee2c77bd5048b9a888d9a804ec5.ipa",
    "steps": [
-    "8:-",
     "8:0.5,0.5",
-    "6:-",
-    "6:0.5,0.5",
-    "6:-",
-    "6:0.3,0.5",
+    "5:0.42,0.17",
+    "5:-",
+    "2:0.42,0.17",
     "8:-",
-    "2:0.5,0.5",
-    "3:-"
+    "6:0.5,0.5",
+    "6:-"
    ]
   },
   "crayon": {
    "url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/jp.co.hudson.crayonphysics_1.0.4_ios-2.2.1_crayon_3c08b40e.ipa",
    "steps": [
-    "8:-",
-    "8:0.64,0.20",
-    "8:-",
-    "5:0.5,0.5",
-    "5:-"
+    "9:0.64,0.20",
+    "12:0.36,0.3>0.46,0.55@0.8",
+    "4:-",
+    "2:0.41,0.82*2",
+    "2:-",
+    "2:0.36,0.3>0.46,0.55@0.8",
+    "4:-"
    ]
   },
   "blastoff": {
    "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.Halfbrick.BlastOff/BlastOff-(com.Halfbrick.BlastOff)-1.01-(iOS_2.2.1)-503e25c73e88ac26e691fedd58126b5d.ipa",
    "steps": [
-    "8:-",
-    "8:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
+    "8:0.36,0.6",
+    "6:0.21,0.55",
+    "6:-",
+    "4:0.3,0.5",
+    "6:-",
+    "4:0.5,0.5",
+    "5:-"
    ]
   },
   "kumo-lumo": {

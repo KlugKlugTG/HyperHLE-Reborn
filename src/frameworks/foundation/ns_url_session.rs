@@ -7,8 +7,8 @@
 //! `NSURLSession`, `NSURLSessionConfiguration` and `NSURLSessionTask`
 //! (iOS 7+ networking). HTTP/HTTPS requests use the host transport when
 //! `--allow-network-access` is enabled. Workers operate on copied Rust request
-//! data and results are delivered on the guest run loop, never from a host
-//! worker thread.
+//! data and results are delivered in the session's delegate queue, never from
+//! a host worker thread.
 //!
 //! The shape of the API faithfully follows Apple's reference:
 //! - `+[NSURLSessionConfiguration defaultSessionConfiguration]` /
@@ -25,10 +25,12 @@
 //! HTTP status codes (including 4xx/5xx) are returned as normal responses;
 //! only transport failures are reported through NSError. Background sessions
 //! are executed in-process and do not survive emulator shutdown.
-use super::NSUInteger;
+use super::{NSInteger, NSUInteger};
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::dyld::HostFunction;
 use crate::frameworks::foundation::url_loading;
-use crate::mem::{ConstVoidPtr, Ptr};
+use crate::libc::blocks::{_Block_copy, _Block_release};
+use crate::mem::{ConstVoidPtr, MutPtr, Ptr};
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports,
     HostObject,
@@ -42,6 +44,10 @@ const NS_URL_SESSION_TASK_STATE_SUSPENDED: i64 = 1;
 const NS_URL_SESSION_TASK_STATE_CANCELING: i64 = 2;
 const NS_URL_SESSION_TASK_STATE_COMPLETED: i64 = 3;
 
+// NSURLSessionResponseDisposition values.
+const NS_URL_SESSION_RESPONSE_CANCEL: NSInteger = 0;
+const NS_URL_SESSION_RESPONSE_BECOME_DOWNLOAD: NSInteger = 2;
+
 /// Apple Block ABI: word offset 3 (== byte offset 12) of a block struct holds
 /// its `invoke` function pointer.
 /// <https://clang.llvm.org/docs/Block-ABI-Apple.html>
@@ -54,6 +60,9 @@ pub struct State {
     next_task_identifier: u64,
     /// Strongly held process-wide `+[NSURLSession sharedSession]` instance.
     shared_session: id,
+    /// Invoke function and descriptor shared by the blocks that delegates get
+    /// from [make_disposition_handler].
+    disposition_handler: Option<(GuestFunction, MutPtr<u32>)>,
 }
 impl State {
     fn get(env: &mut crate::Environment) -> &mut State {
@@ -88,6 +97,11 @@ struct NSURLSessionHostObject {
     delegate: id,
     delegate_queue: id,
     session_description: id,
+    /// Tasks that were resumed and haven't completed. They retain the session,
+    /// not the other way round.
+    active_tasks: Vec<id>,
+    /// Whether the session is to let go of its delegate after its last task.
+    invalidated: bool,
 }
 impl HostObject for NSURLSessionHostObject {}
 
@@ -113,6 +127,11 @@ struct NSURLSessionTaskHostObject {
     bytes_received: i64,
     bytes_sent: i64,
     receiver: Option<url_loading::HttpReceiver>,
+    /// A result that waits to be delivered in the delegate queue.
+    result: Option<url_loading::HttpResult>,
+    /// Whether the delegate has the response, but hasn't said yet what to do
+    /// with the task. The task is retained meanwhile.
+    awaiting_disposition: bool,
 }
 impl HostObject for NSURLSessionTaskHostObject {}
 
@@ -222,6 +241,7 @@ fn make_task(
         host.bytes_sent = 0;
         host.task_description = nil;
         host.receiver = None;
+        host.result = None;
     }
 
     autorelease(env, task)
@@ -238,15 +258,153 @@ pub(crate) fn responds_to(env: &mut crate::Environment, target: id, selector_nam
     msg![env; target respondsToSelector:sel]
 }
 
-fn schedule_task_poll(env: &mut crate::Environment, task: id, delay: f64) {
-    let selector = env
+/// Send `selector_name` to `task` in the delegate queue of its session.
+///
+/// All delegate method calls and completion handlers are performed there,
+/// whichever thread the task was resumed on.
+/// <https://developer.apple.com/documentation/foundation/urlsession/delegatequeue>
+fn perform_in_delegate_queue(env: &mut crate::Environment, task: id, selector_name: &str) {
+    let session = env.objc.borrow::<NSURLSessionTaskHostObject>(task).session;
+    let queue = env
         .objc
-        .lookup_selector("_touchHLE_pollNetwork")
-        .unwrap_or_else(|| {
-            env.objc
-                .register_host_selector("_touchHLE_pollNetwork".to_string(), &mut env.mem)
-        });
-    () = msg![env; task performSelector:selector withObject:nil afterDelay:delay];
+        .borrow::<NSURLSessionHostObject>(session)
+        .delegate_queue;
+    url_loading::perform_on_queue(env, queue, task, selector_name);
+}
+
+/// Create a `void (^)(NSURLSessionResponseDisposition)` block that lets `task`
+/// go on. The caller must release it with [_Block_release].
+fn make_disposition_handler(env: &mut crate::Environment, task: id) -> ConstVoidPtr {
+    // Five words of block literal, then the captured task.
+    // https://clang.llvm.org/docs/Block-ABI-Apple.html
+    const SIZE: u32 = 6 * 4;
+    let (invoke, descriptor) = match State::get(env).disposition_handler {
+        Some(parts) => parts,
+        None => {
+            let function: HostFunction = &(_touchHLE_NSURLSessionDispositionHandler
+                as fn(&mut crate::Environment, ConstVoidPtr, NSInteger));
+            let invoke = env.dyld.create_guest_function(
+                &mut env.mem,
+                "_touchHLE_NSURLSessionDispositionHandler",
+                function,
+            );
+            let descriptor: MutPtr<u32> = env.mem.alloc(8).cast();
+            env.mem.write(descriptor, 0);
+            env.mem.write(descriptor + 1, SIZE);
+            State::get(env).disposition_handler = Some((invoke, descriptor));
+            (invoke, descriptor)
+        }
+    };
+    let isa = env.objc.get_known_class("_touchHLE_NSBlock", &mut env.mem);
+    let words = [
+        isa.to_bits(),
+        0,
+        0,
+        invoke.addr_with_thumb_bit(),
+        descriptor.to_bits(),
+        task.to_bits(),
+    ];
+    let literal: MutPtr<u32> = env.mem.alloc(SIZE).cast();
+    for (i, word) in words.into_iter().enumerate() {
+        env.mem.write(literal + i as u32, word);
+    }
+    let block = _Block_copy(env, literal.cast_const().cast());
+    env.mem.free(literal.cast());
+    block
+}
+
+/// Invoke function of [make_disposition_handler]'s blocks.
+fn _touchHLE_NSURLSessionDispositionHandler(
+    env: &mut crate::Environment,
+    block: ConstVoidPtr,
+    disposition: NSInteger,
+) {
+    let task: id = env.mem.read((block.cast::<u32>() + 5).cast());
+    // The task was released if the handler has been called before.
+    if !std::mem::take(
+        &mut env
+            .objc
+            .borrow_mut::<NSURLSessionTaskHostObject>(task)
+            .awaiting_disposition,
+    ) {
+        return;
+    }
+    match disposition {
+        NS_URL_SESSION_RESPONSE_CANCEL => {
+            () = msg![env; task cancel];
+        }
+        _ => {
+            if disposition == NS_URL_SESSION_RESPONSE_BECOME_DOWNLOAD {
+                env.objc
+                    .borrow_mut::<NSURLSessionTaskHostObject>(task)
+                    .is_download = true;
+            }
+            perform_in_delegate_queue(env, task, "_touchHLE_deliverResult");
+        }
+    }
+    release(env, task);
+}
+
+/// Give the response to a data task's delegate. Returns `false` if there is
+/// nobody to give it to, in which case the task just goes on.
+/// <https://developer.apple.com/documentation/foundation/urlsessiondatadelegate/urlsession(_:datatask:didreceive:completionhandler:)>
+fn deliver_response(env: &mut crate::Environment, task: id) -> bool {
+    let host = env.objc.borrow::<NSURLSessionTaskHostObject>(task);
+    let Some(Ok(result)) = &host.result else {
+        return false;
+    };
+    // Only the headers are needed here, and the body can be large.
+    let headers = url_loading::HttpResponse {
+        url: result.url.clone(),
+        status_code: result.status_code,
+        headers: result.headers.clone(),
+        body: Vec::new(),
+    };
+    if host.is_download || host.completion_handler != nil || host.response != nil {
+        return false;
+    }
+    let session = host.session;
+    let delegate = env.objc.borrow::<NSURLSessionHostObject>(session).delegate;
+    if !responds_to(
+        env,
+        delegate,
+        "URLSession:dataTask:didReceiveResponse:completionHandler:",
+    ) {
+        return false;
+    }
+    let response = url_loading::make_foundation_http_response(env, &headers);
+    retain(env, response);
+    retain(env, task);
+    let host = env.objc.borrow_mut::<NSURLSessionTaskHostObject>(task);
+    host.response = response;
+    host.awaiting_disposition = true;
+    let handler = make_disposition_handler(env, task);
+    () = msg![env; delegate URLSession:session
+                              dataTask:task
+                    didReceiveResponse:response
+                     completionHandler:handler];
+    _Block_release(env, handler);
+    true
+}
+
+/// Let go of an invalidated session's delegate once no tasks are left.
+/// <https://developer.apple.com/documentation/foundation/urlsession/finishtasksandinvalidate()>
+fn finish_invalidation(env: &mut crate::Environment, session: id) {
+    let host = env.objc.borrow_mut::<NSURLSessionHostObject>(session);
+    if !host.invalidated || !host.active_tasks.is_empty() || host.delegate == nil {
+        return;
+    }
+    let queue = host.delegate_queue;
+    url_loading::perform_on_queue(env, queue, session, "_touchHLE_becomeInvalid");
+}
+
+/// Forget a task that has completed.
+fn remove_active_task(env: &mut crate::Environment, session: id, task: id) {
+    env.objc
+        .borrow_mut::<NSURLSessionHostObject>(session)
+        .active_tasks
+        .retain(|&other| other != task);
+    finish_invalidation(env, session);
 }
 
 fn save_download_to_temporary_file(
@@ -316,6 +474,11 @@ fn finish_task(env: &mut crate::Environment, task: id, result: url_loading::Http
         Err(error) => (nil, nil, url_loading::make_foundation_error(env, &error), 0),
     };
 
+    // The delegate may have the response object already.
+    let response_object = match env.objc.borrow::<NSURLSessionTaskHostObject>(task).response {
+        response if response != nil && response_object != nil => response,
+        _ => response_object,
+    };
     retain(env, response_object);
     retain(env, error_object);
     let (session, handler, previous_response, previous_error) = {
@@ -334,6 +497,7 @@ fn finish_task(env: &mut crate::Environment, task: id, result: url_loading::Http
     if handler != nil {
         invoke_completion_handler(env, handler, first_result, response_object, error_object);
         release(env, handler);
+        remove_active_task(env, session, task);
         return;
     }
     let delegate: id = if session != nil {
@@ -342,6 +506,7 @@ fn finish_task(env: &mut crate::Environment, task: id, result: url_loading::Http
         nil
     };
     if delegate == nil {
+        remove_active_task(env, session, task);
         return;
     }
     if error_object == nil {
@@ -360,6 +525,7 @@ fn finish_task(env: &mut crate::Environment, task: id, result: url_loading::Http
     if responds_to(env, delegate, "URLSession:task:didCompleteWithError:") {
         () = msg![env; delegate URLSession:session task:task didCompleteWithError:error_object];
     }
+    remove_active_task(env, session, task);
 }
 
 fn start_task_network(env: &mut crate::Environment, task: id) {
@@ -373,7 +539,7 @@ fn start_task_network(env: &mut crate::Environment, task: id) {
         )
     };
     if existing_receiver {
-        schedule_task_poll(env, task, 0.05);
+        // The task was suspended. The thread that waits for it is still there.
         return;
     }
 
@@ -381,7 +547,7 @@ fn start_task_network(env: &mut crate::Environment, task: id) {
         env.objc
             .borrow_mut::<NSURLSessionTaskHostObject>(task)
             .receiver = Some(url_loading::immediate_async_result(local_result));
-        schedule_task_poll(env, task, 0.0);
+        url_loading::start_waiting(env, task, "_touchHLE_waitForNetwork");
         return;
     }
 
@@ -431,7 +597,7 @@ fn start_task_network(env: &mut crate::Environment, task: id) {
         host.bytes_sent = bytes_sent;
         host.receiver = Some(receiver);
     }
-    schedule_task_poll(env, task, 0.05);
+    url_loading::start_waiting(env, task, "_touchHLE_waitForNetwork");
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -700,7 +866,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         msg![env; configuration copy]
     };
     retain(env, delegate);
-    retain(env, queue);
+    // "If nil, the session creates a serial operation queue for performing all
+    // delegate method calls and completion handler calls."
+    // https://developer.apple.com/documentation/foundation/urlsession/init(configuration:delegate:delegatequeue:)
+    let queue: id = if queue == nil {
+        let queue: id = msg_class![env; NSOperationQueue new];
+        () = msg![env; queue setMaxConcurrentOperationCount:1i32];
+        queue
+    } else {
+        retain(env, queue)
+    };
     {
         let host = env.objc.borrow_mut::<NSURLSessionHostObject>(new);
         host.configuration = copied_config;
@@ -727,14 +902,24 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())getTasksWithCompletionHandler:(id)handler {
-    // touchHLE runs every task to completion on the guest run loop and does
-    // not keep a registry of finished tasks, so the truthful answer is three
-    // empty arrays. Networking libraries (Appodeal among them) call this on
-    // startup to observe existing work; leaving the selector unimplemented
-    // makes them throw and never finish initialising.
-    let data_tasks: id = msg_class![env; NSArray array];
-    let upload_tasks: id = msg_class![env; NSArray array];
-    let download_tasks: id = msg_class![env; NSArray array];
+    // Networking libraries (Appodeal among them) call this on startup to
+    // observe existing work.
+    let data_tasks: id = msg_class![env; NSMutableArray array];
+    let upload_tasks: id = msg_class![env; NSMutableArray array];
+    let download_tasks: id = msg_class![env; NSMutableArray array];
+    let tasks = env.objc.borrow::<NSURLSessionHostObject>(this).active_tasks.clone();
+    let upload_class = env.objc.get_known_class("NSURLSessionUploadTask", &mut env.mem);
+    for task in tasks {
+        let is_upload: bool = msg![env; task isKindOfClass:upload_class];
+        let list = if env.objc.borrow::<NSURLSessionTaskHostObject>(task).is_download {
+            download_tasks
+        } else if is_upload {
+            upload_tasks
+        } else {
+            data_tasks
+        };
+        () = msg![env; list addObject:task];
+    }
     invoke_tasks_handler(env, handler, data_tasks, upload_tasks, download_tasks);
 }
 
@@ -824,17 +1009,30 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Lifecycle
 
 - (())finishTasksAndInvalidate {
-    // No background tasks to drain in the stub.
+    if State::get(env).shared_session == this {
+        return; // The shared session can't be invalidated.
+    }
+    env.objc.borrow_mut::<NSURLSessionHostObject>(this).invalidated = true;
+    finish_invalidation(env, this);
 }
 - (())invalidateAndCancel {
-    // Drop strong refs to delegate/queue as a real invalidated session does.
-    let &NSURLSessionHostObject { delegate, delegate_queue, .. } =
-        env.objc.borrow::<NSURLSessionHostObject>(this);
-    release(env, delegate);
-    release(env, delegate_queue);
+    if State::get(env).shared_session == this {
+        return;
+    }
+    let tasks = env.objc.borrow::<NSURLSessionHostObject>(this).active_tasks.clone();
+    for task in tasks {
+        () = msg![env; task cancel];
+    }
+    () = msg![env; this finishTasksAndInvalidate];
+}
+
+- (())_touchHLE_becomeInvalid {
     let host = env.objc.borrow_mut::<NSURLSessionHostObject>(this);
-    host.delegate = nil;
-    host.delegate_queue = nil;
+    let delegate = std::mem::replace(&mut host.delegate, nil);
+    if responds_to(env, delegate, "URLSession:didBecomeInvalidWithError:") {
+        () = msg![env; delegate URLSession:this didBecomeInvalidWithError:nil];
+    }
+    release(env, delegate);
 }
 
 - (())dealloc {
@@ -843,6 +1041,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         delegate,
         delegate_queue,
         session_description,
+        ..
     } = env.objc.borrow::<NSURLSessionHostObject>(this);
     release(env, configuration);
     release(env, delegate);
@@ -874,6 +1073,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc
         .borrow_mut::<NSURLSessionTaskHostObject>(this)
         .state = NS_URL_SESSION_TASK_STATE_RUNNING;
+    let session = env.objc.borrow::<NSURLSessionTaskHostObject>(this).session;
+    let active_tasks = &mut env.objc.borrow_mut::<NSURLSessionHostObject>(session).active_tasks;
+    if !active_tasks.contains(&this) {
+        active_tasks.push(this);
+    }
     start_task_network(env, this);
 }
 
@@ -896,14 +1100,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.receiver.take()
     };
     drop(receiver);
-    let selector = env
-        .objc
-        .lookup_selector("_touchHLE_completeCancellation")
-        .unwrap_or_else(|| {
-            env.objc
-                .register_host_selector("_touchHLE_completeCancellation".to_string(), &mut env.mem)
-        });
-    () = msg![env; this performSelector:selector withObject:nil afterDelay:0.0_f64];
+    perform_in_delegate_queue(env, this, "_touchHLE_completeCancellation");
 }
 
 - (())_touchHLE_completeCancellation {
@@ -922,28 +1119,34 @@ pub const CLASSES: ClassExports = objc_classes! {
     );
 }
 
-- (())_touchHLE_pollNetwork {
-    let poll = {
+// Runs on a guest thread of its own.
+- (())_touchHLE_waitForNetwork {
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let result = url_loading::wait_for_result(env, |env| {
         let host = env.objc.borrow::<NSURLSessionTaskHostObject>(this);
-        if host.state != NS_URL_SESSION_TASK_STATE_RUNNING {
-            return;
+        match host.state {
+            NS_URL_SESSION_TASK_STATE_RUNNING => Some(host.receiver.as_ref()?.try_recv()),
+            NS_URL_SESSION_TASK_STATE_SUSPENDED => Some(Err(TryRecvError::Empty)),
+            _ => None,
         }
-        let Some(receiver) = host.receiver.as_ref() else {
-            return;
-        };
-        receiver.try_recv()
-    };
-    match poll {
-        Ok(result) => finish_task(env, this, result),
-        Err(TryRecvError::Empty) => schedule_task_poll(env, this, 0.05),
-        Err(TryRecvError::Disconnected) => finish_task(
-            env,
-            this,
-            Err(url_loading::HttpError {
-                code: -1005,
-                description: "The HTTP worker stopped before returning a result.".to_string(),
-            }),
-        ),
+    });
+    if result.is_some() {
+        env.objc.borrow_mut::<NSURLSessionTaskHostObject>(this).result = result;
+        perform_in_delegate_queue(env, this, "_touchHLE_deliverResult");
+    }
+    release(env, pool);
+}
+
+- (())_touchHLE_deliverResult {
+    if env.objc.borrow::<NSURLSessionTaskHostObject>(this).state
+        == NS_URL_SESSION_TASK_STATE_CANCELING
+        || deliver_response(env, this)
+    {
+        return;
+    }
+    let result = env.objc.borrow_mut::<NSURLSessionTaskHostObject>(this).result.take();
+    if let Some(result) = result {
+        finish_task(env, this, result);
     }
 }
 

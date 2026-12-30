@@ -72,6 +72,7 @@ jobs:
       - uses: lukka/get-cmake@latest
         with: {cmakeVersion: "~3.29.0"}
       - run: cargo test --locked -- --skip test_app
+        env: {ALSOFT_DRIVERS: "null"}
   games:
     needs: [plan, build]
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}

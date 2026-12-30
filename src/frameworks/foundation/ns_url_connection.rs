@@ -9,9 +9,13 @@
 //! HTTP and HTTPS requests use the host transport when `--allow-network-access`
 //! is enabled. Synchronous calls use the timeout-bounded transport directly;
 //! asynchronous delegate and block APIs run on a worker and deliver callbacks
-//! on the guest run loop. The app-specific fake-success override is retained.
+//! in the delegate queue, or else on the run loop the connection is scheduled
+//! in. The app-specific fake-success override is retained.
+//!
+//! <https://developer.apple.com/documentation/foundation/nsurlconnection/setdelegatequeue(_:)>
 
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::frameworks::foundation::ns_object::perform_selector_on_run_loop;
 use crate::frameworks::foundation::ns_url_session::responds_to;
 use crate::frameworks::foundation::url_loading;
 use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr};
@@ -31,13 +35,18 @@ struct NSURLConnectionHostObject {
     request: id,
     /// `id<NSURLConnectionDelegate>`, retained for the lifetime of the connection.
     delegate: id,
-    /// `NSOperationQueue *`; callbacks are currently delivered on the guest
-    /// run loop, so this is retained for API fidelity but not dispatched to.
+    /// `NSOperationQueue *` that callbacks are delivered on, or nil if they
+    /// are delivered on `run_loop`.
     delegate_queue: id,
+    /// `NSRunLoop *` set by `scheduleInRunLoop:forMode:`, otherwise the one of
+    /// the thread that started the connection. Run loops are never deallocated.
+    run_loop: id,
     /// Copied block for sendAsynchronousRequest:queue:completionHandler:.
     completion_handler: id,
     /// The host worker's result channel. Only polled on the guest thread.
     receiver: Option<url_loading::HttpReceiver>,
+    /// A result that waits for an operation in `delegate_queue` to deliver it.
+    result: Option<url_loading::HttpResult>,
     started: bool,
     cancelled: bool,
     finished: bool,
@@ -154,15 +163,53 @@ fn finish_connection(
     release(env, owned_handler);
 }
 
-fn schedule_connection_poll(env: &mut crate::Environment, connection: id, delay: f64) {
+/// Send `selector_name` to the connection from its run loop.
+fn perform_on_run_loop(
+    env: &mut crate::Environment,
+    connection: id,
+    selector_name: &str,
+    delay: f64,
+) {
     let selector = env
         .objc
-        .lookup_selector("_touchHLE_pollNetwork")
-        .unwrap_or_else(|| {
-            env.objc
-                .register_host_selector("_touchHLE_pollNetwork".to_string(), &mut env.mem)
-        });
-    () = msg![env; connection performSelector:selector withObject:nil afterDelay:delay];
+        .register_host_selector(selector_name.to_string(), &mut env.mem);
+    let run_loop = env
+        .objc
+        .borrow::<NSURLConnectionHostObject>(connection)
+        .run_loop;
+    perform_selector_on_run_loop(env, connection, selector, nil, delay, run_loop);
+}
+
+/// Arrange for the result of `receiver` to be delivered where the app asked
+/// for it.
+fn await_result(
+    env: &mut crate::Environment,
+    connection: id,
+    receiver: url_loading::HttpReceiver,
+) {
+    let host = env
+        .objc
+        .borrow_mut::<NSURLConnectionHostObject>(connection);
+    host.receiver = Some(receiver);
+    if host.delegate_queue != nil {
+        url_loading::start_waiting(env, connection, "_touchHLE_waitForNetwork");
+    } else {
+        perform_on_run_loop(env, connection, "_touchHLE_pollNetwork", 0.0);
+    }
+}
+
+/// Call the delegate or completion handler with the result of the request.
+fn deliver_result(env: &mut crate::Environment, connection: id, result: url_loading::HttpResult) {
+    match result {
+        Ok(response) => {
+            let (ns_response, data) = url_loading::make_foundation_response(env, &response);
+            finish_connection(env, connection, ns_response, data, nil);
+        }
+        Err(network_error) => {
+            let error = url_loading::make_foundation_error(env, &network_error);
+            finish_connection(env, connection, nil, nil, error);
+        }
+    }
 }
 
 fn start_connection(env: &mut crate::Environment, connection: id) {
@@ -174,33 +221,36 @@ fn start_connection(env: &mut crate::Environment, connection: id) {
         host.started = true;
         host.request
     };
-
-    if let Some(local_result) = url_loading::try_local_file_request(env, request) {
+    let host = env.objc.borrow::<NSURLConnectionHostObject>(connection);
+    if host.run_loop == nil && host.delegate_queue == nil {
+        let run_loop: id = msg_class![env; NSRunLoop currentRunLoop];
         env.objc
             .borrow_mut::<NSURLConnectionHostObject>(connection)
-            .receiver = Some(url_loading::immediate_async_result(local_result));
-        schedule_connection_poll(env, connection, 0.0);
+            .run_loop = run_loop;
+    }
+
+    if let Some(local_result) = url_loading::try_local_file_request(env, request) {
+        let receiver = url_loading::immediate_async_result(local_result);
+        await_result(env, connection, receiver);
         return;
     }
 
     if fake_network_success_enabled() {
-        let selector = env
+        let queue = env
             .objc
-            .lookup_selector("_touchHLE_deliverSuccess")
-            .unwrap_or_else(|| {
-                env.objc
-                    .register_host_selector("_touchHLE_deliverSuccess".to_string(), &mut env.mem)
-            });
-        () = msg![env; connection performSelector:selector withObject:nil afterDelay:0.0_f64];
+            .borrow::<NSURLConnectionHostObject>(connection)
+            .delegate_queue;
+        if queue != nil {
+            url_loading::perform_on_queue(env, queue, connection, "_touchHLE_deliverSuccess");
+        } else {
+            perform_on_run_loop(env, connection, "_touchHLE_deliverSuccess", 0.0);
+        }
         return;
     }
 
     let request_data = url_loading::request_from_objc(env, request, nil, None);
     let receiver = url_loading::send_async(request_data, env.options.network_access);
-    env.objc
-        .borrow_mut::<NSURLConnectionHostObject>(connection)
-        .receiver = Some(receiver);
-    schedule_connection_poll(env, connection, 0.05);
+    await_result(env, connection, receiver);
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -266,7 +316,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (())sendAsynchronousRequest:(id)request
                         queue:(id)queue
             completionHandler:(MutVoidPtr)handler {
-    let _ = queue; // callbacks run on the guest run loop for now
     if handler.is_null() {
         return;
     }
@@ -297,9 +346,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc
         .borrow_mut::<NSURLConnectionHostObject>(connection)
         .completion_handler = copied_handler;
+    () = msg![env; connection setDelegateQueue:queue];
     () = msg![env; connection start];
-    // `performSelector:afterDelay:` has retained the connection as the timer
-    // target. Drop this method's ownership; the connection is released after
+    // The thread or timer that waits for the result has retained the
+    // connection. Drop this method's ownership; the connection is released after
     // its result has been delivered.
     release(env, connection);
 }
@@ -344,6 +394,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     start_connection(env, this);
 }
 
+// The run loop's mode is ignored, like for other sources.
+// https://developer.apple.com/documentation/foundation/nsurlconnection/schedule(in:formode:)
+- (())scheduleInRunLoop:(id)run_loop forMode:(id)_mode {
+    env.objc.borrow_mut::<NSURLConnectionHostObject>(this).run_loop = run_loop;
+}
+- (())unscheduleFromRunLoop:(id)run_loop forMode:(id)_mode {
+    let host = env.objc.borrow_mut::<NSURLConnectionHostObject>(this);
+    // A connection that is loading still needs somewhere to report to.
+    if host.run_loop == run_loop && !host.started {
+        host.run_loop = nil;
+    }
+}
+
 // Internal timer callback for the legacy fake-success profile.
 - (())_touchHLE_deliverSuccess {
     let request = {
@@ -357,6 +420,35 @@ pub const CLASSES: ClassExports = objc_classes! {
     let response = make_fake_http_response(env, request);
     let data = make_fake_success_data(env);
     finish_connection(env, this, response, data, nil);
+}
+
+// Runs on a guest thread of its own if there is a delegate queue.
+- (())_touchHLE_waitForNetwork {
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let result = url_loading::wait_for_result(env, |env| {
+        let host = env.objc.borrow::<NSURLConnectionHostObject>(this);
+        if host.cancelled || host.finished {
+            return None;
+        }
+        Some(host.receiver.as_ref()?.try_recv())
+    });
+    if result.is_none() {
+        release(env, pool);
+        return;
+    }
+    let host = env.objc.borrow_mut::<NSURLConnectionHostObject>(this);
+    host.receiver = None;
+    host.result = result;
+    let queue = host.delegate_queue;
+    url_loading::perform_on_queue(env, queue, this, "_touchHLE_deliverResult");
+    release(env, pool);
+}
+
+- (())_touchHLE_deliverResult {
+    let result = env.objc.borrow_mut::<NSURLConnectionHostObject>(this).result.take();
+    if let Some(result) = result {
+        deliver_result(env, this, result);
+    }
 }
 
 // Polling callback for a real host request. No guest pointers or Objective-C
@@ -373,24 +465,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         receiver.try_recv()
     };
     match poll {
-        Ok(Ok(response)) => {
-            let (ns_response, data) = url_loading::make_foundation_response(env, &response);
-            finish_connection(env, this, ns_response, data, nil);
+        Ok(result) => deliver_result(env, this, result),
+        Err(TryRecvError::Empty) => {
+            perform_on_run_loop(env, this, "_touchHLE_pollNetwork", 0.05);
         }
-        Ok(Err(network_error)) => {
-            let error = url_loading::make_foundation_error(env, &network_error);
-            finish_connection(env, this, nil, nil, error);
-        }
-        Err(TryRecvError::Empty) => schedule_connection_poll(env, this, 0.05),
         Err(TryRecvError::Disconnected) => {
-            let error = url_loading::make_foundation_error(
-                env,
-                &url_loading::HttpError {
-                    code: -1005,
-                    description: "The HTTP worker stopped before returning a result.".to_string(),
-                },
-            );
-            finish_connection(env, this, nil, nil, error);
+            deliver_result(env, this, Err(url_loading::worker_stopped_error()));
         }
     }
 }

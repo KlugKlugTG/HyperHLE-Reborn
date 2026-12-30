@@ -1150,6 +1150,145 @@ int test_keyboard_notification_order(void) {
   return !complete ? -1 : !interrupted ? -2 : !info ? -3 : 0;
 }
 
+// URL loading reports in the delegate queue, whichever thread started it and
+// whether or not that thread has a run loop. Unity's UnityWebRequest starts on
+// a worker thread and waits for the response before it accepts any data.
+// https://developer.apple.com/documentation/foundation/urlsession/delegatequeue
+// https://developer.apple.com/documentation/foundation/nsurlconnection/setdelegatequeue(_:)
+@interface NSURLSession : NSObject
++ (instancetype)sessionWithConfiguration:(id)configuration
+                                delegate:(id)delegate
+                           delegateQueue:(id)queue;
+- (id)dataTaskWithURL:(NSURL *)url;
+- (void)finishTasksAndInvalidate;
+@end
+@interface NSObject (URLLoadingTest)
+- (void)resume;
+- (void)start;
+- (void)setDelegateQueue:(id)queue;
+- (id)initWithRequest:(id)request
+             delegate:(id)delegate
+     startImmediately:(BOOL)startImmediately;
++ (id)requestWithURL:(NSURL *)url;
+@end
+
+@interface URLLoadingProbe : NSObject {
+@public
+  NSURL *url;
+  id queue;
+  volatile char log[16];
+  volatile NSUInteger bytes;
+  volatile BOOL done;
+}
+@end
+@implementation URLLoadingProbe
+- (void)note:(char)event {
+  size_t length = strlen((const char *)log);
+  if (length + 1 < sizeof(log))
+    log[length] = event;
+}
+- (void)URLSession:(id)session
+              dataTask:(id)task
+    didReceiveResponse:(id)response
+     completionHandler:(void (^)(NSInteger))handler {
+  [self note:'r'];
+  handler(1); // NSURLSessionResponseAllow
+  [self note:'a'];
+}
+- (void)URLSession:(id)session dataTask:(id)task didReceiveData:(NSData *)data {
+  [self note:'d'];
+  bytes += [data length];
+}
+- (void)URLSession:(id)session task:(id)task didCompleteWithError:(id)error {
+  [self note:error ? 'E' : 'c'];
+}
+- (void)URLSession:(id)session didBecomeInvalidWithError:(id)error {
+  [self note:'i'];
+  done = YES;
+}
+- (void)connection:(id)connection didReceiveResponse:(id)response {
+  [self note:'r'];
+}
+- (void)connection:(id)connection didReceiveData:(NSData *)data {
+  [self note:'d'];
+  bytes += [data length];
+}
+- (void)connectionDidFinishLoading:(id)connection {
+  [self note:'c'];
+  done = YES;
+}
+@end
+
+static void *start_url_session(void *context) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  URLLoadingProbe *probe = context;
+  NSURLSession *session = [NSURLSession sessionWithConfiguration:nil
+                                                        delegate:probe
+                                                   delegateQueue:nil];
+  [[session dataTaskWithURL:probe->url] resume];
+  [session finishTasksAndInvalidate];
+  [pool drain];
+  return NULL;
+}
+
+static void *start_url_connection(void *context) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  URLLoadingProbe *probe = context;
+  id request = [objc_getClass("NSURLRequest") requestWithURL:probe->url];
+  id connection = [[objc_getClass("NSURLConnection") alloc]
+       initWithRequest:request
+              delegate:probe
+      startImmediately:NO];
+  [connection setDelegateQueue:probe->queue];
+  [connection start];
+  [connection release];
+  [pool drain];
+  return NULL;
+}
+
+int test_url_loading_delegate_queue(void) {
+  char path[L_tmpnam];
+  if (!tmpnam(path))
+    return -1;
+  FILE *file = fopen(path, "wb");
+  if (!file)
+    return -2;
+  fwrite("0123456789", 1, 10, file);
+  fclose(file);
+
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  URLLoadingProbe *probe = [[URLLoadingProbe new] autorelease];
+  probe->url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
+  probe->queue = [[objc_getClass("NSOperationQueue") new] autorelease];
+  void *(*starts[])(void *) = {start_url_session, start_url_connection};
+  const char *expected[] = {"radci", "rdc"};
+  int result = 0;
+  for (int i = 0; i < 2 && !result; i++) {
+    memset((void *)probe->log, 0, sizeof(probe->log));
+    probe->bytes = 0;
+    probe->done = NO;
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, starts[i], probe) != 0) {
+      result = -3;
+      break;
+    }
+    pthread_join(thread, NULL);
+    // Nothing here runs a run loop.
+    for (int tries = 0; tries < 2000 && !probe->done; tries++)
+      usleep(1000);
+    if (strcmp((const char *)probe->log, expected[i]) != 0 ||
+        probe->bytes != 10) {
+      printf("Unexpected callbacks: \"%s\", %u bytes\n",
+             (const char *)probe->log,
+             (unsigned)probe->bytes);
+      result = -10 - i;
+    }
+  }
+  [pool drain];
+  unlink(path);
+  return result;
+}
+
 int test_view_backing_layer(void) {
   UIViewController *controller = [[UIViewController alloc] init];
   BOOL portrait = [controller shouldAutorotateToInterfaceOrientation:1];
@@ -10015,6 +10154,7 @@ struct {
     FUNC_DEF(test_CTFont_registration_names_descriptors),
     FUNC_DEF(test_custom_input_view),
     FUNC_DEF(test_keyboard_notification_order),
+    FUNC_DEF(test_url_loading_delegate_queue),
     FUNC_DEF(test_attributed_string_drawing),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
