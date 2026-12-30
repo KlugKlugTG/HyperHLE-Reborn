@@ -24,7 +24,7 @@ use crate::abi::{DotDotDot, VaList};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::foundation::{ns_string, unichar, NSNotFound, NSRange, NSUInteger};
 use crate::mem::{ConstPtr, GuestUSize, MutPtr, MutVoidPtr};
-use crate::objc::{id, msg, msg_class, nil};
+use crate::objc::{id, msg, msg_class, nil, retain};
 use crate::Environment;
 
 pub type CFStringRef = super::CFTypeRef;
@@ -352,8 +352,7 @@ fn CFStringCreateWithBytes(
     }
 
     if num_bytes == 0 {
-        return msg_class![env;
-        NSString string];
+        return msg_class![env; NSString new];
     }
 
     // When is_external is true, the byte stream is in "external representation"
@@ -495,8 +494,7 @@ fn CFStringCreateWithCharacters(
     }
 
     if num_chars == 0 {
-        return msg_class![env;
-        NSString string];
+        return msg_class![env; NSString new];
     }
 
     let length: NSUInteger = num_chars.try_into().unwrap_or(0);
@@ -601,7 +599,11 @@ fn CFStringCreateWithSubstring(
         Some(r) => r,
         None => return nil,
     };
-    msg![env; string substringWithRange:ns_range]
+    // "Create" functions return an owned (+1) object. The same goes for the
+    // other constructors below. See "The Create Rule":
+    // https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFMemoryMgmt/Concepts/Ownership.html
+    let substring: id = msg![env; string substringWithRange:ns_range];
+    retain(env, substring)
 }
 
 fn CFStringCreateArrayBySeparatingStrings(
@@ -618,8 +620,8 @@ fn CFStringCreateArrayBySeparatingStrings(
         return nil;
     }
 
-    msg![env;
-    string componentsSeparatedByString:separator]
+    let components: id = msg![env; string componentsSeparatedByString:separator];
+    retain(env, components)
 }
 
 fn CFStringCreateByCombiningStrings(
@@ -636,8 +638,8 @@ fn CFStringCreateByCombiningStrings(
         return nil;
     }
 
-    msg![env;
-    array componentsJoinedByString:separator]
+    let joined: id = msg![env; array componentsJoinedByString:separator];
+    retain(env, joined)
 }
 
 // MARK: - Mutable constructors

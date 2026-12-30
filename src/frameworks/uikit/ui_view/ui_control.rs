@@ -234,6 +234,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     // TODO: unclear if this is meant to be affected by tracking
     send_actions(env, this, event, UIControlEventTouchDown);
+    // "A repeated touch-down event in the control; for this event the value of
+    // the UITouch tapCount method is greater than one."
+    // https://developer.apple.com/documentation/uikit/uicontrol/event/touchdownrepeat
+    let tap_count: NSUInteger = msg![env; touch tapCount];
+    if tap_count > 1 {
+        send_actions(env, this, event, UIControlEventTouchDownRepeat);
+    }
 }
 - (())touchesMoved:(id)touches // NSSet* of UITouch*
          withEvent:(id)event { // UIEvent*

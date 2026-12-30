@@ -5,6 +5,7 @@
  */
 //! `CGContext.h`
 
+use super::blend_mode::CGBlendMode;
 use super::cg_affine_transform::{CGAffineTransform, CGAffineTransformIdentity};
 use super::cg_bitmap_context::{
     CGBitmapContextDrawer, CGBitmapContextGetHeight, CGBitmapContextGetWidth,
@@ -66,7 +67,7 @@ pub(super) struct CGContextHostObject {
     pub(super) dash_lengths: Rc<[CGFloat]>,
     pub(super) miter_limit: CGFloat,
     pub(super) flatness: CGFloat,
-    pub(super) blend_mode: i32,
+    pub(super) blend_mode: CGBlendMode,
     pub(super) interpolation_quality: CGInterpolationQuality,
     /// Current font (or null). Used by CGContextShowGlyphsAtPoint.
     pub(super) font: CGFontRef,
@@ -131,7 +132,7 @@ pub(super) struct CGContextState {
     pub dash_lengths: Rc<[CGFloat]>,
     pub miter_limit: CGFloat,
     pub flatness: CGFloat,
-    pub blend_mode: i32,
+    pub blend_mode: CGBlendMode,
     pub interpolation_quality: CGInterpolationQuality,
     pub transform: CGAffineTransform,
     pub font: CGFontRef,
@@ -373,7 +374,11 @@ pub(crate) fn CGContextSetFlatness(env: &mut Environment, context: CGContextRef,
 
 // MARK: - Blend mode / shadow
 
-pub(crate) fn CGContextSetBlendMode(env: &mut Environment, context: CGContextRef, mode: i32) {
+pub(crate) fn CGContextSetBlendMode(
+    env: &mut Environment,
+    context: CGContextRef,
+    mode: CGBlendMode,
+) {
     if context.is_null() {
         return;
     }
@@ -506,6 +511,9 @@ pub fn CGContextStrokeRect(env: &mut Environment, context: CGContextRef, rect: C
     CGContextStrokeRectWithWidth(env, context, rect, lw);
 }
 
+/// The stroke is centered on the outline, and the current path is lost.
+///
+/// <https://developer.apple.com/documentation/coregraphics/cgcontext/stroke(_:width:)>
 pub fn CGContextStrokeRectWithWidth(
     env: &mut Environment,
     context: CGContextRef,
@@ -515,68 +523,14 @@ pub fn CGContextStrokeRectWithWidth(
     if context.is_null() {
         return;
     }
-    let (r, g, b, a) = env
-        .objc
-        .borrow::<CGContextHostObject>(context)
-        .rgb_stroke_color;
-    // Draw four filled thin rects forming the border.
-    let _hw = width / 2.0;
-    let CGRect { origin, size } = rect;
-
-    // Top, bottom, left, right bands.
-    let top = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width: size.width,
-            height: width,
-        },
-    };
-    let bottom = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y + size.height - width,
-        },
-        size: super::CGSize {
-            width: size.width,
-            height: width,
-        },
-    };
-    let left = CGRect {
-        origin: CGPoint {
-            x: origin.x,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width,
-            height: size.height,
-        },
-    };
-    let right = CGRect {
-        origin: CGPoint {
-            x: origin.x + size.width - width,
-            y: origin.y,
-        },
-        size: super::CGSize {
-            width,
-            height: size.height,
-        },
-    };
-
-    // Temporarily set fill to stroke colour.
-    let saved_fill = env
-        .objc
-        .borrow::<CGContextHostObject>(context)
-        .rgb_fill_color;
-    CGContextSetRGBFillColor(env, context, r, g, b, a);
-    for band in [top, bottom, left, right] {
-        cg_bitmap_context::fill_rect(env, context, band, false);
-    }
+    let host = env.objc.borrow_mut::<CGContextHostObject>(context);
+    let old_width = std::mem::replace(&mut host.line_width, width);
+    CGContextBeginPath(env, context);
+    CGContextAddRect(env, context, rect);
+    CGContextStrokePath(env, context);
     env.objc
         .borrow_mut::<CGContextHostObject>(context)
-        .rgb_fill_color = saved_fill;
+        .line_width = old_width;
 }
 
 fn CGContextStrokeEllipseInRect(env: &mut Environment, context: CGContextRef, rect: CGRect) {
@@ -752,7 +706,7 @@ fn draw_path(env: &mut Environment, context: CGContextRef, mode: i32, trim: (CGF
     let h=env.objc.borrow_mut::<CGContextHostObject>(context);
     let elements=std::mem::take(&mut h.path_elements);
     let fill=h.rgb_fill_color; let stroke=h.rgb_stroke_color; let alpha=h.alpha;
-    let blend=h.blend_mode!=17; let cap=h.line_cap; let join=h.line_join; let miter=h.miter_limit;
+    let cap=h.line_cap; let join=h.line_join; let miter=h.miter_limit;
     // Frobenius norm bounds the largest CTM stretch, including shears.
     let scale=(h.transform.a*h.transform.a+h.transform.b*h.transform.b
         +h.transform.c*h.transform.c+h.transform.d*h.transform.d).sqrt();
@@ -785,8 +739,8 @@ fn draw_path(env: &mut Environment, context: CGContextRef, mode: i32, trim: (CGF
                 if do_fill && super::path_geometry::contains(&contours,p,matches!(mode,1|4)) {fc+=1;}
                 if do_stroke && super::path_geometry::on_stroke(&stroke_contours,inverse.apply_to_point(p),pen_width,cap,join,miter) {sc+=1;}
             }
-            if fc>0 {drawer.put_srgba_pixel((x as i32,y as i32),(fill.0,fill.1,fill.2,fill.3*alpha*fc as f32/4.0),blend);}
-            if sc>0 {drawer.put_srgba_pixel((x as i32,y as i32),(stroke.0,stroke.1,stroke.2,stroke.3*alpha*sc as f32/4.0),blend);}
+            if fc>0 {drawer.put_srgba_pixel((x as i32,y as i32),(fill.0,fill.1,fill.2,fill.3*alpha),fc as f32/4.0);}
+            if sc>0 {drawer.put_srgba_pixel((x as i32,y as i32),(stroke.0,stroke.1,stroke.2,stroke.3*alpha),sc as f32/4.0);}
         }
     }
 }
@@ -1272,7 +1226,6 @@ pub(super) fn draw_gradient(
     let host = env.objc.borrow::<CGContextHostObject>(context);
     let transform = host.transform;
     let alpha = host.alpha;
-    let blend = host.blend_mode != 17; // kCGBlendModeCopy
     let determinant = transform.a * transform.d - transform.b * transform.c;
     if !determinant.is_finite() || determinant == 0.0 { return; }
     let inverse = transform.invert();
@@ -1282,7 +1235,7 @@ pub(super) fn draw_gradient(
             let point = inverse.apply_to_point(CGPoint { x: x as f32 + 0.5, y: y as f32 + 0.5 });
             if let Some(t) = parameter(point) {
                 let (r, g, b, a) = sample(t);
-                drawer.put_srgba_pixel((x as i32, y as i32), (r, g, b, a * alpha), blend);
+                drawer.put_srgba_pixel((x as i32, y as i32), (r, g, b, a * alpha), 1.0);
             }
         }
     }

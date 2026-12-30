@@ -308,6 +308,16 @@ fn CFAttributedStringSetAttribute(
     }
 }
 
+/// <https://developer.apple.com/documentation/corefoundation/cfattributedstringremoveattribute(_:_:_:)>
+fn CFAttributedStringRemoveAttribute(
+    env: &mut Environment,
+    string: CFAttributedStringRef,
+    range: CFRange,
+    attribute: CFStringRef,
+) {
+    CFAttributedStringSetAttribute(env, string, range, attribute, nil);
+}
+
 /// `void CFAttributedStringBeginEditing(CFMutableAttributedStringRef str)`
 ///
 /// Editing is only an optimisation in Core Foundation (it batches mutations
@@ -335,6 +345,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFAttributedStringCreateMutable(_, _)),
     export_c_func!(CFAttributedStringReplaceString(_, _, _)),
     export_c_func!(CFAttributedStringSetAttribute(_, _, _, _)),
+    export_c_func!(CFAttributedStringRemoveAttribute(_, _, _)),
     export_c_func!(CFAttributedStringBeginEditing(_)),
     export_c_func!(CFAttributedStringEndEditing(_)),
     export_c_func!(CFAttributedStringGetTypeID()),

@@ -15,9 +15,9 @@ use super::generic_char::GenericChar;
 pub type wchar_t = i32;
 
 #[allow(non_camel_case_types)]
-type wint_t = i32;
+pub(super) type wint_t = i32;
 
-const WEOF: wint_t = -1;
+pub(super) const WEOF: wint_t = -1;
 
 // MARK: - Existing functions (unchanged)
 
@@ -985,16 +985,6 @@ fn getwchar(_env: &mut Environment) -> wint_t {
     WEOF
 }
 
-/// getwc — read wide char from stream (stub).
-fn getwc(_env: &mut Environment, _stream: crate::mem::MutVoidPtr) -> wint_t {
-    WEOF
-}
-
-/// ungetwc — push wide char back to stream (stub).
-fn ungetwc(_env: &mut Environment, c: wint_t, _stream: crate::mem::MutVoidPtr) -> wint_t {
-    c
-}
-
 fn mbsrtowcs(
     env: &mut Environment,
     dest: MutPtr<wchar_t>,
@@ -1114,8 +1104,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(putwchar(_)),
     export_c_func!(putwc(_, _)),
     export_c_func!(getwchar()),
-    export_c_func!(getwc(_)),
-    export_c_func!(ungetwc(_, _)),
     export_c_func!(mbsrtowcs(_, _, _, _)),
     export_c_func!(mbsrtowcs_l(_, _, _, _, _)),
 ];

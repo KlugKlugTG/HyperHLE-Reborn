@@ -203,6 +203,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     path_for_resource(env, bundle, name, nil, extension)
 }
 
+// The class method receives the path of the directory to search.
+// https://developer.apple.com/documentation/foundation/bundle/1409523-paths
++ (id)pathsForResourcesOfType:(id)ext     // NSString*
+                  inDirectory:(id)path {  // NSString*
+    if path == nil {
+        return msg_class![env; NSArray array];
+    }
+    paths_for_resources(env, ext, path)
+}
+
 + (id)allBundles {
     let arr: id = msg_class![env; NSMutableArray new];
     let main: id = msg_class![env; NSBundle mainBundle];
@@ -501,12 +511,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 
 - (id)pathsForResourcesOfType:(id)ext inDirectory:(id)subpath {
-    let ext_str = if ext != nil {
-        let s = ns_string::to_rust_string(env, ext);
-        if s.is_empty() { None } else { Some(s) }
-    } else {
-        None
-    };
     let mut dir_path: id = msg![env; this resourcePath];
     if subpath != nil {
         let subpath_str = ns_string::to_rust_string(env, subpath);
@@ -514,63 +518,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             dir_path = msg![env; dir_path stringByAppendingPathComponent:subpath];
         }
     }
-    let dir_str = ns_string::to_rust_string(env, dir_path);
-    let rust_dir_path = std::path::Path::new(dir_str.as_ref());
-    let mut actual_dir_str = dir_str.clone();
-    // Case-insensitive fallback: если папка не читается напрямую, ищем её у
-    // родителя без учёта регистра
-    if env.fs.enumerate(crate::fs::GuestPath::new(&dir_str)).is_err() {
-        if let (Some(parent), Some(dir_name)) = (rust_dir_path.parent(), rust_dir_path.file_name()) {
-            let parent_str = parent.to_str().unwrap_or("");
-            let target_name = dir_name.to_str().unwrap_or("").to_lowercase();
-            if let Ok(mut entries) = env.fs.enumerate(crate::fs::GuestPath::new(parent_str)) {
-                if let Some(real_name) = entries.find(|e| e.to_lowercase() == target_name) {
-                    actual_dir_str = format!("{}/{}", parent_str, real_name).into();
-                }
-            }
-        }
-    }
-    let array: id = msg_class![env; NSMutableArray array];
-
-    // Собираем имена файлов в вектор в отдельном блоке,
-    // чтобы заимствование env.fs освободилось до вызовов msg! /
-    // from_rust_string
-    let matched_files: Vec<String> = {
-        let target_ext = ext_str.as_ref().map(|s| s.to_lowercase());
-        match env.fs.enumerate(crate::fs::GuestPath::new(&actual_dir_str)) {
-            Ok(entries) => {
-                entries
-                    .filter(|entry| {
-                        if let Some(t_ext) = &target_ext {
-                            let entry_ext = std::path::Path::new(entry)
-                                .extension()
-                                .and_then(|e| e.to_str())
-                                .map(|s| s.to_lowercase());
-                            entry_ext.as_ref() == Some(t_ext)
-                        } else {
-                            // Если расширение не указано (nil или пустое),
-                            // возвращаем все файлы
-                            true
-                        }
-                    })
-                    .map(|s| s.to_string())
-                    .collect()
-            }
-            Err(e) => {
-                log_dbg!("Warning: pathsForResourcesOfType:inDirectory: could not read directory {:?} (error: {:?})", actual_dir_str, e);
-                Vec::new()
-            }
-        }
-    };
-
-    // Теперь env.fs не заимствован — можно безопасно использовать env
-    for file_name in matched_files {
-        let ns_file_name = ns_string::from_rust_string(env, file_name);
-        let full_path: id = msg![env; dir_path stringByAppendingPathComponent:ns_file_name];
-        let _: () = msg![env; array addObject:full_path];
-    }
-
-    array
+    paths_for_resources(env, ext, dir_path)
 }
 
 - (id)pathsForResourcesOfType:(id)ext          // NSString*
@@ -967,6 +915,75 @@ fn localized_info_dictionary(env: &mut Environment, bundle: id) -> id {
     let merged: id = msg![env; merged initWithDictionary:info_dict];
     let _: () = msg![env; merged addEntriesFromDictionary:strings_dict];
     autorelease(env, merged)
+}
+
+/// The paths of all files in the directory `dir_path` that have the extension
+/// `ext`, or of all files if there is no extension.
+fn paths_for_resources(env: &mut Environment, ext: id, dir_path: id) -> id {
+    let ext_str = if ext != nil {
+        let s = ns_string::to_rust_string(env, ext);
+        if s.is_empty() { None } else { Some(s) }
+    } else {
+        None
+    };
+    let dir_str = ns_string::to_rust_string(env, dir_path);
+    let rust_dir_path = std::path::Path::new(dir_str.as_ref());
+    let mut actual_dir_str = dir_str.clone();
+    // Case-insensitive fallback: если папка не читается напрямую, ищем её у
+    // родителя без учёта регистра
+    if env.fs.enumerate(crate::fs::GuestPath::new(&dir_str)).is_err() {
+        if let (Some(parent), Some(dir_name)) = (rust_dir_path.parent(), rust_dir_path.file_name()) {
+            let parent_str = parent.to_str().unwrap_or("");
+            let target_name = dir_name.to_str().unwrap_or("").to_lowercase();
+            if let Ok(mut entries) = env.fs.enumerate(crate::fs::GuestPath::new(parent_str)) {
+                if let Some(real_name) = entries.find(|e| e.to_lowercase() == target_name) {
+                    actual_dir_str = format!("{}/{}", parent_str, real_name).into();
+                }
+            }
+        }
+    }
+    let array: id = msg_class![env; NSMutableArray array];
+
+    // Собираем имена файлов в вектор в отдельном блоке,
+    // чтобы заимствование env.fs освободилось до вызовов msg! /
+    // from_rust_string
+    let matched_files: Vec<String> = {
+        let target_ext = ext_str.as_ref().map(|s| s.to_lowercase());
+        match env.fs.enumerate(crate::fs::GuestPath::new(&actual_dir_str)) {
+            Ok(entries) => {
+                entries
+                    .filter(|entry| {
+                        if let Some(t_ext) = &target_ext {
+                            let entry_ext = std::path::Path::new(entry)
+                                .extension()
+                                .and_then(|e| e.to_str())
+                                .map(|s| s.to_lowercase());
+                            entry_ext.as_ref() == Some(t_ext)
+                        } else {
+                            // Если расширение не указано (nil или пустое),
+                            // возвращаем все файлы
+                            true
+                        }
+                    })
+                    .map(|s| s.to_string())
+                    .collect()
+            }
+            Err(e) => {
+                log_dbg!("Warning: pathsForResourcesOfType:inDirectory: could not read directory {:?} (error: {:?})", actual_dir_str, e);
+                Vec::new()
+            }
+        }
+    };
+
+    // Теперь env.fs не заимствован — можно безопасно использовать env
+    for file_name in matched_files {
+        let ns_file_name = ns_string::from_rust_string(env, file_name);
+        let full_path: id = msg![env; dir_path stringByAppendingPathComponent:ns_file_name];
+        let _: () = msg![env; array addObject:full_path];
+        release(env, ns_file_name);
+    }
+
+    array
 }
 
 fn path_for_resource(

@@ -6,17 +6,18 @@
 //! `UIGraphics.h`
 
 use crate::dyld::{export_c_func, FunctionExports};
+use crate::frameworks::core_graphics::blend_mode::{kCGBlendModeCopy, CGBlendMode};
 use crate::frameworks::core_graphics::cg_bitmap_context::{
     CGBitmapContextCreate, CGBitmapContextCreateImage,
 };
 use crate::frameworks::core_graphics::cg_context::{
-    CGContextRef, CGContextRelease, CGContextRetain, CGContextScaleCTM, CGContextTranslateCTM,
+    self, CGContextRef, CGContextRelease, CGContextRetain, CGContextScaleCTM, CGContextTranslateCTM,
 };
 use crate::frameworks::core_graphics::cg_image::{
     kCGImageAlphaNoneSkipFirst, kCGImageAlphaPremultipliedFirst, kCGImageByteOrder32Little,
     CGImageRelease,
 };
-use crate::frameworks::core_graphics::{CGFloat, CGRect, CGSize};
+use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::mem::MutVoidPtr;
 use crate::objc::{id, msg_class, nil};
 use crate::{Environment, ThreadId};
@@ -191,29 +192,49 @@ fn UIGraphicsGetPDFContextBounds(_env: &mut Environment) -> CGRect {
 // MARK: - Convenience rect fill / clip (commonly called without a full context
 // setup)
 
+/// <https://developer.apple.com/documentation/uikit/uirectfill(_:)>
 fn UIRectFill(env: &mut Environment, rect: CGRect) {
+    UIRectFillUsingBlendMode(env, rect, kCGBlendModeCopy);
+}
+
+fn UIRectFillUsingBlendMode(env: &mut Environment, rect: CGRect, blend_mode: CGBlendMode) {
     let ctx = UIGraphicsGetCurrentContext(env);
     if ctx.is_null() {
         return;
     }
-    crate::frameworks::core_graphics::cg_context::CGContextFillRect(env, ctx, rect);
+    cg_context::CGContextSaveGState(env, ctx);
+    cg_context::CGContextSetBlendMode(env, ctx, blend_mode);
+    cg_context::CGContextFillRect(env, ctx, rect);
+    cg_context::CGContextRestoreGState(env, ctx);
 }
 
-fn UIRectFillUsingBlendMode(
-    env: &mut Environment,
-    rect: CGRect,
-    _blend_mode: i32, // CGBlendMode
-) {
-    // Ignore blend mode — just fill.
-    UIRectFill(env, rect);
-}
-
+/// A frame of one point inside the rectangle, in the stroke color.
+///
+/// <https://developer.apple.com/documentation/uikit/uirectframe(_:)>
 fn UIRectFrame(env: &mut Environment, rect: CGRect) {
+    UIRectFrameUsingBlendMode(env, rect, kCGBlendModeCopy);
+}
+
+fn UIRectFrameUsingBlendMode(env: &mut Environment, rect: CGRect, blend_mode: CGBlendMode) {
     let ctx = UIGraphicsGetCurrentContext(env);
     if ctx.is_null() {
         return;
     }
-    crate::frameworks::core_graphics::cg_context::CGContextClearRect(env, ctx, rect);
+    // The stroke is centered on the path.
+    let path = CGRect {
+        origin: CGPoint {
+            x: rect.origin.x + 0.5,
+            y: rect.origin.y + 0.5,
+        },
+        size: CGSize {
+            width: (rect.size.width - 1.0).max(0.0),
+            height: (rect.size.height - 1.0).max(0.0),
+        },
+    };
+    cg_context::CGContextSaveGState(env, ctx);
+    cg_context::CGContextSetBlendMode(env, ctx, blend_mode);
+    cg_context::CGContextStrokeRectWithWidth(env, ctx, path, 1.0);
+    cg_context::CGContextRestoreGState(env, ctx);
 }
 
 fn UIRectClip(env: &mut Environment, rect: CGRect) {
@@ -245,5 +266,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(UIRectFill(_)),
     export_c_func!(UIRectFillUsingBlendMode(_, _)),
     export_c_func!(UIRectFrame(_)),
+    export_c_func!(UIRectFrameUsingBlendMode(_, _)),
     export_c_func!(UIRectClip(_)),
 ];

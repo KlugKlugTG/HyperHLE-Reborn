@@ -4,7 +4,11 @@
 
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_graphics::cg_bitmap_context::draw_image_region;
-use crate::frameworks::core_graphics::cg_context::draw_image_from_top_left;
+use crate::frameworks::core_graphics::blend_mode::{kCGBlendModeNormal, CGBlendMode};
+use crate::frameworks::core_graphics::cg_context::{
+    draw_image_from_top_left, CGContextRestoreGState, CGContextSaveGState, CGContextSetAlpha,
+    CGContextSetBlendMode,
+};
 use crate::frameworks::core_graphics::cg_image::{
     self, CGImageGetHeight, CGImageGetWidth, CGImageRef, CGImageRelease, CGImageRetain,
 };
@@ -83,6 +87,26 @@ fn resize_axis(
         [0.0, before, pixels - after, pixels],
         [0.0, before * ratio, points - after * ratio, points],
     )
+}
+
+/// Run `draw` with a blend mode and transparency instead of the current ones of
+/// the context, like UIKit in WinObjC and Chameleon:
+/// <https://github.com/microsoft/WinObjC/blob/develop/Frameworks/UIKit/UIImage.mm>
+fn with_blend_mode(
+    env: &mut Environment,
+    blend_mode: CGBlendMode,
+    alpha: CGFloat,
+    draw: impl FnOnce(&mut Environment),
+) {
+    let context = UIGraphicsGetCurrentContext(env);
+    if context == nil {
+        return;
+    }
+    CGContextSaveGState(env, context);
+    CGContextSetBlendMode(env, context, blend_mode);
+    CGContextSetAlpha(env, context, alpha);
+    draw(env);
+    CGContextRestoreGState(env, context);
 }
 
 fn draw_resizable(env: &mut Environment, this: id, rect: CGRect) {
@@ -475,8 +499,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Drawing
 
 - (())drawAtPoint:(CGPoint)point {
-    let context = UIGraphicsGetCurrentContext(env);
-    if context == nil { return; }
+    () = msg![env; this drawAtPoint:point blendMode:kCGBlendModeNormal alpha:(1.0 as CGFloat)];
+}
+
+- (())drawInRect:(CGRect)rect {
+    () = msg![env; this drawInRect:rect blendMode:kCGBlendModeNormal alpha:(1.0 as CGFloat)];
+}
+
+// https://developer.apple.com/documentation/uikit/uiimage/draw(in:blendmode:alpha:)
+- (())drawInRect:(CGRect)rect blendMode:(CGBlendMode)blend_mode alpha:(CGFloat)alpha {
+    with_blend_mode(env, blend_mode, alpha, |env| draw_resizable(env, this, rect));
+}
+
+- (())drawAtPoint:(CGPoint)point blendMode:(CGBlendMode)blend_mode alpha:(CGFloat)alpha {
     let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
     // Drawing a nil image is a no-op, not a crash.
     if image == nil { return; }
@@ -490,37 +525,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             height: CGImageGetHeight(env, image) as CGFloat / scale,
         }
     };
-    draw_image_from_top_left(env, context, rect, image);
-}
-
-- (())drawInRect:(CGRect)rect {
-    draw_resizable(env, this, rect);
-}
-
-// `blendMode` and `alpha` arguments are accepted and validated, but applying
-// them to the bitmap blit path is not yet implemented. The standard, opaque
-// draw still happens so the image is not invisible (which is what blocked
-// FarmFrenzy from progressing past its loading screen).
-// See https://developer.apple.com/documentation/uikit/uiimage/1624155-drawinrect
-- (())drawInRect:(CGRect)rect blendMode:(i32)_blend_mode alpha:(CGFloat)_alpha {
-    draw_resizable(env, this, rect);
-}
-
-- (())drawAtPoint:(CGPoint)point blendMode:(i32)_blend_mode alpha:(CGFloat)_alpha {
-    let context = UIGraphicsGetCurrentContext(env);
-    if context == nil { return; }
-    let image = env.objc.borrow::<UIImageHostObject>(this).cg_image;
-    // Drawing a nil image is a no-op, not a crash.
-    if image == nil { return; }
-    let scale = env.objc.borrow::<UIImageHostObject>(this).scale.max(1.0);
-    let rect = CGRect {
-        origin: point,
-        size: CGSize {
-            width: CGImageGetWidth(env, image) as CGFloat / scale,
-            height: CGImageGetHeight(env, image) as CGFloat / scale,
-        }
-    };
-    draw_image_from_top_left(env, context, rect, image);
+    with_blend_mode(env, blend_mode, alpha, |env| {
+        let context = UIGraphicsGetCurrentContext(env);
+        draw_image_from_top_left(env, context, rect, image);
+    });
 }
 
 // Apple: "Draws the image, tiled, in a rectangle." The receiver's CGImage is

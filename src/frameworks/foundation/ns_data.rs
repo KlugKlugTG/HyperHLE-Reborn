@@ -6,6 +6,7 @@
 
 use super::ns_string::{self, to_rust_string};
 use super::NSUInteger;
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::ns_keyed_unarchiver::decode_current_data;
 use crate::frameworks::foundation::NSRange;
 use crate::fs::GuestPath;
@@ -530,6 +531,24 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 // MARK: - Subdatas / searching
 // =========================================================================
+
+// The bytes are always contiguous here, so there is one range at most.
+// https://developer.apple.com/documentation/foundation/nsdata/enumeratebytes(_:)
+- (())enumerateByteRangesUsingBlock:(MutVoidPtr)block { // void (^)(const void *, NSRange, BOOL *)
+    let bytes: ConstVoidPtr = msg![env; this bytes];
+    let length: NSUInteger = msg![env; this length];
+    if block.is_null() || length == 0 {
+        return;
+    }
+    let invoke: ConstPtr<u32> = Ptr::from_bits(block.to_bits() + 12);
+    let invoke = GuestFunction::from_addr_with_thumb_bit(env.mem.read(invoke));
+    let stop: MutPtr<u8> = env.mem.alloc_and_write(0);
+    let range = NSRange { location: 0, length };
+    retain(env, this);
+    let _: () = invoke.call_from_host(env, (block, bytes, range, stop));
+    release(env, this);
+    env.mem.free(stop.cast());
+}
 
 - (id)subdataWithRange:(NSRange)range {
     let loc = range.location;

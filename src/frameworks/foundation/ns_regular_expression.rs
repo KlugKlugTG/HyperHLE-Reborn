@@ -4,14 +4,18 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-use super::{ns_string, NSRange, NSUInteger};
-use crate::mem::MutPtr;
+use super::{ns_string, NSNotFound, NSRange, NSUInteger};
+use crate::abi::{CallFromHost, GuestFunction};
+use crate::frameworks::icu_regex::{
+    captures_all, captures_from, compile, expand_template, IcuRegexFlags,
+};
+use crate::mem::{MutPtr, MutVoidPtr};
 use crate::msg;
 use crate::objc::{
     autorelease, id, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
-use regex::Regex;
+use fancy_regex::Regex;
 
 use super::ns_text_checking_result;
 
@@ -19,7 +23,18 @@ use super::ns_text_checking_result;
 #[derive(Default)]
 struct NSRegularExpressionHostObject {
     regex: Option<Regex>,
+    pattern: String,
+    options: u32,
 }
+
+// NSRegularExpressionOptions
+// https://developer.apple.com/documentation/foundation/nsregularexpression/options
+const NSRegularExpressionCaseInsensitive: u32 = 1 << 0;
+const NSRegularExpressionAllowCommentsAndWhitespace: u32 = 1 << 1;
+const NSRegularExpressionIgnoreMetacharacters: u32 = 1 << 2;
+const NSRegularExpressionDotMatchesLineSeparators: u32 = 1 << 3;
+const NSRegularExpressionAnchorsMatchLines: u32 = 1 << 4;
+
 impl HostObject for NSRegularExpressionHostObject {}
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -28,7 +43,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     @implementation NSRegularExpression: NSObject
 
     + (id)allocWithZone:(NSZonePtr)_zone {
-        let host_object = Box::new(NSRegularExpressionHostObject { regex: None });
+        let host_object = Box::<NSRegularExpressionHostObject>::default();
         env.objc.alloc_object(this, host_object, &mut env.mem)
     }
 
@@ -49,22 +64,48 @@ pub const CLASSES: ClassExports = objc_classes! {
         autorelease(env, new)
     }
 
+    // + (NSString *)escapedPatternForString:(NSString *)string
+    + (id)escapedPatternForString:(id)string {
+        let escaped = regex::escape(&ns_string::to_rust_string(env, string));
+        let escaped = ns_string::from_rust_string(env, escaped);
+        autorelease(env, escaped)
+    }
+
+    // + (NSString *)escapedTemplateForString:(NSString *)string
+    + (id)escapedTemplateForString:(id)string {
+        let escaped = ns_string::to_rust_string(env, string)
+            .replace('\\', "\\\\")
+            .replace('$', "\\$");
+        let escaped = ns_string::from_rust_string(env, escaped);
+        autorelease(env, escaped)
+    }
+
     // - (id)initWithPattern:(NSString *)pattern
     //              options:(NSRegularExpressionOptions)options
     //                error:(NSError **)error
     - (id)initWithPattern:(id)pattern
-                  options:(u32)_options
-                    error:(MutPtr<id>)_error {
+                  options:(u32)options
+                    error:(MutPtr<id>)error {
         if pattern == nil {
             release(env, this);
             return nil;
         }
         let pattern_str = ns_string::to_rust_string(env, pattern).into_owned();
-        match Regex::new(&pattern_str) {
+        let flags = IcuRegexFlags {
+            case_insensitive: options & NSRegularExpressionCaseInsensitive != 0,
+            comments: options & NSRegularExpressionAllowCommentsAndWhitespace != 0,
+            dot_all: options & NSRegularExpressionDotMatchesLineSeparators != 0,
+            multiline: options & NSRegularExpressionAnchorsMatchLines != 0,
+            literal: options & NSRegularExpressionIgnoreMetacharacters != 0,
+        };
+        match compile(&pattern_str, flags) {
             Ok(re) => {
-                env.objc
-                    .borrow_mut::<NSRegularExpressionHostObject>(this)
-                    .regex = Some(re);
+                *env.objc.borrow_mut::<NSRegularExpressionHostObject>(this) =
+                    NSRegularExpressionHostObject {
+                        regex: Some(re),
+                        pattern: pattern_str,
+                        options,
+                    };
                 this
             }
             Err(e) => {
@@ -73,13 +114,89 @@ pub const CLASSES: ClassExports = objc_classes! {
                     pattern_str,
                     e
                 );
-                // В полноценной реализации здесь нужно создавать NSError, но
-                // пока возвращаем nil и освобождаем приёмник, как и положено
-                // по соглашению Cocoa для неудавшегося -init.
+                if !error.is_null() {
+                    let domain = ns_string::get_static_str(
+                        env,
+                        super::ns_error::NSCocoaErrorDomain,
+                    );
+                    // NSFormattingError
+                    let ns_error: id = msg_class![env; NSError errorWithDomain:domain
+                                                                          code:2048i32
+                                                                      userInfo:nil];
+                    env.mem.write(error, ns_error);
+                }
                 release(env, this);
                 nil
             }
         }
+    }
+
+    // - (NSRegularExpressionOptions)options
+    - (u32)options {
+        env.objc.borrow::<NSRegularExpressionHostObject>(this).options
+    }
+
+    // - (NSRange)rangeOfFirstMatchInString:(NSString *)string
+    //                              options:(NSMatchingOptions)options
+    //                                range:(NSRange)range
+    - (NSRange)rangeOfFirstMatchInString:(id)string
+                                 options:(u32)options
+                                   range:(NSRange)range {
+        let result: id = msg![env; this firstMatchInString:string options:options range:range];
+        if result == nil {
+            return NSRange { location: NSNotFound as NSUInteger, length: 0 };
+        }
+        msg![env; result range]
+    }
+
+    // - (void)enumerateMatchesInString:(NSString *)string
+    //                          options:(NSMatchingOptions)options
+    //                            range:(NSRange)range
+    //                       usingBlock:(void (^)(NSTextCheckingResult *result,
+    //                       NSMatchingFlags flags, BOOL *stop))block
+    - (())enumerateMatchesInString:(id)string
+                           options:(u32)options
+                             range:(NSRange)range
+                        usingBlock:(MutVoidPtr)block {
+        if block.is_null() {
+            return;
+        }
+        let invoke = GuestFunction::from_addr_with_thumb_bit(
+            env.mem.read(block.cast::<u32>() + 3),
+        );
+        let matches: id = msg![env; this matchesInString:string options:options range:range];
+        let count: NSUInteger = msg![env; matches count];
+        let stop: MutPtr<u8> = env.mem.alloc(4).cast();
+        env.mem.write(stop, 0);
+        for i in 0..count {
+            let result: id = msg![env; matches objectAtIndex:i];
+            let _: () = invoke.call_from_host(env, (block, result, 0u32, stop));
+            if env.mem.read(stop) != 0 {
+                break;
+            }
+        }
+        env.mem.free(stop.cast());
+    }
+
+    // - (NSUInteger)replaceMatchesInString:(NSMutableString *)string
+    //                              options:(NSMatchingOptions)options
+    //                                range:(NSRange)range
+    //                         withTemplate:(NSString *)templ
+    - (NSUInteger)replaceMatchesInString:(id)string
+                                 options:(u32)options
+                                   range:(NSRange)range
+                            withTemplate:(id)templ {
+        let count: NSUInteger = msg![env; this numberOfMatchesInString:string
+                                                               options:options
+                                                                 range:range];
+        if count != 0 {
+            let replaced: id = msg![env; this stringByReplacingMatchesInString:string
+                                                                       options:options
+                                                                         range:range
+                                                                  withTemplate:templ];
+            () = msg![env; string setString:replaced];
+        }
+        count
     }
 
     // - (NSUInteger)numberOfMatchesInString:(NSString *)string
@@ -106,7 +223,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let target_text = &full_text[start_byte..end_byte];
         let host_obj = env.objc.borrow::<NSRegularExpressionHostObject>(this);
         if let Some(re) = &host_obj.regex {
-            re.find_iter(target_text).count() as NSUInteger
+            captures_all(re, target_text).len() as NSUInteger
         } else {
             0
         }
@@ -139,7 +256,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         };
 
-        let Some(caps) = re_clone.captures(target_text) else {
+        let Some(caps) = captures_from(&re_clone, target_text, 0) else {
             return nil;
         };
 
@@ -179,8 +296,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         };
 
         // Collect all capture results into byte-level data first
-        let all_ranges: Vec<Vec<NSRange>> = re_clone.captures_iter(target_text)
-            .map(|caps| build_capture_ranges(&full_text, &caps, start_byte, range_location))
+        let all_ranges: Vec<Vec<NSRange>> = captures_all(&re_clone, target_text)
+            .iter()
+            .map(|caps| build_capture_ranges(&full_text, caps, start_byte, range_location))
             .collect();
 
         let mut results: Vec<id> = Vec::new();
@@ -198,11 +316,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     - (id)pattern {
         let pat_string = {
             let host_obj = env.objc.borrow::<NSRegularExpressionHostObject>(this);
-            if let Some(re) = &host_obj.regex {
-                re.as_str().to_string()
-            } else {
-                String::new()
-            }
+            host_obj.pattern.clone()
         };
         let s = ns_string::from_rust_string(env, pat_string);
         autorelease(env, s)
@@ -258,7 +372,9 @@ pub const CLASSES: ClassExports = objc_classes! {
         let target = &full_text[start_byte..end_byte];
         let suffix = &full_text[end_byte..];
 
-        let replaced = re_clone.replace_all(target, template_str.as_str());
+        let replaced = re_clone.replace_all(target, |caps: &fancy_regex::Captures| {
+            expand_template(&template_str, caps)
+        });
         let result = format!("{}{}{}", prefix, replaced, suffix);
         let ns = ns_string::from_rust_string(env, result);
         autorelease(env, ns)
@@ -320,7 +436,7 @@ fn utf16_range_to_utf8_byte_range(s: &str, range: NSRange) -> Option<(usize, usi
 /// `search_location_utf16` is the NSRange.location passed to the search method.
 fn build_capture_ranges(
     full_text: &str,
-    caps: &regex::Captures<'_>,
+    caps: &fancy_regex::Captures<'_>,
     target_start_byte: usize,
     _search_location_utf16: u32,
 ) -> Vec<NSRange> {

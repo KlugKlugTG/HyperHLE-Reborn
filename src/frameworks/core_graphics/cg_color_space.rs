@@ -58,7 +58,7 @@ pub type CGColorSpaceRef = CFTypeRef;
 
 // MARK: - Internal alloc helper
 
-fn alloc_color_space(env: &mut Environment, name: &'static str) -> CGColorSpaceRef {
+pub(super) fn alloc_color_space(env: &mut Environment, name: &'static str) -> CGColorSpaceRef {
     let isa = env
         .objc
         .get_known_class("_touchHLE_CGColorSpace", &mut env.mem);
@@ -270,12 +270,7 @@ fn CGColorSpaceCopyName(env: &mut Environment, cs: CGColorSpaceRef) -> CFStringR
         return nil;
     }
     let name = env.objc.borrow::<CGColorSpaceHostObject>(cs).name;
-    let ns = ns_string::from_rust_string(env, name.to_string());
-    // CFStringRef is toll-free bridged with NSString; autorelease so caller
-    // gets a +0 reference (matching real CG behaviour of "Copy" returning +1,
-    // but apps usually don't release it — autorelease is the safe middle
-    // ground).
-    crate::objc::autorelease(env, ns)
+    ns_string::from_rust_string(env, name.to_string())
 }
 
 fn CGColorSpaceIsWideGamutRGB(_env: &mut Environment, _cs: CGColorSpaceRef) -> bool {

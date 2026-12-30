@@ -8,13 +8,13 @@
 //! The guest runtime is single-threaded and its Objective-C objects/guest
 //! memory must never be touched from a host worker. Requests are therefore
 //! copied into plain Rust data before dispatch; asynchronous callers receive
-//! the result through a channel and deliver callbacks on the guest run loop.
+//! the result through a channel and deliver callbacks from a guest thread.
 
 use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::mem::MutPtr;
 use crate::mem::MutVoidPtr;
-use crate::objc::{autorelease, id, msg, msg_class, nil};
+use crate::objc::{autorelease, id, msg, msg_class, nil, release};
 use crate::Environment;
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -572,6 +572,53 @@ pub fn immediate_async_result(result: HttpResult) -> HttpReceiver {
     let (sender, receiver) = mpsc::channel();
     let _ = sender.send(result);
     receiver
+}
+
+/// How often a guest thread checks whether a host worker has finished.
+const RESULT_POLL_INTERVAL: Duration = Duration::from_millis(10);
+
+/// Start `selector_name` of `target` on a new guest thread. It is meant to
+/// call [wait_for_result] there.
+///
+/// iOS loads URLs on threads of its own, so a load makes progress even if the
+/// thread that started it never runs its run loop. Unity starts its
+/// `UnityWebRequest`s on such a thread.
+pub fn start_waiting(env: &mut Environment, target: id, selector_name: &str) {
+    let selector = env
+        .objc
+        .register_host_selector(selector_name.to_string(), &mut env.mem);
+    () = msg![env; target performSelectorInBackground:selector withObject:nil];
+}
+
+/// Block the current guest thread until `poll` returns a result, or `None` in
+/// case the load was cancelled. `poll` gives the state of the receiver.
+pub fn wait_for_result(
+    env: &mut Environment,
+    poll: impl Fn(&mut Environment) -> Option<Result<HttpResult, mpsc::TryRecvError>>,
+) -> Option<HttpResult> {
+    loop {
+        match poll(env)? {
+            Ok(result) => return Some(result),
+            Err(mpsc::TryRecvError::Empty) => env.sleep(RESULT_POLL_INTERVAL),
+            Err(mpsc::TryRecvError::Disconnected) => return Some(Err(worker_stopped_error())),
+        }
+    }
+}
+
+pub fn worker_stopped_error() -> HttpError {
+    http_error(-1005, "The HTTP worker stopped before returning a result.")
+}
+
+/// Send `selector_name` to `target` from an operation in `queue`, an
+/// `NSOperationQueue*`. This is how URL loading calls delegates.
+pub fn perform_on_queue(env: &mut Environment, queue: id, target: id, selector_name: &str) {
+    let selector = env
+        .objc
+        .register_host_selector(selector_name.to_string(), &mut env.mem);
+    let operation: id = msg_class![env; NSInvocationOperation alloc];
+    let operation: id = msg![env; operation initWithTarget:target selector:selector object:nil];
+    () = msg![env; queue addOperation:operation];
+    release(env, operation);
 }
 
 /// Convenience for `NSError **` URL-loading out-parameters.

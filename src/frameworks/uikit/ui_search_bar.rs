@@ -410,20 +410,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let system = std::mem::take(&mut env.framework_state.uikit.ui_responder.system_keyboard);
-    if system {
-        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
-    }
     env.framework_state.uikit.ui_responder.first_responder = nil;
     env.objc.borrow_mut::<UISearchBarHostObject>(this).is_first_responder = false;
-    if system {
-        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
-    }
 
     if delegate_alive {
         let selector = env.objc.register_host_selector("searchBarTextDidEndEditing:".to_string(), &mut env.mem);
         if msg![env; delegate respondsToSelector:selector] {
             let _: () = msg![env; delegate searchBarTextDidEndEditing:this];
         }
+    }
+    // The keyboard stays if the delegate moved on to another responder.
+    if system && !env.framework_state.uikit.ui_responder.system_keyboard {
+        crate::frameworks::uikit::ui_keyboard::stop_text_input(env);
+        crate::frameworks::uikit::ui_keyboard::post_keyboard_notifications(env, false);
     }
     true
 }

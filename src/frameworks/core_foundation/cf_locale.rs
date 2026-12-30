@@ -13,7 +13,7 @@ use super::cf_string::CFStringRef;
 use super::{CFRelease, CFRetain, CFTypeRef};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::foundation::ns_string;
-use crate::objc::{autorelease, id, msg, msg_class, nil};
+use crate::objc::{id, msg, msg_class, nil, retain};
 use crate::Environment;
 
 type CFLocaleIdentifier = CFStringRef;
@@ -252,8 +252,7 @@ fn CFLocaleCreateCanonicalLanguageIdentifierFromString(
         .split('-')
         .next()
         .unwrap_or(&s);
-    let ns = ns_string::from_rust_string(env, lang.to_string());
-    autorelease(env, ns)
+    ns_string::from_rust_string(env, lang.to_string())
 }
 
 fn CFLocaleCreateLocaleIdentifierFromComponents(
@@ -272,7 +271,9 @@ fn CFLocaleCreateComponentsFromLocaleIdentifier(
     locale_identifier: CFLocaleIdentifier,
 ) -> CFTypeRef {
     // CFDictionaryRef
-    msg_class![env; NSLocale componentsFromLocaleIdentifier:locale_identifier]
+    let components: id =
+        msg_class![env; NSLocale componentsFromLocaleIdentifier:locale_identifier];
+    retain(env, components)
 }
 
 fn CFLocaleCreateLocaleIdentifierFromWindowsLocaleCode(
@@ -281,8 +282,7 @@ fn CFLocaleCreateLocaleIdentifierFromWindowsLocaleCode(
     _lcid: u32,
 ) -> CFLocaleIdentifier {
     // Stub — return "en_US".
-    let ns = ns_string::from_rust_string(env, "en_US".to_string());
-    autorelease(env, ns)
+    ns_string::from_rust_string(env, "en_US".to_string())
 }
 
 fn CFLocaleGetWindowsLocaleCodeFromLocaleIdentifier(

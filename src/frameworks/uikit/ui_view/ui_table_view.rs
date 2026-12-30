@@ -1346,7 +1346,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // https://developer.apple.com/documentation/uikit/uitableviewcontroller
 - (())loadView {
     let name: id = msg![env; this nibName];
-    if name != nil {
+    if name != nil || crate::frameworks::uikit::ui_view_controller::has_archived_view(env, this) {
         () = msg_super![env; this loadView];
         let view = crate::frameworks::uikit::ui_view_controller::loaded_view(env, this);
         let class = env.objc.get_known_class("UITableView", &mut env.mem);

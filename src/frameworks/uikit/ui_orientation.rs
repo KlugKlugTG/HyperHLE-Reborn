@@ -30,6 +30,10 @@ pub(super) struct State {
     app_mask: Option<NSUInteger>,
     manually_set: bool,
     changing: bool,
+    /// Whether the controller is being asked which orientations it supports.
+    choosing: bool,
+    /// What the app passed to `-setStatusBarOrientation:` during that.
+    requested: Option<UIInterfaceOrientation>,
 }
 
 pub(super) fn for_device(pose: DeviceOrientation) -> UIInterfaceOrientation {
@@ -182,15 +186,26 @@ fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool)
         retain(env, controller);
     }
 
-    if let Some(orientation) = choose_orientation(env, window, controller, reason, modern) {
+    env.framework_state.uikit.orientation.choosing = true;
+    let chosen = choose_orientation(env, window, controller, reason, modern);
+    env.framework_state.uikit.orientation.choosing = false;
+    let requested = env.framework_state.uikit.orientation.requested.take();
+    if let Some(orientation) = chosen {
         transition(env, window, controller, orientation, animated);
     }
 
     if controller != nil {
         release(env, controller);
     }
-    release(env, window);
     env.framework_state.uikit.orientation.changing = false;
+    // Some engines (e.g. cocos2d with its own rotation) refuse every
+    // orientation, but turn their scene and the status bar to the one they
+    // are asked about. The last one has to win, or the two sides disagree.
+    // https://developer.apple.com/documentation/uikit/uiapplication/setstatusbarorientation(_:animated:)
+    if let Some(target) = requested.filter(|_| chosen.is_none()) {
+        set_status_bar(env, target, false);
+    }
+    release(env, window);
 }
 
 fn choose_orientation(
@@ -273,7 +288,14 @@ fn choose_orientation(
 }
 
 pub(super) fn set_status_bar(env: &mut Environment, target: UIInterfaceOrientation, animated: bool) {
-    if device_for(target).is_none() || env.framework_state.uikit.orientation.changing {
+    if device_for(target).is_none() {
+        return;
+    }
+    let state = &mut env.framework_state.uikit.orientation;
+    if state.changing {
+        if state.choosing {
+            state.requested = Some(target);
+        }
         return;
     }
     if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {

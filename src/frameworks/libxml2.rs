@@ -21,6 +21,7 @@
 
 #![allow(clippy::too_many_arguments)]
 
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
 use crate::fs::GuestPath;
 use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, Ptr};
@@ -891,6 +892,14 @@ fn xmlNewDocText(env: &mut Environment, doc: u32, content: u32) -> u32 {
 fn xmlNewComment(env: &mut Environment, content: u32) -> u32 {
     let c = read_guest_cstring(env, content);
     let r = unsafe { xml::xmlNewComment(cstr_xml(&c)) };
+    id_for(r as *mut c_void)
+}
+
+#[allow(non_snake_case)]
+fn xmlNewPI(env: &mut Environment, name: u32, content: u32) -> u32 {
+    let name = read_guest_cstring(env, name);
+    let content = read_guest_cstring(env, content);
+    let r = unsafe { xml::xmlNewPI(cstr_xml(&name), cstr_xml(&content)) };
     id_for(r as *mut c_void)
 }
 
@@ -3208,18 +3217,150 @@ fn xmlOutputBufferCreateBuffer(_env: &mut Environment, buffer: u32, encoder: u32
     id_for(unsafe { xml::xmlOutputBufferCreateBuffer(b, ptr::null_mut()) } as *mut c_void)
 }
 
+/// The guest side of an `xmlOutputBufferCreateIO()` buffer. libxml2 writes to
+/// a host `xmlBuffer`, which goes to the guest's callback at each flush.
+#[derive(Clone, Copy)]
+struct GuestOutput {
+    /// `*mut xmlBuffer`
+    staging: usize,
+    /// `int (*)(void *context, const char *buffer, int len)`
+    write: GuestFunction,
+    /// `int (*)(void *context)`
+    close: GuestFunction,
+    context: MutVoidPtr,
+}
+
+static GUEST_OUTPUTS: Mutex<Option<HashMap<u32, GuestOutput>>> = Mutex::new(None);
+
+/// Give what libxml2 has written so far to the guest's callback.
+fn flush_guest_output(env: &mut Environment, output: GuestOutput) -> bool {
+    let staging = output.staging as *mut xml::xmlBuffer;
+    let bytes = unsafe {
+        let length = xml::xmlBufferLength(staging).max(0) as usize;
+        let content = xml::xmlBufferContent(staging);
+        let bytes = if content.is_null() || length == 0 {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(content.cast::<u8>(), length).to_vec()
+        };
+        xml::xmlBufferEmpty(staging);
+        bytes
+    };
+    if bytes.is_empty() || output.write.to_ptr().is_null() {
+        return true;
+    }
+    let length = bytes.len() as GuestUSize;
+    let buffer = env.mem.alloc(length);
+    env.mem
+        .bytes_at_mut(buffer.cast(), length)
+        .copy_from_slice(&bytes);
+    let written: i32 = output
+        .write
+        .call_from_host(env, (output.context, buffer, length));
+    env.mem.free(buffer);
+    written >= 0
+}
+
+/// `xmlOutputBufferPtr xmlOutputBufferCreateIO(xmlOutputWriteCallback iowrite,
+///     xmlOutputCloseCallback ioclose, void *ioctx,
+///     xmlCharEncodingHandlerPtr encoder)`
+/// <https://gnome.pages.gitlab.gnome.org/libxml2/html/xmlIO_8h.html>
 #[allow(non_snake_case)]
-fn xmlOutputBufferClose(_env: &mut Environment, buffer: u32) -> i32 {
-    let b = release_handle(buffer) as *mut xml::xmlOutputBuffer;
-    if b.is_null() { return -1; }
-    unsafe { xml::xmlOutputBufferClose(b) }
+fn xmlOutputBufferCreateIO(
+    _env: &mut Environment,
+    write: GuestFunction,
+    close: GuestFunction,
+    context: MutVoidPtr,
+    encoder: u32,
+) -> u32 {
+    if write.to_ptr().is_null() {
+        return 0;
+    }
+    if encoder != 0 {
+        log!("xmlOutputBufferCreateIO: custom encoder unimplemented");
+        return 0;
+    }
+    let staging = unsafe { xml::xmlBufferCreate() };
+    if staging.is_null() {
+        return 0;
+    }
+    let buffer = unsafe { xml::xmlOutputBufferCreateBuffer(staging, ptr::null_mut()) };
+    if buffer.is_null() {
+        unsafe { xml::xmlBufferFree(staging) };
+        return 0;
+    }
+    let id = id_for(buffer as *mut c_void);
+    GUEST_OUTPUTS
+        .lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .insert(
+            id,
+            GuestOutput {
+                staging: staging as usize,
+                write,
+                close,
+                context,
+            },
+        );
+    id
 }
 
 #[allow(non_snake_case)]
-fn xmlOutputBufferFlush(_env: &mut Environment, buffer: u32) -> i32 {
+fn xmlOutputBufferClose(env: &mut Environment, buffer: u32) -> i32 {
+    let b = release_handle(buffer) as *mut xml::xmlOutputBuffer;
+    if b.is_null() { return -1; }
+    let result = unsafe { xml::xmlOutputBufferClose(b) };
+    let output = GUEST_OUTPUTS
+        .lock()
+        .unwrap()
+        .as_mut()
+        .and_then(|outputs| outputs.remove(&buffer));
+    let Some(output) = output else {
+        return result;
+    };
+    let mut succeeded = flush_guest_output(env, output);
+    unsafe { xml::xmlBufferFree(output.staging as *mut xml::xmlBuffer) };
+    if !output.close.to_ptr().is_null() {
+        let closed: i32 = output.close.call_from_host(env, (output.context,));
+        succeeded &= closed >= 0;
+    }
+    if succeeded { result } else { -1 }
+}
+
+#[allow(non_snake_case)]
+fn xmlOutputBufferFlush(env: &mut Environment, buffer: u32) -> i32 {
     let b = ptr_for(buffer) as *mut xml::xmlOutputBuffer;
     if b.is_null() { return -1; }
-    unsafe { xml::xmlOutputBufferFlush(b) }
+    let result = unsafe { xml::xmlOutputBufferFlush(b) };
+    let output = GUEST_OUTPUTS
+        .lock()
+        .unwrap()
+        .as_ref()
+        .and_then(|outputs| outputs.get(&buffer).copied());
+    match output {
+        Some(output) if !flush_guest_output(env, output) => -1,
+        _ => result,
+    }
+}
+
+/// `void xmlNodeDumpOutput(xmlOutputBufferPtr buf, xmlDocPtr doc,
+///     xmlNodePtr cur, int level, int format, const char *encoding)`
+#[allow(non_snake_case)]
+fn xmlNodeDumpOutput(
+    env: &mut Environment,
+    buffer: u32,
+    doc: u32,
+    node: u32,
+    level: i32,
+    format: i32,
+    encoding: u32,
+) {
+    let b = ptr_for(buffer) as *mut xml::xmlOutputBuffer;
+    let n = h2node(node);
+    if b.is_null() || n.is_null() { return; }
+    let enc = read_guest_cstring(env, encoding);
+    unsafe { xml::xmlNodeDumpOutput(b, h2doc(doc), n, level, format, cstr_ptr(&enc)); }
 }
 
 #[allow(non_snake_case)]
@@ -3236,6 +3377,8 @@ const FUNCTIONS: FunctionExports = &[
     export_c_func!(xmlSetTreeDoc(_, _)),
     export_c_func!(xmlLineNumbersDefault(_)),
     export_c_func!(xmlOutputBufferCreateBuffer(_, _)),
+    export_c_func!(xmlOutputBufferCreateIO(_, _, _, _)),
+    export_c_func!(xmlNodeDumpOutput(_, _, _, _, _, _)),
     export_c_func!(xmlOutputBufferClose(_)),
     export_c_func!(xmlOutputBufferFlush(_)),
     export_c_func!(htmlNodeDumpOutput(_, _, _, _)),
@@ -3274,6 +3417,7 @@ const FUNCTIONS: FunctionExports = &[
     export_c_func!(xmlNewText(_)),
     export_c_func!(xmlNewDocText(_, _)),
     export_c_func!(xmlNewComment(_)),
+    export_c_func!(xmlNewPI(_, _)),
     export_c_func!(xmlNewCDataBlock(_, _, _)),
     export_c_func!(xmlNewChild(_, _, _, _)),
     export_c_func!(xmlNewTextChild(_, _, _, _)),

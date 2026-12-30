@@ -338,7 +338,7 @@ fn CGPointCreateDictionaryRepresentation(env: &mut Environment, point: CGPoint) 
     let y_num: id = msg_class![env; NSNumber numberWithDouble:(point.y as f64)];
     () = msg![env; dict setObject:x_num forKey:x_key];
     () = msg![env; dict setObject:y_num forKey:y_key];
-    crate::objc::autorelease(env, dict)
+    dict
 }
 
 fn CGPointMakeWithDictionaryRepresentation(
@@ -378,7 +378,7 @@ fn CGSizeCreateDictionaryRepresentation(env: &mut Environment, size: CGSize) -> 
     let h_num: id = msg_class![env; NSNumber numberWithDouble:(size.height as f64)];
     () = msg![env; dict setObject:w_num forKey:w_key];
     () = msg![env; dict setObject:h_num forKey:h_key];
-    crate::objc::autorelease(env, dict)
+    dict
 }
 
 fn CGSizeMakeWithDictionaryRepresentation(
@@ -424,7 +424,7 @@ fn CGRectCreateDictionaryRepresentation(env: &mut Environment, rect: CGRect) -> 
     () = msg![env; dict setObject:y_num forKey:y_key];
     () = msg![env; dict setObject:w_num forKey:w_key];
     () = msg![env; dict setObject:h_num forKey:h_key];
-    crate::objc::autorelease(env, dict)
+    dict
 }
 
 fn CGRectMakeWithDictionaryRepresentation(
@@ -487,7 +487,7 @@ fn CGAffineTransformCreateDictionaryRepresentation(
         let ns_val: id = msg_class![env; NSNumber numberWithDouble:(*v as f64)];
         () = msg![env; dict setObject:ns_val forKey:ns_key];
     }
-    crate::objc::autorelease(env, dict)
+    dict
 }
 
 fn CGAffineTransformMakeWithDictionaryRepresentation(

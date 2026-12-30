@@ -757,7 +757,7 @@ impl Environment {
             })
             .collect();
         executable.dynamic_libraries = roots.clone();
-        let dylibs = load_transitive_dependencies(&roots, |dylib| {
+        let mut load_dylib = |dylib: &str| {
             let dylib_path = fs::GuestPath::new(dylib);
             if fs.is_file(dylib_path) {
                 let name = dylib_path.file_name().unwrap();
@@ -821,7 +821,29 @@ impl Environment {
                 }
                 Ok(None)
             }
+        };
+        let mut loaded_paths = HashSet::new();
+        let mut dylibs = load_transitive_dependencies(&roots, |dylib| {
+            loaded_paths.insert(canonicalize_dylib_path(dylib));
+            load_dylib(dylib)
         })?;
+        // Objective-C exceptions are C++ exceptions underneath. On iPhone OS
+        // libobjc itself links the C++ runtime, so @throw also works in an app
+        // that has no C++ code and does not link it.
+        // https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-exception.mm
+        if !loaded_paths
+            .iter()
+            .any(|path| path.contains("libstdc++") || path.contains("libc++abi"))
+        {
+            let cxx_runtime = ["/usr/lib/libstdc++.6.dylib".to_string()];
+            dylibs.extend(load_transitive_dependencies(&cxx_runtime, |dylib| {
+                if loaded_paths.contains(&canonicalize_dylib_path(dylib)) {
+                    Ok(None)
+                } else {
+                    load_dylib(dylib)
+                }
+            })?);
+        }
 
         let entry_point_addr = executable
             .entry_point_pc

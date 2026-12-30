@@ -12,6 +12,7 @@
 
 use super::cg_data_provider;
 use super::cg_data_provider::CGDataProviderRef;
+use super::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::font::Font;
 use crate::frameworks::core_foundation::cf_string::CFStringRef;
@@ -642,49 +643,44 @@ fn CGFontGetStemV(env: &mut Environment, font: CGFontRef) -> f32 {
 ///
 /// Returns the bounding box of the font in design units. Read from the
 /// 'head' table (xMin, yMin, xMax, yMax at offsets 36-43).
-fn CGFontGetFontBBox(env: &mut Environment, font: CGFontRef, out: MutVoidPtr) {
-    use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
-    if font.is_null() || out.is_null() {
-        return;
+/// <https://developer.apple.com/documentation/coregraphics/cgfont/fontbbox>
+fn CGFontGetFontBBox(env: &mut Environment, font: CGFontRef) -> CGRect {
+    if font.is_null() {
+        return CGRect::default();
     }
-    if is_data_provider_font(env, font) {
-        let head_data = env
-            .objc
-            .borrow::<CGFontHostObject>(font)
-            .font
-            .table_data(0x68656164 /* 'head' */);
-        if let Some(data) = head_data {
-            if data.len() >= 44 {
-                let x_min = i16::from_be_bytes([data[36], data[37]]) as f32;
-                let y_min = i16::from_be_bytes([data[38], data[39]]) as f32;
-                let x_max = i16::from_be_bytes([data[40], data[41]]) as f32;
-                let y_max = i16::from_be_bytes([data[42], data[43]]) as f32;
-                let rect = CGRect {
-                    origin: CGPoint { x: x_min, y: y_min },
-                    size: CGSize {
-                        width: x_max - x_min,
-                        height: y_max - y_min,
-                    },
-                };
-                let p: crate::mem::MutPtr<CGRect> = out.cast();
-                env.mem.write(p, rect);
-                return;
-            }
+    if let Some(font) = data_provider_font(env, font) {
+        if let Some(rect) = font
+            .table_data(0x68656164 /* 'head' */)
+            .and_then(|head| font_bbox_from_head_table(&head))
+        {
+            return rect;
         }
     }
     // Fallback
     let upm = CGFontGetUnitsPerEm(env, font) as CGFloat;
     let asc = CGFontGetAscent(env, font) as CGFloat;
     let desc = CGFontGetDescent(env, font) as CGFloat;
-    let rect = CGRect {
+    CGRect {
         origin: CGPoint { x: 0.0, y: desc },
         size: CGSize {
             width: upm,
             height: asc - desc,
         },
-    };
-    let p: crate::mem::MutPtr<CGRect> = out.cast();
-    env.mem.write(p, rect);
+    }
+}
+
+/// <https://learn.microsoft.com/en-us/typography/opentype/spec/head>
+fn font_bbox_from_head_table(head: &[u8]) -> Option<CGRect> {
+    let bounds = head.get(36..44)?;
+    let value = |i: usize| CGFloat::from(i16::from_be_bytes([bounds[i * 2], bounds[i * 2 + 1]]));
+    let (x_min, y_min, x_max, y_max) = (value(0), value(1), value(2), value(3));
+    Some(CGRect {
+        origin: CGPoint { x: x_min, y: y_min },
+        size: CGSize {
+            width: x_max - x_min,
+            height: y_max - y_min,
+        },
+    })
 }
 
 // =========================================================================
@@ -739,7 +735,6 @@ fn CGFontGetGlyphBBoxes(
     count: u32,
     bboxes: MutVoidPtr,
 ) -> bool {
-    use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
     if font.is_null() {
         return false;
     }
@@ -991,7 +986,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGFontGetXHeight(_)),
     export_c_func!(CGFontGetItalicAngle(_)),
     export_c_func!(CGFontGetStemV(_)),
-    export_c_func!(CGFontGetFontBBox(_, _)),
+    export_c_func!(CGFontGetFontBBox(_)),
     // Per-glyph metrics
     export_c_func!(CGFontGetGlyphAdvances(_, _, _, _)),
     export_c_func!(CGFontGetGlyphBBoxes(_, _, _, _)),
@@ -1006,3 +1001,27 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGFontCopyVariationAxes(_)),
     export_c_func!(CGFontCopyVariations(_)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn font_bbox_comes_from_the_head_table() {
+        let mut head = vec![0; 54];
+        for (i, value) in [-10i16, -200, 990, 800].into_iter().enumerate() {
+            head[36 + i * 2..][..2].copy_from_slice(&value.to_be_bytes());
+        }
+        let rect = font_bbox_from_head_table(&head).unwrap();
+        assert!(
+            rect == CGRect {
+                origin: CGPoint { x: -10.0, y: -200.0 },
+                size: CGSize {
+                    width: 1000.0,
+                    height: 1000.0,
+                },
+            }
+        );
+        assert!(font_bbox_from_head_table(&head[..40]).is_none());
+    }
+}

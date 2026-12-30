@@ -1268,6 +1268,10 @@ fn glIsBuffer(env: &mut Environment, buffer: GLuint) -> GLboolean {
 // Validate before converting to an unsigned byte length or touching the
 // guest array. An empty operation does not require a valid pointer.
 // https://registry.khronos.org/OpenGL-Refpages/es2.0/xhtml/glGenTextures.xml
+//
+// The callers leave the array alone if the thread has no current context, like
+// any other call then. Apps notice that they got no name and do without:
+// invented ones made all meshes of Need for Speed Shift share one buffer.
 fn has_object_names(env: &mut Environment, count: GLsizei) -> bool {
     if count < 0 {
         with_ctx_mem_and_shadow(env, |_, _, shadow| {
@@ -1279,18 +1283,6 @@ fn has_object_names(env: &mut Environment, count: GLsizei) -> bool {
 
 fn glGenBuffers(env: &mut Environment, n: GLsizei, buffers: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
-        return;
-    }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(buffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
@@ -3743,18 +3735,6 @@ fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
         return;
     }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(textures + (i as GuestUSize), (i + 1) as GLuint);
-        }
-        return;
-    }
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let textures = mem.ptr_at_mut(textures, n_usize);
@@ -4673,18 +4653,6 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
     if !has_object_names(env, n) {
         return;
     }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(framebuffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
-        return;
-    }
     with_ctx_and_mem(env, |gles, mem| {
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at_mut(framebuffers, n_usize);
@@ -4700,18 +4668,6 @@ fn glGenFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: MutPtr<
 }
 fn glGenRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
-        return;
-    }
-    if env
-        .framework_state
-        .opengles
-        .current_ctx_for_thread(env.current_thread)
-        .is_none()
-    {
-        for i in 0..n {
-            env.mem
-                .write(renderbuffers + (i as GuestUSize), (i + 1) as GLuint);
-        }
         return;
     }
     with_ctx_and_mem(env, |gles, mem| {
@@ -6017,6 +5973,67 @@ fn strip_captain_tomato_shader_precision(source: &str) -> String {
     }
 
     lines.join("\n")
+}
+
+/// Drop precision qualifiers from constructor calls (`lowp vec4(a, b)`).
+///
+/// A precision qualifier is only legal in a declaration, but the PowerVR
+/// compiler of real devices ignored one in front of a constructor, so such
+/// shaders shipped (Burnout Crash!'s environment and vehicle shaders, for
+/// example). Mesa, ANGLE, Adreno and Mali report a syntax error. The
+/// precision of a constructor follows from its arguments anyway, so removing
+/// the qualifier does not change the meaning.
+///
+/// Declarations (`lowp vec4 color`) and function definitions
+/// (`highp float noise(vec2 p)`) have an identifier after the type and are
+/// not touched.
+///
+/// Source: GLSL ES 1.00 specification, 4.5.2 "Precision Qualifiers" and 5.4
+/// "Constructors",
+/// <https://registry.khronos.org/OpenGL/specs/es/2.0/GLSL_ES_Specification_1.00.pdf>
+fn strip_constructor_precision_qualifiers(source: &str) -> std::borrow::Cow<'_, str> {
+    let masked = mask_glsl_for_analysis(source);
+    let bytes = masked.as_bytes();
+    let next_token = |mut at: usize| {
+        while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+            at += 1;
+        }
+        let start = at;
+        while at < bytes.len() && is_glsl_ident_byte(bytes[at]) {
+            at += 1;
+        }
+        (start, at)
+    };
+
+    let mut out = String::new();
+    let mut copied_to = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        if !is_glsl_ident_byte(bytes[i]) {
+            i += 1;
+            continue;
+        }
+        let (start, end) = next_token(i);
+        i = end;
+        if !matches!(&masked[start..end], "lowp" | "mediump" | "highp") {
+            continue;
+        }
+        let (type_start, type_end) = next_token(end);
+        if !GLSL_TYPE_CONSTRUCTORS.contains(&&masked[type_start..type_end]) {
+            continue;
+        }
+        let (after_type, _) = next_token(type_end);
+        if bytes.get(after_type) != Some(&b'(') {
+            continue;
+        }
+        out.push_str(&source[copied_to..start]);
+        copied_to = end;
+    }
+    if copied_to == 0 {
+        return source.into();
+    }
+    out.push_str(&source[copied_to..]);
+    out.into()
 }
 
 fn normalize_shader_preprocessor_whitespace(source: &str) -> String {
@@ -7662,8 +7679,14 @@ fn glShaderSource(
     // 2. Normalize GLES precision qualifiers for all Cocos2D shaders.
     //    Fixes Mesa link failures like:
     //    uniform `CC_PMatrix` declared as type `f16mat4` and type `mat4`.
-    let src = String::from_utf8_lossy(&raw_source);
+    //
+    // GLSL accepts CR, LF and both CRLF orders as one line ending, but the
+    // passes below work on LF-separated lines.
+    let src = String::from_utf8_lossy(&raw_source)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n");
     let src = normalize_shader_preprocessor_whitespace(&src);
+    let src = strip_constructor_precision_qualifiers(&src);
     let src = normalize_asphalt8_shader_source(&src);
     // 3. Hoist `#extension` directives to the top — strict compilers (ANGLE
     //    etc.) reject them after non-preprocessor tokens; see
@@ -10729,7 +10752,7 @@ mod pvrtc_subimage_matching_tests {
 mod shader_preprocessor_normalization_tests {
     use super::{
         normalize_asphalt8_shader_source, normalize_shader_preprocessor_whitespace,
-        rewrite_nonconstant_global_initializers,
+        rewrite_nonconstant_global_initializers, strip_constructor_precision_qualifiers,
     };
 
     #[test]
@@ -10810,6 +10833,31 @@ mod shader_preprocessor_normalization_tests {
         let b_at = out.find("b = u_a * 2.0;").unwrap();
         let c_at = out.find("c = b + 1.0;").unwrap();
         assert!(b_at < c_at);
+    }
+
+    #[test]
+    fn strips_precision_qualifiers_from_constructors_only() {
+        let source = "uniform lowp vec4 tint;\n\
+             highp float noise(vec2 p) { return p.x; }\n\
+             // x = lowp vec4(1.0);\n\
+             void main() {\n\
+             lowp vec3 c = lowp vec3 (tint.rgb);\n\
+             gl_FragColor=mediump vec4(c, highp float(1));\n\
+             lowp vec4(c, 1.0); }";
+        let expected = "uniform lowp vec4 tint;\n\
+             highp float noise(vec2 p) { return p.x; }\n\
+             // x = lowp vec4(1.0);\n\
+             void main() {\n\
+             lowp vec3 c =  vec3 (tint.rgb);\n\
+             gl_FragColor= vec4(c,  float(1));\n \
+             vec4(c, 1.0); }";
+        assert_eq!(strip_constructor_precision_qualifiers(source), expected);
+
+        let legal = "precision mediump float; varying highp vec2 uv;";
+        assert!(matches!(
+            strip_constructor_precision_qualifiers(legal),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 
     #[test]

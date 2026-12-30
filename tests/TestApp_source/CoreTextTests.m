@@ -159,6 +159,23 @@ static CGFontRef text_test_font(void) {
   return text_test_font_resource(@"LiberationMono-Regular", @"ttf");
 }
 
+// CGFontGetFontBBox returns the rectangle by value, in the font's own units.
+// https://developer.apple.com/documentation/coregraphics/cgfont/fontbbox
+int test_CGFontGetFontBBox(void) {
+  CGFontRef font = text_test_font();
+  int before = CGFontGetUnitsPerEm(font);
+  CGRect box = CGFontGetFontBBox(font);
+  int after = CGFontGetUnitsPerEm(font);
+  int result = 0;
+  if (before != 2048 || after != before)
+    result = -1;
+  else if (box.origin.y >= 0 || box.size.width <= 0 ||
+           box.origin.y + box.size.height < CGFontGetAscent(font))
+    result = -2;
+  CGFontRelease(font);
+  return result;
+}
+
 // Registration must make a font discoverable without losing the original
 // typeface when a descriptor is copied or the registration is later removed.
 // https://developer.apple.com/documentation/coretext/ctfontmanagerregistergraphicsfont(_:_:)

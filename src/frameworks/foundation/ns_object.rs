@@ -180,6 +180,24 @@ fn make_perform_selector_timer(
     timer
 }
 
+/// `performSelector:withObject:afterDelay:`, but for a given run loop instead
+/// of the current thread's.
+pub fn perform_selector_on_run_loop(
+    env: &mut Environment,
+    receiver: id,
+    selector: SEL,
+    argument: id,
+    delay: NSTimeInterval,
+    run_loop: id,
+) {
+    let timer = make_perform_selector_timer(env, receiver, selector, argument, delay);
+    env.objc
+        .borrow_mut::<super::ns_timer::NSTimerHostObject>(timer)
+        .delayed_perform = Some((selector, argument));
+    let mode: id = get_static_str(env, NSDefaultRunLoopMode);
+    () = msg![env; run_loop addTimer:timer forMode:mode];
+}
+
 fn perform_selector_on_thread(
     env: &mut Environment,
     receiver: id,
@@ -845,12 +863,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (())performSelector:(SEL)sel withObject:(id)arg afterDelay:(NSTimeInterval)delay {
     log_dbg!("performSelector:{} withObject:{:?} afterDelay:{}", sel.as_str(&env.mem), arg, delay);
-    let timer = make_perform_selector_timer(env, this, sel, arg, delay);
-    env.objc.borrow_mut::<super::ns_timer::NSTimerHostObject>(timer)
-        .delayed_perform = Some((sel, arg));
     let run_loop: id = msg_class![env; NSRunLoop currentRunLoop];
-    let mode: id = get_static_str(env, NSDefaultRunLoopMode);
-    () = msg![env; run_loop addTimer:timer forMode:mode];
+    perform_selector_on_run_loop(env, this, sel, arg, delay, run_loop);
 }
 
 // `- (void)performSelectorOnMainThread:(SEL)selector withObject:(id)arg

@@ -98,6 +98,9 @@ pub(crate) struct UIViewControllerHostObject {
     segue_templates: id,
     children: Vec<id>,
     view_nib_external_objects: id,
+    /// The view that was archived together with the controller, if any
+    /// (retained). `-loadView` uses it.
+    archived_view: id,
     /// Backing store for `extendedLayoutIncludesOpaqueBars` (default `false`,
     /// matching UIKit). See
     /// <https://developer.apple.com/documentation/uikit/uiviewcontroller/1621515-extendedlayoutincludesopaquebars>.
@@ -114,6 +117,14 @@ impl HostObject for UIViewControllerHostObject {}
 
 pub(super) fn loaded_view(env: &Environment, controller: id) -> id {
     env.objc.borrow::<UIViewControllerHostObject>(controller).view
+}
+
+/// Whether `-loadView` has a view from the archive of the controller itself.
+pub(in crate::frameworks) fn has_archived_view(env: &Environment, controller: id) -> bool {
+    env.objc
+        .borrow::<UIViewControllerHostObject>(controller)
+        .archived_view
+        != nil
 }
 
 pub(super) fn is_presenting(env: &Environment, controller: id) -> bool {
@@ -224,7 +235,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithCoder:(id)coder {
     let key_ns_string = get_static_str(env, "UIView");
     let view: id = msg![env; coder decodeObjectForKey:key_ns_string];
-    () = msg![env; this setView:view];
+    // A view that is archived in the controller counts as not loaded until it
+    // is first needed, so that -viewDidLoad is called for it as well.
+    // https://developer.apple.com/documentation/uikit/uiviewcontroller/viewdidload()
+    let placeholder = env.objc.get_known_class("UIStoryboardPlaceholder", &mut env.mem);
+    if msg![env; view isKindOfClass:placeholder] {
+        () = msg![env; this setView:view];
+    } else {
+        retain(env, view);
+        env.objc.borrow_mut::<UIViewControllerHostObject>(this).archived_view = view;
+    }
 
     // Документация Apple: "When instantiating a view controller from a
     // storyboard/nib,
@@ -324,6 +344,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if storyboard != nil { release(env, storyboard); }
     let host = env.objc.borrow::<UIViewControllerHostObject>(this);
     let (templates, external_objects) = (host.segue_templates, host.view_nib_external_objects);
+    let archived_view = host.archived_view;
     let count: NSUInteger = msg![env; templates count];
     for index in 0..count {
         let template: id = msg![env; templates objectAtIndex:index];
@@ -331,6 +352,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, templates);
     release(env, external_objects);
+    release(env, archived_view);
     let children = std::mem::take(&mut env.objc.borrow_mut::<UIViewControllerHostObject>(this).children);
     for child in children {
         env.objc.borrow_mut::<UIViewControllerHostObject>(child).parent_view_controller = nil;
@@ -349,6 +371,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())loadView {
+    let archived_view = env.objc.borrow::<UIViewControllerHostObject>(this).archived_view;
+    if archived_view != nil {
+        () = msg![env; this setView:archived_view];
+        return;
+    }
+
     // В этот момент msg![env; this nibName] уже резолвит и применяет правила
     // поиска (см. метод nibName ниже)
     let nib_name: id = msg![env; this nibName];

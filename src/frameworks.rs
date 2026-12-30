@@ -59,6 +59,7 @@ pub mod gl_kit;
 pub mod image_io;
 pub mod javascript_core;
 pub mod libbz2;
+pub mod icu_regex;
 pub mod libicucore;
 pub mod libsqlite3;
 pub mod libxml2;
@@ -108,6 +109,7 @@ pub struct State {
     opengles: opengles::State,
     replay_kit: replay_kit::State,
     uikit: uikit::State,
+    user_notifications: user_notifications::State,
     watch_connectivity: watch_connectivity::State,
 }
 

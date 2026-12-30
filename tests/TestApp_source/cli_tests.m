@@ -66,6 +66,7 @@ int test_ObjC_exception_nested_message_dispatch(void);
 int test_GLKViewController_render_loop(void);
 int test_CFHost_result_ownership(void);
 int test_CFBitVector_operations(void);
+int test_CGFontGetFontBBox(void);
 
 @interface NSObject (PerformSelectorOnMainThreadTest)
 - (void)performSelector:(SEL)selector withObject:(id)object afterDelay:(NSTimeInterval)delay;
@@ -413,6 +414,9 @@ int test_UINib_top_level_objects_exclude_proxies(void) {
 - (void)becomeKeyWindow;
 - (void)resignKeyWindow;
 @end
+@interface UIWindow (RootViewControllerTest)
+- (void)setRootViewController:(id)controller;
+@end
 
 static int windowBecameKey, windowResignedKey;
 static int nibWindowAwakes;
@@ -481,9 +485,11 @@ int test_UINib_visible_windows_become_key(void) {
 @interface UIViewController : NSObject
 - (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation;
 - (instancetype)initWithNibName:(id)name bundle:(id)bundle;
+- (id)initWithCoder:(id)coder;
 - (id)nibName;
 - (UIView *)view;
 - (void)setView:(UIView *)view;
+- (BOOL)isViewLoaded;
 - (void)setTitle:(NSString *)title;
 - (NSString *)title;
 - (id)navigationItem;
@@ -1081,6 +1087,214 @@ int test_custom_input_view(void) {
   [center removeObserver:receiver];
   [receiver release];
   return custom && standard ? 0 : -1;
+}
+
+// The keyboard notifications around an edit, in the order they arrive.
+// https://developer.apple.com/documentation/uikit/uikeyboarddidhidenotification
+@interface KeyboardOrderProbe : NSObject {
+@public
+  char log[16];
+  BOOL completeInfo;
+}
+@end
+@implementation KeyboardOrderProbe
+- (void)note:(char)event {
+  size_t length = strlen(log);
+  if (length + 1 < sizeof(log))
+    log[length] = event;
+}
+- (void)willShow:(NSNotification *)notification {
+  NSDictionary *info = [notification userInfo];
+  completeInfo = [info objectForKey:@"UIKeyboardBoundsUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardCenterBeginUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardCenterEndUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardFrameBeginUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardFrameEndUserInfoKey"] &&
+                 [info objectForKey:@"UIKeyboardAnimationDurationUserInfoKey"];
+  [self note:'s'];
+}
+- (void)didShow:(NSNotification *)notification { [self note:'S']; }
+- (void)willHide:(NSNotification *)notification { [self note:'h']; }
+- (void)didHide:(NSNotification *)notification { [self note:'H']; }
+- (void)textFieldDidBeginEditing:(id)field { [self note:'b']; }
+- (void)textFieldDidEndEditing:(id)field { [self note:'e']; }
+@end
+
+int test_keyboard_notification_order(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  KeyboardOrderProbe *probe = [[KeyboardOrderProbe new] autorelease];
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  [center addObserver:probe selector:@selector(willShow:)
+                 name:@"UIKeyboardWillShowNotification" object:nil];
+  [center addObserver:probe selector:@selector(didShow:)
+                 name:@"UIKeyboardDidShowNotification" object:nil];
+  [center addObserver:probe selector:@selector(willHide:)
+                 name:@"UIKeyboardWillHideNotification" object:nil];
+  [center addObserver:probe selector:@selector(didHide:)
+                 name:@"UIKeyboardDidHideNotification" object:nil];
+  UITextField *field = [[[UITextField alloc]
+      initWithFrame:(CGRect){{0, 0}, {160, 22}}] autorelease];
+  [field setDelegate:probe];
+
+  [field becomeFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  [field resignFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  BOOL complete = strcmp(probe->log, "sbSehH") == 0;
+
+  // An interrupted animation has no did-show.
+  memset(probe->log, 0, sizeof(probe->log));
+  [field becomeFirstResponder];
+  [field resignFirstResponder];
+  CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.4, false);
+  BOOL interrupted = strcmp(probe->log, "sbehH") == 0;
+
+  [field setDelegate:nil];
+  [center removeObserver:probe];
+  BOOL info = probe->completeInfo;
+  [pool drain];
+  return !complete ? -1 : !interrupted ? -2 : !info ? -3 : 0;
+}
+
+// URL loading reports in the delegate queue, whichever thread started it and
+// whether or not that thread has a run loop. Unity's UnityWebRequest starts on
+// a worker thread and waits for the response before it accepts any data.
+// https://developer.apple.com/documentation/foundation/urlsession/delegatequeue
+// https://developer.apple.com/documentation/foundation/nsurlconnection/setdelegatequeue(_:)
+@interface NSURLSession : NSObject
++ (instancetype)sessionWithConfiguration:(id)configuration
+                                delegate:(id)delegate
+                           delegateQueue:(id)queue;
+- (id)dataTaskWithURL:(NSURL *)url;
+- (void)finishTasksAndInvalidate;
+@end
+@interface NSObject (URLLoadingTest)
+- (void)resume;
+- (void)start;
+- (void)setDelegateQueue:(id)queue;
+- (id)initWithRequest:(id)request
+             delegate:(id)delegate
+     startImmediately:(BOOL)startImmediately;
++ (id)requestWithURL:(NSURL *)url;
+@end
+
+@interface URLLoadingProbe : NSObject {
+@public
+  NSURL *url;
+  id queue;
+  volatile char log[16];
+  volatile NSUInteger bytes;
+  volatile BOOL done;
+}
+@end
+@implementation URLLoadingProbe
+- (void)note:(char)event {
+  size_t length = strlen((const char *)log);
+  if (length + 1 < sizeof(log))
+    log[length] = event;
+}
+- (void)URLSession:(id)session
+              dataTask:(id)task
+    didReceiveResponse:(id)response
+     completionHandler:(void (^)(NSInteger))handler {
+  [self note:'r'];
+  handler(1); // NSURLSessionResponseAllow
+  [self note:'a'];
+}
+- (void)URLSession:(id)session dataTask:(id)task didReceiveData:(NSData *)data {
+  [self note:'d'];
+  bytes += [data length];
+}
+- (void)URLSession:(id)session task:(id)task didCompleteWithError:(id)error {
+  [self note:error ? 'E' : 'c'];
+}
+- (void)URLSession:(id)session didBecomeInvalidWithError:(id)error {
+  [self note:'i'];
+  done = YES;
+}
+- (void)connection:(id)connection didReceiveResponse:(id)response {
+  [self note:'r'];
+}
+- (void)connection:(id)connection didReceiveData:(NSData *)data {
+  [self note:'d'];
+  bytes += [data length];
+}
+- (void)connectionDidFinishLoading:(id)connection {
+  [self note:'c'];
+  done = YES;
+}
+@end
+
+static void *start_url_session(void *context) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  URLLoadingProbe *probe = context;
+  NSURLSession *session = [NSURLSession sessionWithConfiguration:nil
+                                                        delegate:probe
+                                                   delegateQueue:nil];
+  [[session dataTaskWithURL:probe->url] resume];
+  [session finishTasksAndInvalidate];
+  [pool drain];
+  return NULL;
+}
+
+static void *start_url_connection(void *context) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  URLLoadingProbe *probe = context;
+  id request = [objc_getClass("NSURLRequest") requestWithURL:probe->url];
+  id connection = [[objc_getClass("NSURLConnection") alloc]
+       initWithRequest:request
+              delegate:probe
+      startImmediately:NO];
+  [connection setDelegateQueue:probe->queue];
+  [connection start];
+  [connection release];
+  [pool drain];
+  return NULL;
+}
+
+extern NSString *NSTemporaryDirectory(void);
+int test_url_loading_delegate_queue(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // Apps cannot write to /tmp, where tmpnam() would put the file.
+  NSString *name = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"url_loading_test"];
+  const char *path = [name UTF8String];
+  FILE *file = fopen(path, "wb");
+  if (!file)
+    return -2;
+  fwrite("0123456789", 1, 10, file);
+  fclose(file);
+
+  URLLoadingProbe *probe = [[URLLoadingProbe new] autorelease];
+  probe->url = [NSURL fileURLWithPath:name];
+  probe->queue = [[objc_getClass("NSOperationQueue") new] autorelease];
+  void *(*starts[])(void *) = {start_url_session, start_url_connection};
+  const char *expected[] = {"radci", "rdc"};
+  int result = 0;
+  for (int i = 0; i < 2 && !result; i++) {
+    memset((void *)probe->log, 0, sizeof(probe->log));
+    probe->bytes = 0;
+    probe->done = NO;
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, starts[i], probe) != 0) {
+      result = -3;
+      break;
+    }
+    pthread_join(thread, NULL);
+    // Nothing here runs a run loop.
+    for (int tries = 0; tries < 2000 && !probe->done; tries++)
+      usleep(1000);
+    if (strcmp((const char *)probe->log, expected[i]) != 0 ||
+        probe->bytes != 10) {
+      printf("Unexpected callbacks: \"%s\", %u bytes\n",
+             (const char *)probe->log,
+             (unsigned)probe->bytes);
+      result = -10 - i;
+    }
+  }
+  unlink(path);
+  [pool drain];
+  return result;
 }
 
 int test_view_backing_layer(void) {
@@ -1735,6 +1949,9 @@ int test_NSBundle_resource_subdirectory(void) {
 // TODO: include from <mach/thread_act.h> once available in the common-sdk
 extern kern_return_t thread_suspend(mach_port_t target_act);
 extern kern_return_t thread_resume(mach_port_t target_act);
+extern kern_return_t thread_get_state(mach_port_t target_act, int flavor,
+                                      natural_t *old_state,
+                                      natural_t *old_state_count);
 extern kern_return_t thread_info(mach_port_t target_act, natural_t flavor,
                                  integer_t *thread_info_out,
                                  natural_t *thread_info_out_cnt);
@@ -3442,6 +3659,27 @@ int test_thread_suspend_resume() {
   if (thr_info.run_state != TH_STATE_WAITING)
     return -6;
 
+  // Collectors find the stacks to scan like this. A buffer with room for a
+  // 64-bit state gets a header: ARM_THREAD_STATE32 and its count.
+  // https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/arm64/status.c
+  natural_t legacy[17], unified[70], plain[70];
+  natural_t legacy_count = 17, unified_count = 70, plain_count = 70;
+  if (thread_get_state(thr_port, 1, legacy, &legacy_count) != KERN_SUCCESS ||
+      thread_get_state(thr_port, 1, unified, &unified_count) != KERN_SUCCESS ||
+      thread_get_state(thr_port, 9, plain, &plain_count) != KERN_SUCCESS)
+    return -10;
+  if (legacy_count != 17 || unified_count != 70 || plain_count != 17 ||
+      unified[0] != 9 || unified[1] != 17 ||
+      memcmp(unified + 2, legacy, sizeof(legacy)) != 0 ||
+      memcmp(plain, legacy, sizeof(legacy)) != 0)
+    return -11;
+  natural_t stack_end = (natural_t)pthread_get_stackaddr_np(thr);
+  if (legacy[13] >= stack_end || stack_end - legacy[13] > 0x100000)
+    return -12;
+  legacy_count = 16;
+  if (thread_get_state(thr_port, 1, legacy, &legacy_count) == KERN_SUCCESS)
+    return -13;
+
   // Post the semaphore while the thread is suspended - it should not wake up.
   sem_post(thread_suspend_semaphore);
   sched_yield();
@@ -4727,6 +4965,64 @@ int test_fread_consumes_pushback_as_items(void) {
   return 0;
 }
 
+// The getc() and putc() macros of Apple's stdio.h compile accesses to these
+// fields of FILE into the app, and only call libc when the count runs out.
+// https://github.com/apple-oss-distributions/Libc/blob/main/include/_stdio.h
+struct test_sFILE {
+  unsigned char *_p;
+  int _r;
+  int _w;
+  short _flags;
+  short _file;
+};
+extern int __srget(FILE *);
+extern int __swbuf(int, FILE *);
+static int macro_getc(FILE *file) {
+  struct test_sFILE *p = (struct test_sFILE *)file;
+  return --p->_r < 0 ? __srget(file) : (int)(*p->_p++);
+}
+static int macro_putc(int c, FILE *file) {
+  struct test_sFILE *p = (struct test_sFILE *)file;
+  return --p->_w >= 0 ? (*p->_p++ = c) : __swbuf(c, file);
+}
+
+int test_stdio_macros(void) {
+  FILE *file = fopen("test_ungetc", "rb");
+  if (file == NULL)
+    return -1;
+  struct test_sFILE *fields = (struct test_sFILE *)file;
+  if (fields->_file != fileno(file))
+    return -2;
+  // Mix the macro with function calls, as compiled apps do.
+  if (macro_getc(file) != 'a' || fgetc(file) != 'a' || macro_getc(file) != 'a')
+    return -3;
+  if (ftell(file) != 3 || (fields->_flags & 0x20))
+    return -4;
+  // End of file: __SEOF is what the feof() macro checks.
+  if (macro_getc(file) != EOF || !(fields->_flags & 0x20) || !feof(file))
+    return -5;
+  clearerr(file);
+  if (fields->_flags & 0x20)
+    return -6;
+  if (fseek(file, 1, SEEK_SET) != 0 || macro_getc(file) != 'a')
+    return -7;
+  fclose(file);
+
+  file = tmpfile();
+  if (file == NULL)
+    return -8;
+  // On iPhone OS __swbuf() returns the character. Only the result matters
+  // here.
+  macro_putc('x', file);
+  macro_putc('y', file);
+  char buf[3] = {0};
+  rewind(file);
+  if (fread(buf, 1, 2, file) != 2 || strcmp(buf, "xy") != 0)
+    return -9;
+  fclose(file);
+  return 0;
+}
+
 int test_fscanf() {
   char str[256];
   int a;
@@ -5301,6 +5597,48 @@ int test_CGImage_grayscale_PNG() {
   CGImageRelease(cropped);
   CGImageRelease(image);
   return 0;
+}
+
+// Functions with "Create" in their name return an object that the caller owns,
+// so it must outlive the autorelease pool that it was created in.
+// https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFMemoryMgmt/Concepts/Ownership.html
+int test_CFString_create_rule(void) {
+  CFStringRef source = CFSTR("a long enough first part,the second part");
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  CFStringRef sub =
+      CFStringCreateWithSubstring(NULL, source, CFRangeMake(2, 16));
+  CFArrayRef parts =
+      CFStringCreateArrayBySeparatingStrings(NULL, source, CFSTR(","));
+  CFStringRef joined =
+      CFStringCreateByCombiningStrings(NULL, parts, CFSTR(" and "));
+  CFStringRef empty = CFStringCreateWithCharacters(NULL, (const UniChar *)L"", 0);
+  [pool drain];
+
+  // Reuse the memory of anything that was freed too early.
+  NSMutableArray *filler = [NSMutableArray new];
+  int i;
+  for (i = 0; i < 64; i++) {
+    NSObject *object = [NSObject new];
+    [filler addObject:object];
+    [object release];
+  }
+
+  int result = 0;
+  if (![(NSString *)sub isEqualToString:@"long enough firs"])
+    result = -1;
+  else if (CFArrayGetCount(parts) != 2)
+    result = -2;
+  else if (![(NSString *)joined
+               isEqualToString:@"a long enough first part and the second part"])
+    result = -3;
+  else if (CFStringGetLength(empty) != 0)
+    result = -4;
+  CFRelease(sub);
+  CFRelease(parts);
+  CFRelease(joined);
+  CFRelease(empty);
+  [filler release];
+  return result;
 }
 
 int test_CFStringFind() {
@@ -8355,6 +8693,88 @@ int test_NSInvocation_pointer() {
   return 0;
 }
 
+// The Cocos2D pattern behind Gravity Guy's scene changes: a guest method
+// invokes an invocation whose target method is guest code too, and uses the
+// return value right away.
+@interface InvocationReturnTarget : NSObject {
+  NSObject *made;
+}
+- (id)makeObject;
+- (double)scale:(double)value by:(short)factor minus:(signed char)offset;
+- (CGRect)rectAt:(CGPoint)origin side:(CGFloat)side;
+@end
+@implementation InvocationReturnTarget
+- (id)makeObject {
+  made = [[NSObject new] autorelease];
+  return made;
+}
+- (double)scale:(double)value by:(short)factor minus:(signed char)offset {
+  return value * factor - offset;
+}
+- (CGRect)rectAt:(CGPoint)origin side:(CGFloat)side {
+  return (CGRect){origin, {side, side + 1}};
+}
+@end
+@interface NSObject (InvocationReturnTest)
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)selector;
+@end
+@interface NSInvocation (InvocationReturnTest)
+- (void)getReturnValue:(void *)buffer;
+@end
+
+int test_NSInvocation_return_value(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  InvocationReturnTarget *target =
+      [[InvocationReturnTarget new] autorelease];
+  int result = 0;
+
+  SEL sel = @selector(makeObject);
+  NSInvocation *inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  [inv setTarget:target];
+  [inv setSelector:sel];
+  [inv invoke];
+  id object = nil;
+  [inv getReturnValue:&object];
+  if (object == nil || object == target || [object class] != [NSObject class])
+    result = -1;
+
+  // Arguments that take two words or less than one
+  sel = @selector(scale:by:minus:);
+  inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  double value = 1.5, scaled = 0;
+  short factor = -4;
+  signed char offset = -1;
+  [inv setSelector:sel];
+  [inv setArgument:&value atIndex:2];
+  [inv setArgument:&factor atIndex:3];
+  [inv setArgument:&offset atIndex:4];
+  [inv invokeWithTarget:target];
+  [inv getReturnValue:&scaled];
+  if (result == 0 && scaled != -5.0)
+    result = -2;
+
+  // Structs in both directions
+  sel = @selector(rectAt:side:);
+  inv = [NSInvocation
+      invocationWithMethodSignature:[target methodSignatureForSelector:sel]];
+  CGPoint origin = {3, 4};
+  CGFloat side = 5;
+  CGRect rect = {{0, 0}, {0, 0}};
+  [inv setSelector:sel];
+  [inv setArgument:&origin atIndex:2];
+  [inv setArgument:&side atIndex:3];
+  [inv invokeWithTarget:target];
+  [inv getReturnValue:&rect];
+  if (result == 0 && (rect.origin.x != 3 || rect.origin.y != 4 ||
+                      rect.size.width != 5 || rect.size.height != 6))
+    result = -3;
+
+  [pool drain];
+  return result;
+}
+
 @interface CharBufferObject : NSObject {
 @public
   char *buffer;
@@ -9426,9 +9846,18 @@ int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
 int test_UIWindow_manual_orientation_lock(void);
+int test_UIWindow_lazy_root_view(void);
+int test_UIViewController_archived_view(void);
+int test_status_bar_orientation_during_autorotation(void);
+int test_NSData_enumerateByteRanges(void);
+int test_CGContextSetBlendMode_fill(void);
+int test_glGen_without_context(void);
+int test_CFDate(void);
+int test_NSBundle_class_paths_for_resources(void);
 int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
+int test_ExtAudioFile_audio_file(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_OpenAL_source_bank_and_stream(void);
 #endif
@@ -9807,6 +10236,10 @@ struct {
 #endif
     FUNC_DEF(test_CTFont_registration_names_descriptors),
     FUNC_DEF(test_custom_input_view),
+    FUNC_DEF(test_keyboard_notification_order),
+    FUNC_DEF(test_url_loading_delegate_queue),
+    FUNC_DEF(test_CFString_create_rule),
+    FUNC_DEF(test_CGFontGetFontBBox),
     FUNC_DEF(test_attributed_string_drawing),
     FUNC_DEF(test_CTFont_draw_glyphs_bitmap),
     FUNC_DEF(test_CTFont_cff_symbol_bitmap),
@@ -9867,6 +10300,7 @@ struct {
     FUNC_DEF(test_realpath),
     FUNC_DEF(test_ungetc),
     FUNC_DEF(test_fread_consumes_pushback_as_items),
+    FUNC_DEF(test_stdio_macros),
     FUNC_DEF(test_fscanf),
     XFUNC_DEF(test_fscanf_new),
     FUNC_DEF(test_CFStringFind),
@@ -9964,6 +10398,7 @@ struct {
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
     FUNC_DEF(test_NSInvocation_pointer),
+    FUNC_DEF(test_NSInvocation_return_value),
     FUNC_DEF(test_Initialize),
     FUNC_DEF(test_Block_lifetime),
     FUNC_DEF(test_Block_byref_lifetime),
@@ -10053,9 +10488,18 @@ struct {
     FUNC_DEF(test_UIApplication_headless_orientation_and_idle_timer),
     FUNC_DEF(test_UIDevice_orientation_notifications),
     FUNC_DEF(test_UIWindow_manual_orientation_lock),
+    FUNC_DEF(test_UIWindow_lazy_root_view),
+    FUNC_DEF(test_UIViewController_archived_view),
+    FUNC_DEF(test_status_bar_orientation_during_autorotation),
+    FUNC_DEF(test_NSData_enumerateByteRanges),
+    FUNC_DEF(test_CGContextSetBlendMode_fill),
+    FUNC_DEF(test_glGen_without_context),
+    FUNC_DEF(test_CFDate),
+    FUNC_DEF(test_NSBundle_class_paths_for_resources),
     FUNC_DEF(test_MPVolumeSettingsAlert),
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
+    FUNC_DEF(test_ExtAudioFile_audio_file),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
 #endif
@@ -10805,6 +11249,255 @@ int test_MPVolumeSettingsAlert(void) {
   return result;
 }
 
+// A controller whose -loadView creates the window and makes itself the root
+// view controller of it, like some games do.
+@interface LazyRootController : UIViewController {
+ @public
+  UIWindow *window;
+  int loads;
+}
+@end
+@implementation LazyRootController
+- (void)loadView {
+  loads++;
+  if (loads > 1)
+    return;
+  window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  [window setRootViewController:self];
+  UIView *view = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  [self setView:view];
+  [view release];
+}
+@end
+
+// The window of a root view controller doesn't need its view until it becomes
+// visible, and views that were added in the meantime stay above it.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/view
+int test_UIWindow_lazy_root_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *originalWindow =
+      [[[UIApplication sharedApplication] keyWindow] retain];
+  int result = 0;
+
+  LazyRootController *controller =
+      [[LazyRootController alloc] initWithNibName:nil bundle:nil];
+  UIView *view = [controller view];
+  if (controller->loads != 1 || [view superview] != nil)
+    result = -1;
+  [controller->window makeKeyAndVisible];
+  if (result == 0 && [view superview] != controller->window)
+    result = -2;
+  [controller->window release];
+
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  UIViewController *plain = [[UIViewController alloc] initWithNibName:nil
+                                                               bundle:nil];
+  UIView *overlay = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 10, 10)];
+  [window setRootViewController:plain];
+  if (result == 0 && [plain isViewLoaded])
+    result = -3;
+  [window addSubview:overlay];
+  [window setHidden:NO];
+  NSArray *subviews = [window subviews];
+  if (result == 0 && ([subviews count] != 2 ||
+                      [subviews objectAtIndex:0] != [plain view] ||
+                      [subviews objectAtIndex:1] != overlay))
+    result = -4;
+  [overlay release];
+  [plain release];
+  [window release];
+  [controller release];
+  [originalWindow makeKeyAndVisible];
+  [originalWindow release];
+  [pool drain];
+  return result;
+}
+
+@interface ArchivedViewCoder : NSObject {
+ @public
+  UIView *view;
+}
+@end
+@implementation ArchivedViewCoder
+- (id)decodeObjectForKey:(NSString *)key {
+  return [key isEqualToString:@"UIView"] ? view : nil;
+}
+@end
+
+@interface ArchivedViewController : UIViewController {
+ @public
+  int loads;
+}
+@end
+@implementation ArchivedViewController
+- (void)viewDidLoad {
+  loads++;
+}
+@end
+
+// A nib can contain a view inside its controller. -viewDidLoad is called for
+// it like for any other view, once the view is needed.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/viewdidload()
+int test_UIViewController_archived_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  ArchivedViewCoder *coder = [ArchivedViewCoder new];
+  coder->view = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  ArchivedViewController *controller =
+      [[ArchivedViewController alloc] initWithCoder:(id)coder];
+  int result = 0;
+  if (controller->loads != 0 || [controller isViewLoaded])
+    result = -1;
+  else if ([controller view] != coder->view || controller->loads != 1)
+    result = -2;
+  else if ([controller view] != coder->view || controller->loads != 1)
+    result = -3;
+  [controller release];
+  if (result == 0 && [coder->view retainCount] != 1)
+    result = -4;
+  [coder->view release];
+  [coder release];
+  [pool drain];
+  return result;
+}
+
+// Like cocos2d games with their own rotation: refuse every orientation, but
+// turn the scene and the status bar to the one that UIKit asks about.
+@interface SelfRotatingController : UIViewController {
+ @public
+  NSInteger asked;
+}
+@end
+@implementation SelfRotatingController
+- (BOOL)shouldAutorotateToInterfaceOrientation:(int)orientation {
+  asked = orientation;
+  [[UIApplication sharedApplication] setStatusBarOrientation:orientation];
+  return NO;
+}
+@end
+
+int test_status_bar_orientation_during_autorotation(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIApplication *app = [UIApplication sharedApplication];
+  NSInteger originalStatus = [app statusBarOrientation];
+  UIWindow *originalWindow = [[app keyWindow] retain];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  SelfRotatingController *controller =
+      [[SelfRotatingController alloc] initWithNibName:nil bundle:nil];
+  // Start from an orientation that is not the one of the device.
+  [app setStatusBarOrientation:originalStatus == 3 ? 4 : 3];
+  [window addSubview:[controller view]];
+  [window makeKeyAndVisible];
+  int result = 0;
+  if (controller->asked == 0)
+    result = -1;
+  else if ([app statusBarOrientation] != controller->asked)
+    result = -2;
+  [window release];
+  [controller release];
+  [originalWindow makeKeyAndVisible];
+  [originalWindow release];
+  [app setStatusBarOrientation:originalStatus];
+  [pool drain];
+  return result;
+}
+
+// void (^)(const void *bytes, NSRange range, BOOL *stop)
+struct ByteRangeBlock {
+  void *isa;
+  int flags, reserved;
+  void (*invoke)(struct ByteRangeBlock *, const void *, NSRange, BOOL *);
+  const void *descriptor;
+  char copy[8];
+  int calls;
+};
+static void byte_range_invoke(struct ByteRangeBlock *block, const void *bytes,
+                              NSRange range, BOOL *stop) {
+  block->calls++;
+  if (!*stop && range.location + range.length <= sizeof(block->copy))
+    memcpy(block->copy + range.location, bytes, range.length);
+}
+
+// https://developer.apple.com/documentation/foundation/nsdata/enumeratebytes(_:)
+int test_NSData_enumerateByteRanges(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  struct ByteRangeBlock block = {0};
+  block.invoke = byte_range_invoke;
+  NSData *data = [NSData dataWithBytes:"unity!!" length:8];
+  [data enumerateByteRangesUsingBlock:(id)&block];
+  int result = 0;
+  if (block.calls < 1 || strcmp(block.copy, "unity!!") != 0)
+    result = -1;
+  block.calls = 0;
+  [[NSData data] enumerateByteRangesUsingBlock:(id)&block];
+  if (result == 0 && block.calls != 0)
+    result = -2;
+  [pool drain];
+  return result;
+}
+
+static unsigned blendResult(CGBlendMode mode, float red, float alpha) {
+  unsigned char pixel[4] = {0, 0, 0, 0};
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(
+      pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast);
+  CGRect rect = {{0, 0}, {1, 1}};
+  CGContextSetRGBFillColor(context, 0, 1, 0, 1);
+  CGContextFillRect(context, rect);
+  CGContextSetBlendMode(context, mode);
+  CGContextSetRGBFillColor(context, red, 0, 0, alpha);
+  CGContextFillRect(context, rect);
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  return pixel[0] << 24 | pixel[1] << 16 | pixel[2] << 8 | pixel[3];
+}
+
+// https://developer.apple.com/documentation/coregraphics/cgblendmode
+int test_CGContextSetBlendMode_fill(void) {
+  if (blendResult(kCGBlendModeNormal, 1, 1) != 0xff0000ff)
+    return -1;
+  // Used to erase a bitmap: neither the color nor its alpha matter.
+  if (blendResult(kCGBlendModeClear, 1, 1) != 0)
+    return -2;
+  if (blendResult(kCGBlendModeCopy, 0, 0) != 0)
+    return -3;
+  if (blendResult(kCGBlendModeSourceIn, 1, 1) != 0xff0000ff)
+    return -4;
+  if (blendResult(kCGBlendModeMultiply, 1, 1) != 0x000000ff)
+    return -5;
+  if (blendResult(kCGBlendModeScreen, 1, 1) != 0xffff00ff)
+    return -6;
+  return 0;
+}
+
+int test_CFDate(void) {
+  CFDateRef early = CFDateCreate(NULL, 1000.5);
+  CFDateRef late = CFDateCreate(NULL, 3000.75);
+  int result = 0;
+  if (CFDateGetAbsoluteTime(early) != 1000.5)
+    result = -1;
+  else if (CFDateGetTimeIntervalSinceDate(late, early) != 2000.25)
+    result = -2;
+  else if (CFDateCompare(early, late, NULL) != kCFCompareLessThan ||
+           CFDateCompare(late, early, NULL) != kCFCompareGreaterThan)
+    result = -3;
+  CFRelease(early);
+  CFRelease(late);
+  return result;
+}
+
+// The class method searches the directory that it is given.
+int test_NSBundle_class_paths_for_resources(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSBundle *bundle = [NSBundle mainBundle];
+  NSArray *paths = [NSBundle pathsForResourcesOfType:@"ttf"
+                                         inDirectory:[bundle bundlePath]];
+  NSString *font = [bundle pathForResource:@"LiberationMono-Regular"
+                                    ofType:@"ttf"];
+  int result = font != nil && [paths containsObject:font] ? 0 : -1;
+  [pool drain];
+  return result;
+}
+
 int test_UIWindow_manual_orientation_lock(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   UIApplication *app = [UIApplication sharedApplication];
@@ -11159,6 +11852,48 @@ static void build_test_wav(uint8_t *out, uint16_t bitsPerSample,
   memcpy(out + 36, "data", 4);
   memcpy(out + 40, &pcmLen, 4);
   memcpy(out + 44, pcm, pcmLen);
+}
+
+extern int32_t ExtAudioFileOpenURL(void *url, void **file);
+extern int32_t ExtAudioFileGetProperty(void *file, uint32_t property,
+                                        uint32_t *size, void *data);
+extern int32_t ExtAudioFileDispose(void *file);
+extern int32_t AudioFileGetProperty(void *file, uint32_t property, uint32_t *size,
+                                     void *data);
+
+// Apple's MyGetOpenALAudioData() gets the duration like this.
+// https://developer.apple.com/documentation/audiotoolbox/kextaudiofileproperty_audiofile
+int test_ExtAudioFile_audio_file(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  static uint8_t pcm[4000], wav[sizeof(pcm) + 44];
+  build_test_wav(wav, 16, 8000, pcm, sizeof(pcm));
+  NSString *path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"ext_audio_file.wav"];
+  FILE *file = fopen([path UTF8String], "wb");
+  if (!file)
+    return -1;
+  fwrite(wav, 1, sizeof(wav), file);
+  fclose(file);
+
+  int result = 0;
+  void *ext = NULL, *audio_file = NULL, *again = NULL;
+  double duration = 0;
+  uint32_t size = sizeof(audio_file), again_size = sizeof(again);
+  uint32_t duration_size = sizeof(duration);
+  if (ExtAudioFileOpenURL((void *)[NSURL fileURLWithPath:path], &ext))
+    result = -2;
+  else if (ExtAudioFileGetProperty(ext, 'afil', &size, &audio_file) ||
+           ExtAudioFileGetProperty(ext, 'afil', &again_size, &again) ||
+           !audio_file || audio_file != again)
+    result = -3;
+  else if (AudioFileGetProperty(audio_file, 'edur', &duration_size, &duration) ||
+           duration != 0.25)
+    result = -4;
+  if (ext && ExtAudioFileDispose(ext) && !result)
+    result = -5;
+  unlink([path UTF8String]);
+  [pool drain];
+  return result;
 }
 
 // Exercises AudioFileStream RIFF WAVE LPCM parsing (one-shot zero-copy and
