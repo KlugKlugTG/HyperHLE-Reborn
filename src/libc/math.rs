@@ -1526,6 +1526,12 @@ fn __fpclassifyd(_env: &mut Environment, arg: f64) -> GuestFPCategory {
     }
 }
 
+// `long double` is the same type as `double` in the iOS ARM ABI.
+// https://developer.apple.com/library/archive/documentation/Xcode/Conceptual/iPhoneOSABIReference/Articles/ARMv6FunctionCallingConventions.html
+fn __fpclassify(env: &mut Environment, arg: f64) -> GuestFPCategory {
+    __fpclassifyd(env, arg)
+}
+
 // The isfinite/isnormal/signbit macros on Darwin expand to these helpers
 // for each width. signbit() is true even for -0.0 and negative NaN.
 fn __isfinitef(_env: &mut Environment, arg: f32) -> i32 {
@@ -2020,6 +2026,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(cbrtf(_)),
     export_c_func!(__fpclassifyf(_)),
     export_c_func!(__fpclassifyd(_)),
+    export_c_func!(__fpclassify(_)),
     export_c_func!(__isfinitef(_)),
     export_c_func!(__isfinited(_)),
     export_c_func!(__isnormalf(_)),
