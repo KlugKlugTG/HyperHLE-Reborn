@@ -31,6 +31,8 @@ CTFontRef CTFontCreateWithFontDescriptor(CTFontDescriptorRef, CGFloat,
 CTFontRef CTFontCreateCopyWithAttributes(CTFontRef, CGFloat,
                                          const CGAffineTransform *,
                                          CTFontDescriptorRef);
+CTFontRef CTFontCreateForString(CTFontRef, CFStringRef, CFRange);
+CFStringRef CTFontCopyDisplayName(CTFontRef);
 CFStringRef CTFontCopyFamilyName(CTFontRef);
 CFStringRef CTFontCopyFullName(CTFontRef);
 CFStringRef CTFontCopyPostScriptName(CTFontRef);
@@ -415,6 +417,36 @@ int test_CTFont_cff_symbol_bitmap(void) {
   CFRelease(font);
   CGFontRelease(graphics);
   [pool drain];
+  return result;
+}
+
+// The font for a string has a glyph for each character, so that apps which ask
+// for one until there is a glyph come to an end.
+// https://developer.apple.com/documentation/coretext/ctfontcreateforstring(_:_:_:)
+int test_CTFontCreateForString(void) {
+  int result = 0;
+  CTFontRef font = CTFontCreateWithName((CFStringRef) @"Helvetica", 12, NULL);
+  CTFontRef same =
+      CTFontCreateForString(font, (CFStringRef) @"abc", CFRangeMake(0, 3));
+  if (same != font)
+    result = -1;
+  CFRelease(same);
+  CFStringRef name = CTFontCopyDisplayName(font);
+  if (![(id)name length])
+    result = -2;
+  CFRelease(name);
+  UniChar character = 0xF123; // Private use
+  CGGlyph glyph;
+  if (CTFontGetGlyphsForCharacters(font, &character, &glyph, 1))
+    result = -3;
+  CFStringRef string = CFStringCreateWithCharacters(NULL, &character, 1);
+  CTFontRef other = CTFontCreateForString(font, string, CFRangeMake(0, 1));
+  if (!CTFontGetGlyphsForCharacters(other, &character, &glyph, 1) ||
+      CTFontGetSize(other) != 12)
+    result = -4;
+  CFRelease(string);
+  CFRelease(other);
+  CFRelease(font);
   return result;
 }
 

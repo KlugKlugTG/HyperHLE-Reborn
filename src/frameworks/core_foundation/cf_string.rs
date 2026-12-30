@@ -35,7 +35,7 @@ pub type CFStringEncoding = u32;
 pub const kCFStringEncodingMacRoman: CFStringEncoding = 0;
 pub const kCFStringEncodingMacKorean: CFStringEncoding = 3;
 pub const kCFStringEncodingEUC_KR: CFStringEncoding = 0x0940;
-pub const kCFStringEncodingNextStepLatin: CFStringEncoding = 0x422;
+pub const kCFStringEncodingNextStepLatin: CFStringEncoding = 0x0b01;
 pub const kCFStringEncodingASCII: CFStringEncoding = 0x600;
 pub const kCFStringEncodingUTF8: CFStringEncoding = 0x8000100;
 pub const kCFStringEncodingUnicode: CFStringEncoding = 0x100;
@@ -127,6 +127,10 @@ pub fn CFStringConvertEncodingToNSStringEncoding(
     ns_encoding_for_cf(encoding)
 }
 
+fn legacy_encoding(encoding: CFStringEncoding) -> Option<&'static ns_string::LegacyEncoding> {
+    ns_string::LEGACY_ENCODINGS.iter().find(|entry| entry.cf == encoding)
+}
+
 fn ns_encoding_for_cf(encoding: CFStringEncoding) -> ns_string::NSStringEncoding {
     match encoding {
         kCFStringEncodingEUC_KR => ns_string::NSKoreanEUCStringEncoding,
@@ -143,6 +147,7 @@ fn ns_encoding_for_cf(encoding: CFStringEncoding) -> ns_string::NSStringEncoding
         kCFStringEncodingUTF32 => ns_string::NSUTF32StringEncoding,
         kCFStringEncodingUTF32BE => ns_string::NSUTF32BigEndianStringEncoding,
         kCFStringEncodingUTF32LE => ns_string::NSUTF32LittleEndianStringEncoding,
+        _ if legacy_encoding(encoding).is_some() => legacy_encoding(encoding).unwrap().ns,
         _ => {
             log!(
                 "Warning: Unhandled CFStringEncoding {:#x}, defaulting to UTF-8",
@@ -175,6 +180,12 @@ fn cf_encoding_for_ns(encoding: ns_string::NSStringEncoding) -> CFStringEncoding
         ns_string::NSUTF32StringEncoding => kCFStringEncodingUTF32,
         ns_string::NSUTF32BigEndianStringEncoding => kCFStringEncodingUTF32BE,
         ns_string::NSUTF32LittleEndianStringEncoding => kCFStringEncodingUTF32LE,
+        _ if ns_string::LEGACY_ENCODINGS.iter().any(|entry| entry.ns == encoding) => {
+            ns_string::LEGACY_ENCODINGS
+                .iter()
+                .find(|entry| entry.ns == encoding)
+                .map_or(kCFStringEncodingUTF8, |entry| entry.cf)
+        }
         _ => {
             log!(
                 "Warning: Unhandled NSStringEncoding {:#x}, defaulting to UTF-8",
@@ -191,6 +202,10 @@ fn cf_encoding_for_ns(encoding: ns_string::NSStringEncoding) -> CFStringEncoding
 fn korean_euc_bridges_with_the_ns_encoding_mask() {
     assert_eq!(ns_encoding_for_cf(0x0940), 0x8000_0940);
     assert_eq!(cf_encoding_for_ns(0x8000_0940), 0x0940);
+    // Windows-949, and one that has an NSString constant.
+    assert_eq!(ns_encoding_for_cf(0x0422), 0x8000_0422);
+    assert_eq!(cf_encoding_for_ns(0x8000_0422), 0x0422);
+    assert_eq!(ns_encoding_for_cf(0x0a01), ns_string::NSShiftJISStringEncoding);
 }
 
 fn CFStringIsEncodingAvailable(_env: &mut Environment, encoding: CFStringEncoding) -> bool {
@@ -210,7 +225,7 @@ fn CFStringIsEncodingAvailable(_env: &mut Environment, encoding: CFStringEncodin
             | kCFStringEncodingUTF32BE
             | kCFStringEncodingUTF32LE
             | kCFStringEncodingNextStepLatin
-    )
+    ) || legacy_encoding(encoding).is_some()
 }
 
 fn CFStringGetSystemEncoding(_env: &mut Environment) -> CFStringEncoding {
@@ -273,7 +288,10 @@ fn CFStringConvertEncodingToIANACharSetName(
         kCFStringEncodingISOLatin1 => "iso-8859-1",
         kCFStringEncodingWindowsLatin1 => "windows-1252",
         kCFStringEncodingNextStepLatin => "x-nextstep",
-        _ => return nil,
+        _ => match legacy_encoding(encoding) {
+            Some(entry) => entry.iana_name,
+            None => return nil,
+        },
     };
     ns_string::get_static_str(env, name)
 }
@@ -297,7 +315,11 @@ fn CFStringConvertIANACharSetNameToEncoding(env: &mut Environment, name: CFStrin
         "iso-8859-1" | "iso_8859-1" | "latin1" | "iso-ir-100" | "l1" => kCFStringEncodingISOLatin1,
         "windows-1252" | "cp1252" => kCFStringEncodingWindowsLatin1,
         "x-nextstep" => kCFStringEncodingNextStepLatin,
-        _ => u32::MAX,
+        "sjis" | "x-sjis" => 0x0a01,
+        name => ns_string::LEGACY_ENCODINGS
+            .iter()
+            .find(|entry| entry.iana_name == name)
+            .map_or(u32::MAX, |entry| entry.cf),
     }
 }
 
@@ -1031,57 +1053,8 @@ fn cf_string_bytes_for_encoding(
     loss_byte: u8,
 ) -> Option<Vec<u8>> {
     let rust_string = ns_string::to_rust_string(env, string);
-    let bytes = match encoding {
-        ns_string::NSASCIIStringEncoding
-        | ns_string::NSISOLatin1StringEncoding
-        | ns_string::NSMacOSRomanStringEncoding
-        | ns_string::NSNextStepLatinStringEncoding => {
-            if lossy {
-                rust_string
-                    .chars()
-                    .map(|c| {
-                        if (c as u32) <= 0xff {
-                            c as u8
-                        } else {
-                            loss_byte
-                        }
-                    })
-                    .collect()
-            } else if rust_string.chars().any(|c| (c as u32) > 0xff) {
-                return None;
-            } else {
-                rust_string.chars().map(|c| c as u8).collect()
-            }
-        }
-        ns_string::NSUTF8StringEncoding | ns_string::NSWindowsCP1252StringEncoding => {
-            rust_string.as_bytes().to_vec()
-        }
-        // (NSUnicodeStringEncoding == NSUTF16StringEncoding)
-        ns_string::NSUTF16LittleEndianStringEncoding | ns_string::NSUTF16StringEncoding => {
-            rust_string
-                .encode_utf16()
-                .flat_map(u16::to_le_bytes)
-                .collect()
-        }
-        ns_string::NSUTF16BigEndianStringEncoding => rust_string
-            .encode_utf16()
-            .flat_map(u16::to_be_bytes)
-            .collect(),
-        ns_string::NSUTF32LittleEndianStringEncoding => rust_string
-            .chars()
-            .flat_map(|c| (c as u32).to_le_bytes())
-            .collect(),
-        ns_string::NSUTF32BigEndianStringEncoding | ns_string::NSUTF32StringEncoding => rust_string
-            .chars()
-            .flat_map(|c| (c as u32).to_be_bytes())
-            .collect(),
-        ns_string::NSShiftJISStringEncoding => {
-            let (cow, _, _) = encoding_rs::SHIFT_JIS.encode(&rust_string);
-            cow.into_owned()
-        }
-        _ => rust_string.as_bytes().to_vec(),
-    };
-    Some(bytes)
+    let loss_byte = if lossy { loss_byte } else { 0 };
+    ns_string::encode_string_with_loss_byte(&rust_string, encoding, loss_byte)
 }
 
 fn CFStringGetIntValue(env: &mut Environment, string: CFStringRef) -> i32 {
@@ -1756,12 +1729,16 @@ fn CFStringCreateExternalRepresentation(
     }
 
     let ns_encoding = CFStringConvertEncodingToNSStringEncoding(env, encoding);
-    let data: id = if encoding == kCFStringEncodingEUC_KR && loss_byte != 0 {
+    let single_byte = !matches!(
+        ns_encoding,
+        ns_string::NSUTF16StringEncoding | ns_string::NSUTF32StringEncoding
+    );
+    let data: id = if single_byte && loss_byte != 0 {
         let text = ns_string::to_rust_string(env, the_string);
-        let (bytes, _) =
-            ns_string::encode_euc_kr_prefix(text.encode_utf16(), usize::MAX, loss_byte);
-        ns_string::data_from_encoded_bytes(env, &bytes)
+        let bytes = ns_string::encode_string_with_loss_byte(&text, ns_encoding, loss_byte);
+        ns_string::data_from_encoded_bytes(env, &bytes.unwrap_or_default())
     } else {
+        // This adds the byte order mark.
         let lossy = loss_byte != 0;
         msg![env; the_string dataUsingEncoding:ns_encoding allowLossyConversion:lossy]
     };

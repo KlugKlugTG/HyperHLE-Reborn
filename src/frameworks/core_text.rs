@@ -101,6 +101,9 @@ struct CTFontHostObject {
     font: id,
     matrix: Option<CGAffineTransform>,
     attributes: id,
+    /// Stands in for the system's last-resort font, which has a placeholder
+    /// glyph for every character.
+    last_resort: bool,
 }
 impl HostObject for CTFontHostObject {}
 
@@ -224,6 +227,7 @@ fn alloc_font(env: &mut Environment, font: id) -> CTFontRef {
             font,
             matrix: None,
             attributes: nil,
+            last_resort: false,
         }),
         &mut env.mem,
     )
@@ -910,6 +914,58 @@ fn CTFontCopyFullName(env: &mut Environment, font: CTFontRef) -> id {
     } else {
         retain(env, name)
     }
+}
+
+/// The name to show to users, for example "Arial Bold".
+/// <https://developer.apple.com/documentation/coretext/ctfontcopydisplayname(_:)>
+fn CTFontCopyDisplayName(env: &mut Environment, font: CTFontRef) -> id {
+    CTFontCopyFullName(env, font)
+}
+
+/// Returns a font that can draw the string: the same one, unless it lacks some
+/// of the characters. Apps look for a glyph, call this if there's none, and
+/// try again, so the result has to have one for everything.
+/// <https://developer.apple.com/documentation/coretext/ctfontcreateforstring(_:_:_:)>
+fn CTFontCreateForString(
+    env: &mut Environment,
+    font: CTFontRef,
+    string: CFStringRef,
+    range: CFRange,
+) -> CTFontRef {
+    let ui_font = ui_font_for_ct_font(env, font);
+    if ui_font == nil || string == nil {
+        return nil;
+    }
+    let text = to_rust_string(env, string);
+    let units = text
+        .encode_utf16()
+        .skip(range.location.max(0) as usize)
+        .take(range.length.max(0) as usize);
+    let text: String = char::decode_utf16(units)
+        .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+        .collect();
+    let covered = font_for_text(env, ui_font, &text)
+        .is_some_and(|face| text.chars().all(|c| face.glyph_id_for_unicode(c).0 != 0));
+    if covered {
+        return retain(env, font);
+    }
+    let matrix = (!is_uifont(env, font)).then(|| {
+        let host = env.objc.borrow::<CTFontHostObject>(font);
+        host.matrix
+    });
+    retain(env, ui_font);
+    let result = alloc_font(env, ui_font);
+    let host = env.objc.borrow_mut::<CTFontHostObject>(result);
+    host.matrix = matrix.flatten();
+    host.last_resort = true;
+    result
+}
+
+fn is_last_resort_font(env: &Environment, font: CTFontRef) -> bool {
+    env.objc
+        .get_host_object(font)
+        .and_then(|host| host.as_any().downcast_ref::<CTFontHostObject>())
+        .is_some_and(|host| host.last_resort)
 }
 
 fn CTFontGetSymbolicTraits(env: &mut Environment, font: CTFontRef) -> u32 {
@@ -2061,7 +2117,7 @@ fn CTFontGetGlyphsForCharacters(
             }
             env.mem.write(glyphs + i, glyph_id.0);
         }
-        return all_mapped;
+        return all_mapped || is_last_resort_font(env, font);
     }
     // Resolve the backing UIFont, then its rasterizable Font.
     let ui_font = ui_font_for_ct_font(env, font);
@@ -2094,7 +2150,7 @@ fn CTFontGetGlyphsForCharacters(
         }
         i += 1;
     }
-    all_mapped
+    all_mapped || is_last_resort_font(env, font)
 }
 
 /// `CGFontRef CTFontCopyGraphicsFont(CTFontRef font, CTFontDescriptorRef *attributes)`
@@ -2734,6 +2790,13 @@ fn CTRunGetTypographicBounds(
 /// fonts used by iPhone OS apps a size-proportional approximation is enough
 /// for underline drawing code.
 /// <https://developer.apple.com/documentation/coretext/1509575-ctfontgetunderlinethickness>
+/// Where to center an underline, relative to the baseline. The fraction is what
+/// Helvetica and Arial have in their `post` table.
+/// <https://developer.apple.com/documentation/coretext/ctfontgetunderlineposition(_:)>
+fn CTFontGetUnderlinePosition(env: &mut Environment, font: CTFontRef) -> CGFloat {
+    CTFontGetSize(env, font) * -0.106
+}
+
 fn CTFontGetUnderlineThickness(env: &mut Environment, font: CTFontRef) -> CGFloat {
     if font.is_null() {
         return 0.0;
@@ -2795,6 +2858,9 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CTRunGetStringIndices(_, _, _)),
     export_c_func!(CTFontCopyFamilyName(_)),
     export_c_func!(CTFontCopyFullName(_)),
+    export_c_func!(CTFontCopyDisplayName(_)),
+    export_c_func!(CTFontCreateForString(_, _, _)),
+    export_c_func!(CTFontGetUnderlinePosition(_)),
     export_c_func!(CTFontCopyFontDescriptor(_)),
     export_c_func!(CTFontDescriptorCreateCopyWithAttributes(_, _)),
     export_c_func!(CTFontGetSymbolicTraits(_)),
