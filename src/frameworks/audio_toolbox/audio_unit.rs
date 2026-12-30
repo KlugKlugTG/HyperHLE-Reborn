@@ -2352,6 +2352,18 @@ fn render_audio_unit_buses(
         let input_proc_ref = callback.input_proc_ref_con;
 
         for audio_pass in 0..render_passes {
+            let pause = schedule.pause_before(audio_pass, remaining, frames, bus_sr);
+            if let Some(pause) = pause {
+                env.sleep_guest(pause);
+                // Other threads may have stopped or disposed of the unit.
+                let source = audio_components::State::get(&mut env.framework_state)
+                    .audio_component_instances
+                    .get(&audio_unit)
+                    .and_then(|unit| unit.mixer_buses.get(&bus_id)?.al_source);
+                if source != Some(al_source) {
+                    break;
+                }
+            }
             if audio_pass > 0 {
                 frames = nominal_frames.clamp(64, 4096);
                 buffer_size = frames * bytes_per_frame;
@@ -2588,6 +2600,24 @@ impl RenderSchedule {
             }
         };
         (target - remaining).max(0) as usize
+    }
+
+    /// iOS calls back once per I/O buffer. An app that mixes in a thread of its
+    /// own, like FMOD, has only a few mixed blocks ready and repeats one if it
+    /// is called too often in a row. Once two buffers guard against a gap, let
+    /// that thread run for a moment before each further callback.
+    fn pause_before(
+        self,
+        pass: usize,
+        remaining: i32,
+        frames: u32,
+        sample_rate: f64,
+    ) -> Option<Duration> {
+        let has_reserve = pass > 0 && pass as i32 + remaining >= 2;
+        (matches!(self, Self::Worker(_)) && has_reserve).then(|| {
+            let buffer = Duration::from_secs_f64(f64::from(frames) / sample_rate);
+            (buffer / 8).min(Duration::from_millis(2))
+        })
     }
 }
 
@@ -2939,7 +2969,19 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
     // `AudioTimeStamp` below and advanced by every render pass.
     let mut sample_time = start_sample_time;
 
-    for _ in 0..render_passes {
+    for pass in 0..render_passes {
+        let pause = schedule.pause_before(pass, remaining_buffers, frames, sample_rate);
+        if let Some(pause) = pause {
+            env.sleep_guest(pause);
+            // Other threads may have stopped or disposed of the unit.
+            let source = audio_components::State::get(&mut env.framework_state)
+                .audio_component_instances
+                .get(&audio_unit)
+                .and_then(|unit| unit.al_source);
+            if source != Some(al_source) {
+                break;
+            }
+        }
         // Восстанавливаем логику из оригинала: Resident Evil 4 ожидает 2 буфера
         let (audio_buffer_list, buffer1_data, buffer2_data): (
             MutVoidPtr,
@@ -3267,6 +3309,15 @@ mod tests {
         assert_eq!(steady.refill_count(0, 1024, 48_000.0), 6);
         assert_eq!(steady.refill_count(0, 64, 48_000.0), 6);
         assert_eq!(RunLoop.refill_count(6, 1024, 24_000.0), 1);
+
+        // A burst of callbacks only fills up the reserve against a gap.
+        let pause = |pass, remaining| priming.pause_before(pass, remaining, 1024, 24_000.0);
+        assert_eq!(pause(0, 5), None);
+        assert_eq!(pause(1, 0), None);
+        assert_eq!(pause(1, 1), Some(Duration::from_millis(2)));
+        assert_eq!(pause(2, 0), Some(Duration::from_millis(2)));
+        assert!(priming.pause_before(2, 0, 64, 48_000.0) < Some(Duration::from_micros(200)));
+        assert_eq!(RunLoop.pause_before(3, 3, 1024, 24_000.0), None);
     }
 
     fn planar_f32_stereo_format() -> AudioStreamBasicDescription {
