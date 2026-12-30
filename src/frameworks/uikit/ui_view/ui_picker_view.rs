@@ -123,6 +123,7 @@ fn stop_timer(env: &mut Environment, this: id) {
 /// Forget what the data source said. It is asked again when the answer is
 /// needed: apps set the data source before they have the data.
 fn unload(env: &mut Environment, this: id) {
+    log!("DIAG620 picker unload {:?}", this); // DIAG620
     picker(env, this).loaded = false;
     () = msg![env; this setNeedsLayout];
 }
@@ -230,6 +231,7 @@ fn view_for_row(env: &mut Environment, this: id, row: NSInteger, index: NSIntege
                                  reusingView:nil];
     }
     let label: id = msg_class![env; UILabel new];
+    log!("DIAG620 picker label row {}", row); // DIAG620
     autorelease(env, label);
     let clear: id = msg_class![env; UIColor clearColor];
     () = msg![env; label setBackgroundColor:clear];
@@ -491,6 +493,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())layoutSubviews {
     () = msg_super![env; this layoutSubviews];
     load_if_needed(env, this);
+    { let h = picker(env, this); let c: Vec<_> = h.components.iter().map(|c| (c.rows, c.selected, c.offset, c.row_size, c.row_views.len())).collect(); let d = (h.delegate, h.data_source, h.loaded); let f: CGRect = msg![env; this frame]; let hid: bool = msg![env; this isHidden]; let al: CGFloat = msg![env; this alpha]; let sv: id = msg![env; this superview]; log!("DIAG620 picker layout {:?} {:?} {:?} {:?} hidden={} alpha={} super={:?}", this, d, c, f, hid, al, sv); } // DIAG620
 
     let bounds: CGRect = msg![env; this bounds];
     let classic = legacy::enabled(env);
