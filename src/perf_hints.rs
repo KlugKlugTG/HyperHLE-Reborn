@@ -40,6 +40,8 @@ pub struct PerfHints {
     inner: Option<android::HintSession>,
     #[cfg(target_os = "android")]
     pinning: Option<affinity::Pinning>,
+    #[cfg(target_os = "android")]
+    report: android::FrameReporter,
 }
 
 impl PerfHints {
@@ -60,12 +62,14 @@ impl PerfHints {
                 return PerfHints {
                     inner: None,
                     pinning: None,
+                    report: android::FrameReporter::new(),
                 };
             }
             android::raise_thread_priority();
             PerfHints {
                 pinning: android::pin_to_big_cores(affinity),
                 inner: android::HintSession::open(target_frame_time),
+                report: android::FrameReporter::new(),
             }
         }
     }
@@ -82,7 +86,71 @@ impl PerfHints {
             if let Some(pinning) = self.pinning.as_mut() {
                 pinning.frame_presented();
             }
+            self.report.frame_presented();
         }
+    }
+}
+
+/// Frame statistics for the log.
+///
+/// Performance problems on phones are often impossible to reproduce on another
+/// device, and the log is what users can send. The CPU time of the emulator
+/// thread tells the causes of a slow frame apart: if it is close to the wall
+/// time, the emulator had too much to do for this CPU. If it is much lower, the
+/// thread was waiting, for the GPU or because other threads used its cores.
+#[cfg(any(target_os = "android", test))]
+#[derive(Default)]
+struct FrameStats {
+    frames: u32,
+    wall: Duration,
+    cpu: Duration,
+    worst: Duration,
+    slow_frames_logged: u32,
+}
+
+#[cfg(any(target_os = "android", test))]
+impl FrameStats {
+    /// About ten seconds at full speed.
+    const FRAMES_PER_REPORT: u32 = 600;
+    /// Long enough that the user sees the game stop.
+    const SLOW_FRAME: Duration = Duration::from_millis(100);
+    /// Nothing is presented while nothing changes, e.g. in the app picker.
+    const IDLE_CPU: Duration = Duration::from_millis(30);
+    const MAX_SLOW_FRAMES_LOGGED: u32 = 50;
+
+    /// Returns a line for the log if there is something to report.
+    fn frame(&mut self, wall: Duration, cpu: Duration) -> Option<String> {
+        let ms = |duration: Duration| duration.as_secs_f64() * 1000.0;
+        if wall >= Self::SLOW_FRAME {
+            if cpu < Self::IDLE_CPU || self.slow_frames_logged == Self::MAX_SLOW_FRAMES_LOGGED {
+                return None;
+            }
+            self.slow_frames_logged += 1;
+            // Not part of the average, which would hide the usual frame time.
+            return Some(format!(
+                "Slow frame: {:.0} ms, of which the emulator thread was running for {:.0} ms",
+                ms(wall),
+                ms(cpu)
+            ));
+        }
+        self.frames += 1;
+        self.wall += wall;
+        self.cpu += cpu;
+        self.worst = self.worst.max(wall);
+        if self.frames < Self::FRAMES_PER_REPORT {
+            return None;
+        }
+        let line = format!(
+            "{:.1} FPS, {:.1} ms emulator thread CPU time per frame, longest frame {:.0} ms",
+            self.frames as f64 / self.wall.as_secs_f64(),
+            ms(self.cpu) / self.frames as f64,
+            ms(self.worst)
+        );
+        *self = FrameStats {
+            slow_frames_logged: self.slow_frames_logged,
+            ..Default::default()
+        };
+        Some(line)
     }
 }
 
@@ -281,7 +349,29 @@ fn arm_core_is_high_performance(implementer: u32, part: u32) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{arm_core_performance_cores, select_high_capacity_cores};
+    use super::{arm_core_performance_cores, select_high_capacity_cores, FrameStats};
+    use std::time::Duration;
+
+    #[test]
+    fn frame_stats_report_averages_and_slow_frames() {
+        let ms = Duration::from_millis;
+        let mut stats = FrameStats::default();
+        // Loading: reported on its own, and kept out of the average.
+        assert_eq!(
+            stats.frame(ms(500), ms(480)).unwrap(),
+            "Slow frame: 500 ms, of which the emulator thread was running for 480 ms"
+        );
+        // Waiting for the user in the app picker is not a slow frame.
+        assert_eq!(stats.frame(ms(5000), ms(2)), None);
+        for _ in 0..FrameStats::FRAMES_PER_REPORT - 1 {
+            assert_eq!(stats.frame(ms(20), ms(8)), None);
+        }
+        assert_eq!(
+            stats.frame(ms(20), ms(8)).unwrap(),
+            "50.0 FPS, 8.0 ms emulator thread CPU time per frame, longest frame 20 ms"
+        );
+        assert_eq!(stats.frame(ms(20), ms(8)), None);
+    }
 
     #[cfg(target_os = "linux")]
     #[test]
@@ -635,6 +725,41 @@ mod android {
             return Duration::ZERO;
         }
         Duration::new(ts.tv_sec as u64, ts.tv_nsec as u32)
+    }
+
+    /// Writes [super::FrameStats] of the calling thread to the log.
+    pub struct FrameReporter {
+        stats: super::FrameStats,
+        last: Option<(Instant, Duration)>,
+    }
+
+    impl FrameReporter {
+        pub fn new() -> FrameReporter {
+            FrameReporter {
+                stats: Default::default(),
+                last: None,
+            }
+        }
+
+        pub fn frame_presented(&mut self) {
+            let (now, cpu_now) = (Instant::now(), thread_cpu_time());
+            let Some((last, cpu_last)) = self.last.replace((now, cpu_now)) else {
+                return;
+            };
+            let cpu = cpu_now.saturating_sub(cpu_last);
+            if let Some(line) = self.stats.frame(now.duration_since(last), cpu) {
+                // SAFETY: no preconditions.
+                let core = unsafe { ::libc::sched_getcpu() };
+                let path = format!("/sys/devices/system/cpu/cpu{core}/cpufreq/scaling_cur_freq");
+                let khz = std::fs::read_to_string(path)
+                    .ok()
+                    .and_then(|text| text.trim().parse::<u32>().ok());
+                match khz {
+                    Some(khz) => log!("{} (core {} at {} MHz).", line, core, khz / 1000),
+                    None => log!("{} (core {}).", line, core),
+                }
+            }
+        }
     }
 
     pub struct HintSession {
