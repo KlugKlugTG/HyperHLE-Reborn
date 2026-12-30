@@ -1,0 +1,61 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# Build dynarmic's arm64 backend with the changes in arm64_fast_dispatch.patch.
+# Only the files the patch touches are copied and patched; the submodule stays
+# untouched.
+function(touchHLE_patch_arm64_backend)
+    get_target_property(sources dynarmic SOURCES)
+    get_target_property(source_dir dynarmic SOURCE_DIR)
+    if(NOT "backend/arm64/address_space.cpp" IN_LIST sources)
+        return() # not an arm64 build
+    endif()
+
+    set(patch_file "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fast_dispatch.patch")
+    set(staging "${CMAKE_BINARY_DIR}/touchHLE_patching")
+    set(patched "${CMAKE_BINARY_DIR}/touchHLE_patched")
+    set(files
+        backend/arm64/address_space.h
+        backend/arm64/address_space.cpp
+        backend/arm64/a32_address_space.cpp)
+
+    file(REMOVE_RECURSE "${staging}")
+    foreach(file IN LISTS files)
+        configure_file("${source_dir}/${file}"
+                       "${staging}/src/dynarmic/${file}" COPYONLY)
+    endforeach()
+
+    find_package(Git REQUIRED)
+    # Without the ceiling, git would find the repository the build directory is
+    # in, and skip files outside of its index.
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E env
+                "GIT_CEILING_DIRECTORIES=${CMAKE_BINARY_DIR}"
+                "${GIT_EXECUTABLE}" apply --ignore-whitespace "${patch_file}"
+        WORKING_DIRECTORY "${staging}"
+        RESULT_VARIABLE result
+        ERROR_VARIABLE error)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "Could not apply ${patch_file}: ${error}")
+    endif()
+
+    foreach(file IN LISTS files)
+        file(SHA256 "${source_dir}/${file}" old_hash)
+        file(SHA256 "${staging}/src/dynarmic/${file}" new_hash)
+        if(old_hash STREQUAL new_hash)
+            message(FATAL_ERROR "${patch_file} did not change ${file}")
+        endif()
+        # Does not touch files that are already up to date.
+        configure_file("${staging}/src/dynarmic/${file}"
+                       "${patched}/dynarmic/${file}" COPYONLY)
+    endforeach()
+
+    list(TRANSFORM sources REPLACE
+         "^(backend/arm64/(a32_)?address_space\\.cpp)$"
+         "${patched}/dynarmic/\\1")
+    set_property(TARGET dynarmic PROPERTY SOURCES "${sources}")
+    # Other files include the patched header as
+    # "dynarmic/backend/arm64/address_space.h".
+    target_include_directories(dynarmic BEFORE PRIVATE "${patched}")
+endfunction()
