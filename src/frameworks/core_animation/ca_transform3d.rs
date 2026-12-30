@@ -283,6 +283,118 @@ impl CATransform3D {
         (x + y + z) / 3.0
     }
 
+    /// The three rows of the upper 3x3 matrix.
+    fn rows(self) -> [[CGFloat; 3]; 3] {
+        [
+            [self.m11, self.m12, self.m13],
+            [self.m21, self.m22, self.m23],
+            [self.m31, self.m32, self.m33],
+        ]
+    }
+
+    fn set_row(&mut self, axis: usize, [x, y, z]: [CGFloat; 3]) {
+        match axis {
+            0 => (self.m11, self.m12, self.m13) = (x, y, z),
+            1 => (self.m21, self.m22, self.m23) = (x, y, z),
+            _ => (self.m31, self.m32, self.m33) = (x, y, z),
+        }
+    }
+
+    /// The scale factors and the rotation around the X, Y and Z axes, for a
+    /// transform that scales, then rotates and then translates.
+    fn decompose(self) -> ([CGFloat; 3], [CGFloat; 3]) {
+        let rows = self.rows();
+        let mut scale = rows.map(|[x, y, z]| x.hypot(y).hypot(z));
+        let [a, b, c] = rows;
+        let determinant = a[0] * (b[1] * c[2] - b[2] * c[1])
+            - a[1] * (b[0] * c[2] - b[2] * c[0])
+            + a[2] * (b[0] * c[1] - b[1] * c[0]);
+        if determinant < 0.0 {
+            // Mirrored
+            scale[0] = -scale[0];
+        }
+        let unit = |axis: usize, column: usize| {
+            if scale[axis] == 0.0 {
+                (axis == column) as u8 as CGFloat
+            } else {
+                rows[axis][column] / scale[axis]
+            }
+        };
+        let rotation = [
+            unit(1, 2).atan2(unit(2, 2)),
+            (-unit(0, 2)).atan2(unit(0, 0).hypot(unit(0, 1))),
+            unit(0, 1).atan2(unit(0, 0)),
+        ];
+        (scale, rotation)
+    }
+
+    /// The value for the part of a key path after `transform.`.
+    /// <https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html>
+    pub(super) fn field(self, name: &str) -> Option<CGFloat> {
+        let (scale, rotation) = self.decompose();
+        Some(match name {
+            "rotation.x" => rotation[0],
+            "rotation.y" => rotation[1],
+            "rotation" | "rotation.z" => rotation[2],
+            "scale" => self.uniform_scale(),
+            "scale.x" => scale[0],
+            "scale.y" => scale[1],
+            "scale.z" => scale[2],
+            "translation.x" => self.m41,
+            "translation.y" => self.m42,
+            "translation.z" => self.m43,
+            _ => return None,
+        })
+    }
+
+    /// The transform with one field changed. The others keep their values.
+    pub(super) fn with_field(mut self, name: &str, value: CGFloat) -> Option<Self> {
+        let (scale, mut rotation) = self.decompose();
+        let axis = match name.rsplit_once('.') {
+            Some((_, "x")) => 0,
+            Some((_, "y")) => 1,
+            _ => 2,
+        };
+        match name {
+            "translation.x" => self.m41 = value,
+            "translation.y" => self.m42 = value,
+            "translation.z" => self.m43 = value,
+            "scale" | "scale.x" | "scale.y" | "scale.z" => {
+                let unscaled = Self::from_rotation(rotation).rows();
+                let rows = self.rows();
+                for changed in 0..3 {
+                    if name != "scale" && changed != axis {
+                        continue;
+                    }
+                    self.set_row(
+                        changed,
+                        if scale[changed] == 0.0 {
+                            unscaled[changed].map(|cell| cell * value)
+                        } else {
+                            rows[changed].map(|cell| cell * value / scale[changed])
+                        },
+                    );
+                }
+            }
+            "rotation" | "rotation.x" | "rotation.y" | "rotation.z" => {
+                rotation[axis] = value;
+                let rows = Self::from_rotation(rotation).rows();
+                for (axis, row) in rows.into_iter().enumerate() {
+                    self.set_row(axis, row.map(|cell| cell * scale[axis]));
+                }
+            }
+            _ => return None,
+        }
+        Some(self)
+    }
+
+    /// A rotation around the X axis, then the Y axis and then the Z axis.
+    fn from_rotation([x, y, z]: [CGFloat; 3]) -> Self {
+        Self::make_rotation(x, 1.0, 0.0, 0.0)
+            .concat(Self::make_rotation(y, 0.0, 1.0, 0.0))
+            .concat(Self::make_rotation(z, 0.0, 0.0, 1.0))
+    }
+
     /// Equivalent to `CATransform3DRotate(t, angle, x, y, z)`.
     pub fn rotate(self, angle: CGFloat, x: CGFloat, y: CGFloat, z: CGFloat) -> Self {
         Self::make_rotation(angle, x, y, z).concat(self)
@@ -483,6 +595,35 @@ pub const FUNCTIONS: FunctionExports = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transform_fields_are_independent() {
+        let fields = [
+            ("rotation.x", 0.3),
+            ("rotation.y", -0.4),
+            ("rotation.z", 2.5),
+            ("scale.x", -2.0),
+            ("scale.y", 3.0),
+            ("scale.z", 0.5),
+            ("translation.x", 7.0),
+            ("translation.y", -8.0),
+            ("translation.z", 9.0),
+        ];
+        let mut transform = CATransform3DIdentity;
+        for (name, value) in fields {
+            transform = transform.with_field(name, value).unwrap();
+        }
+        for (name, value) in fields {
+            let result = transform.field(name).unwrap();
+            assert!((result - value).abs() < 1e-4, "{name}: {result}");
+        }
+        assert!(transform.field("rotation.w").is_none());
+
+        // An animation can start from nothing.
+        let hidden = transform.with_field("scale", 0.0).unwrap();
+        let shown = hidden.with_field("scale", 2.0).unwrap();
+        assert!((shown.field("scale").unwrap() - 2.0).abs() < 1e-4);
+    }
 
     fn approx_eq(a: CATransform3D, b: CATransform3D, eps: f32) -> bool {
         let fields = [

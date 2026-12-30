@@ -100,6 +100,17 @@ fn fitting_font_for_width(
     }
 }
 
+/// Redraw a label whose text has a new size. A button lays out its label by
+/// that size.
+fn content_size_changed(env: &mut crate::Environment, label: id) {
+    () = msg![env; label setNeedsDisplay];
+    let superview: id = msg![env; label superview];
+    let button_class = env.objc.get_known_class("UIButton", &mut env.mem);
+    if superview != nil && msg![env; superview isKindOfClass:button_class] {
+        () = msg![env; superview setNeedsLayout];
+    }
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -226,7 +237,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let new_text: id = if new_text != nil { msg![env; new_text copy] } else { nil };
     let old_text = std::mem::replace(&mut env.objc.borrow_mut::<UILabelHostObject>(this).text, new_text);
     release(env, old_text);
-    () = msg![env; this setNeedsDisplay];
+    content_size_changed(env, this);
 }
 
 - (id)font { env.objc.borrow::<UILabelHostObject>(this).font }
@@ -239,7 +250,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let old_font = std::mem::replace(&mut env.objc.borrow_mut::<UILabelHostObject>(this).font, new_font);
     retain(env, new_font);
     release(env, old_font);
-    () = msg![env; this setNeedsDisplay];
+    content_size_changed(env, this);
 }
 
 - (bool)adjustsFontSizeToFitWidth {
@@ -247,7 +258,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setAdjustsFontSizeToFitWidth:(bool)adjusts {
     env.objc.borrow_mut::<UILabelHostObject>(this).adjusts_font_size_to_fit_width = adjusts;
-    () = msg![env; this setNeedsDisplay];
+    content_size_changed(env, this);
 }
 
 - (CGFloat)minimumFontSize {
@@ -295,13 +306,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (UILineBreakMode)lineBreakMode { env.objc.borrow::<UILabelHostObject>(this).line_break_mode }
 - (())setLineBreakMode:(UILineBreakMode)line_break_mode {
     env.objc.borrow_mut::<UILabelHostObject>(this).line_break_mode = line_break_mode;
-    () = msg![env; this setNeedsDisplay];
+    content_size_changed(env, this);
 }
 
 - (NSInteger)numberOfLines { env.objc.borrow::<UILabelHostObject>(this).number_of_lines }
 - (())setNumberOfLines:(NSInteger)number {
     env.objc.borrow_mut::<UILabelHostObject>(this).number_of_lines = number;
-    () = msg![env; this setNeedsDisplay];
+    content_size_changed(env, this);
 }
 
 - (UIBaselineAdjustment)baselineAdjustment {
@@ -442,6 +453,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     // text on top. The shadow pass uses the same line-break/alignment
     // policy as the foreground pass so multi-line labels stay aligned.
     // See: https://developer.apple.com/documentation/uikit/uilabel/1620539-shadowcolor
+    // Without an offset, the text covers its shadow.
+    let shadow_color = if (shadow_offset.width, shadow_offset.height) == (0.0, 0.0) {
+        nil
+    } else {
+        shadow_color
+    };
     if let Some((sr, sg, sb, sa)) = ui_color::try_get_rgba(&env.objc, shadow_color) {
         CGContextSetRGBFillColor(env, context, sr, sg, sb, sa);
 

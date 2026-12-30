@@ -22,7 +22,7 @@ use crate::frameworks::core_animation::ca_animation::{
     get_animation_start_time, kCAAnimationDiscrete, kCAAnimationLinear, kCAFillModeBackwards,
     kCAFillModeBoth, kCAFillModeForwards, CAMediaTimingFillMode,
 };
-use crate::frameworks::core_animation::ca_layer::remove_anonymous_animation;
+use crate::frameworks::core_animation::ca_layer::{geometry_value, remove_anonymous_animation};
 use crate::frameworks::core_animation::ca_transform3d::CATransform3D;
 use crate::frameworks::core_animation::{ca_layer::CALayerHostObject, CACurrentMediaTime};
 use crate::frameworks::core_foundation::time::CFTimeInterval;
@@ -355,25 +355,6 @@ fn apply_animation(
                 get_from_and_by_values(Some(presentation.opacity), from_value, to_value, by_value);
             presentation.opacity = from_value + by_value * interpolation_amount;
         }
-        "transform.scale" => {
-            let transform = presentation.transform_3d;
-            let from = id_as_option(from_value).map(|obj| msg![env; obj floatValue]);
-            let to = id_as_option(to_value).map(|obj| msg![env; obj floatValue]);
-            let by = id_as_option(by_value).map(|obj| msg![env; obj floatValue]);
-            let current_scale = transform.uniform_scale();
-            let (from, delta) = get_from_and_by_values(Some(current_scale), from, to, by);
-            let scale = from + delta * interpolation_amount;
-            let next = if current_scale > f32::EPSILON {
-                let ratio = scale / current_scale;
-                transform.scale(ratio, ratio, ratio)
-            } else {
-                let mut next = transform;
-                (next.m11, next.m22, next.m33) = (scale, scale, scale);
-                next
-            };
-            presentation.transform_3d = next;
-            presentation.affine_transform = next.to_affine();
-        }
         "transform" if from_value != nil && to_value != nil => {
             let from: CATransform3D = msg![env; from_value CATransform3DValue];
             let to: CATransform3D = msg![env; to_value CATransform3DValue];
@@ -395,6 +376,20 @@ fn apply_animation(
             let (from_value, by_value) =
                 get_from_and_by_values(Some(presentation.position), from_value, to_value, by_value);
             presentation.position = from_value + by_value * interpolation_amount;
+        }
+        path if presentation
+            .geometry_field(CALayerHostObject::geometry_fields(path)[0])
+            .is_some() =>
+        {
+            let fields = CALayerHostObject::geometry_fields(path);
+            for (index, field) in fields.into_iter().enumerate() {
+                let [from, to, by] = [from_value, to_value, by_value].map(|value| {
+                    id_as_option(value).map(|value| geometry_value(env, value, path, index))
+                });
+                let current = presentation.geometry_field(field);
+                let (from, delta) = get_from_and_by_values(current, from, to, by);
+                presentation.set_geometry_field(field, from + delta * interpolation_amount);
+            }
         }
         _ => {
             log_dbg!(

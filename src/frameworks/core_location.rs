@@ -14,9 +14,9 @@
 //! but it is not the current focus of the touchHLE. The current focus is,
 //! you know, **GAMES**.
 
-use crate::abi::GuestArg;
+use crate::abi::{CallFromHost, GuestArg, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant, HostDylib};
-use crate::frameworks::foundation::ns_string;
+use crate::frameworks::foundation::{ns_string, NSInteger};
 use crate::mem::SafeRead;
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
@@ -166,6 +166,23 @@ struct CLHeadingHostObject {
     timestamp: id,
 }
 impl HostObject for CLHeadingHostObject {}
+
+const kCLErrorNetwork: NSInteger = 2;
+
+/// Apple: "the completion handler block will be executed on the main thread".
+fn fail_geocoding(env: &mut crate::Environment, geocoder: id, handler: id) {
+    if handler == nil {
+        return;
+    }
+    let copy = crate::libc::blocks::_Block_copy(env, handler.cast().cast_const());
+    let copy: id = msg_class![env; NSValue valueWithPointer:copy];
+    let selector = env
+        .objc
+        .register_host_selector("_touchHLE_failWithHandler:".to_string(), &mut env.mem);
+    () = msg![env; geocoder performSelectorOnMainThread:selector
+                                             withObject:copy
+                                          waitUntilDone:false];
+}
 
 const CLASSES: ClassExports = objc_classes! {
 
@@ -541,6 +558,58 @@ const CLASSES: ClassExports = objc_classes! {
     );
     let cstr = env.mem.alloc_and_write_cstr(s.as_bytes());
     msg_class![env; NSString stringWithUTF8String:cstr]
+}
+
+@end
+
+// =========================================================================
+// MARK: - CLGeocoder
+// =========================================================================
+
+// There is no geocoding service, so each request ends like on a device
+// without a network connection.
+// https://developer.apple.com/documentation/corelocation/clgeocoder
+@implementation CLGeocoder: NSObject
+
+- (bool)isGeocoding {
+    false
+}
+
+- (())cancelGeocode {
+}
+
+- (())reverseGeocodeLocation:(id)_location // CLLocation*
+           completionHandler:(id)handler { // CLGeocodeCompletionHandler
+    fail_geocoding(env, this, handler);
+}
+- (())geocodeAddressString:(id)_address // NSString*
+         completionHandler:(id)handler { // CLGeocodeCompletionHandler
+    fail_geocoding(env, this, handler);
+}
+- (())geocodeAddressString:(id)_address // NSString*
+                  inRegion:(id)_region // CLRegion*
+         completionHandler:(id)handler { // CLGeocodeCompletionHandler
+    fail_geocoding(env, this, handler);
+}
+- (())geocodeAddressDictionary:(id)_address // NSDictionary*
+             completionHandler:(id)handler { // CLGeocodeCompletionHandler
+    fail_geocoding(env, this, handler);
+}
+
+// Called on the main thread. Takes over the copied block.
+- (())_touchHLE_failWithHandler:(id)value { // NSValue*
+    let handler: crate::mem::MutVoidPtr = msg![env; value pointerValue];
+    let handler: id = handler.cast();
+    let block = handler.cast().cast_const();
+    let domain = ns_string::get_static_str(env, "kCLErrorDomain");
+    let error: id = msg_class![env; NSError errorWithDomain:domain
+                                                       code:kCLErrorNetwork
+                                                   userInfo:nil];
+    // The function is the fourth word of the block literal.
+    let invoke: u32 = env.mem.read(handler.cast::<u32>() + 3);
+    let invoke = GuestFunction::from_addr_with_thumb_bit(invoke);
+    () = invoke.call_from_host(env, (handler, nil, error));
+    crate::libc::blocks::_Block_release(env, block);
 }
 
 @end
