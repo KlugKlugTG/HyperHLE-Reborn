@@ -72,7 +72,7 @@ Quality and performance:
 - Short host functions (mutexes, `memcpy` and other string functions, `malloc`, clocks, maths, OpenGL ES state changes) are called without leaving the JIT.
 - Apps that switch between several `EAGLContext`s no longer look up all OpenGL functions by name on every switch.
 - Guest code is compiled faster, which shortens loading and the pauses when a game runs new code for the first time.
-- 64-bit ARM devices, such as Android phones: floating-point and NEON guest code runs much faster. The CPU had to wait for its floating-point control and status registers around almost every such instruction, which took about half of the time spent in guest code in Talking Tom Gold Run. PCs were not affected.
+- 64-bit ARM devices, such as Android phones: floating-point and NEON guest code runs much faster. The CPU had to wait for its floating-point control and status registers around almost every such instruction, which took more than a third of the time spent in guest code in Talking Tom Gold Run. PCs were not affected.
 - 64-bit ARM devices: virtual calls, function pointers and other indirect branches in guest code find their target without leaving the JIT, like they already did on x86-64.
 - Android: shaders and pipelines that ANGLE compiled are stored in `HyperHLE_shader_cache.bin` in the user data directory, so only the first launch of a game has to compile them.
 - Android: threads of the GPU driver, ANGLE and the audio output can use all CPU cores. They were confined to the same few cores as the emulator thread.
