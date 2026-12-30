@@ -75,12 +75,12 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 12:- 14:- 14:- 6:0.5,0.55 14:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
-cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "260s", "python3", "dev-scripts/ai-tap-sequence.py",
+steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 80:- 80:0.5,0.55 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
+cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "560s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
-env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {}))
+env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {"TOUCHHLE_PROFILE_RUNTIME": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game == "ben-3" else {}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
 os.killpg(voice.pid, 15)
@@ -108,6 +108,15 @@ for l in log.splitlines():
 bad = re.compile(r"warn|error|panic|unimpl|unsupport|fail|stub|exit|exception|not found|abort", re.I)
 print("--- frequent problems")
 for k, c in sorted(((k, c) for k, c in shape.items() if bad.search(k)), key=lambda x: -x[1])[:45]: print(f"{c:6} {k}")
+if game == "ben-3":
+    tot = {}
+    for l in log.splitlines():
+        m = re.search(r"category=(\S+) calls=(\d+) self_ms=([\d.]+)", l)
+        if m: x = tot.setdefault(m[1], [0, 0.0]); x[0] += int(m[2]); x[1] += float(m[3])
+    print("--- profile totals")
+    for k, v in sorted(tot.items(), key=lambda x: -x[1][1])[:25]: print(f"{v[1]:10.0f} ms {v[0]:9} {k}")
+    sd = [l for l in log.splitlines() if "STALL-DIAG" in l or re.match(r"\s*(#|\d+\.|Thread|Stack|0x)", l)]
+    print("--- stall diag"); print("\n".join(x[:220] for x in sd[len(sd) // 2:len(sd) // 2 + 120]))
 print("--- trace")
 if game == "ben-3":
     al = log.splitlines(); ix = max([k for k, l in enumerate(al) if "found existing dir path" in l] or [0])

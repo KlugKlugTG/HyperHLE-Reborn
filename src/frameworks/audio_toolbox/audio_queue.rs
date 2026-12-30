@@ -2122,6 +2122,28 @@ pub fn decode_buffer_from_bytes(
     }
 }
 
+// DIAG620 begin
+fn diag620(env: &mut Environment, in_aq: AudioQueueRef, what: &str) {
+    if std::env::var_os("DIAG620").is_none() { return; }
+    static T0: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let ms = T0.get_or_init(std::time::Instant::now).elapsed().as_millis();
+    let (state, context) = State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
+    let Some(h) = state.audio_queues.get_mut(&in_aq) else { log!("D620-{ms}ms {what} aq={in_aq:?} gone"); return; };
+    if h.is_input { log!("D620-{ms}ms {what} aq={in_aq:?} INPUT"); return; }
+    let run = match h.is_running { AudioQueueIsRunning::Running => "run", AudioQueueIsRunning::Stopping => "stopping", _ => "stopped" };
+    let Some(src) = h.al_source else { log!("D620-{ms}ms {what} aq={in_aq:?} {run} no-source tracked={}", h.buffer_queue.len()); return; };
+    let (mut st, mut q, mut p, mut off) = (0, 0, 0, 0);
+    unsafe {
+        context.GetSourcei(src, al::AL_SOURCE_STATE, &mut st);
+        context.GetSourcei(src, al::AL_BUFFERS_QUEUED, &mut q);
+        context.GetSourcei(src, al::AL_BUFFERS_PROCESSED, &mut p);
+        context.GetSourcei(src, 0x1025, &mut off);
+        let _ = context.GetError();
+    }
+    log!("D620-{ms}ms {what} aq={in_aq:?} {run} src={src} state={st:#x} queued={q} processed={p} offset={off} tracked={} vol={}", h.buffer_queue.len(), h.volume);
+}
+// DIAG620 end
+
 fn prime_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
     let (state, context) =
         State::get_with_context(&mut env.framework_state, &mut env.openal_manager);
@@ -2836,6 +2858,7 @@ pub fn handle_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) {
         ..
     } = host_object;
 
+    if !buffers_to_reuse.is_empty() { diag620(env, in_aq, "Recycle"); } // DIAG620
     for buffer_ref in buffers_to_reuse.drain(..) {
         log_dbg!(
             "Recyling buffer {:?} for queue {:?}. Calling callback {:?} with user data {:?}.",
@@ -3087,6 +3110,7 @@ pub fn AudioQueueStart(
         return kAudioQueueErr_InvalidProperty;
     }
 
+    diag620(env, in_aq, "Started"); // DIAG620
     notify_aq_is_running(env, in_aq);
 
     0 // success
@@ -3196,6 +3220,7 @@ fn start_input_audio_queue(env: &mut Environment, in_aq: AudioQueueRef) -> Optio
 
 pub fn AudioQueueStop(env: &mut Environment, in_aq: AudioQueueRef, in_immediate: bool) -> OSStatus {
     return_if_null!(in_aq);
+    diag620(env, in_aq, if in_immediate { "Stop-now" } else { "Stop-async" }); // DIAG620
 
     if in_immediate {
         log_dbg!("Performing immediate AudioQueueStop for {:?}.", in_aq);

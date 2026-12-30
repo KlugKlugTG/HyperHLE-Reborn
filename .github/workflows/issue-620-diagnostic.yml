@@ -81,7 +81,7 @@ jobs:
       max-parallel: 16
       matrix:
         build: [fixed]
-        game: [larry, tom, lila, rex, ben-1, ben-3, santa, ginger, gina, tom2, roby, carl]
+        game: [larry, tom, ben-3]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
