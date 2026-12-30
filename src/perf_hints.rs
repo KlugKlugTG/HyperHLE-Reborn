@@ -223,7 +223,7 @@ mod affinity {
             // start some at any time. The scan takes a fraction of a
             // millisecond, too long for every frame.
             self.frames += 1;
-            if self.frames.is_power_of_two() || self.frames % 1024 == 0 {
+            if self.frames.is_power_of_two() || self.frames.is_multiple_of(1024) {
                 let released = self.release_other_threads();
                 if released != 0 {
                     log_dbg!("{} threads may use all cores again.", released);
@@ -232,7 +232,7 @@ mod affinity {
         }
 
         /// Give the threads that inherited the mask the original one back.
-        pub fn release_other_threads(&self) -> usize {
+        fn release_other_threads(&self) -> usize {
             // SAFETY: no preconditions.
             let own_tid = unsafe { ::libc::gettid() };
             let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
@@ -386,7 +386,7 @@ mod tests {
             let first = (0..::libc::CPU_SETSIZE as usize)
                 .find(|&cpu| unsafe { ::libc::CPU_ISSET(cpu, &get(0).unwrap()) })
                 .unwrap();
-            let pinning = Pinning::pin_current_thread(&[first]).unwrap();
+            let mut pinning = Pinning::pin_current_thread(&[first]).unwrap();
 
             let (tid_sender, tid_receiver) = channel();
             let (end_sender, end_receiver) = channel::<()>();
@@ -396,7 +396,7 @@ mod tests {
             });
             let child_tid = tid_receiver.recv().unwrap();
             assert_eq!(count(child_tid), 1);
-            pinning.release_other_threads();
+            pinning.frame_presented();
             assert_eq!(count(child_tid), all_cores);
             assert_eq!(count(0), 1);
             drop(end_sender);
