@@ -81,7 +81,7 @@ jobs:
       max-parallel: 16
       matrix:
         build: [fixed]
-        game: [ben-3]
+        game: [ben-3, rex, santa]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

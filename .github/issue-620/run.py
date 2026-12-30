@@ -9,7 +9,7 @@ G = {
  "rex": ("talking-rex-1.1", "Talking Rex 1.1.ipa"),
  "ben-1": ("talking-ben-1.1", None),
  "ben-3": ("talking-ben-the-dog-3.3", "Talking_Ben_the_Dog_3.3.ipa"),
- "santa": ("talking-santa-3.1.1-app-doc", "Talking Santa_3.1.1_AppDoc.ipa"),
+ "santa": ("talking-santa-for-i-pad-hd-3.2.1", None),
  "ginger": ("talking-ginger-1.4", "Talking Ginger 1.4.ipa"),
  "gina": ("talking-gina-the-giraffe-for-iphone", "Talking Gina the Giraffe 2.0.ipa"),
  "tom": ("talking-tom-cat-for-iphone", "Talking Tom Cat 1.4.ipa"),
@@ -37,7 +37,7 @@ def encrypted(ipa):
 def candidates():
     if name: yield item, name
     more = [item]
-    for q in (f"talking {game.split('-')[0]} ipa", f"talking {game.split('-')[0]} ios"):
+    for q in (*(["Talking Santa for iPad HD 3.2.1", "Talking_Santa_for_iPad_HD_3.2.1", "talking santa 3.2"] if game == "santa" else []), f"talking {game.split('-')[0]} ipa", f"talking {game.split('-')[0]} ios"):
         try: more += [x["identifier"] for x in json.loads(get("https://archive.org/advancedsearch.php?" + urllib.parse.urlencode({"q": q, "fl[]": "identifier", "rows": 40, "output": "json"})))["response"]["docs"]]
         except Exception as e: print(q, e)
     for i in dict.fromkeys(more):
@@ -45,11 +45,11 @@ def candidates():
         except Exception: continue
         for f in fs:
             n = f["name"]
-            if n.lower().endswith(".ipa") and game.split("-")[0] in n.lower() and "iap" not in n.lower() and int(f.get("size", 0)) < 140e6: yield i, n
+            if n.lower().endswith(".ipa") and game.split("-")[0] in n.lower() and "iap" not in n.lower() and (game != "santa" or "3.2" in n) and int(f.get("size", 0)) < 140e6: yield i, n
 for k, (i, n) in enumerate(candidates()):
     if k > 9: sys.exit("no unencrypted copy found")
     try:
-        sh("curl", "-fLsS", "--retry", "3", "--retry-all-errors", "--max-time", "400", "-o", "/tmp/game.ipa", f"https://archive.org/download/{i}/{urllib.parse.quote(n)}")
+        sh("curl", "-fLsS", "--retry", "3", "--retry-all-errors", "--max-time", "300", "-o", "/tmp/game.ipa", f"https://archive.org/download/{i}/{urllib.parse.quote(n)}")
         e = encrypted("/tmp/game.ipa")
     except Exception as x: print("skip", i, n, repr(x)[:120]); continue
     print("candidate", i, n, "encrypted" if e else "usable")
