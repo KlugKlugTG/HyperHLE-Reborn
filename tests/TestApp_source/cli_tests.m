@@ -1252,19 +1252,21 @@ static void *start_url_connection(void *context) {
   return NULL;
 }
 
+extern NSString *NSTemporaryDirectory(void);
 int test_url_loading_delegate_queue(void) {
-  char path[L_tmpnam];
-  if (!tmpnam(path))
-    return -1;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // Apps cannot write to /tmp, where tmpnam() would put the file.
+  NSString *name = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"url_loading_test"];
+  const char *path = [name UTF8String];
   FILE *file = fopen(path, "wb");
   if (!file)
     return -2;
   fwrite("0123456789", 1, 10, file);
   fclose(file);
 
-  NSAutoreleasePool *pool = [NSAutoreleasePool new];
   URLLoadingProbe *probe = [[URLLoadingProbe new] autorelease];
-  probe->url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:path]];
+  probe->url = [NSURL fileURLWithPath:name];
   probe->queue = [[objc_getClass("NSOperationQueue") new] autorelease];
   void *(*starts[])(void *) = {start_url_session, start_url_connection};
   const char *expected[] = {"radci", "rdc"};
@@ -1290,8 +1292,8 @@ int test_url_loading_delegate_queue(void) {
       result = -10 - i;
     }
   }
-  [pool drain];
   unlink(path);
+  [pool drain];
   return result;
 }
 
