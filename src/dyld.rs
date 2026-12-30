@@ -1906,43 +1906,6 @@ impl Dyld {
                     symbol.len(),
                     std::sync::atomic::Ordering::Relaxed,
                 );
-                // DIAG620 begin
-                {
-                    use std::collections::HashMap;
-                    use std::sync::{Mutex, OnceLock};
-                    static MODE: OnceLock<String> = OnceLock::new();
-                    static SEEN: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
-                    static LINES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-                    let mode = MODE.get_or_init(|| std::env::var("DIAG620").unwrap_or_default());
-                    let audio = ["vDSP", "ExtAudio", "AudioFile", "AudioConverter", "AudioQueue"]
-                        .iter().any(|p| symbol.contains(p)) && !symbol.contains("AudioQueueEnqueue");
-                    let wanted = match mode.as_str() {
-                        "audio" => audio,
-                        "first" => {
-                            let mut seen = SEEN.lock().unwrap();
-                            let n = seen.get_or_insert_with(HashMap::new).entry(symbol.to_string()).or_default();
-                            *n += 1;
-                            *n <= 6
-                        }
-                        _ => false,
-                    };
-                    if wanted && LINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 6000 {
-                        let r: Vec<u32> = cpu.regs()[0..6].to_vec();
-                        let peak = |ptr: u32| -> String {
-                            if ptr < 0x4000 || ptr > 0xe0000000 { return "-".into(); }
-                            let b = mem.bytes_at(Ptr::<u8, false>::from_bits(ptr), 256);
-                            let f = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap()).abs()).fold(0f32, f32::max);
-                            let i = b.chunks(2).map(|c| (i16::from_le_bytes(c.try_into().unwrap()) as i32).abs()).max().unwrap();
-                            format!("f{f:.4}/i{i}")
-                        };
-                        if audio && symbol.contains("vDSP") {
-                            log!("D620 {} lr={:#x} r={:x?} r0:{} r2:{} r3:{}", symbol, cpu.regs()[14], r, peak(r[0]), peak(r[2]), peak(r[3]));
-                        } else {
-                            log!("D620 {} lr={:#x} r={:x?}", symbol, cpu.regs()[14], r);
-                        }
-                    }
-                }
-                // DIAG620 end
                 if TRACE_HOST_CALLS.load(std::sync::atomic::Ordering::Relaxed) > 0 {
                     TRACE_HOST_CALLS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
                     log!("HOSTCALL {} lr={:#x}", symbol, cpu.regs()[14]);

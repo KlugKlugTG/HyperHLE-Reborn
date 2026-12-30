@@ -153,7 +153,6 @@ pub fn ExtAudioFileCreateWithURL(
         Ok(path) => path,
         Err(status) => return status,
     };
-    log!("DIAG620 ext create {:?} {:?}", path, format); // DIAG620
     let audio_file = AudioFileHostObject::Writable {
         file_type,
         path: Some(path),
@@ -198,7 +197,6 @@ pub fn ExtAudioFileOpenURL(
     };
 
     log_dbg!("ExtAudioFileOpenURL() opened {:?}", in_url);
-    log!("DIAG620 ext open {:?}", path); // DIAG620
     register_ext_audio_file(env, audio_file, None, out_ext_audio_file)
 }
 

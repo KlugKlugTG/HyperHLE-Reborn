@@ -107,17 +107,6 @@ fn invoke_completion_handler(
     let _: () = invoke.call_from_host(env, (block_arg, response, data, error));
 }
 
-fn responds_to(env: &mut crate::Environment, target: id, selector_name: &str) -> bool {
-    if target == nil {
-        return false;
-    }
-    let sel = env
-        .objc
-        .lookup_selector(selector_name)
-        .unwrap_or_else(|| env.objc.register_host_selector(selector_name.to_string(), &mut env.mem));
-    msg![env; target respondsToSelector:sel]
-}
-
 /// Finish the connection exactly once and deliver the result on the guest
 /// thread. The timer which called this method retains the connection through
 /// the callbacks, even if the app releases its own reference from a callback.

@@ -28,6 +28,10 @@ pub(super) enum Surface {
     Row { first: bool, last: bool, selected: bool, separator: bool },
     Progress(bool),
     Status { dark: bool, wifi: Option<i32>, battery: i32 },
+    PickerFrame,
+    PickerWheel,
+    /// Marks the selected row. iOS 7 has two lines instead of a tinted bar.
+    PickerSelection { classic: bool },
 }
 
 fn blend(a: u32, b: u32, t: f32) -> [u8; 4] {
@@ -81,6 +85,24 @@ impl Surface {
                 }
                 if dark { return [0, 0, 0, 255]; }
                 (0, 0, [0xf9fafc, 0xe6eaf0, 0xdce2e9, 0xc1cad5])
+            }
+            Self::PickerFrame => (0, 0, [0x8b8c97, 0x4b4c5b, 0x33343f, 0x282936]),
+            Self::PickerWheel => {
+                if dx == 0 { return [60, 62, 74, 255]; }
+                // The wheel gets darker where it turns away.
+                let shade = (2.0 * t - 1.0).powi(4) * 0.6;
+                return blend(0xf8f8fb, 0x1c1d28, shade);
+            }
+            Self::PickerSelection { classic: false } => {
+                return if dy == 0 { [178, 178, 178, 255] } else { [0; 4] };
+            }
+            Self::PickerSelection { classic: true } => {
+                // Premultiplied alpha.
+                return match (dy, t < 0.5) {
+                    (0, _) => [70, 78, 110, 160],
+                    (_, true) => [50, 57, 82, 70],
+                    (_, false) => [38, 45, 72, 80],
+                };
             }
         };
         if radius > 0 {

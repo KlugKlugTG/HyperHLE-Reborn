@@ -541,7 +541,6 @@ pub fn AudioFileOpenURL(
         }
     };
 
-    if let AudioFileHostObject::Real(f) = &host_object { log!("DIAG620 open {:?} {:?} packet={}", path, f.audio_description().format, f.packet_size_fixed()); } // DIAG620
     let guest_audio_file = env.mem.alloc_and_write(OpaqueAudioFileID { _filler: 0 });
     State::get(&mut env.framework_state)
         .audio_files
@@ -989,7 +988,6 @@ fn read_packets(
             packet_infos.truncate(fitting);
         }
         let total_bytes: u32 = packet_infos.iter().map(|&(_, size)| size).sum();
-        log!("DIAG620 vbr read {} packets {} bytes at {} to {:?}", packets_to_read, total_bytes, in_starting_packet, out_buffer); // DIAG620
         let mut written: usize = 0;
         let mut packets_read: u32 = 0;
 
@@ -1034,15 +1032,9 @@ fn read_packets(
         return packet_read_status(byte_capacity, packets_read == 0);
     }
 
-    // Per Apple's Audio File Services Reference, when the caller supplies an
-    // `outPacketDescriptions` array it must be filled in even for constant
-    // bitrate (CBR) formats such as IMA4/ADPCM (used by many games). For CBR
-    // data every packet has a fixed size, so each description is trivially
-    // derived from `packet_size`. We fill the array below, after we know how
-    // many packets were actually read. Previously this path silently ignored
-    // the array, which broke AudioQueue/AudioConverter clients that rely on
-    // the descriptions to decode packetized CBR audio.
-
+    // Leave `outPacketDescriptions` alone: "Packet descriptions are ignored for
+    // CBR data." Apps pass uninitialized pointers here.
+    // <https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.9.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioFile.h>
     let starting_byte = match i64::from(packet_size).checked_mul(in_starting_packet) {
         Some(v) => v,
         None => return kAudioFileBadPropertySizeError,
@@ -1089,23 +1081,6 @@ fn read_packets(
 
     let short_read = (bytes_read as u32) < bytes_to_read;
     let packets_read = (bytes_read as u32) / packet_size;
-
-    // Fill in the caller-supplied packet descriptions for CBR data. Each
-    // packet is `packet_size` bytes; mVariableFramesInPacket is 0 for CBR
-    // (per Apple's Audio File Services Reference).
-    if !out_packet_descriptions.is_null() && packets_read > 0 {
-        let descriptions: MutPtr<AudioStreamPacketDescription> = out_packet_descriptions.cast();
-        for i in 0..packets_read {
-            env.mem.write(
-                descriptions + i as GuestUSize,
-                AudioStreamPacketDescription {
-                    mStartOffset: i64::from(i) * i64::from(packet_size),
-                    mVariableFramesInPacket: 0,
-                    mDataByteSize: packet_size,
-                },
-            );
-        }
-    }
 
     if short_read && byte_capacity.is_none() && audiofile_soft_eof_enabled() {
         // Do NOT pretend EOF produced a full buffer. That can make games loop
@@ -2392,6 +2367,40 @@ mod packet_read_tests {
         assert_eq!(fixed_packet_bytes(8, 2, None), Some(16));
         assert_eq!(fixed_packet_bytes(u32::MAX, 2, Some(8)), Some(8));
         assert_eq!(fixed_packet_bytes(u32::MAX, 2, None), None);
+    }
+
+    #[test]
+    fn descriptions_of_fixed_size_packets_are_left_alone() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let options = crate::options::Options {
+            headless: true,
+            popup_errors: false,
+            ..Default::default()
+        };
+        let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+        let env = &mut Environment::new_without_app(options, icon).unwrap();
+        let file = env.mem.alloc_and_write(OpaqueAudioFileID { _filler: 0 });
+        State::get(&mut env.framework_state)
+            .audio_files
+            .insert(file, create_dummy_audio_file());
+
+        let num_packets = env.mem.alloc_and_write(2u32);
+        let descriptions = env.mem.alloc(32);
+        env.mem.bytes_at_mut(descriptions.cast(), 32).fill(0xaa);
+        let buffer = env.mem.alloc(8);
+        let status = AudioFileReadPackets(
+            env,
+            file,
+            false,
+            MutPtr::null(),
+            descriptions,
+            0,
+            num_packets,
+            buffer,
+        );
+        assert_eq!(status, 0);
+        assert_eq!(env.mem.read(num_packets), 2);
+        assert_eq!(env.mem.bytes_at(descriptions.cast(), 32), [0xaa; 32]);
     }
 }
 

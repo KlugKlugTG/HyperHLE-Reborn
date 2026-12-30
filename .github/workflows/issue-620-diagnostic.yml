@@ -21,7 +21,6 @@ jobs:
       matrix:
         include:
           - { name: fixed, ref: "" }
-          - { name: trunk, ref: af6a5c1d706a90c71e9ddc4f8bed7e04cfd1460b }
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -81,8 +80,8 @@ jobs:
       fail-fast: false
       max-parallel: 16
       matrix:
-        build: [fixed, trunk]
-        game: [lila, santa]
+        build: [fixed]
+        game: [lila, santa, ben-3, rex]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
