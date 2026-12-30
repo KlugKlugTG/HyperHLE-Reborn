@@ -32,7 +32,7 @@ use sdl2::mouse::MouseButton;
 use sdl2::pixels::PixelFormatEnum;
 use sdl2::surface::Surface;
 use sdl2_sys::SDL_PowerState;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::env;
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::num::NonZeroU32;
@@ -917,11 +917,18 @@ pub enum GLVersion {
     GL33Core,
 }
 
-pub struct GLContext(sdl2::video::GLContext);
+pub struct GLContext {
+    context: sdl2::video::GLContext,
+    share_group: u32,
+}
 
 impl GLContext {
+    /// Contexts with the same number share their textures and other objects.
+    pub fn share_group(&self) -> u32 {
+        self.share_group
+    }
     pub fn is_current(&self) -> bool {
-        self.0.is_current()
+        self.context.is_current()
     }
 }
 
@@ -3406,7 +3413,25 @@ impl Window {
             }
         }
 
+        // Contexts are identified by address. A new one at an old address
+        // replaces it here.
+        static SHARE_GROUPS: std::sync::Mutex<(u32, BTreeMap<usize, u32>)> =
+            std::sync::Mutex::new((0, BTreeMap::new()));
+        let current_context = || unsafe { sdl2::sys::SDL_GL_GetCurrentContext() } as usize;
+        let share_with = attr.share_with_current_context().then(current_context);
+
         let gl_ctx = self.window.gl_create_context()?;
+
+        let share_group = {
+            let (last_group, groups) = &mut *SHARE_GROUPS.lock().unwrap();
+            let shared = share_with.and_then(|context| groups.get(&context).copied());
+            let group = shared.unwrap_or_else(|| {
+                *last_group += 1;
+                *last_group
+            });
+            groups.insert(current_context(), group);
+            group
+        };
 
         // SDL can create a Windows EGL context whose GLES dispatch DLL
         // has no current driver. Reject it before loading global bindings
@@ -3434,7 +3459,10 @@ impl Window {
             }
         }
 
-        Ok(GLContext(gl_ctx))
+        Ok(GLContext {
+            context: gl_ctx,
+            share_group,
+        })
     }
 
     pub fn gl_get_proc_address(&self, procname: &str) -> *const std::ffi::c_void {
@@ -3450,7 +3478,7 @@ impl Window {
     }
 
     pub unsafe fn make_gl_context_current(&self, gl_ctx: &GLContext) {
-        self.window.gl_make_current(&gl_ctx.0).unwrap();
+        self.window.gl_make_current(&gl_ctx.context).unwrap();
     }
 
     /// Make the internal OpenGL ES context (for splash screen and UI rendering)
@@ -3465,7 +3493,7 @@ impl Window {
                 .as_mut()
                 .unwrap()
                 .make_current_unchecked_for_window(
-                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.0).unwrap(),
+                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.context).unwrap(),
                     &mut |s| self.video_ctx.gl_get_proc_address(s) as *const _,
                 )
         };
@@ -3503,7 +3531,7 @@ impl Window {
                 .as_mut()
                 .unwrap()
                 .make_current_unchecked_for_window(
-                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.0).unwrap(),
+                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.context).unwrap(),
                     &mut |s| self.video_ctx.gl_get_proc_address(s) as *const _,
                 );
 
