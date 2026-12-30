@@ -10,6 +10,12 @@ jobs:
   test:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: head, ref: ''}
+          - {name: before, ref: cf9c507}
     env:
       CFLAGS: -std=gnu17
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -23,5 +29,12 @@ jobs:
           sudo apt-get install -y -qq build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl1-mesa-dev libegl1-mesa-dev libboost-dev
       - uses: Swatinem/rust-cache@v2
         with: {shared-key: "tmp-arm64-perf", cache-on-failure: true}
-      - run: ALSOFT_DRIVERS=null cargo test --lib --locked 2>&1 | grep -aE "^error|FAILED|test result|floating_point_flags|pinning|shader_disk"; test ${PIPESTATUS[0]} = 0
+      - run: |
+          set -o pipefail
+          ALSOFT_DRIVERS=null cargo test --lib --locked --no-run 2>&1 | tail -3
+          rc=0; ALSOFT_DRIVERS=null cargo test --lib --locked -- --test-threads=1 > t.txt 2>&1 || rc=$?
+          grep -a "Running" -A100000 t.txt | grep -avE "\.\.\. ok$" | tail -60; tail -5 t.txt; echo "exit $rc"
+          exe=$(ls -t target/debug/deps/touchHLE-* target/debug/build/touchHLE/*/out/touchHLE-* 2>/dev/null | grep -v "\.d$" | head -1)
+          if [ $rc != 0 ]; then sudo apt-get install -y -qq gdb > /dev/null; ALSOFT_DRIVERS=null gdb -batch -ex "handle SIGPIPE nostop" -ex run -ex bt -ex "info registers pc sp lr" -ex "x/6i \$pc-12" --args $exe --test-threads=1 2>&1 | tail -60 | cut -c1-300; fi
+          exit $rc
         shell: bash
