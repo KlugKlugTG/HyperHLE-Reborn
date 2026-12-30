@@ -10252,6 +10252,36 @@ int test_munmap_split_mapping(void) {
   return result;
 }
 
+// Constructors that mutable collections inherit create mutable objects.
+// https://developer.apple.com/documentation/foundation/nsarray/1460091-arraywithobject
+@interface NSArray (MutableConstructorsTest)
++ (instancetype)arrayWithObject:(id)object;
+@end
+@interface NSDictionary (MutableConstructorsTest)
++ (instancetype)dictionaryWithObject:(id)object forKey:(id)key;
+@end
+int test_mutable_collection_constructors(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  id object = [[NSObject new] autorelease];
+  NSMutableArray *array = [NSMutableArray arrayWithObject:object];
+  [array addObject:object];
+  if ([array count] != 2)
+    result = 1;
+  [array removeAllObjects];
+  if (result == 0 && [array count] != 0)
+    result = 2;
+  NSMutableDictionary *dictionary =
+      [NSMutableDictionary dictionaryWithObject:object forKey:@"a"];
+  [dictionary setObject:object forKey:@"b"];
+  if (result == 0 && ([dictionary count] != 2 ||
+                      [dictionary objectForKey:@"a"] != object ||
+                      [dictionary objectForKey:@"b"] != object))
+    result = 3;
+  [pool drain];
+  return result;
+}
+
 @interface NSArray (SharedDomainsTest)
 - (BOOL)containsObject:(id)object;
 @end
@@ -10776,6 +10806,7 @@ struct {
     FUNC_DEF(test_mach_thread_list),
     FUNC_DEF(test_NSUserDefaults_persistentDomain),
     FUNC_DEF(test_NSUserDefaults_shared_domains),
+    FUNC_DEF(test_mutable_collection_constructors),
     FUNC_DEF(test_libxml_xpath_public_structs),
     FUNC_DEF(test_libxml_xpath_scalar_layouts),
     FUNC_DEF(test_libxml_xpath_document_and_namespace_nodes),

@@ -91,7 +91,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)arrayWithObject:(id)object {
     retain(env, object);
     let objects = vec![object];
-    let array = from_vec(env, objects);
+    let mutable_class = env.objc.get_known_class("NSMutableArray", &mut env.mem);
+    let array = if env.objc.class_is_subclass_of(this, mutable_class) {
+        mutable_from_vec(env, objects)
+    } else {
+        from_vec(env, objects)
+    };
     autorelease(env, array)
 }
 + (id)arrayWithObjects:(id)first_obj, ...args {

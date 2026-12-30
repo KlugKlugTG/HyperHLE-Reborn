@@ -510,6 +510,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)dictionaryWithObject:(id)object forKey:(id)key {
+    let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
+    if env.objc.class_is_subclass_of(this, mutable_class) {
+        let new_dict: id = msg![env; this dictionary];
+        () = msg![env; new_dict setObject:object forKey:key];
+        return new_dict;
+    }
     if key == nil {
         log!(
             "Warning: +[NSDictionary dictionaryWithObject:forKey:] called with nil key; \
