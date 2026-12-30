@@ -8593,6 +8593,68 @@ int test_weak_reference_during_dealloc(void) {
   return weakSlot ? -4 : 0;
 }
 
+@interface FourMethodsProbe : NSObject
+@end
+@implementation FourMethodsProbe
+- (void)one {
+}
+- (void)two {
+}
+- (void)three {
+}
+- (void)four {
+}
+@end
+
+void **class_copyMethodList(Class cls, unsigned *count);
+unsigned long malloc_size(const void *pointer);
+
+// "The array contains *outCount pointers followed by a NULL terminator."
+// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/runtime.h
+int test_class_copyMethodList_terminator(void) {
+  unsigned count = 0;
+  void **methods = class_copyMethodList([FourMethodsProbe class], &count);
+  if (!methods || count != 4)
+    return -1;
+  // Four pointers fill a 16-byte allocation, the terminator needs more space.
+  if (malloc_size(methods) < 5 * sizeof(void *))
+    return -2;
+  int length = 0;
+  while (methods[length])
+    length++;
+  free(methods);
+  return length == 4 ? 0 : -3;
+}
+
+int test_NSJSONSerialization_ownership(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  const char *json = "{\"key\": [\"value\"]}";
+  NSData *data = [NSData dataWithBytes:json length:strlen(json)];
+  id serialization = NSClassFromString(@"NSJSONSerialization");
+  int result = 0;
+  // Immutable and NSJSONReadingMutableContainers
+  for (unsigned options = 0; options < 2; options++) {
+    NSAutoreleasePool *inner = [NSAutoreleasePool new];
+    id root = [[serialization JSONObjectWithData:data
+                                         options:options
+                                           error:(id *)NULL] retain];
+    NSArray *array = [[root objectForKey:@"key"] retain];
+    id string = [[array objectAtIndex:0] retain];
+    [inner drain];
+    if ([root retainCount] != 1)
+      result = -1;
+    [root release];
+    if ([array retainCount] != 1)
+      result = -2;
+    [array release];
+    if ([string retainCount] != 1 || ![string isEqualToString:@"value"])
+      result = -3;
+    [string release];
+  }
+  [pool drain];
+  return result;
+}
+
 int test_NSEnumerator_allObjects(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSArray *array = [NSArray arrayWithObjects:@"a", @"b", @"c", nil];
@@ -10532,6 +10594,8 @@ struct {
     FUNC_DEF(test_stringByAppending_is_autoreleased),
     FUNC_DEF(test_weak_reference_during_dealloc),
     FUNC_DEF(test_NSEnumerator_allObjects),
+    FUNC_DEF(test_class_copyMethodList_terminator),
+    FUNC_DEF(test_NSJSONSerialization_ownership),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),

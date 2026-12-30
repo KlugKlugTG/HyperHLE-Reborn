@@ -348,8 +348,6 @@ fn free(env: &mut Environment, ptr: MutVoidPtr) {
             pc,
             lr
         );
-        crate::mem::trace_dump("rejected", addr);
-        env.stack_trace_current();
         return;
     }
     env.mem.free(ptr);

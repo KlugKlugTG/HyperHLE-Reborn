@@ -38,7 +38,6 @@ fn add_reference(env: &mut Environment, flags_ptr: crate::mem::MutPtr<u32>) {
     // A saturated reference count is immortal, rather than wrapping to zero.
     if flags & REFCOUNT_MASK != REFCOUNT_MASK {
         env.mem.write(flags_ptr, flags + 1);
-        crate::mem::trace_event(flags_ptr.to_bits() - 4, "block retain", flags + 1);
     }
 }
 
@@ -50,7 +49,6 @@ fn remove_reference(env: &mut Environment, flags_ptr: crate::mem::MutPtr<u32>) -
     }
     assert!(count != 0, "Releasing a block with zero references");
     env.mem.write(flags_ptr, flags - 1);
-    crate::mem::trace_event(flags_ptr.to_bits() - 4, "block release", flags - 1);
     count == 1
 }
 

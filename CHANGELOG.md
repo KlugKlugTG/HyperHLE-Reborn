@@ -59,6 +59,8 @@ Compatibility:
 - A window loads the view of its `rootViewController` when it becomes visible, not when the property is set. A game that sets it inside its own `loadView`, such as Kumo Lumo, recursed until calls were dropped.
 - `setStatusBarOrientation:` works while UIKit asks a view controller which orientations it supports. Games that turn their own scene at that point, such as Cut the Buttons, were upside down.
 - View controllers whose view is part of the same nib get `-viewDidLoad`. Apps that set up their first screen there stayed black, for example Helsing's Fire.
+- The lists returned by `class_copyMethodList()` and similar functions end with `NULL`. Apps that rely on it (e.g. the AppsFlyer SDK) corrupted memory. (Om Nom Run, #661)
+- `+[NSJSONSerialization JSONObjectWithData:options:error:]` no longer over-releases the parsed object or leaks its strings.
 - `-[NSEnumerator allObjects]` is implemented, and `NSDirectoryEnumerator` is an `NSEnumerator`. (Cut the Buttons)
 - `autorelease` works for blocks instead of leaking them.
 - Weak references to an object that is being deallocated, or to a deallocated block, read as `nil`.

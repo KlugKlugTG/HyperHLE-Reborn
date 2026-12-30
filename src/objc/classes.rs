@@ -3236,31 +3236,36 @@ pub fn objc_getClassList(
     i32::try_from(total).unwrap_or(i32::MAX)
 }
 
-fn copy_class_list_to_guest(
+/// Copy a list to a new guest allocation, which the app has to free, in the
+/// way that's common to all `*_copy*List` runtime functions: "The array
+/// contains *outCount pointers followed by a NULL terminator." `out_count` is
+/// optional. The result for an empty list is NULL.
+/// <https://github.com/apple-oss-distributions/objc4/blob/main/runtime/runtime.h>
+fn copy_list_to_guest<T, const MUT: bool>(
     mem: &mut Mem,
-    classes: &[Class],
-    out_count: crate::mem::MutPtr<u32>,
-) -> crate::mem::MutPtr<Class> {
-    if !out_count.is_null() {
-        mem.write(out_count, 0);
-    }
-    let Ok(count) = u32::try_from(classes.len()) else {
-        return Ptr::null();
-    };
-    if count == 0 {
-        return Ptr::null();
-    }
-    let Some(size) = count.checked_mul(guest_size_of::<Class>()) else {
-        return Ptr::null();
-    };
-    let buffer: crate::mem::MutPtr<Class> = mem.alloc(size).cast();
-    for (index, class) in classes.iter().enumerate() {
-        mem.write(buffer + index as u32, *class);
-    }
+    list: &[Ptr<T, MUT>],
+    out_count: MutPtr<u32>,
+) -> MutPtr<Ptr<T, MUT>> {
+    let count: u32 = list.len().try_into().unwrap();
     if !out_count.is_null() {
         mem.write(out_count, count);
     }
-    buffer
+    if count == 0 {
+        return Ptr::null();
+    }
+    let size = (count + 1) * guest_size_of::<Ptr<T, MUT>>();
+    // calloc() provides the terminator.
+    let array: MutPtr<Ptr<T, MUT>> = mem.calloc(size).cast();
+    if array.is_null() {
+        if !out_count.is_null() {
+            mem.write(out_count, 0);
+        }
+        return array;
+    }
+    for (index, &item) in list.iter().enumerate() {
+        mem.write(array + index as u32, item);
+    }
+    array
 }
 
 /// `Class *objc_copyClassList(unsigned int *outCount)`.
@@ -3270,7 +3275,7 @@ pub fn objc_copyClassList(
     out_count: crate::mem::MutPtr<u32>,
 ) -> crate::mem::MutPtr<Class> {
     let classes: Vec<Class> = env.objc.classes.values().copied().collect();
-    copy_class_list_to_guest(&mut env.mem, &classes, out_count)
+    copy_list_to_guest(&mut env.mem, &classes, out_count)
 }
 
 /// `const char **objc_copyClassNamesForImage(const char *image,
@@ -3300,24 +3305,16 @@ pub fn objc_copyImageNames(
     env: &mut crate::Environment,
     out_count: crate::mem::MutPtr<u32>,
 ) -> crate::mem::MutPtr<ConstPtr<u8>> {
-    use crate::mem::Ptr;
     let names: Vec<String> = env.bins.iter().map(|bin| bin.name.clone()).collect();
-    let count = names.len() as u32;
-    if !out_count.is_null() {
-        env.mem.write(out_count, count);
-    }
-    if count == 0 {
-        return Ptr::null();
-    }
-    let array: crate::mem::MutPtr<ConstPtr<u8>> = env
-        .mem
-        .alloc(count * guest_size_of::<ConstPtr<u8>>())
-        .cast();
-    for (index, name) in names.iter().enumerate() {
-        let name_ptr = env.mem.alloc_and_write_cstr(name.as_bytes());
-        env.mem.write(array + index as u32, name_ptr.cast_const());
-    }
-    array
+    let names: Vec<ConstPtr<u8>> = names
+        .iter()
+        .map(|name| {
+            env.mem
+                .alloc_and_write_cstr(name.as_bytes())
+                .cast_const()
+        })
+        .collect();
+    copy_list_to_guest(&mut env.mem, &names, out_count)
 }
 
 /// Return the extra storage following the object's ordinary instance bytes.
@@ -3472,21 +3469,7 @@ pub fn class_copyPropertyList(
     } else {
         Vec::new()
     };
-    if entries.is_empty() {
-        return Ptr::null();
-    }
-    // Allocate a NULL-terminated array of `objc_property_t` in guest memory.
-    // The Apple manpage doesn't explicitly say it's NULL-terminated, but real
-    // libobjc returns a malloc'd array of exactly `*outCount` entries.
-    let total = (entries.len() as u32) * guest_size_of::<ConstVoidPtr>();
-    let buf: crate::mem::MutPtr<ConstVoidPtr> = env.mem.alloc(total).cast();
-    for (i, e) in entries.iter().enumerate() {
-        env.mem.write(buf + i as u32, *e);
-    }
-    if !out_count.is_null() {
-        env.mem.write(out_count, entries.len() as u32);
-    }
-    buf
+    copy_list_to_guest(&mut env.mem, &entries, out_count)
 }
 
 /// `Method *class_copyMethodList(Class cls, unsigned int *outCount)` —
@@ -3524,22 +3507,14 @@ pub fn class_copyMethodList(
     } else {
         Vec::new()
     };
-    if sels.is_empty() {
-        return Ptr::null();
-    }
-    let total = (sels.len() as u32) * guest_size_of::<ConstVoidPtr>();
-    let buf: crate::mem::MutPtr<ConstVoidPtr> = env.mem.alloc(total).cast();
     // Emit a real opaque `Method` handle per selector so callers can use each
     // entry with `method_getName` / `method_getImplementation` /
     // `method_setImplementation` and observe the correct per-method state.
-    for (i, sel) in sels.iter().enumerate() {
-        let handle = method_handle_for(env, cls, *sel);
-        env.mem.write(buf + i as u32, handle);
-    }
-    if !out_count.is_null() {
-        env.mem.write(out_count, sels.len() as u32);
-    }
-    buf
+    let methods: Vec<ConstVoidPtr> = sels
+        .iter()
+        .map(|&sel| method_handle_for(env, cls, sel))
+        .collect();
+    copy_list_to_guest(&mut env.mem, &methods, out_count)
 }
 
 /// `Ivar *class_copyIvarList(Class cls, unsigned int *outCount)` —
@@ -3574,26 +3549,11 @@ pub fn class_copyProtocolList(
         .objc
         .get_host_object(cls)
         .and_then(|host| host.as_any().downcast_ref::<ClassHostObject>())
-        .map(|class| class.protocols.clone())
-        .unwrap_or_default();
-    let Ok(count) = u32::try_from(protocols.len()) else {
-        return Ptr::null();
-    };
-    if count == 0 {
-        return Ptr::null();
-    }
-    let Some(size) = count.checked_mul(guest_size_of::<ConstVoidPtr>()) else {
-        return Ptr::null();
-    };
-    let buffer: crate::mem::MutPtr<ConstVoidPtr> = env.mem.alloc(size).cast();
-    for (index, protocol) in protocols.iter().enumerate() {
-        env.mem
-            .write(buffer + index as u32, protocol.cast_const().cast());
-    }
-    if !out_count.is_null() {
-        env.mem.write(out_count, count);
-    }
-    buffer
+        .map(|class| class.protocols.iter())
+        .unwrap_or_default()
+        .map(|protocol| protocol.cast_const().cast())
+        .collect::<Vec<ConstVoidPtr>>();
+    copy_list_to_guest(&mut env.mem, &protocols, out_count)
 }
 
 /// `objc_property_t class_getProperty(Class cls, const char *name)` —
@@ -3727,20 +3687,11 @@ pub fn protocol_copyProtocolList(
     // `protocol_t` words: isa, name, protocols, ...
     let words: ConstPtr<u32> = Ptr::from_bits(proto.to_bits());
     let adopted_list: ConstVoidPtr = Ptr::from_bits(env.mem.read(words + 2));
-    let protocols = protocol_list_entries(&env.mem, adopted_list);
-    let Ok(count) = u32::try_from(protocols.len()) else {
-        return Ptr::null();
-    };
-    if count == 0 {
-        return Ptr::null();
-    }
-    let array: MutPtr<ConstVoidPtr> = env.mem.alloc(count * 4).cast();
-    for (index, protocol) in protocols.iter().enumerate() {
-        env.mem
-            .write(array + index as u32, protocol.cast_const().cast());
-    }
-    env.mem.write(out_count, count);
-    array
+    let protocols: Vec<ConstVoidPtr> = protocol_list_entries(&env.mem, adopted_list)
+        .iter()
+        .map(|protocol| protocol.cast_const().cast())
+        .collect();
+    copy_list_to_guest(&mut env.mem, &protocols, out_count)
 }
 
 /// `id objc_constructInstance(Class cls, void *bytes)` — initialises an
