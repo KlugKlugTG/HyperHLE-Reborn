@@ -2,9 +2,10 @@ name: TEMP arm64 performance
 on:
   push:
     branches: ["claude/sweet-goodall-9yxrge"]
-    paths: ["ci-tmp/measure.sh"]
+    paths: ["ci-tmp/*"]
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
@@ -13,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: trunk, ref: fe63cc5a7e55177ef087a6f81835a0e7e35dad8f}
-          - {name: before, ref: cf9c5076a0366a18c2a938f1d9c94468d4076e6a}
-          - {name: new, ref: ""}
+          - {name: head, ref: ""}
     env:
       CFLAGS: -std=gnu17
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -38,25 +37,38 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [cpu, angle]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {pattern: "exe-*"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "exe-*", run-id: 52724583669, github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {name: ANGLE_Linux_ARM64_GLES1, run-id: 45154298497, github-token: "${{ github.token }}", path: angle}
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool x11-utils imagemagick python3 libsndio7.0 libgl1 libegl1 libgl1-mesa-dri gcc linux-tools-generic
-          gcc -shared -fPIC -O2 -o libnodraw.so ci-tmp/nodraw.c -ldl
-          chmod +x exe-*/HyperHLE ci-tmp/measure.sh
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool x11-utils imagemagick python3 libsndio7.0 libgl1 libegl1 libgl1-mesa-dri libgl-dev gcc linux-tools-generic mesa-vulkan-drivers libvulkan1 vulkan-tools
+          gcc -shared -fPIC -O2 -o libnodraw.so ci-tmp/nodraw.c -ldl -Wl,--no-as-needed -lGL
+          chmod +x exe-*/HyperHLE ci-tmp/*.sh; ls -la angle
           curl -fsSL -o tom.ipa 'https://archive.org/download/iklassika_archive/com.outfit7.talkingtomgoldrun-iOS7.0-(Clutch-2.0+RC8).ipa'
           echo "PERFEXE=$(find -L /usr/lib/linux-tools* -name perf -type f | head -1)" >> $GITHUB_ENV
           Xvfb :99 -screen 0 1280x1200x24 -ac > /dev/null 2>&1 &
           echo DISPLAY=:99 >> $GITHUB_ENV
-          lscpu | head -20
-      - run: |
-          for i in 1 2; do for v in trunk before new; do ci-tmp/measure.sh $v-$i exe-$v nodraw; done; done
+      - if: matrix.part == 'cpu'
+        run: |
+          for i in 1 2; do for v in trunk before head; do ci-tmp/measure.sh $v-$i exe-$v nodraw; done; done
           PERF=1 ci-tmp/measure.sh before-perf exe-before nodraw
-          PERF=1 ci-tmp/measure.sh new-perf exe-new nodraw
-          ci-tmp/measure.sh new-draw exe-new draw
+          PERF=1 ci-tmp/measure.sh head-perf exe-head nodraw
+      - if: matrix.part == 'angle'
+        run: |
+          vulkaninfo --summary 2>&1 | tail -30
+          ci-tmp/angle.sh first-launch fresh
+          ci-tmp/angle.sh second-launch
+          PERF=1 ci-tmp/angle.sh third-launch-perf
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: results, path: results, retention-days: 3}
+        with: {name: "results-${{ matrix.part }}", path: results, retention-days: 3}
