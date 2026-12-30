@@ -16,10 +16,10 @@
 //! - The GCC documentation's [Fast Enumeration Protocol section](https://gcc.gnu.org/onlinedocs/gcc/Fast-enumeration-protocol.html)
 
 use crate::mem::{MutPtr, MutVoidPtr, SafeRead};
-use crate::objc::{id, msg, nil, objc_classes, ClassExports};
+use crate::objc::{autorelease, id, msg, nil, objc_classes, retain, ClassExports};
 use crate::Environment;
 
-use super::NSUInteger;
+use super::{ns_array, NSUInteger};
 
 #[repr(C, packed)]
 pub struct NSFastEnumerationState {
@@ -37,6 +37,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 // Abstract class. Subclass must implement:
 // - (id)nextObject;
 @implementation NSEnumerator: NSObject
+
+// "The array of unenumerated objects."
+// https://developer.apple.com/documentation/foundation/nsenumerator/allobjects
+- (id)allObjects { // NSArray*
+    let mut objects = Vec::new();
+    loop {
+        let object: id = msg![env; this nextObject];
+        if object == nil {
+            break;
+        }
+        objects.push(retain(env, object));
+    }
+    let array = ns_array::from_vec(env, objects);
+    autorelease(env, array)
+}
 
 // NSFastEnumeration (convenience) implementation
 - (NSUInteger)countByEnumeratingWithState:(MutPtr<NSFastEnumerationState>)state

@@ -146,8 +146,10 @@ impl SafeWrite for objc_property_attribute_t {}
 ///     objc_property_t property, unsigned int *outCount)`
 ///
 /// Parses the comma-separated attribute string stored in the guest's
-/// property metadata into the documented array of name/value pairs. The
-/// caller owns the returned array and strings (matching Apple's copy rule).
+/// property metadata into the documented array of name/value pairs. Like in
+/// Apple's runtime, the array ends with an empty pair, and it shares one
+/// allocation with the strings because the app only frees the array.
+/// <https://github.com/apple-oss-distributions/objc4/blob/main/runtime/objc-runtime-new.mm>
 /// <https://developer.apple.com/documentation/objectivec/1418670-property_copyattributelist>
 pub fn property_copyAttributeList(
     env: &mut Environment,
@@ -165,51 +167,49 @@ pub fn property_copyAttributeList(
         return MutPtr::null();
     }
     let attributes = env.mem.cstr_at(metadata.attributes).to_vec();
-    let text = String::from_utf8_lossy(&attributes).into_owned();
-    let mut entries = Vec::new();
-    for token in text.split(',').filter(|token| !token.is_empty()) {
-        let (name, value) = match token.split_once(' ') {
-            Some((name, value)) => (name, value),
-            None => (&token[..1], &token[1..]),
-        };
-        // An attribute code is always a single character; keep the raw
-        // remainder as the value (Apple uses e.g. `T@"NSString"` and `V_name`).
-        if name.is_empty() {
-            continue;
-        }
-        let name = &name[..1];
-        entries.push((name.to_string(), value.to_string()));
-    }
+    // An attribute code is always a single character, the rest is the value
+    // (e.g. `T@"NSString"` and `V_name`).
+    let entries: Vec<(&[u8], &[u8])> = attributes
+        .split(|&byte| byte == b',')
+        .filter(|token| !token.is_empty())
+        .map(|token| token.split_at(1))
+        .collect();
     let count = entries.len() as u32;
     if count == 0 {
         return MutPtr::null();
     }
-    let array: MutPtr<objc_property_attribute_t> = env.mem.alloc(count * 8).cast();
-    for (index, (name, value)) in entries.iter().enumerate() {
-        let name_buf: MutPtr<u8> = env.mem.alloc(name.len() as u32 + 1).cast();
-        env.mem
-            .bytes_at_mut(name_buf, name.len() as u32)
-            .copy_from_slice(name.as_bytes());
-        env.mem.write(name_buf + name.len() as u32, 0u8);
-        let value_buf = if value.is_empty() {
-            MutPtr::null()
-        } else {
-            let buf: MutPtr<u8> = env.mem.alloc(value.len() as u32 + 1).cast();
-            env.mem
-                .bytes_at_mut(buf, value.len() as u32)
-                .copy_from_slice(value.as_bytes());
-            env.mem.write(buf + value.len() as u32, 0u8);
-            buf
-        };
-        env.mem.write(
-            array + index as u32,
-            objc_property_attribute_t {
-                name: name_buf.cast_const(),
-                value: value_buf.cast_const(),
-            },
-        );
+    let array_size = (count + 1) * guest_size_of::<objc_property_attribute_t>();
+    let strings_size: usize = entries
+        .iter()
+        .map(|(name, value)| name.len() + value.len() + 2)
+        .sum();
+    // calloc() provides the terminators.
+    let array: MutPtr<objc_property_attribute_t> =
+        env.mem.calloc(array_size + strings_size as u32).cast();
+    if array.is_null() {
+        return array;
     }
-    env.mem.write(out_count, count);
+    let mut next_string = array.cast::<u8>() + array_size;
+    let mut add_string = |string: &[u8]| {
+        let res = next_string;
+        let size = string.len() as u32;
+        env.mem.bytes_at_mut(res, size).copy_from_slice(string);
+        next_string += size + 1;
+        res.cast_const()
+    };
+    let entries: Vec<_> = entries
+        .iter()
+        .map(|(name, value)| objc_property_attribute_t {
+            name: add_string(name),
+            value: add_string(value),
+        })
+        .collect();
+    for (index, entry) in entries.into_iter().enumerate() {
+        env.mem.write(array + index as u32, entry);
+    }
+    if !out_count.is_null() {
+        env.mem.write(out_count, count);
+    }
     array
 }
 

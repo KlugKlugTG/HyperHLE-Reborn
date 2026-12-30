@@ -263,6 +263,8 @@ pub fn CGBitmapContextCreateImage(env: &mut Environment, context: CGContextRef) 
         cg_image::from_rgb555_image(env, image)
     } else if bitmap_data.color_space == kCGColorSpaceGenericGray && a_offset.is_none() {
         cg_image::from_grayscale_image(env, image)
+    } else if cg_image::lacks_alpha(bitmap_data.alpha_info) {
+        cg_image::from_no_alpha_image(env, image)
     } else {
         cg_image::from_image(env, image)
     }
@@ -472,6 +474,16 @@ fn pixel_offsets(data: &CGBitmapContextData) -> (usize, usize, usize, Option<usi
     (gray, gray, gray, alpha)
 }
 
+/// Offset of the unused byte in a pixel format without alpha, if it has one.
+fn skipped_offset(data: &CGBitmapContextData) -> Option<usize> {
+    let (r, g, b, alpha) = pixel_offsets(data);
+    match (bytes_per_pixel(data), alpha) {
+        (4, None) => Some(6 - r - g - b),
+        (2, None) => Some(1 - r),
+        _ => None,
+    }
+}
+
 fn get_pixel(
     data: &CGBitmapContextData,
     pixels: &mut [u8],
@@ -568,7 +580,11 @@ fn put_pixel(
             pixels[first_component_idx + pixel_offset.0] = (r * 255.0) as u8;
             pixels[first_component_idx + pixel_offset.1] = (g * 255.0) as u8;
             pixels[first_component_idx + pixel_offset.2] = (b * 255.0) as u8;
-            if let Some(alpha_offset) = pixel_offset.3 {
+            // Drawing also makes the unused byte of e.g.
+            // kCGImageAlphaNoneSkipLast opaque. Apps rely on it, for example
+            // cocos2d uses such bitmaps as RGBA textures:
+            // https://github.com/cocos2d/cocos2d-objc/blob/develop/cocos2d/CCTexture.m
+            if let Some(alpha_offset) = pixel_offset.3.or_else(|| skipped_offset(data)) {
                 pixels[first_component_idx + alpha_offset] = (a * 255.0) as u8;
             }
         }

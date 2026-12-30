@@ -63,6 +63,7 @@ int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
 int test_ObjC_exception_nested_message_dispatch(void);
+int test_NSString_range_exceptions(void);
 int test_GLKViewController_render_loop(void);
 int test_CFHost_result_ownership(void);
 int test_CFBitVector_operations(void);
@@ -2096,6 +2097,25 @@ int test_Block_lifetime(void) {
   _Block_release(&global);
   if (_Block_copy(NULL) != NULL) return 7;
   _Block_release(NULL);
+  return 0;
+}
+
+Class NSClassFromString(NSString *name);
+int test_Block_autorelease(void) {
+  const struct TestBlockDescriptor descriptor = {
+      0, sizeof(struct TestBlock), test_block_copy_helper,
+      test_block_dispose_helper};
+  struct TestBlock stack = {
+      NSClassFromString(@"_touchHLE_NSBlock"), 1u << 25, 0, test_block_invoke,
+      &descriptor, 42};
+  block_copies = block_disposals = 0;
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  id heap = _Block_copy(&stack);
+  if ([heap autorelease] != heap || [(id)&stack autorelease] != (id)&stack)
+    return 1;
+  if (block_disposals != 0) return 2;
+  [pool drain];
+  if (block_copies != 1 || block_disposals != 1) return 3;
   return 0;
 }
 
@@ -5605,6 +5625,43 @@ int test_CGImage_JPEG() {
   return 0;
 }
 
+// A JPEG file has no alpha channel. cocos2d draws such an image into a bitmap
+// without alpha and then uses it as an RGBA texture, so its fourth byte has to
+// become opaque.
+// https://developer.apple.com/documentation/coregraphics/cgimage/alphainfo
+// https://github.com/cocos2d/cocos2d-objc/blob/develop/cocos2d/CCTexture.m
+int test_CGImage_without_alpha() {
+  CGImageRef image = [[UIImage imageNamed:@"test_1x1_black_pixel.jpg"] CGImage];
+  if (!image || CGImageGetAlphaInfo(image) != kCGImageAlphaNoneSkipLast)
+    return -1;
+  CGImageRef cropped =
+      CGImageCreateWithImageInRect(image, CGRectMake(0, 0, 1, 1));
+  unsigned alpha_info = CGImageGetAlphaInfo(cropped);
+  CGImageRelease(cropped);
+  if (alpha_info != kCGImageAlphaNoneSkipLast)
+    return -2;
+
+  unsigned infos[] = {kCGImageAlphaNoneSkipLast, kCGImageAlphaPremultipliedLast};
+  for (int i = 0; i < 2; i++) {
+    unsigned char pixels[8] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context =
+        CGBitmapContextCreate(pixels, 2, 1, 8, 8, space, infos[i]);
+    CGColorSpaceRelease(space);
+    // This only covers the first pixel.
+    CGContextDrawImage(context, CGRectMake(0, 0, 1, 1), image);
+    CGImageRef result = CGBitmapContextCreateImage(context);
+    alpha_info = CGImageGetAlphaInfo(result);
+    CGImageRelease(result);
+    CGContextRelease(context);
+    if (pixels[3] != 255 || pixels[7] != 0)
+      return -3;
+    if (alpha_info != infos[i])
+      return -4;
+  }
+  return 0;
+}
+
 int test_CGImage_grayscale_PNG() {
   // An 8-bit grayscale PNG with two rows of two distinct samples.
   static const unsigned char png[] = {
@@ -8566,6 +8623,179 @@ int test_NSMethodSignature() {
   return 0;
 }
 
+int test_stringByReplacingCharactersInRange(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // The emoji is two UTF-16 code units long.
+  NSString *strings[3] = {@"a😀bcd", nil, nil};
+  strings[1] = [NSString stringWithFormat:@"a%@", @"😀bcd"];
+  strings[2] = [NSMutableString stringWithString:strings[0]];
+  int result = 0;
+  for (int i = 0; i < 3; i++) {
+    id replaced = [strings[i] stringByReplacingCharactersInRange:NSMakeRange(3, 2)
+                                                      withString:@"XYZ"];
+    id inserted = [strings[i] stringByReplacingCharactersInRange:NSMakeRange(0, 0)
+                                                      withString:@"-"];
+    if (![replaced isEqualToString:@"a😀XYZd"] ||
+        ![inserted isEqualToString:@"-a😀bcd"] ||
+        ![strings[i] isEqualToString:@"a😀bcd"])
+      result = -1 - i;
+  }
+  [pool drain];
+  return result;
+}
+
+id objc_initWeak(id *location, id object);
+id objc_loadWeakRetained(id *location);
+void objc_destroyWeak(id *location);
+
+static id weakSlot, weakSlotSetInDealloc;
+static int weakDeallocResult;
+@interface WeakReferenceProbe : NSObject
+@end
+@implementation WeakReferenceProbe
+- (void)dealloc {
+  weakDeallocResult = objc_loadWeakRetained(&weakSlot) ? -1 : 1;
+  objc_initWeak(&weakSlotSetInDealloc, self);
+  [super dealloc];
+}
+@end
+
+// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/NSObject.mm
+int test_weak_reference_during_dealloc(void) {
+  WeakReferenceProbe *probe = [WeakReferenceProbe new];
+  objc_initWeak(&weakSlot, probe);
+  id loaded = objc_loadWeakRetained(&weakSlot);
+  if (loaded != probe || [probe retainCount] != 2)
+    return -1;
+  [loaded release];
+  [probe release];
+  if (weakDeallocResult != 1)
+    return -2;
+  if (weakSlot || weakSlotSetInDealloc)
+    return -3;
+
+  const struct TestBlockDescriptor descriptor = {0, sizeof(struct TestBlock),
+                                                 NULL, NULL};
+  struct TestBlock stack = {NULL, 0, 0, test_block_invoke, &descriptor, 0};
+  id block = _Block_copy(&stack);
+  objc_initWeak(&weakSlot, block);
+  _Block_release(block);
+  return weakSlot ? -4 : 0;
+}
+
+@interface FourMethodsProbe : NSObject
+@end
+@implementation FourMethodsProbe
+- (void)one {
+}
+- (void)two {
+}
+- (void)three {
+}
+- (void)four {
+}
+@end
+
+void **class_copyMethodList(Class cls, unsigned *count);
+unsigned long malloc_size(const void *pointer);
+
+// "The array contains *outCount pointers followed by a NULL terminator."
+// https://github.com/apple-oss-distributions/objc4/blob/main/runtime/runtime.h
+int test_class_copyMethodList_terminator(void) {
+  unsigned count = 0;
+  void **methods = class_copyMethodList([FourMethodsProbe class], &count);
+  if (!methods || count != 4)
+    return -1;
+  // Four pointers fill a 16-byte allocation, the terminator needs more space.
+  if (malloc_size(methods) < 5 * sizeof(void *))
+    return -2;
+  int length = 0;
+  while (methods[length])
+    length++;
+  free(methods);
+  return length == 4 ? 0 : -3;
+}
+
+int test_NSJSONSerialization_ownership(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  const char *json = "{\"key\": [\"value\"]}";
+  NSData *data = [NSData dataWithBytes:json length:strlen(json)];
+  id serialization = NSClassFromString(@"NSJSONSerialization");
+  int result = 0;
+  // Immutable and NSJSONReadingMutableContainers
+  for (unsigned options = 0; options < 2; options++) {
+    NSAutoreleasePool *inner = [NSAutoreleasePool new];
+    id root = [[serialization JSONObjectWithData:data
+                                         options:options
+                                           error:(id *)NULL] retain];
+    NSArray *array = [[root objectForKey:@"key"] retain];
+    id string = [[array objectAtIndex:0] retain];
+    [inner drain];
+    if ([root retainCount] != 1)
+      result = -1;
+    [root release];
+    if ([array retainCount] != 1)
+      result = -2;
+    [array release];
+    if ([string retainCount] != 1 || ![string isEqualToString:@"value"])
+      result = -3;
+    [string release];
+  }
+  [pool drain];
+  return result;
+}
+
+int test_NSEnumerator_allObjects(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSArray *array = [NSArray arrayWithObjects:@"a", @"b", @"c", nil];
+  id enumerator = [array objectEnumerator];
+  int result = 0;
+  if ([enumerator nextObject] != [array objectAtIndex:0])
+    result = -1;
+  // Only what was not enumerated yet, and nothing is left afterwards.
+  NSArray *rest = [enumerator allObjects];
+  if ([rest count] != 2 || [rest objectAtIndex:1] != [array objectAtIndex:2])
+    result = -2;
+  if ([enumerator nextObject] || [[enumerator allObjects] count] != 0)
+    result = -3;
+  [pool drain];
+  return result;
+}
+
+int test_stringByAppending_is_autoreleased(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *appended = [[@"ab" stringByAppendingString:@"cd"] retain];
+  NSString *formatted = [[@"ab" stringByAppendingFormat:@"%d", 12] retain];
+  [pool drain];
+  int result = 0;
+  if ([appended retainCount] != 1 || [formatted retainCount] != 1)
+    result = -1;
+  else if (![appended isEqualToString:@"abcd"] ||
+           ![formatted isEqualToString:@"ab12"])
+    result = -2;
+  [appended release];
+  [formatted release];
+  return result;
+}
+
+int test_method_signature_of_missing_method(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  InvocationTarget *target = [[InvocationTarget new] autorelease];
+  SEL existing = NSSelectorFromString(@"storeValue:");
+  SEL missing = NSSelectorFromString(@"thisMethodDoesNotExist:");
+  int result = 0;
+  if (![target methodSignatureForSelector:existing] ||
+      ![InvocationTarget instanceMethodSignatureForSelector:existing] ||
+      ![target methodSignatureForSelector:@selector(description)])
+    result = -1;
+  else if ([target methodSignatureForSelector:missing] ||
+           [InvocationTarget instanceMethodSignatureForSelector:missing] ||
+           [InvocationTarget instanceMethodSignatureForSelector:NULL])
+    result = -2;
+  [pool drain];
+  return result;
+}
+
 int test_NSInvocation() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
 
@@ -9911,6 +10141,7 @@ int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_ExtAudioFile_audio_file(void);
+int test_cStringUsingEncoding_padding(void);
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
 int test_OpenAL_source_bank_and_stream(void);
 #endif
@@ -10426,12 +10657,14 @@ struct {
     FUNC_DEF(test_CFNumber_type_queries),
     FUNC_DEF(test_ObjC_exception_catch_rethrow_cleanup),
     FUNC_DEF(test_ObjC_exception_nested_message_dispatch),
+    FUNC_DEF(test_NSString_range_exceptions),
     FUNC_DEF(test_CFNumberCompare_extended),
     FUNC_DEF(test_memset_pattern),
     FUNC_DEF(test_CGGeometry),
     FUNC_DEF(test_CFURLHasDirectoryPath),
     FUNC_DEF(test_CGImage_JPEG),
     FUNC_DEF(test_CGImage_grayscale_PNG),
+    FUNC_DEF(test_CGImage_without_alpha),
     FUNC_DEF(test_NSRange_functions),
     FUNC_DEF(test_timegm_utc_conversion),
     FUNC_DEF(test_NSMutableString_deleteCharactersInRange),
@@ -10448,6 +10681,13 @@ struct {
     FUNC_DEF(test_UIColor_equality),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
+    FUNC_DEF(test_method_signature_of_missing_method),
+    FUNC_DEF(test_stringByReplacingCharactersInRange),
+    FUNC_DEF(test_stringByAppending_is_autoreleased),
+    FUNC_DEF(test_weak_reference_during_dealloc),
+    FUNC_DEF(test_NSEnumerator_allObjects),
+    FUNC_DEF(test_class_copyMethodList_terminator),
+    FUNC_DEF(test_NSJSONSerialization_ownership),
     FUNC_DEF(test_NSInvocation),
     FUNC_DEF(test_NSInvocation_invokeWithTarget),
     FUNC_DEF(test_NSInvocation_retainArguments),
@@ -10455,6 +10695,7 @@ struct {
     FUNC_DEF(test_NSInvocation_return_value),
     FUNC_DEF(test_Initialize),
     FUNC_DEF(test_Block_lifetime),
+    FUNC_DEF(test_Block_autorelease),
     FUNC_DEF(test_Block_byref_lifetime),
     FUNC_DEF(test_GKLocalPlayer_authenticateWithCompletionHandler),
     FUNC_DEF(test_GKLocalPlayer_authenticateHandler),
@@ -10554,6 +10795,7 @@ struct {
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
     FUNC_DEF(test_ExtAudioFile_audio_file),
+    FUNC_DEF(test_cStringUsingEncoding_padding),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
 #endif
@@ -11906,6 +12148,29 @@ static void build_test_wav(uint8_t *out, uint16_t bitsPerSample,
   memcpy(out + 36, "data", 4);
   memcpy(out + 40, &pcmLen, 4);
   memcpy(out + 44, pcm, pcmLen);
+}
+
+// Some apps read a single UTF-16 character as a four-byte wchar_t string.
+int test_cStringUsingEncoding_padding(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  void *blocks[32];
+  for (int i = 0; i < 32; i++) {
+    blocks[i] = malloc(16);
+    memset(blocks[i], 0xff, 16);
+  }
+  for (int i = 0; i < 32; i++)
+    free(blocks[i]);
+  for (int i = 0; i < 32; i++) {
+    // NSUnicodeStringEncoding
+    const char *string = (const char *)[@"N" cStringUsingEncoding:10];
+    uint32_t wide[2];
+    memcpy(wide, string, sizeof(wide));
+    if (wide[0] != 'N' || wide[1] != 0)
+      result = -1;
+  }
+  [pool drain];
+  return result;
 }
 
 extern int32_t ExtAudioFileOpenURL(void *url, void **file);

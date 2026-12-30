@@ -59,6 +59,17 @@ Compatibility:
 - A window loads the view of its `rootViewController` when it becomes visible, not when the property is set. A game that sets it inside its own `loadView`, such as Kumo Lumo, recursed until calls were dropped.
 - `setStatusBarOrientation:` works while UIKit asks a view controller which orientations it supports. Games that turn their own scene at that point, such as Cut the Buttons, were upside down.
 - View controllers whose view is part of the same nib get `-viewDidLoad`. Apps that set up their first screen there stayed black, for example Helsing's Fire.
+- The lists returned by `class_copyMethodList()` and similar functions end with `NULL`. Apps that rely on it (e.g. the AppsFlyer SDK) corrupted memory. (Om Nom Run, #661)
+- `+[NSJSONSerialization JSONObjectWithData:options:error:]` no longer over-releases the parsed object or leaks its strings.
+- `CGImageGetAlphaInfo()` and `CGImageGetBitmapInfo()` report that images such as JPEG files have no alpha channel. Fieldrunners uses this to find the separate transparency masks of its images, so its map selection was black. Bitmap contexts without alpha now make the unused byte of the pixels they draw opaque.
+- `CGImageSourceCreateWithData()` no longer leaks the image.
+- `-[NSEnumerator allObjects]` is implemented, and `NSDirectoryEnumerator` is an `NSEnumerator`. (Cut the Buttons)
+- `autorelease` works for blocks instead of leaking them.
+- Weak references to an object that is being deallocated, or to a deallocated block, read as `nil`.
+- `stringByAppendingString:` no longer leaks its result, and replacing, inserting or deleting characters outside of a string raises `NSRangeException`.
+- `stringByReplacingCharactersInRange:withString:` works for all strings, not only for immutable ones, and counts UTF-16 code units. (Om Nom Run, #661)
+- `methodSignatureForSelector:` and `instanceMethodSignatureForSelector:` return nil for methods that don't exist, and `NSInvocation` raises an exception for argument indices that are out of bounds. Fieldrunners crashed when a button without a handler was touched.
+- `cStringUsingEncoding:` no longer leaves garbage behind the string. Peggle read it and randomly rejected the letters typed as the player's name. (#659)
 - `kExtAudioFileProperty_AudioFile` returns a usable audio file for files opened by URL. Apple's OpenAL sample code, which many games contain, reads the duration of sounds from it.
 - `thread_get_state` returns the unified thread state to apps that ask for it, and supports `ARM_THREAD_STATE32`. The garbage collector of newer Unity games took the program counter for the stack pointer, scanned most of the address space and ran out of memory. (Om Nom: Run, #661)
 - `glGenBuffers`, `glGenTextures` and the framebuffer and renderbuffer variants do nothing on a thread without a current context, as on iOS, instead of handing out invented names. All meshes of Need for Speed Shift shared one buffer, so the track was missing and its deletion queue overflowed. (#658)

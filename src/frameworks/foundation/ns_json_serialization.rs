@@ -106,7 +106,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
-/// Returns `nil` on failure.
+/// Returns an autoreleased object, or `nil` on failure.
 fn json_object_with_data(env: &mut Environment, data: id, opt: NSJSONReadingOptions) -> id {
     if data == nil {
         return nil;
@@ -144,7 +144,7 @@ fn json_object_with_data(env: &mut Environment, data: id, opt: NSJSONReadingOpti
             return nil;
         }
     }
-    autorelease(env, result)
+    result
 }
 
 fn is_valid_json_object_root(env: &mut Environment, obj: id) -> bool {
@@ -454,6 +454,7 @@ impl<'a> JsonParser<'a> {
         }
     }
 
+    /// The result is autoreleased.
     fn parse_value(
         &mut self,
         env: &mut Environment,
@@ -466,7 +467,8 @@ impl<'a> JsonParser<'a> {
             b'[' => self.parse_array(env, opt),
             b'"' => {
                 let s = self.parse_string()?;
-                Ok(from_rust_string(env, s))
+                let string = from_rust_string(env, s);
+                Ok(autorelease(env, string))
             }
             b't' => {
                 self.expect(b"true")?;
@@ -507,7 +509,7 @@ impl<'a> JsonParser<'a> {
                 return Ok(dict);
             }
             let frozen: id = msg![env; dict copy];
-            return Ok(crate::objc::autorelease(env, frozen));
+            return Ok(autorelease(env, frozen));
         }
         loop {
             self.skip_ws();
@@ -516,13 +518,13 @@ impl<'a> JsonParser<'a> {
             }
             let key_str = self.parse_string()?;
             let key_obj = from_rust_string(env, key_str);
+            autorelease(env, key_obj);
             self.skip_ws();
             if self.bump() != Some(b':') {
                 return Err(format!("expected ':' at offset {}", self.pos));
             }
             let val = self.parse_value(env, opt)?;
             let _: () = msg![env; dict setObject:val forKey:key_obj];
-            crate::objc::release(env, key_obj);
             self.skip_ws();
             match self.peek() {
                 Some(b',') => {
@@ -540,7 +542,7 @@ impl<'a> JsonParser<'a> {
             Ok(dict)
         } else {
             let frozen: id = msg![env; dict copy];
-            Ok(crate::objc::autorelease(env, frozen))
+            Ok(autorelease(env, frozen))
         }
     }
 
@@ -559,7 +561,7 @@ impl<'a> JsonParser<'a> {
                 return Ok(arr);
             }
             let frozen: id = msg![env; arr copy];
-            return Ok(crate::objc::autorelease(env, frozen));
+            return Ok(autorelease(env, frozen));
         }
         loop {
             let val = self.parse_value(env, opt)?;
@@ -581,7 +583,7 @@ impl<'a> JsonParser<'a> {
             Ok(arr)
         } else {
             let frozen: id = msg![env; arr copy];
-            Ok(crate::objc::autorelease(env, frozen))
+            Ok(autorelease(env, frozen))
         }
     }
 

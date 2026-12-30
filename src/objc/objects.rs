@@ -93,7 +93,10 @@ pub const nil: id = Ptr::null();
 
 pub(super) struct HostObjectEntry {
     host_object: Box<dyn AnyHostObject>,
+    /// [None] for immortal objects and for objects being deallocated.
     refcount: Option<NonZeroU32>,
+    /// The last reference is gone, `dealloc` is running.
+    deallocating: bool,
 }
 
 pub trait HostObject: Any + 'static {
@@ -174,6 +177,7 @@ impl super::ObjC {
             HostObjectEntry {
                 host_object,
                 refcount,
+                deallocating: false,
             },
         );
         ptr
@@ -243,6 +247,7 @@ impl super::ObjC {
             HostObjectEntry {
                 host_object,
                 refcount: None,
+                deallocating: false,
             },
         );
     }
@@ -387,6 +392,14 @@ impl super::ObjC {
         }
     }
 
+    /// Whether `object`'s last reference is gone, so that it can no longer be
+    /// retained and must not be handed out through weak references.
+    pub(super) fn is_deallocating(&self, object: id) -> bool {
+        self.objects
+            .get(&object)
+            .is_some_and(|entry| entry.deallocating)
+    }
+
     #[must_use]
     pub fn decrement_refcount(&mut self, object: id) -> bool {
         if object == nil {
@@ -396,6 +409,7 @@ impl super::ObjC {
             if let Some(refcount) = entry.refcount.as_mut() {
                 if refcount.get() == 1 {
                     entry.refcount = None;
+                    entry.deallocating = true;
                     return true;
                 } else {
                     *refcount = NonZeroU32::new(refcount.get() - 1).unwrap();
@@ -455,6 +469,7 @@ impl super::ObjC {
             HostObjectEntry {
                 host_object: Box::new(TrivialHostObject),
                 refcount: Some(NonZeroU32::new(1).unwrap()),
+                deallocating: false,
             },
         );
         new_object

@@ -87,6 +87,12 @@ pub fn _Block_copy(env: &mut Environment, block: ConstVoidPtr) -> ConstVoidPtr {
     copy.cast_const()
 }
 
+/// Whether the block is reference-counted, unlike stack and global blocks.
+pub fn is_heap_block(env: &mut Environment, block: ConstVoidPtr) -> bool {
+    let flags: u32 = env.mem.read(block.cast::<u32>() + 1);
+    flags & BLOCK_IS_GLOBAL == 0 && flags & BLOCK_NEEDS_FREE != 0
+}
+
 pub fn _Block_release(env: &mut Environment, block: ConstVoidPtr) {
     if block.is_null() {
         return;
@@ -105,6 +111,9 @@ pub fn _Block_release(env: &mut Environment, block: ConstVoidPtr) {
         let helper = GuestFunction::from_addr_with_thumb_bit(helper);
         let (): () = helper.call_from_host(env, (block,));
     }
+    // Blocks are Objective-C objects, they can have weak references too.
+    env.objc
+        .zero_weak_references_for(block.cast_mut().cast(), &mut env.mem);
     env.mem.free(block.cast_mut());
 }
 

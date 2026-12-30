@@ -266,8 +266,15 @@ fn perform_selector_on_thread(
 /// `NSInvocation` needs them for `-getReturnValue:` and for float arguments.
 /// Host-implemented methods have none, so for those every argument is assumed
 /// to be an object and the return type to be void.
+///
+/// There is no signature for a method that doesn't exist. Fieldrunners looks
+/// up one for each touch handler, and not all of its buttons have one.
+/// <https://developer.apple.com/documentation/objectivec/nsobject/1571960-methodsignatureforselector>
 fn method_signature_for(env: &mut Environment, class: Class, selector: SEL) -> id {
     let method = crate::objc::class_getInstanceMethod(env, class, selector);
+    if method.is_null() {
+        return nil;
+    }
     let types = crate::objc::method_getTypeEncoding(env, method);
     if !types.is_null() {
         return msg_class![env; NSMethodSignature signatureWithObjCTypes:(types.cast_mut())];
@@ -1507,9 +1514,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)autorelease {
-    // Blocks that outlive the current scope are retained via copy by their
-    // owner, so a no-op autorelease is safe here and avoids routing a
-    // non-host-object block through the autorelease pool's release path.
+    // Only heap blocks are reference-counted. A stack block could be gone
+    // once the pool is drained.
+    // https://github.com/llvm/llvm-project/blob/main/compiler-rt/lib/BlocksRuntime/runtime.c
+    let blk = crate::mem::ConstVoidPtr::from_bits(this.to_bits());
+    if crate::libc::blocks::is_heap_block(env, blk) {
+        () = msg_class![env; NSAutoreleasePool addObject:this];
+    }
     this
 }
 

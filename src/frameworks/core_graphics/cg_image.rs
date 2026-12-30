@@ -124,6 +124,9 @@ struct CGImageHostObject {
     /// component, top bit unused). The pixels are still stored as RGBA8; this
     /// only changes the format the image reports to the app.
     rgb555: bool,
+    /// Whether the image has no alpha channel, e.g. because it's from a JPEG
+    /// file. The pixels are still stored as RGBA8, with an alpha of 255.
+    no_alpha: bool,
     /// An opaque grayscale image. Extract its packed samples only when a
     /// guest asks for the data provider. The renderer still uses RGBA.
     grayscale_samples: Option<OnceCell<Vec<u8>>>,
@@ -278,11 +281,41 @@ pub fn from_image(env: &mut Environment, image: Image) -> CGImageRef {
 
 pub(crate) fn from_decoded_image(env: &mut Environment, decoded: (Image, i32)) -> CGImageRef {
     let (image, source_channels) = decoded;
-    if source_channels == 1 {
-        from_grayscale_image(env, image)
-    } else {
-        from_image(env, image)
+    match source_channels {
+        1 => from_grayscale_image(env, image),
+        3 => from_no_alpha_image(env, image),
+        _ => from_image(env, image),
     }
+}
+
+/// Like [from_image], for an RGB image without an alpha channel. Many apps
+/// check for this, e.g. to know whether to look for a separate alpha mask or
+/// which texture format to use.
+pub(super) fn from_no_alpha_image(env: &mut Environment, image: Image) -> CGImageRef {
+    let cg_image = from_image(env, image);
+    env.objc.borrow_mut::<CGImageHostObject>(cg_image).no_alpha = true;
+    cg_image
+}
+
+/// Like [from_image], for new pixels in the format of an existing image.
+fn from_image_with_format_of(
+    env: &mut Environment,
+    source: CGImageRef,
+    image: Image,
+) -> CGImageRef {
+    let source = env.objc.borrow::<CGImageHostObject>(source);
+    let host_obj = CGImageHostObject {
+        image,
+        rgb555: source.rgb555,
+        no_alpha: source.no_alpha,
+        grayscale_samples: source.grayscale_samples.as_ref().map(|_| OnceCell::new()),
+        color_space: source.color_space,
+        mask: None,
+    };
+    CFRetain(env, host_obj.color_space);
+    let class = env.objc.get_known_class("_touchHLE_CGImage", &mut env.mem);
+    env.objc
+        .alloc_object(class, Box::new(host_obj), &mut env.mem)
 }
 
 /// Like [from_image], for an image made from a 16-bit RGB bitmap context.
@@ -410,6 +443,14 @@ fn CGImageCreateWithJPEGDataProvider(
     from_decoded_image(env, image)
 }
 
+pub(super) fn lacks_alpha(alpha_info: CGImageAlphaInfo) -> bool {
+    matches!(
+        alpha_info,
+        kCGImageAlphaNone | kCGImageAlphaNoneSkipFirst | kCGImageAlphaNoneSkipLast
+    )
+}
+
+/// <https://developer.apple.com/documentation/coregraphics/cgimage/alphainfo>
 fn CGImageGetAlphaInfo(env: &mut Environment, image: CGImageRef) -> CGImageAlphaInfo {
     if image.is_null() {
         return kCGImageAlphaNone;
@@ -422,6 +463,9 @@ fn CGImageGetAlphaInfo(env: &mut Environment, image: CGImageRef) -> CGImageAlpha
     }
     if host_obj.rgb555 {
         return kCGImageAlphaNoneSkipFirst;
+    }
+    if host_obj.no_alpha {
+        return kCGImageAlphaNoneSkipLast;
     }
     kCGImageAlphaPremultipliedLast
 }
@@ -584,13 +628,7 @@ fn CGImageCreateWithImageInRect(
         mask.from_samples(&samples, width, height)
     });
 
-    let grayscale = env.objc.borrow::<CGImageHostObject>(image).grayscale_samples.is_some();
-    let image = Image::from_pixels(width, height, dst);
-    let cg_image = if grayscale {
-        from_grayscale_image(env, image)
-    } else {
-        from_image(env, image)
-    };
+    let cg_image = from_image_with_format_of(env, image, Image::from_pixels(width, height, dst));
     env.objc.borrow_mut::<CGImageHostObject>(cg_image).mask = cropped_mask;
     cg_image
 }
@@ -697,9 +735,8 @@ fn CGImageGetBitmapInfo(env: &mut Environment, image: CGImageRef) -> CGBitmapInf
         // with the default byte order, which is what CoreGraphics reports.
         return kCGImageAlphaNone | kCGImageByteOrderDefault;
     }
-    // Report premultiplied-last RGBA, big-endian 32-bit — matches our Image
-    // format.
-    kCGImageAlphaPremultipliedLast | kCGImageByteOrder32Big
+    // Report 32-bit big-endian RGBA, which matches our Image format.
+    CGImageGetAlphaInfo(env, image) | kCGImageByteOrder32Big
 }
 
 /// Decode array — we always use the default (nil / identity mapping).
@@ -817,6 +854,8 @@ fn CGImageCreate(
     let image = Image::from_pixels(width, height, dst);
     if src_components == 1 && alpha_info == kCGImageAlphaNone {
         from_grayscale_image(env, image)
+    } else if lacks_alpha(alpha_info) {
+        from_no_alpha_image(env, image)
     } else {
         from_image(env, image)
     }
@@ -993,7 +1032,12 @@ fn CGImageCreateWithBitmapData(
             }
         }
     }
-    from_image(env, Image::from_pixels(width, height, dst))
+    let image = Image::from_pixels(width, height, dst);
+    if lacks_alpha(alpha_info) {
+        from_no_alpha_image(env, image)
+    } else {
+        from_image(env, image)
+    }
 }
 
 /// Flip an image vertically (used by some bitmap context reads).
@@ -1019,7 +1063,7 @@ fn CGImageCreateFlippedVertically(env: &mut Environment, image: CGImageRef) -> C
         dst[dst_row..dst_row + w as usize * 4]
             .copy_from_slice(&src[src_row..src_row + w as usize * 4]);
     }
-    from_image(env, Image::from_pixels(w, h, dst))
+    from_image_with_format_of(env, image, Image::from_pixels(w, h, dst))
 }
 
 /// Scale an image to a new size using nearest-neighbour sampling.
@@ -1053,7 +1097,7 @@ fn CGImageCreateScaled(
             dst[di..di + 4].copy_from_slice(&src[si..si + 4]);
         }
     }
-    from_image(env, Image::from_pixels(new_width, new_height, dst))
+    from_image_with_format_of(env, image, Image::from_pixels(new_width, new_height, dst))
 }
 
 // =========================================================================
@@ -1202,7 +1246,8 @@ fn CGImageSourceGetType(env: &mut Environment, source: CGImageSourceRef) -> CFTy
         .find(|(bits, _)| *bits == source.to_bits())
         .map(|(_, uti)| *uti)
         .unwrap_or("public.image");
-    ns_string::from_rust_string(env, uti.to_string())
+    let uti = ns_string::from_rust_string(env, uti.to_string());
+    autorelease(env, uti)
 }
 
 fn CGImageSourceCreateWithData(
@@ -1228,8 +1273,7 @@ fn CGImageSourceCreateWithData(
         Ok(image) => {
             let img_ref = from_decoded_image(env, image);
             record_image_source_type(img_ref, uti);
-            // Retain to match "Create" rule.
-            crate::frameworks::core_foundation::CFRetain(env, img_ref)
+            img_ref
         }
         Err(_) => {
             log_dbg!("CGImageSourceCreateWithData: failed to decode image");
