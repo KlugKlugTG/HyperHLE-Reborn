@@ -1457,7 +1457,8 @@ impl Mem {
     /// Allocate `size` bytes initialized to 0.
     pub fn calloc(&mut self, size: GuestUSize) -> MutVoidPtr {
         let ptr = self.alloc(size);
-        if !ptr.is_null() {
+        // Otherwise alloc() has just cleared it.
+        if self.zero_memory_on_free && !ptr.is_null() {
             self.bytes_at_mut(ptr.cast(), size).fill(0);
         }
         ptr
