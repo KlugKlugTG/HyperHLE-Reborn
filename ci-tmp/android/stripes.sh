@@ -3,6 +3,7 @@
 n=$1; apk=$2; o=$GITHUB_WORKSPACE/results/$n; mkdir -p $o; pkg=$(cat pkg); act=$(cat act)
 D=/sdcard/Android/data/$pkg/files; echo game.ipa > a.txt
 adb uninstall $pkg > /dev/null 2>&1; adb install -r $apk > /dev/null 2>&1
+adb shell am start -n $pkg/$act > /dev/null; sleep 10; adb shell am force-stop $pkg
 adb shell mkdir -p $D/HyperHLE_apps; adb push -q tom.ipa $D/HyperHLE_apps/game.ipa > /dev/null
 adb push -q a.txt $D/HyperHLE_auto_launch.txt > /dev/null
 adb shell am start -n $pkg/$act > /dev/null; sleep 32
