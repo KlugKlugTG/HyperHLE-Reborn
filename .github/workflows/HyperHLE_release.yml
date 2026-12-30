@@ -53,6 +53,8 @@ jobs:
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
     env:
+      # The version this build will be released as, if it becomes a release.
+      HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
       # Fat LTO with one codegen unit is mostly single-threaded and doubles the
       # build time. Use it only for builds that become a GitHub release; every
       # other run (pull requests, ordinary trunk pushes) uses thin LTO.
@@ -380,6 +382,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
+      # The version this build will be released as, if it becomes a release.
+      HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
       # Fat LTO with one codegen unit is mostly single-threaded and doubles the
       # build time. Use it only for builds that become a GitHub release; every
       # other run (pull requests, ordinary trunk pushes) uses thin LTO.
@@ -551,6 +555,8 @@ jobs:
     permissions:
       contents: write
     env:
+      # The version this build will be released as, if it becomes a release.
+      HYPERHLE_VERSION: ${{ needs.check-hyperhle-release.outputs.should_release == 'true' && needs.check-hyperhle-release.outputs.version || '' }}
       # Fat LTO with one codegen unit is mostly single-threaded and doubles the
       # build time. Use it only for builds that become a GitHub release; every
       # other run (pull requests, ordinary trunk pushes) uses thin LTO.
@@ -848,7 +854,7 @@ jobs:
 
   build-win:
     # Wait for check-hyperhle-release only to learn the
-    # version a release build will be tagged with (for the installer), and
+    # version a release build will be tagged with, and
     # runs regardless.
     needs: [check-hyperhle-release]
     if: ${{ !cancelled() }}

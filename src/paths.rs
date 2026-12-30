@@ -242,22 +242,18 @@ pub fn user_data_base_path() -> Cow<'static, Path> {
 /// The Android application id, as set by `applicationId` in
 /// `android/app/build.gradle`. The documents provider is registered with
 /// `${applicationId}.provider` as its authority, so this must be kept in sync
-/// with the Gradle file (only the branding suffix is appended separately).
+/// with the Gradle file (only the suffix is appended separately).
 const ANDROID_APPLICATION_ID: &str = "org.hyperhle.reborn";
 
 /// The authority of the documents provider that exposes the user data
-/// directory to the system file manager on Android. A build with branding
-/// (e.g. "UNOFFICIAL") gets `applicationIdSuffix`ed, so the authority carries
-/// the lowercased branding too.
+/// directory to the system file manager on Android. It includes the
+/// `applicationIdSuffix`, if the build has one.
 fn android_documents_authority() -> String {
-    let branding = crate::branding();
-    if branding.is_empty() {
+    let suffix = crate::android_id_suffix();
+    if suffix.is_empty() {
         format!("{ANDROID_APPLICATION_ID}.provider")
     } else {
-        format!(
-            "{ANDROID_APPLICATION_ID}.{}.provider",
-            branding.to_lowercase()
-        )
+        format!("{ANDROID_APPLICATION_ID}.{suffix}.provider")
     }
 }
 
