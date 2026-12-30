@@ -1,7 +1,5 @@
+# NFS Shift: how long is the queue of buffers to delete at each flush?
 import socket,sys,time,struct
-B={}
-for a in sys.argv[2:]:
-    a,n=a.split('=',1); B[int(a,16)]=n
 t0=time.time()
 while True:
     try: s=socket.create_connection(('127.0.0.1',9001)); break
@@ -24,29 +22,26 @@ def cmd(p,reply=True):
     return pkt() if reply else None
 rd=lambda a,n: bytes.fromhex(cmd(f'm{a:x},{n:x}'))
 def wr(a,b): cmd(f'M{a:x},{len(b):x}:{b.hex()}')
-O={a:rd(a,2) for a in B}
-for a in B: wr(a,b'\x00\xbe')
-seen={}; last=[]; end=time.time()+float(sys.argv[1])
+w=lambda a: struct.unpack('<I',rd(a,4))[0]
+RM,FL,PAL=0x192e18,0x192e30,0x1cc7f0
+for a in (RM,FL,PAL): wr(a,struct.pack('<I',0xe7ffdefe))
+end=time.time()+float(sys.argv[1]); n=0; ids=[]; lrs={}
 try:
-    while True:
+    while time.time()<end:
         r=cmd('c')
-        g=struct.unpack('<16I',bytes.fromhex(cmd('g'))[:64]); pc=g[15]&~1
-        if pc not in O: print('stop',r,hex(pc),hex(g[14])); continue
-        n=B[pc]
-        if n.startswith('@'): v=(g[0],g[1])
-        else:
-            try: v=struct.unpack('<i',rd(g[0]+8,4))
-            except Exception: v=('?',)
-        k=(n,)+v; seen[k]=seen.get(k,0)+1
-        if seen[k]<4: print(f'{time.time()-t0:7.2f} {n} {v} lr={g[14]:x}',flush=True)
-        last=(last+[k])[-40:]
-        op=struct.unpack('<H',O[pc])[0]; assert op>>9==0x5a,hex(op)
-        l=[g[i] for i in range(8) if op>>i&1]+([g[14]] if op&256 else [])
-        g=list(g); g[13]-=4*len(l); wr(g[13],struct.pack('<%dI'%len(l),*l)); g[15]=pc+2
-        raw=bytes.fromhex(cmd('g')); cmd('G'+(struct.pack('<16I',*g)+raw[64:]).hex())
-        if time.time()>end:
-            for a in O: wr(a,O[a])
-            cmd('c',False); break
+        raw=bytes.fromhex(cmd('g')); g=list(struct.unpack('<16I',raw[:64])); pc=g[15]
+        t=f'{time.time()-t0:7.2f}'
+        if pc==RM:
+            wr(g[2]+4*g[12],struct.pack('<I',g[0])); g[15]=pc+4
+            n+=1; ids.append(g[0]); lrs[g[14]]=lrs.get(g[14],0)+1
+            if g[12]>=100: print(t,'removeBuffer index',g[12],'id',g[0],'sp',hex(g[13]),flush=True)
+        elif pc in (FL,PAL):
+            g[13]-=20; wr(g[13],struct.pack('<5I',*g[4:8],g[14])); g[15]=pc+4
+            v=w(0x316898)
+            if pc==PAL or n or not v:
+                print(t,'flush' if pc==FL else 'palette','sp',hex(g[13]),'queued',w(0x2e73e0),'vtable',hex(v),'ids',ids[:6],ids[-3:],{hex(k):v for k,v in lrs.items()},flush=True)
+            n=0; ids=[]; lrs={}
+        else: print('stop',r,hex(pc),hex(g[14]),flush=True); continue
+        cmd('G'+(struct.pack('<16I',*g)+raw[64:]).hex())
 except Exception as e: print('end',repr(e))
-print('LAST',*last,sep='\n '); print('COUNTS'); [print(v,k) for k,v in sorted(seen.items(),key=lambda x:-x[1])[:40]]
 time.sleep(100)

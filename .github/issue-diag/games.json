@@ -1,51 +1,7 @@
 {
- "baseline_artifact": 18208819981,
- "build": true,
+ "baseline_artifact": 18217393581,
+ "build": false,
  "games": {
-  "crash": {
-   "url": "https://archive.org/download/ios_40_42_ipa/Crash!_v1.0.3_os40.ipa",
-   "steps": [
-    "15:-",
-    "2:0.66,0.49",
-    "10:-",
-    "2:0.75,0.62",
-    "10:-",
-    "4:0.5,0.62",
-    "8:0.4,0.39",
-    "15:0.5,0.5",
-    "8:0.5,0.5",
-    "8:-"
-   ]
-  },
-  "omnom": {
-   "url": "https://archive.org/download/Om_Nom__Run_1.0.0_ios_9.0/Om_Nom__Run_1.0.0_ios_9.0.ipa",
-   "steps": [
-    "20:-",
-    "20:-",
-    "30:-",
-    "2:0.5,0.6",
-    "10:0.5,0.8",
-    "10:-"
-   ]
-  },
-  "peggle": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.popcap.Peggle/Peggle-(com.popcap.Peggle)-6-(iOS_2.1)-0d36220bd84d570aeeeca293b07c05d7.ipa",
-   "steps": [
-    "8:-",
-    "10:0.5,0.5",
-    "5:-",
-    "2:text:NAME",
-    "3:key:Return",
-    "8:-",
-    "5:0.5,0.4",
-    "8:-",
-    "5:0.7,0.86",
-    "5:0.7,0.86",
-    "5:0.5,0.6",
-    "5:0.5,0.6",
-    "5:-"
-   ]
-  },
   "shift": {
    "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.ea.nfss.bv/NFS%20Shift-(com.ea.nfss.bv)-1.0.0-(iOS_2.2.1)-32153e21c446cf87f9becaba9145a6c1.ipa",
    "steps": [
@@ -57,109 +13,10 @@
     "8:-",
     "8:0.5,0.5",
     "10:-"
-   ]
-  },
-  "gravity": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%203/com.miniclip.gravityguy/Gravity%20Guy-(com.miniclip.gravityguy)-128-(iOS_3.0)-efeb9ee2c77bd5048b9a888d9a804ec5.ipa",
-   "steps": [
-    "8:0.5,0.5",
-    "5:0.42,0.17",
-    "5:-",
-    "2:0.42,0.17",
-    "8:-",
-    "6:0.25,0.09",
-    "8:0.5,0.5",
-    "8:0.5,0.5",
-    "8:0.5,0.5",
-    "6:-"
-   ]
-  },
-  "crayon": {
-   "url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/jp.co.hudson.crayonphysics_1.0.4_ios-2.2.1_crayon_3c08b40e.ipa",
-   "steps": [
-    "9:0.64,0.20",
-    "12:0.36,0.3>0.46,0.55@0.8",
-    "4:-",
-    "2:0.32,0.812*2",
-    "2:-",
-    "3:-",
-    "2:0.6,0.3>0.75,0.3@0.8",
-    "2:-",
-    "2:0.67,0.81*2",
-    "3:-"
-   ]
-  },
-  "blastoff": {
-   "url": "https://archive.org/download/iOSObscura/iPhoneOS%202/com.Halfbrick.BlastOff/BlastOff-(com.Halfbrick.BlastOff)-1.01-(iOS_2.2.1)-503e25c73e88ac26e691fedd58126b5d.ipa",
-   "steps": [
-    "8:0.36,0.6",
-    "6:0.21,0.55",
-    "6:-",
-    "4:0.3,0.38",
-    "6:-",
-    "4:0.5,0.5",
-    "8:0.5,0.5",
-    "8:-"
-   ]
-  },
-  "kumo-lumo": {
-   "url": "https://archive.org/download/iOSObscura/iOS%205/com.chillingo.kumolumo/Kumo%20Lumo-(com.chillingo.kumolumo)-1.4-(iOS_5.0)-312b12321f04c8876164814e571745ca.ipa",
-   "steps": [
-    "12:-",
-    "6:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
-  },
-  "cut-the-buttons": {
-   "url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/openname.cutthebuttons_1.0_ios-3.2_cut-buttons_2f94e2d1.ipa",
-   "steps": [
-    "12:-",
-    "6:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
-  },
-  "helsings-fire": {
-   "url": "https://archive.org/download/com.chillingo.moderncommand-ios7.0-clutch-2.0.4-3/CLICKGAMER/Helsing's%20Fire%201.0.0.ipa",
-   "steps": [
-    "12:-",
-    "6:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
-  },
-  "doodle-tanks": {
-   "url": "https://archive.org/download/random-ipa-collection/random-ipa-collection/com.joybits.doodletanks_1.0.0_ios-5.1_doodle-tanks_be4a04bb.ipa",
-   "steps": [
-    "12:-",
-    "6:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
-  },
-  "fieldrunners": {
-   "url": "https://archive.org/download/my-ios-ipa-ipad-stuff/Fieldrunners_v1.6.2_os30.ipa",
-   "steps": [
-    "12:-",
-    "6:0.5,0.5",
-    "8:-",
-    "6:0.5,0.6",
-    "8:-"
-   ]
-  },
-  "temple-run-oz": {
-   "url": "https://archive.org/download/temple-run-oz-v-1.7.0-hs_202502/Temple%20Run%20Oz%20v1.7.0%20HS.ipa",
-   "steps": [
-    "30:-",
-    "15:0.5,0.74",
-    "15:-",
-    "10:0.5,0.5",
-    "10:-"
+   ],
+   "gdb": "200",
+   "args": [
+    "--gdb=127.0.0.1:9001"
    ]
   }
  }
