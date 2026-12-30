@@ -153,7 +153,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     //                          options:(NSMatchingOptions)options
     //                            range:(NSRange)range
     //                       usingBlock:(void (^)(NSTextCheckingResult *result,
-    //                                   NSMatchingFlags flags, BOOL *stop))block
+    //                       NSMatchingFlags flags, BOOL *stop))block
     - (())enumerateMatchesInString:(id)string
                            options:(u32)options
                              range:(NSRange)range

@@ -349,8 +349,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; connection setDelegateQueue:queue];
     () = msg![env; connection start];
     // The thread or timer that waits for the result has retained the
-    // connection. Drop this method's ownership; the connection is released after
-    // its result has been delivered.
+    // connection. Drop this method's ownership; the connection is released
+    // after its result has been delivered.
     release(env, connection);
 }
 
