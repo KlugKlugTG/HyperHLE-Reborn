@@ -72,6 +72,7 @@ pub mod gles2_on_gl3;
 pub mod gles3_native;
 pub mod gles3_on_gl3;
 mod gles_generic;
+mod proc_addresses;
 pub mod present;
 pub mod perf_overlay;
 pub mod util;

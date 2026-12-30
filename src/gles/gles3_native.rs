@@ -16,6 +16,7 @@
 //! [super::gles3_on_gl3] instead, which translates ES 3.0 to desktop
 //! OpenGL 3.3 Core.
 
+use super::proc_addresses::ProcAddresses;
 use super::gles11_raw as gles11;
 use super::gles11_raw::types::*;
 use super::gles30_raw as gles30;
@@ -102,6 +103,7 @@ fn free_mirror(ptr: *mut u8, size: usize) {
 pub struct GLES3NativeContext {
     gl_ctx: GLContext,
     is_loaded: bool,
+    proc_addresses: ProcAddresses,
     /// Whether the underlying OpenGL ES 2.0 driver advertises
     /// `GL_IMG_texture_compression_pvrtc`. Apps shipped for iPhone OS use
     /// PVRTC textures pervasively (Apple's recommended compression format),
@@ -125,6 +127,7 @@ impl GLESContext for GLES3NativeContext {
         Ok(Self {
             gl_ctx: window.create_gl_context(GLVersion::GLES30)?,
             is_loaded: false,
+            proc_addresses: ProcAddresses::default(),
             pvrtc_native: false,
             pvrtc_native_checked: false,
         })
@@ -150,9 +153,11 @@ impl GLESContext for GLES3NativeContext {
         // three is harmless and keeps the legacy ES 1.1 / ES 2.0 helpers
         // working when this backend is selected for
         // `kEAGLRenderingAPIOpenGLES3`.
-        gles30::load_with(|s| window.gl_get_proc_address(s));
-        super::gles2_raw::load_with(|s| window.gl_get_proc_address(s));
-        gles11::load_with(|s| window.gl_get_proc_address(s));
+        let mut load = self.proc_addresses.loader(|s| window.gl_get_proc_address(s));
+        gles30::load_with(&mut load);
+        super::gles2_raw::load_with(&mut load);
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = unsafe { detect_pvrtc_support() };
@@ -176,9 +181,11 @@ impl GLESContext for GLES3NativeContext {
             });
         }
         make_current_fn(&self.gl_ctx);
-        gles30::load_with(&mut *loader_fn);
-        super::gles2_raw::load_with(&mut *loader_fn);
-        gles11::load_with(&mut *loader_fn);
+        let mut load = self.proc_addresses.loader(&mut *loader_fn);
+        gles30::load_with(&mut load);
+        super::gles2_raw::load_with(&mut load);
+        gles11::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
         if !self.pvrtc_native_checked {
             self.pvrtc_native = detect_pvrtc_support();

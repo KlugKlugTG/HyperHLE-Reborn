@@ -18,6 +18,7 @@
 //! on macOS. It's also a version supported on various other OSes.
 //! It is therefore a convenient target for our implementation.
 
+use super::proc_addresses::ProcAddresses;
 use super::gl21compat_raw as gl21;
 use super::gl21compat_raw::types::*;
 use super::gles11_raw as gles11; // constants only
@@ -558,6 +559,7 @@ pub struct GLES1OnGL2Context {
     gl_ctx: GLContext,
     state: GLES1OnGL2State,
     is_loaded: bool,
+    proc_addresses: ProcAddresses,
 }
 
 /// Build the initial backend state. Centralised so both context constructors
@@ -591,6 +593,7 @@ impl GLESContext for GLES1OnGL2Context {
             gl_ctx: window.create_gl_context(GLVersion::GL21Compat)?,
             state: new_gles1_on_gl2_state(),
             is_loaded: false,
+            proc_addresses: ProcAddresses::default(),
         })
     }
 
@@ -607,7 +610,9 @@ impl GLESContext for GLES1OnGL2Context {
         unsafe {
             window.make_gl_context_current(&self.gl_ctx);
         }
-        gl21::load_with(|s| window.gl_get_proc_address(s));
+        let mut load = self.proc_addresses.loader(|s| window.gl_get_proc_address(s));
+        gl21::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
 
         crate::gles::CurrentGLES::ES1OnGL2(GLES1OnGL2 {
@@ -627,7 +632,9 @@ impl GLESContext for GLES1OnGL2Context {
         }
 
         make_current_fn(&self.gl_ctx);
-        gl21::load_with(loader_fn);
+        let mut load = self.proc_addresses.loader(&mut *loader_fn);
+        gl21::load_with(&mut load);
+        drop(load);
         self.is_loaded = true;
 
         crate::gles::CurrentGLES::ES1OnGL2(GLES1OnGL2 {
