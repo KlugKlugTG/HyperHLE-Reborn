@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- There is now only one `NSNumber` per boolean and per integer from -1 to 12, and it is never deallocated, like in Core Foundation. SpongeBob Tickler 2.0 stayed black after leaving the first scene. (#409)
 - Audio File Services now give games the original IMA4 packets of CAF and AIFF-C files instead of converted samples. Games with a decoder of their own waited forever at start-up, such as SpongeBob Diner Dash and SpongeBob Diner Dash Deluxe. (#409)
 - iOS: game icons in the library are now ordinary buttons, so that tapping one launches the game on iOS 15 as well. (#674)
 - The fixed-point calls of the OpenGL ES 1.1 translator (`glTexParameterx`, `glTexEnvx`, `glFogx`) no longer reject enumerants. The menu texts of Red Bull FMX were black boxes. (#672)

@@ -9569,6 +9569,33 @@ int test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings() {
   return 0;
 }
 
+// Core Foundation has one immortal object per boolean and per integer from -1
+// to 12. A game's animation context outlived its autorelease pool this way.
+// https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFNumber.c
+int test_NSNumber_shares_small_integers() {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSNumber *seven = [NSNumber numberWithInt:7];
+  NSNumber *yes = [NSNumber numberWithBool:YES];
+  int cf_value = 7;
+  CFNumberRef cf_seven =
+      CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &cf_value);
+  int ok = seven == [NSNumber numberWithInt:7] && (id)cf_seven == seven &&
+           yes == (id)kCFBooleanTrue && [NSNumber numberWithInt:0] != yes &&
+           [NSNumber numberWithInt:1] != yes;
+  CFRelease(cf_seven);
+  [pool drain];
+
+  pool = [NSAutoreleasePool new];
+  for (int i = 0; i < 100; i++)
+    [NSNumber numberWithInt:1000 + i];
+  ok = ok && [seven intValue] == 7 && [yes boolValue] &&
+       [[NSNumber numberWithInt:-1] intValue] == -1 &&
+       [[NSNumber numberWithInt:13] intValue] == 13 &&
+       [NSNumber numberWithFloat:7.0f] != seven;
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 int test_NSNumber_stringValue() {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
 
@@ -11147,6 +11174,7 @@ struct {
     FUNC_DEF(test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings),
     FUNC_DEF(test_AutoreleasePool),
     FUNC_DEF(test_UIColor_equality),
+    FUNC_DEF(test_NSNumber_shares_small_integers),
     FUNC_DEF(test_NSNumber_stringValue),
     FUNC_DEF(test_NSMethodSignature),
     FUNC_DEF(test_method_signature_of_missing_method),

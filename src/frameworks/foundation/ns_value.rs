@@ -38,7 +38,7 @@ use crate::frameworks::uikit::ui_geometry::UIOffset;
 use crate::mem::{ConstPtr, ConstVoidPtr, MutVoidPtr};
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, Class, ClassExports,
-    HostObject, NSZonePtr, SEL,
+    HostObject, NSZonePtr, ObjC, SEL,
 };
 use crate::Environment;
 use std::cmp::Ordering;
@@ -49,6 +49,8 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub struct State {
     encodings: HashMap<&'static str, ConstPtr<u8>>,
+    /// Shared `NSNumber`s, by type and value. See [init_number].
+    shared_numbers: HashMap<(std::mem::Discriminant<NSNumberHostObject>, i64), id>,
 }
 
 #[derive(Debug)]
@@ -115,6 +117,51 @@ impl Default for NSNumberHostObject {
     }
 }
 impl HostObject for NSNumberHostObject {}
+
+/// Finish an `NSNumber` initializer. Like in Core Foundation, there is only
+/// one object for each boolean and each integer from -1 to 12, and it is
+/// never deallocated. Apps depend on that by accident, for example when they
+/// pass a number as the `context:` of an animation, which isn't retained.
+/// <https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFNumber.c>
+fn init_number(env: &mut Environment, this: id, number: NSNumberHostObject) -> id {
+    let value = match number {
+        NSNumberHostObject::Bool(x) => Some(x.into()),
+        NSNumberHostObject::UnsignedLongLong(x) => x.try_into().ok(),
+        NSNumberHostObject::UnsignedInt(x) => Some(x.into()),
+        NSNumberHostObject::Int(x) => Some(x.into()),
+        NSNumberHostObject::LongLong(x) => Some(x),
+        NSNumberHostObject::Short(x) => Some(x.into()),
+        NSNumberHostObject::UnsignedShort(x) => Some(x.into()),
+        NSNumberHostObject::Char(x) => Some(x.into()),
+        NSNumberHostObject::Float(_) | NSNumberHostObject::Double(_) => None,
+    }
+    .filter(|value| (-1..=12).contains(value));
+    let class = env.objc.get_known_class("NSNumber", &mut env.mem);
+    let (Some(value), true) = (value, ObjC::read_isa(this, &env.mem) == class) else {
+        *env.objc.borrow_mut(this) = number;
+        return this;
+    };
+    release(env, this);
+    let key = (std::mem::discriminant(&number), value);
+    if let Some(&shared) = env
+        .framework_state
+        .foundation
+        .ns_value
+        .shared_numbers
+        .get(&key)
+    {
+        return shared;
+    }
+    let shared = env
+        .objc
+        .alloc_static_object(class, Box::new(number), &mut env.mem);
+    env.framework_state
+        .foundation
+        .ns_value
+        .shared_numbers
+        .insert(key, shared);
+    shared
+}
 
 impl NSNumberHostObject {
     fn as_bool(&self) -> bool {
@@ -814,104 +861,78 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)numberWithBool:(bool)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithBool:value];
     autorelease(env, new)
 }
 
 + (id)numberWithFloat:(f32)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithFloat:value];
     autorelease(env, new)
 }
 
 + (id)numberWithDouble:(f64)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithDouble:value];
     autorelease(env, new)
 }
 
 + (id)numberWithUnsignedInt:(u32)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithUnsignedInt:value];
     autorelease(env, new)
 }
 
 + (id)numberWithInt:(i32)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithInt:value];
     autorelease(env, new)
 }
 
 + (id)numberWithLong:(i32)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithLong:value];
     autorelease(env, new)
 }
 
 + (id)numberWithInteger:(NSInteger)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithInteger:value];
     autorelease(env, new)
 }
 
 + (id)numberWithUnsignedInteger:(NSUInteger)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithUnsignedInteger:value];
     autorelease(env, new)
 }
 
 + (id)numberWithLongLong:(i64)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithLongLong:value];
     autorelease(env, new)
 }
 
 + (id)numberWithUnsignedLongLong:(u64)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithUnsignedLongLong:value];
     autorelease(env, new)
 }
 
 + (id)numberWithShort:(i16)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithShort:value];
     autorelease(env, new)
 }
 
 + (id)numberWithUnsignedShort:(u16)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithUnsignedShort:value];
     autorelease(env, new)
 }
 
 + (id)numberWithChar:(i8)value {
-    // TODO: for greater efficiency we could return a static-lifetime value
-
     let new: id = msg![env; this alloc];
     let new: id = msg![env; new initWithChar:value];
     autorelease(env, new)
@@ -919,7 +940,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)numberWithUnsignedChar:(u8)value {
     let new: id = msg![env; this alloc];
-    *env.objc.borrow_mut(new) = NSNumberHostObject::Char(value as i8);
+    let new: id = msg![env; new initWithUnsignedChar:value];
     autorelease(env, new)
 }
 
@@ -936,13 +957,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Additional NSNumber inits
 
 - (id)initWithUnsignedChar:(u8)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Char(value as i8);
-    this
+    init_number(env, this, NSNumberHostObject::Char(value as i8))
 }
 
 - (id)initWithUnsignedLong:(u32)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::UnsignedInt(value);
-    this
+    init_number(env, this, NSNumberHostObject::UnsignedInt(value))
 }
 
 // MARK: - Additional accessors
@@ -1163,68 +1182,55 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithBool:(bool)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Bool(value);
-    this
+    init_number(env, this, NSNumberHostObject::Bool(value))
 }
 
 - (id)initWithFloat:(f32)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Float(value);
-    this
+    init_number(env, this, NSNumberHostObject::Float(value))
 }
 
 - (id)initWithDouble:(f64)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Double(value);
-    this
+    init_number(env, this, NSNumberHostObject::Double(value))
 }
 
 - (id)initWithLongLong:(i64)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::LongLong(value);
-    this
+    init_number(env, this, NSNumberHostObject::LongLong(value))
 }
 
 - (id)initWithUnsignedInt:(u32)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::UnsignedInt(value);
-    this
+    init_number(env, this, NSNumberHostObject::UnsignedInt(value))
 }
 
 - (id)initWithInt:(i32)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Int(value);
-    this
+    init_number(env, this, NSNumberHostObject::Int(value))
 }
 
 - (id)initWithLong:(i32)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Int(value);
-    this
+    init_number(env, this, NSNumberHostObject::Int(value))
 }
 
 - (id)initWithInteger:(NSInteger)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Int(value);
-    this
+    init_number(env, this, NSNumberHostObject::Int(value))
 }
 
 - (id)initWithUnsignedInteger:(NSUInteger)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::UnsignedInt(value);
-    this
+    init_number(env, this, NSNumberHostObject::UnsignedInt(value))
 }
 
 - (id)initWithUnsignedLongLong:(u64)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::UnsignedLongLong(value);
-    this
+    init_number(env, this, NSNumberHostObject::UnsignedLongLong(value))
 }
 
 - (id)initWithShort:(i16)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Short(value);
-    this
+    init_number(env, this, NSNumberHostObject::Short(value))
 }
 
 - (id)initWithUnsignedShort:(u16)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::UnsignedShort(value);
-    this
+    init_number(env, this, NSNumberHostObject::UnsignedShort(value))
 }
 
 - (id)initWithChar:(i8)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Char(value);
-    this
+    init_number(env, this, NSNumberHostObject::Char(value))
 }
 
 - (bool)boolValue {
@@ -1404,8 +1410,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 // key-value coding call these when animating geometry values.
 
 - (id)initWithCGFloat:(CGFloat)value {
-    *env.objc.borrow_mut(this) = NSNumberHostObject::Float(value);
-    this
+    init_number(env, this, NSNumberHostObject::Float(value))
 }
 
 - (f32)cgFloatValue {

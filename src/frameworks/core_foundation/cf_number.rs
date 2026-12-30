@@ -47,7 +47,6 @@ fn CFNumberCreate(
     type_: CFNumberType,
     value_ptr: ConstVoidPtr,
 ) -> CFNumberRef {
-    // TODO: unique some common numbers to improve performance
     if allocator != kCFAllocatorDefault && !env.mem.read(allocator).is_system_default() {
         log!(
             "Warning: CFNumberCreate: custom allocator {:?} is not supported; \
