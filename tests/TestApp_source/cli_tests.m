@@ -11969,6 +11969,23 @@ int test_UIWindow_lazy_root_view(void) {
   [plain release];
   [window release];
   [controller release];
+
+  // A window from a nib loads the view at once, but doesn't show it yet.
+  NSObject *owner = [NSObject new];
+  UIWindow *hidden = [[[NSBundle mainBundle] loadNibNamed:@"LaunchWindows"
+                                                    owner:owner
+                                                  options:nil] objectAtIndex:1];
+  plain = [[UIViewController alloc] initWithNibName:nil bundle:nil];
+  [hidden setRootViewController:plain];
+  if (result == 0 && (![plain isViewLoaded] || [[plain view] superview] != nil))
+    result = -5;
+  [hidden setHidden:NO];
+  if (result == 0 && [[plain view] superview] != hidden)
+    result = -6;
+  [hidden setHidden:YES];
+  [hidden setRootViewController:nil];
+  [plain release];
+  [owner release];
   [originalWindow makeKeyAndVisible];
   [originalWindow release];
   [pool drain];

@@ -175,7 +175,10 @@ fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool)
     let modern = uses_modern_rotation(env);
     let controller = ui_window::orientation_controller(env, window, modern);
     let view = if controller == nil { nil } else { super::ui_view_controller::loaded_view(env, controller) };
-    let active = (window, controller, view);
+    // The view gets its layout once it is in the window.
+    let installed = view != nil
+        && env.objc.borrow::<super::ui_view::UIViewHostObject>(view).superview == window;
+    let active = (window, controller, if installed { view } else { nil });
     if reason == Reason::Attach && env.framework_state.uikit.orientation.active_controller == Some(active) {
         return;
     }

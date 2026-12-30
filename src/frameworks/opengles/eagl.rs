@@ -1488,8 +1488,14 @@ pub const CLASSES: ClassExports = objc_classes! {
                 n
             );
         }
-        if n == 3000 && crate::env_flag_cached!("TOUCHHLE_TRACE_FRAME_CALLS") {
-            crate::dyld::TRACE_HOST_CALLS.store(400, Ordering::Relaxed);
+        // Diagnostics: the number of the frame whose host calls are logged.
+        static TRACED_FRAME: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        let traced_frame = TRACED_FRAME.get_or_init(|| {
+            let value = std::env::var("TOUCHHLE_TRACE_FRAME_CALLS").ok()?;
+            value.trim().parse().ok()
+        });
+        if *traced_frame == Some(n.into()) {
+            crate::dyld::TRACE_HOST_CALLS.store(4000, Ordering::Relaxed);
         }
     }
 

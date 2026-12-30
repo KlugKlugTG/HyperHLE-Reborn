@@ -1929,8 +1929,16 @@ impl Dyld {
                 log_dbg!("Call to host function, already linked: {}", symbol);
                 Self::record_host_call_symbol(symbol);
                 if TRACE_HOST_CALLS.load(std::sync::atomic::Ordering::Relaxed) > 0 {
-                    TRACE_HOST_CALLS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-                    log!("HOSTCALL {} lr={:#x}", symbol, cpu.regs()[14]);
+                    // Diagnostics: only log the functions with this prefix.
+                    static PREFIX: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+                    let prefix = PREFIX.get_or_init(|| {
+                        std::env::var("TOUCHHLE_TRACE_HOST_CALLS_PREFIX").unwrap_or_default()
+                    });
+                    if symbol.starts_with(prefix.as_str()) {
+                        TRACE_HOST_CALLS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+                        let regs = cpu.regs();
+                        log!("HOSTCALL {} lr={:#x} args={:x?}", symbol, regs[14], &regs[..4]);
+                    }
                 }
                 Some(f)
             }

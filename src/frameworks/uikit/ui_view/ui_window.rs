@@ -46,6 +46,8 @@ pub struct State {
     /// Hidden windows that don't show the view of their root view controller
     /// yet, with the number of subviews they had when it was set.
     pending_root_views: HashMap<id, usize>,
+    /// Weak references to the windows that came from a nib.
+    decoded_windows: std::collections::HashSet<id>,
 }
 
 impl State {
@@ -327,6 +329,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.decoded_windows.insert(this);
     state.bring_to_front(this);
     log_dbg!(
         "New window: {:?}. New list of all windows: {:?}",
@@ -344,7 +347,9 @@ pub const CLASSES: ClassExports = objc_classes! {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;
         }
     }
-    env.framework_state.uikit.ui_view.ui_window.pending_root_views.remove(&this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.pending_root_views.remove(&this);
+    state.decoded_windows.remove(&this);
     env.framework_state.uikit.ui_view.ui_window.levels.remove(&this);
     // Release the strong `rootViewController` reference, if any.
     if let Some(root_vc) = env
@@ -573,6 +578,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         // https://developer.apple.com/documentation/uikit/uiviewcontroller/view
         if hidden {
             state.pending_root_views.insert(this, subview_count);
+            // UIKit doesn't wait with a window that was made by a nib. It asks
+            // for the orientations first: 2K Drive computes its frame there,
+            // and needs the OpenGL context of the view right after this call.
+            if state.decoded_windows.contains(&this) {
+                ui_orientation::controller_attached(env, this);
+                let _: id = msg![env; view_controller view];
+            }
         } else {
             install_root_view(env, this);
         }
