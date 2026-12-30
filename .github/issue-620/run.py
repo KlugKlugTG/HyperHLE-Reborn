@@ -10,7 +10,7 @@ G = {
  "ben-1": ("talking-ben-1.1", None),
  "ben-3": ("talking-ben-the-dog-3.3", "Talking_Ben_the_Dog_3.3.ipa"),
  "santa": ("talking-santa-for-i-pad-hd-3.2.1", None),
- "ginger": ("talking-ginger-1.4", "Talking Ginger 1.4.ipa"),
+ "ginger": ("talking-ginger-v-1.0-oslik-ia", "Talking+Ginger-v1.0-Oslik+IA.ipa"),
  "gina": ("talking-gina-the-giraffe-for-iphone", "Talking Gina the Giraffe 2.0.ipa"),
  "tom": ("talking-tom-cat-for-iphone", "Talking Tom Cat 1.4.ipa"),
  "tom2": ("talking-tom-2-2.0-i-pad", "Talking Tom 2 2.0 iPad.ipa"),
@@ -78,26 +78,14 @@ sh("pactl", "set-default-sink", "speaker"); sh("pactl", "set-default-source", "m
 voice = subprocess.Popen(["bash", "-c", "while :; do paplay --device=voice /tmp/voice.wav; done"], start_new_session=True)
 def rec(dev, path): return subprocess.Popen(["parecord", "--device=" + dev, "--raw", "--rate=22050", "--format=s16le", "--channels=1", path])
 recs = [rec("speaker.monitor", "/tmp/speaker.pcm"), rec("voice.monitor", "/tmp/mic.pcm")]
-steps = {"ben-3": "14:- 5:- 60:- 80:- 40:0.5,0.33 6:0.5,0.33 6:0.5,0.79 14:- 30:-", "santa": "60:- 40:- 9:- 9:- 9:- 9:0.5,0.4 9:- 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
-os.environ["DISPLAY"] = ":99"
-xvfb = subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1280x1100x24"]); time.sleep(2)
-Path("/tmp/dialogs.sh").write_text("""first=
-while sleep 4; do
-  w=$(xdotool search --onlyvisible --name '.*' 2>/dev/null)
-  for i in $w; do [ -z "$first" ] && first=$i; done
-  n=$(echo "$w" | wc -w)
-  if [ $n -gt 1 ]; then for i in $w; do [ $i = $first ] || { echo "$(date +%T) dialog $i $(xdotool getwindowname $i) $(xdotool getwindowgeometry $i | tr '\\n' ' ')"; xdotool windowfocus $i key Return; }; done; fi
-done
-""")
-dialogs = subprocess.Popen(["bash", "/tmp/dialogs.sh"], stdout=open("/tmp/dialogs.log", "w"), stderr=subprocess.STDOUT)
-cmd = ["timeout", "--kill-after=5s", "560s", "python3", "dev-scripts/ai-tap-sequence.py",
+steps = {"ben-3": "14:0.2,0.15 5:0.2,0.15 60:- 80:- 40:0.5,0.33 6:0.5,0.79 14:0.2,0.12 20:- 30:-", "santa": "50:0.06,0.065 40:0.06,0.065 9:0.75,0.4 9:- 9:0.68,0.4 9:- 20:- 20:-", "rex": "14:- 14:- 14:- 5:0.5,0.4 4:0.12,0.9 6:0.9,0.9 14:-"}.get(game) or "14:- 14:- 14:- 14:- 6:0.5,0.55 6:- 14:-"
+cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x1100x24", "timeout", "--kill-after=5s", "560s", "python3", "dev-scripts/ai-tap-sequence.py",
        "/tmp/game.ipa", "--exe", str(Path("emulator/HyperHLE").resolve()), "--cwd", str(Path("emulator").resolve()), "--out", str(out / "shots")]
 for s in steps.split(): cmd += ["--step", s]
 cmd += ["--final-wait", "4", "--", "--no-error-popup", "--overlay=off"]
 env = dict(os.environ, ALSOFT_DRIVERS="pulse", LIBGL_ALWAYS_SOFTWARE="1", RUST_BACKTRACE="1", TOUCHHLE_FRAME_TIMES="1", **({"DIAG620": "audio"} if game in ("larry", "tom") else {"TOUCHHLE_PROFILE_RUNTIME": "1", "TOUCHHLE_TRACE_GUEST_THREADS": "1"} if game in ("ben-3", "rex", "tom2") else {}))
 with open(out / "tap.log", "w") as f: code = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
 for r in recs: r.terminate(); r.wait()
-dialogs.kill(); xvfb.kill(); print("DIALOGS", open("/tmp/dialogs.log").read()[-1500:])
 os.killpg(voice.pid, 15)
 def env_of(path):
     a = array("h"); a.frombytes(open(path, "rb").read()[: os.path.getsize(path) // 2 * 2]); W = 11025
