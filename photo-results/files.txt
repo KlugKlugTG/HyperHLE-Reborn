@@ -1,19 +1,19 @@
-total 908
-drwxrws--- 6 u0_a192 ext_data_rw   4096 2026-12-31 22:12 .
-drwxrws--- 3 u0_a192 ext_data_rw   4096 2026-12-31 22:11 ..
--rw-r----- 1 u0_a192 ext_data_rw   4096 2026-12-31 22:12 HyperHLE_achievements.sqlite3
--rw-r----- 1 u0_a192 ext_data_rw  32768 2026-12-31 22:12 HyperHLE_achievements.sqlite3-shm
--rw-r----- 1 u0_a192 ext_data_rw 189552 2026-12-31 22:12 HyperHLE_achievements.sqlite3-wal
--rw-r----- 1 u0_a192 ext_data_rw 122880 2026-12-31 22:12 HyperHLE_achievements.sqlite3.backup
-drwxrws--- 2 u0_a192 ext_data_rw   4096 2026-12-31 22:12 HyperHLE_apps
--rw-r--r-- 1 shell   ext_data_rw     10 2026-12-31 22:12 HyperHLE_auto_launch.txt
--rw-rw---- 1 u0_a192 ext_data_rw     93 2026-12-31 22:12 HyperHLE_last_app.txt
--rw-rw---- 1 u0_a192 ext_data_rw   9926 2026-12-31 22:12 HyperHLE_log.txt
--rw-rw---- 1 u0_a192 ext_data_rw   1078 2026-12-31 22:11 HyperHLE_options.txt
-drwxrws--- 3 u0_a192 ext_data_rw   4096 2026-12-31 22:12 HyperHLE_sandbox
-drwxrws--- 2 u0_a192 ext_data_rw   4096 2026-12-31 22:11 HyperHLE_sqlite
--rw-rw---- 1 u0_a192 ext_data_rw 361556 2026-12-31 22:11 HyperHLE_wallpaper.png
--rw-rw---- 1 u0_a192 ext_data_rw  53838 2026-12-31 22:11 OPTIONS_HELP.txt
--rw-rw---- 1 u0_a192 ext_data_rw  34308 2026-12-31 22:12 app_scan_cache.json
-drwxrws--- 2 u0_a192 ext_data_rw   4096 2026-12-31 22:12 image_cache
+total 948
+drwxrwsrwx 6 u0_a192 ext_data_rw   4096 2026-12-31 22:33 .
+drwxrwsrwx 3 u0_a192 ext_data_rw   4096 2026-12-31 22:32 ..
+-rw-rw-rw- 1 u0_a192 ext_data_rw   4096 2026-12-31 22:32 HyperHLE_achievements.sqlite3
+-rw-rw-rw- 1 u0_a192 ext_data_rw  32768 2026-12-31 22:33 HyperHLE_achievements.sqlite3-shm
+-rw-rw-rw- 1 u0_a192 ext_data_rw 222512 2026-12-31 22:33 HyperHLE_achievements.sqlite3-wal
+-rw-r----- 1 u0_a192 ext_data_rw 122880 2026-12-31 22:33 HyperHLE_achievements.sqlite3.backup
+drwxrwsrwx 2 u0_a192 ext_data_rw   4096 2026-12-31 22:32 HyperHLE_apps
+-rw-rw-rw- 1 u0_a192 root            10 2026-12-31 22:32 HyperHLE_auto_launch.txt
+-rw-rw---- 1 u0_a192 ext_data_rw     93 2026-12-31 22:32 HyperHLE_last_app.txt
+-rw-rw-rw- 1 u0_a192 ext_data_rw  17934 2026-12-31 22:33 HyperHLE_log.txt
+-rw-rw-rw- 1 u0_a192 ext_data_rw   1078 2026-12-31 22:32 HyperHLE_options.txt
+drwxrws--- 3 u0_a192 ext_data_rw   4096 2026-12-31 22:32 HyperHLE_sandbox
+drwxrwsrwx 2 u0_a192 ext_data_rw   4096 2026-12-31 22:32 HyperHLE_sqlite
+-rw-rw-rw- 1 u0_a192 ext_data_rw 361556 2026-12-31 22:32 HyperHLE_wallpaper.png
+-rw-rw-rw- 1 u0_a192 ext_data_rw  53838 2026-12-31 22:32 OPTIONS_HELP.txt
+-rw-rw-rw- 1 u0_a192 ext_data_rw  34308 2026-12-31 22:32 app_scan_cache.json
+drwxrws--- 2 u0_a192 ext_data_rw   4096 2026-12-31 22:32 image_cache
 photo at 270 400

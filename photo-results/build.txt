@@ -60,7 +60,7 @@ warning: unused dependency `gl_generator`
     |
 help: consider removing the dependency on `gl_generator`
 warning: `touchHLE` (manifest) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 28s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 35s
 
 > Task :app:mergeDebugJniLibFolders
 > Task :app:validateSigningDebug
@@ -79,7 +79,7 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 58s
+BUILD SUCCESSFUL in 5m 3s
 38 actionable tasks: 38 executed
    104096  1981-01-01 01:01   lib/arm64-v8a/libEGL_angle.so
     65184  1981-01-01 01:01   lib/arm64-v8a/libGLESv1_CM_angle.so
@@ -87,4 +87,4 @@ BUILD SUCCESSFUL in 4m 58s
    320592  1981-01-01 01:01   lib/arm64-v8a/libfeature_support_angle.so
   2601568  1981-01-01 01:01   lib/x86_64/libSDL2.so
   6447640  1981-01-01 01:01   lib/x86_64/libc++_shared.so
-398726880  1981-01-01 01:01   lib/x86_64/libtouchHLE.so
+398680264  1981-01-01 01:01   lib/x86_64/libtouchHLE.so

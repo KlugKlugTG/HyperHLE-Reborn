@@ -1,2 +1,2 @@
-Row: 0 _data=/storage/emulated/0/Pictures/photo.jpg
-Row: 1 _data=/storage/emulated/0/Pictures/Screenshots/Screenshot_20261231-221208.png
+Row: 0 _data=/storage/emulated/0/Pictures/Screenshots/Screenshot_20261231-223247.png
+Row: 1 _data=/storage/emulated/0/Pictures/photo.jpg
