@@ -279,7 +279,7 @@ async function profile() {
                 group(null, [
                     field({ label: "Name", name: "username", value: me.username, required: true, maxlength: 24 }),
                     field({ label: "About you", name: "bio", type: "area", value: me.bio, maxlength: 500 }),
-                ], "You can change your name three times a month. Your friends and results stay."),
+                ], "You can change your name three times a month. Your posts, followers and results stay."),
                 submit("Save"),
             ),
             group(null, [
@@ -296,10 +296,6 @@ async function privacy() {
         presence: "Online and current game",
         achievements: "Achievements and rankings",
         statistics: "Play time and scores",
-        friends: "Friends",
-        activity: "Activity and photos",
-        comments: "Who can comment",
-        messages: "Who can write to me",
     };
     return {
         title: "Privacy",
@@ -312,13 +308,12 @@ async function privacy() {
                     value: me.privacy[name],
                     options: [
                         ["public", "Members"],
-                        ["friends", "Friends"],
                         ["private", "Only me"],
                     ],
                     onchange: guard((value) => api.patch("/account", { privacy: { [name]: value } })),
                 }),
             ),
-            "Nothing is ever shown to people without an account here.",
+            "Your posts and comments are for all members. Nothing is ever shown to people without an account here.",
         ),
     };
 }
@@ -516,7 +511,7 @@ async function leave() {
             group(
                 null,
                 [field({ label: "Your name", name: "username", required: true, autocomplete: "off", placeholder: me.username })],
-                "This deletes your profile, achievements, scores, posts, photos and friendships from this server. Encrypted backups of the past keep them. What HyperHLE stored on your own devices stays there.",
+                "This deletes your profile, achievements, scores, posts and photos from this server. Encrypted backups of the past keep them. What HyperHLE stored on your own devices stays there.",
             ),
             submit("Delete Everything", "red"),
         ),

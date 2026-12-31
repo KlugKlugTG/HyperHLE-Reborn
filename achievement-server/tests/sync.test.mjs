@@ -177,8 +177,6 @@ test("points and completion", async () => {
     assert.deepEqual([page.points, summary.unlocked, summary.completed_games], [35, 3, 1]);
     assert.equal(summary.average_percent, 100);
     assert.equal(page.statistics.seconds, 600);
-    const kinds = (await alice.get("/activity")).map((post) => post.kind);
-    assert.deepEqual(kinds, ["completed", "unlock", "unlock"]);
     // The database has more points for it now.
     const data = gameFile();
     data.services.game_center.achievements[0].points = 20;
@@ -201,7 +199,7 @@ test("secrets stay secret", async () => {
     assert.equal((await alice.achievements()).get(SECRET).title, "Well Hidden");
     const shown = (await bob.achievements(alice.id)).get(SECRET);
     assert.ok(shown.secret);
-    for (const path of [`/games/${GAME}`, `/players/${alice.id}`, `/players/${alice.id}/achievements?game=${GAME}`, "/activity?all=1"]) {
+    for (const path of [`/games/${GAME}`, `/players/${alice.id}`, `/players/${alice.id}/achievements?game=${GAME}`]) {
         assert.ok(!JSON.stringify(await bob.get(path)).includes("Well Hidden"), path);
     }
 });
@@ -229,13 +227,16 @@ test("leaderboards", async () => {
         ],
     );
     assert.deepEqual([page.mine.rank, page.total], [3, 4]);
-    await alice.befriend(bob);
-    assert.equal((await alice.get(`${path}?friends=1`)).total, 2);
+    await alice.put(`/following/${bob.id}`);
+    assert.equal((await alice.get(`${path}?following=1`)).total, 2);
     // From long ago, and one that a cheat helped with.
     await bob.sync([score(100, { at: now() - 400 * DAY }), score(150, { assisted: true })]);
-    assert.equal((await alice.get(`${path}?friends=1`)).scores[0].value, "100");
-    assert.equal((await alice.get(`${path}?friends=1&period=season`)).scores[0].value, "9");
-    await alice.get(`${path}?period=century`, { status: 400 });
+    assert.equal((await alice.get(`${path}?following=1`)).scores[0].value, "100");
+    assert.equal((await alice.get(`${path}?following=1&period=season`)).scores[0].value, "9");
+    for (const wrong of ["century", "constructor"]) {
+        await alice.get(`${path}?period=${wrong}`, { status: 400 });
+        await alice.get(`/rankings/${wrong}`, { status: 404 });
+    }
     // Nobody saw these games running.
     assert.equal((await alice.get(`${path}?verified=1`)).total, 0);
     await server.sql("UPDATE leaderboards SET known = 1, lowest_first = 1 WHERE id = ?", board);
@@ -283,7 +284,7 @@ test("rankings and rarity", async () => {
     assert.equal((await people[1].get("/rankings/rare")).mine, null);
     for (const kind of ["points", "achievements", "completed", "playtime"]) {
         await first.get(`/rankings/${kind}`);
-        await first.get(`/rankings/${kind}?friends=1`);
+        await first.get(`/rankings/${kind}?following=1`);
     }
     for (const period of ["day", "week", "month", "season"]) {
         const { mine } = await first.get(`/rankings/achievements?period=${period}`);
@@ -327,14 +328,14 @@ test("signs of life and news", async () => {
     const bob = await server.person();
     const first = await alice.post("/presence", {});
     assert.deepEqual([first.notification, first.notifications, first.poll], [0, [], 20]);
-    await bob.put(`/friends/${alice.id}`);
+    await bob.put(`/following/${alice.id}`);
     const { notification, notifications, unread } = await alice.post("/presence", {
         game: GAME,
         notification: 0,
     });
-    assert.equal(notifications[0].kind, "friend_request");
+    assert.equal(notifications[0].kind, "follower");
     assert.equal(notifications[0].data.player.username, bob.name);
-    assert.deepEqual([unread.requests, unread.notifications], [1, 1]);
+    assert.equal(unread.notifications, 1);
     assert.deepEqual((await alice.post("/presence", { notification })).notifications, []);
     // A new device doesn't show the past.
     assert.deepEqual((await alice.post("/presence", {})).notifications, []);

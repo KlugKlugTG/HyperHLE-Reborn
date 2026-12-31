@@ -3,7 +3,8 @@
 import * as api from "./api.js";
 import { reload } from "./main.js";
 import { news } from "./notifications.js";
-import { drawPosts, reportThis } from "./social.js";
+import { drawPosts } from "./posts.js";
+import { reportThis } from "./social.js";
 import { bars } from "./chart.js";
 import {
     PROVIDERS, ago, avatar, button, confirm, date, duration, empty, group, h, icon, link, list, medal, percent, plural,
@@ -11,13 +12,13 @@ import {
 } from "./ui.js";
 
 export async function home() {
-    const [me, posts, announcements, friends] = await Promise.all([
+    const [me, posts, announcements, people] = await Promise.all([
         api.get(`/players/${api.user.id}`),
-        api.get("/activity?all=1"),
+        api.get("/posts"),
         api.get("/announcements"),
-        api.get("/friends"),
+        api.get("/following"),
     ]);
-    const online = friends.friends.filter((row) => row.player.online);
+    const online = people.following.filter((player) => player.online);
     const count = (image, number, text, href) =>
         h("a", { class: "tile", href }, icon(image), h("b", {}, number.toLocaleString()), h("span", {}, text));
     return {
@@ -37,8 +38,8 @@ export async function home() {
                 { class: "tiles" },
                 count("trophy", me.achievements.unlocked, "Achievements", link("achievements")),
                 count("ranking", me.points, "Points", link("leaderboards")),
-                count("friends", online.length, "Friends online", link("friends")),
-                count("messages", news.unread.messages, "New messages", link("messages")),
+                count("friends", people.followers.length, "Followers", link("following")),
+                count("bell", news.unread.notifications, "Notifications", link("notifications")),
             ),
             announcements.length > 0 &&
                 group(
@@ -47,9 +48,9 @@ export async function home() {
                         h("div", { class: "row text" }, h("b", {}, title), h("small", {}, date(at)), h("p", {}, text)),
                     ),
                 ),
-            online.length > 0 && group("Online", online.slice(0, 5).map((entry) => playerRow(entry.player))),
-            h("h2", { class: "over" }, "What everybody does"),
-            posts.length ? drawPosts(posts) : empty("Nothing yet. Play something with HyperHLE, or write a post."),
+            online.length > 0 && group("Online", online.slice(0, 5).map((player) => playerRow(player))),
+            h("h2", { class: "over" }, "Hot posts"),
+            posts.length ? drawPosts(posts) : empty("None yet. Write the first one!"),
         ],
     };
 }
@@ -72,38 +73,27 @@ export const me = () => profile(api.user.id);
 
 export async function profile(who) {
     const player = await api.get(`/players/${encodeURIComponent(who === "me" ? api.user.id : who)}`);
-    const { achievements, statistics, friends, relation } = player;
+    const { achievements, statistics } = player;
     const path = (part) => link("player", player.id, part);
     const act = (change) => async () => {
         await change();
         await reload();
     };
-    const friendship = () => {
-        if (player.friend) return ["Remove Friend", act(async () => (await confirm("Remove friend?", player.username, "Remove")) && api.remove(`/friends/${player.id}`)), "red"];
-        if (relation.asks) return ["Accept Friend Request", act(() => api.put(`/friends/${player.id}`)), "blue"];
-        if (relation.asked) return ["Take Back Friend Request", act(() => api.remove(`/friends/${player.id}`))];
-        return ["Add Friend", act(() => api.put(`/friends/${player.id}`)), "blue"];
-    };
-    const talk = async () => {
-        const { id } = await api.post("/conversations", { players: [player.id] });
-        location.hash = link("messages", id);
-    };
+    const follow = player.following
+        ? ["Unfollow", act(() => api.remove(`/following/${player.id}`))]
+        : ["Follow", act(() => api.put(`/following/${player.id}`)), "blue"];
     const block = act(async () => {
-        const text = "You then don't see each other anymore, and can't write to each other.";
+        const text = "You then don't see each other or each other's posts anymore.";
         if (!(await confirm(`Block ${player.username}?`, text, "Block"))) return;
         await api.put(`/blocked/${player.id}`);
-        location.hash = link("friends");
+        location.hash = link("search");
     });
     const actions = () =>
         sheet(player.username, [
-            friendship(),
-            player.may_message && ["Send Message", talk],
-            relation.following
-                ? ["Unfollow", act(() => api.remove(`/following/${player.id}`))]
-                : ["Follow", act(() => api.put(`/following/${player.id}`))],
+            follow,
             ["Report", () => reportThis("user", player.id)],
             ["Block", block, "red"],
-        ].filter(Boolean));
+        ]);
     return {
         title: player.is_me ? "My Profile" : player.username,
         root: who === api.user.id,
@@ -127,7 +117,7 @@ export async function profile(who) {
             ),
             player.badges.length > 0 &&
                 h("div", { class: "badges" }, player.badges.map(({ title, text, color }) => h("span", { class: `ribbon ${color}`, title: text }, title))),
-            !player.is_me && !player.friend && button(friendship()[0], friendship()[1], friendship()[2]),
+            !player.is_me && button(...follow),
             player.private && empty("This profile is private."),
             achievements &&
                 h(
@@ -145,7 +135,9 @@ export async function profile(who) {
                     achievements && row({ title: "Games", href: path("games"), left: icon("games") }),
                     achievements && !player.is_me && row({ title: "Compare with me", href: path("compare"), left: icon("ranking") }),
                     statistics && row({ title: "Best scores", href: path("scores"), left: icon("trophy") }),
-                    row({ title: "Comments", href: path("comments"), left: icon("messages") }),
+                    row({ title: "Posts", value: player.posts, href: path("posts"), left: icon("messages") }),
+                    row({ title: "Karma", value: player.karma.toLocaleString(), left: icon("statistics") }),
+                    row({ title: "Followers", value: player.followers, left: icon("friends"), href: player.is_me ? link("following") : undefined }),
                 ]),
             player.favorite_games?.length > 0 &&
                 group("Favorite games", player.favorite_games.map(({ id, name }) => row({ title: name, href: link("game", id), left: icon("games") }))),
@@ -160,8 +152,6 @@ export async function profile(who) {
                 ]),
                 statistics.days.length > 0 && bars("Last 30 days", statistics.days),
             ],
-            friends && list(`Friends (${friends.length})`, friends.slice(0, 12).map((entry) => playerRow(entry.player)), "None yet"),
-            player.activity?.length > 0 && [h("h2", { class: "over" }, "Activity"), drawPosts(player.activity)],
         ],
     };
 }

@@ -399,7 +399,6 @@ route("POST", "/v1/admin/reports/:", async (c, part) => {
 const CONTENT: Record<string, [string, string]> = {
     post: ["posts", "user_id"],
     comment: ["comments", "author"],
-    message: ["messages", "author"],
 };
 /** Hides something from everybody, or shows it again. */
 route("POST", "/v1/admin/content/:/:", async (c, kind, part) => {
@@ -603,13 +602,13 @@ const SETTINGS = {
     maintenance: [flag, "administrator"],
     rules: [text(0, 20_000), "administrator"],
     challenges: [flag, "administrator"],
-    messages: [flag, "administrator"],
+    posts: [flag, "administrator"],
     registration: [choice("open", "invitation", "closed"), "owner"],
 } as const;
 
 route("GET", "/v1/admin/settings", async (c) => {
     await c.require("administrator");
-    const defaults = { maintenance: false, rules: "", challenges: true, messages: true };
+    const defaults = { maintenance: false, rules: "", challenges: true, posts: true };
     const rows = await c.db.all("SELECT * FROM settings");
     const set = rows
         .filter((row) => Object.hasOwn(SETTINGS, row.key))

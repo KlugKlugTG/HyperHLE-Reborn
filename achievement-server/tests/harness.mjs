@@ -177,10 +177,6 @@ export class Person {
     sync(events = [], cursor = 0, options) {
         return this.post("/sync", { cursor, events }, options);
     }
-    async befriend(other) {
-        await this.put(`/friends/${other.id}`);
-        await other.put(`/friends/${this.id}`);
-    }
     async achievements(who = this.id, game = GAME) {
         const rows = await this.get(`/players/${who}/achievements?game=${game}`);
         return new Map(rows.map((row) => [row.id, row]));

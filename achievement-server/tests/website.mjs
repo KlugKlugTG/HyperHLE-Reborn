@@ -58,7 +58,8 @@ before(async () => {
     server = await start({ vars: { PUBLIC_URL: address } });
     await server.open();
     [ada, bob] = [await server.person("Ada"), await server.person("Bob")];
-    await ada.befriend(bob);
+    await ada.put(`/following/${bob.id}`);
+    await bob.put(`/following/${ada.id}`);
     mod = await server.staff("administrator");
     await mod.put("/admin/metadata", { data: gameData() });
     for (const [person, value] of [[ada, 1200], [bob, 900], [mod, 77]]) {
@@ -154,8 +155,8 @@ test("an account made in the browser works again after a restart", async () => {
 
 const PAGES = [
     ["", "HyperHLE"], ["me", "My Profile"], ["games", "Games"], [`game/${GAME}`, null], [`game/${GAME}/board/game_center/board`, null],
-    ["achievements", "Achievements"], ["leaderboards", "Leaderboards"], ["challenges", "Challenges"], ["friends", "Friends"],
-    ["activity", "Activity"], ["messages", "Messages"], ["notifications", "Notifications"], ["statistics", "Statistics"],
+    ["achievements", "Achievements"], ["leaderboards", "Leaderboards"], ["challenges", "Challenges"], ["posts", "Posts"], ["following", "Following"],
+    ["notifications", "Notifications"], ["statistics", "Statistics"],
     ["search", "Search"], ["settings", "Settings"], ["settings/profile", "Profile"], ["settings/privacy", "Privacy"],
     ["settings/security", "Security"], ["settings/devices", "Devices"], ["settings/appeal", "Decisions"],
     ["settings/contribute", "Achievement Database"], ["settings/leave", "Delete Account"], ["link", "Connect HyperHLE"],
@@ -196,15 +197,22 @@ async function visit(page, paths, name) {
 }
 
 test("every page, on a computer and on a phone", async () => {
-    await ada.post("/activity", { text: "<b>Hello</b> & good evening" });
-    await ada.sync([]);
-    await bob.post(`/players/${ada.id}/comments`, { text: "Nice!" });
+    const heading = "<b>Hello</b> & good evening";
+    const text = "Look at https://example.org/a?b=1. <script>alert(1)</script>";
+    const { id } = await ada.post("/posts", { title: heading, text, game: GAME });
+    const say = async (person, text, parent) =>
+        (await person.post(`/posts/${id}/comments`, { text, ...(parent ? { parent } : {}) })).id;
+    const first = await say(bob, "Nice!");
+    const second = await say(ada, "Thank you. ".repeat(20), first);
+    await say(mod, "Really", second);
+    await say(mod, "Something else");
     const page = await as(ada);
-    const paths = (other) => [...PAGES, [`player/${other.id}`, other.name], ...["games", "compare", "scores", "comments", `game/${GAME}`].map((part) => [`player/${other.id}/${part}`, null])];
+    const paths = (other) => [...PAGES, [`post/${id}`, "Post"], [`player/${other.id}`, other.name], ...["games", "compare", "scores", "posts", `game/${GAME}`].map((part) => [`player/${other.id}/${part}`, null])];
     await visit(page, paths(bob), "computer");
     // Someone's text is text.
-    await go(page, "activity");
-    assert.match(await page.textContent(".post"), /<b>Hello<\/b>/);
+    await go(page, "posts");
+    assert.match(await page.textContent(".post"), /<b>Hello<\/b>.*<script>/);
+    assert.equal(await page.getAttribute(".post p a", "href"), "https://example.org/a?b=1");
     // Nothing of the administration is shown to members, or given to them.
     assert.equal(await page.locator("text=Administration").count(), 0);
     await go(page, "admin");
@@ -242,15 +250,16 @@ test("a photo becomes a small WebP, also without the help of the browser", async
             for (let i = 0; i < bytes.length; i += 30000) text += String.fromCharCode(...bytes.subarray(i, i + 30000));
             return btoa(text);
         });
-        await go(page, "activity");
+        await go(page, "posts");
         await page.click("text=Write");
         const chooser = page.waitForEvent("filechooser");
         await page.click("text=Add a Photo");
         await (await chooser).setFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(photo, "base64") });
         await page.waitForSelector(".preview img", { timeout: 60_000 });
-        await page.fill(".modal textarea", "A photo");
+        await page.fill(".modal [name=title]", "A photo");
         await shoot(page, "write");
         await page.click(".modal .done");
+        await page.waitForURL(/#\/post\//);
         await page.waitForFunction(() => document.querySelector(".photo")?.naturalWidth > 0);
         const [image] = await server.sql("SELECT * FROM images ORDER BY rowid DESC LIMIT 1");
         assert.ok(image.bytes <= 300 * 1024 && image.bytes > 20_000, String(image.bytes));
@@ -265,33 +274,45 @@ test("a photo becomes a small WebP, also without the help of the browser", async
     }
 });
 
-test("members write to each other and see it without a reload", async () => {
+test("votes, answers and following", async () => {
     const [one, two] = [await as(ada), await as(bob)];
-    await go(one, `player/${bob.id}`);
-    await one.click(".page > header button");
-    await one.click("text=Send Message");
-    await one.waitForSelector(".writer");
-    await one.fill(".writer textarea", "Are you there?");
-    await one.press(".writer textarea", "Enter");
-    await one.waitForSelector(".bubble.mine");
-    await go(two, "messages");
-    await two.click("text=Are you there?");
-    await two.waitForSelector(".bubble");
-    await two.fill(".writer textarea", "Yes!");
-    await two.click(".writer .button");
-    await one.waitForSelector(".bubble:not(.mine)", { timeout: 15_000 });
-    await shoot(one, "chat");
-    // Likes stay.
-    await go(two, "activity");
-    await two.click("[aria-label=like]");
-    await two.waitForSelector("[aria-label=like][aria-pressed=true]");
-    await two.reload();
-    await two.waitForSelector("[aria-label=like][aria-pressed=true]");
-    // Something from someone else comes as a banner.
-    await mod.put(`/friends/${ada.id}`);
+    await go(two, "posts");
+    await two.click("text=Write");
+    await two.fill(".modal [name=title]", "My first post");
+    await two.fill(".modal textarea", "Hello everybody");
+    await two.click(".modal .done");
+    await two.waitForSelector("h3:has-text('My first post')");
+    // Those who follow the author hear of it.
     await one.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-    await one.waitForSelector(".banner");
+    await one.click(".banner");
+    await one.waitForSelector("h3:has-text('My first post')");
     await shoot(one, "banner");
+    const score = () => one.textContent(".post .votes b");
+    assert.equal(await score(), "1");
+    await one.click(".post [aria-label='Vote up']");
+    await one.waitForSelector(".post .up[aria-pressed=true]");
+    assert.equal(await score(), "2");
+    await one.fill("form textarea", "Welcome!");
+    await one.click("form .button");
+    await one.waitForSelector(".comment p:has-text('Welcome!')");
+    await two.reload();
+    await two.waitForSelector(".comment");
+    assert.equal(await two.textContent(".post .votes b"), "2");
+    await two.click("text=Answer");
+    await two.fill(".answer textarea", "Thanks!");
+    await two.click(".answer .blue");
+    await two.waitForSelector(".answers .comment p:has-text('Thanks!')");
+    await shoot(two, "comments");
+    // Votes stay, on every device.
+    await one.reload();
+    await one.waitForSelector(".post .up[aria-pressed=true]");
+    await one.click(".comment .dots >> nth=0");
+    await one.click(".sheet >> text=Delete");
+    await one.waitForSelector("em:has-text('Deleted')");
+    assert.ok(await one.isVisible("text=Thanks!"));
+    await go(one, `player/${mod.id}`);
+    await one.click("text=Follow");
+    await one.waitForSelector("text=Unfollow");
     await one.context().close();
     await two.context().close();
 });
@@ -322,7 +343,7 @@ test("an administrator sees everything and decides", async () => {
     await page.fill(".alert [name=reason]", "A test");
     await page.click(".alert .strong");
     await page.waitForSelector("text=Muted");
-    await bob.post("/activity", { text: "No" }, { status: 403 });
+    await bob.post("/posts", { title: "No" }, { status: 403 });
     await go(page, "admin/invitations");
     await page.click(".page > header button");
     await page.fill(".alert [name=note]", "Linus");

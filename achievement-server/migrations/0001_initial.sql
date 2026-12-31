@@ -19,7 +19,7 @@ CREATE TABLE users (
     verified INTEGER NOT NULL DEFAULT 0,
     bio TEXT NOT NULL DEFAULT '',
     avatar TEXT,
-    -- {"section": "public" | "friends" | "private"}. "public" is all members.
+    -- {"section": "public" | "private"}. "public" is all members.
     privacy TEXT NOT NULL DEFAULT '{}',
     invisible INTEGER NOT NULL DEFAULT 0,
     favorite_games TEXT NOT NULL DEFAULT '[]',
@@ -266,26 +266,15 @@ CREATE TABLE plays (
 CREATE INDEX plays_user ON plays (user_id, game);
 CREATE INDEX plays_game ON plays (game);
 
--- The social network
+-- Posts
 
-CREATE TABLE friendships (
-    user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    friend_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    since INTEGER NOT NULL,
-    PRIMARY KEY (user_id, friend_id)
-) WITHOUT ROWID;
-CREATE TABLE friend_requests (
-    sender TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    receiver TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    at INTEGER NOT NULL,
-    PRIMARY KEY (sender, receiver)
-) WITHOUT ROWID;
 CREATE TABLE follows (
     follower TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
     followed TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
     at INTEGER NOT NULL,
     PRIMARY KEY (follower, followed)
 ) WITHOUT ROWID;
+CREATE INDEX follows_followed ON follows (followed);
 CREATE TABLE blocks (
     blocker TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
     blocked TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
@@ -295,60 +284,52 @@ CREATE TABLE blocks (
 CREATE TABLE posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('unlock', 'completed', 'friend', 'text')),
+    title TEXT NOT NULL,
+    text TEXT NOT NULL DEFAULT '',
     game TEXT,
     image TEXT REFERENCES images ON DELETE SET NULL,
-    data TEXT NOT NULL DEFAULT '{}',
     at INTEGER NOT NULL,
+    edited_at INTEGER,
+    -- Counted from "post_votes", and the place that follows: see src/posts.ts.
+    ups INTEGER NOT NULL DEFAULT 0,
+    downs INTEGER NOT NULL DEFAULT 0,
+    hot REAL NOT NULL,
+    -- By a moderator.
     removed INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX posts_user ON posts (user_id, id);
-CREATE TABLE comments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    author TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    -- One of them: a profile or a post.
-    profile TEXT REFERENCES users ON DELETE CASCADE,
-    post INTEGER REFERENCES posts ON DELETE CASCADE,
-    text TEXT NOT NULL,
-    at INTEGER NOT NULL,
-    removed INTEGER NOT NULL DEFAULT 0,
-    CHECK ((profile IS NULL) <> (post IS NULL))
-);
-CREATE INDEX comments_profile ON comments (profile, id);
-CREATE INDEX comments_post ON comments (post, id);
-CREATE TABLE reactions (
-    user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+CREATE INDEX posts_hot ON posts (hot);
+CREATE INDEX posts_game ON posts (game, id);
+CREATE TABLE post_votes (
     post INTEGER NOT NULL REFERENCES posts ON DELETE CASCADE,
-    kind TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+    value INTEGER NOT NULL CHECK (value IN (-1, 1)),
     PRIMARY KEY (post, user_id)
 ) WITHOUT ROWID;
-
-CREATE TABLE conversations (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL DEFAULT '',
-    -- For a conversation of two: both, sorted. It exists only once.
-    pair TEXT UNIQUE,
-    updated_at INTEGER NOT NULL
-);
-CREATE TABLE members (
-    conversation TEXT NOT NULL REFERENCES conversations ON DELETE CASCADE,
-    user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
-    -- The last message that this member has seen.
-    seen INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (conversation, user_id)
-) WITHOUT ROWID;
-CREATE INDEX members_user ON members (user_id);
-CREATE TABLE messages (
+CREATE TABLE comments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    conversation TEXT NOT NULL REFERENCES conversations ON DELETE CASCADE,
+    post INTEGER NOT NULL REFERENCES posts ON DELETE CASCADE,
+    -- The comment that it answers.
+    parent INTEGER REFERENCES comments ON DELETE CASCADE,
+    depth INTEGER NOT NULL DEFAULT 0,
     author TEXT REFERENCES users ON DELETE SET NULL,
     text TEXT NOT NULL,
-    -- An invitation to play this game.
-    game TEXT,
     at INTEGER NOT NULL,
-    removed INTEGER NOT NULL DEFAULT 0
+    edited_at INTEGER,
+    ups INTEGER NOT NULL DEFAULT 0,
+    downs INTEGER NOT NULL DEFAULT 0,
+    -- By a moderator, or by the author, which also empties the text.
+    removed INTEGER NOT NULL DEFAULT 0,
+    deleted INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX messages_conversation ON messages (conversation, id);
+CREATE INDEX comments_post ON comments (post, id);
+CREATE INDEX comments_author ON comments (author);
+CREATE TABLE comment_votes (
+    comment INTEGER NOT NULL REFERENCES comments ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+    value INTEGER NOT NULL CHECK (value IN (-1, 1)),
+    PRIMARY KEY (comment, user_id)
+) WITHOUT ROWID;
 
 CREATE TABLE challenges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -387,7 +368,7 @@ CREATE INDEX notifications_user ON notifications (user_id, id);
 CREATE TABLE reports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     reporter TEXT REFERENCES users ON DELETE SET NULL,
-    target_kind TEXT NOT NULL CHECK (target_kind IN ('user', 'post', 'comment', 'message')),
+    target_kind TEXT NOT NULL CHECK (target_kind IN ('user', 'post', 'comment')),
     target TEXT NOT NULL,
     owner TEXT,
     reason TEXT NOT NULL,

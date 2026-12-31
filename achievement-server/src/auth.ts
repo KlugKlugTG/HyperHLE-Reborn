@@ -56,10 +56,6 @@ export const DEFAULT_PRIVACY: Record<string, string> = {
     presence: "public",
     achievements: "public",
     statistics: "public",
-    friends: "public",
-    activity: "public",
-    comments: "public",
-    messages: "public",
 };
 
 const device = shape({ id: text(1, 64), name: text(1, 100) });
@@ -494,7 +490,7 @@ async function account(c: Context, me: Player): Promise<Row> {
 }
 route("GET", "/v1/account", async (c) => account(c, await c.me(true)));
 
-const visibility = maybe(choice("public", "friends", "private"));
+const visibility = maybe(choice("public", "private"));
 const privacy = shape(
     Object.fromEntries(Object.keys(DEFAULT_PRIVACY).map((name) => [name, visibility])),
 );
@@ -659,14 +655,13 @@ const EXPORT: Record<string, string> = {
     events: `uuid, kind, game, version, provider, subject, CAST(value AS TEXT) AS value, at,
         assisted, status, received_at FROM events WHERE user_id`,
     images: "id, kind, bytes, width, height, at FROM images WHERE user_id",
-    friends: `u.username, f.since FROM friendships f JOIN users u ON u.id = f.friend_id
-        WHERE f.user_id`,
     following: "u.username FROM follows f JOIN users u ON u.id = f.followed WHERE f.follower",
     blocked: "u.username FROM blocks b JOIN users u ON u.id = b.blocked WHERE b.blocker",
-    posts: "id, kind, game, image, data, at, removed FROM posts WHERE user_id",
-    comments: "text, at, removed FROM comments WHERE author",
-    reactions: "post, kind FROM reactions WHERE user_id",
-    messages: "conversation, text, game, at, removed FROM messages WHERE author",
+    posts: "id, title, text, game, image, at, edited_at, ups, downs, removed FROM posts WHERE user_id",
+    comments: `id, post, parent, text, at, edited_at, ups, downs, removed FROM comments
+        WHERE NOT deleted AND author`,
+    post_votes: "post, value FROM post_votes WHERE user_id",
+    comment_votes: "comment, value FROM comment_votes WHERE user_id",
     notifications: "kind, data, at FROM notifications WHERE user_id",
     sanctions: "kind, reason, at, until, lifted_at FROM sanctions WHERE user_id",
     reports: "target_kind, reason, text, at, status FROM reports WHERE reporter",

@@ -5,20 +5,20 @@ import { avatar, icon, link } from "./ui.js";
 /** What the server told last. */
 export const news = {
     last: null,
-    unread: { notifications: 0, requests: 0, messages: 0 },
+    unread: { notifications: 0 },
     poll: 20,
 };
 
 const SANCTIONS = {
     warning: "a warning",
     mute: "You can't write for now",
-    social: "Social features are off for you",
+    social: "Posts, votes and following are off for you",
     leaderboards: "You are not in leaderboards",
     suspension: "Your account is suspended",
     ban: "Your account is banned",
 };
 export const sanctionName = (kind) =>
-    ({ warning: "Warning", mute: "Muted", social: "No social features", leaderboards: "Not in leaderboards", suspension: "Suspended", ban: "Banned" })[kind] ?? kind;
+    ({ warning: "Warning", mute: "Muted", social: "No posts and votes", leaderboards: "Not in leaderboards", suspension: "Suspended", ban: "Banned" })[kind] ?? kind;
 
 /** {title, text, href, left} */
 export function notificationText({ kind, data }) {
@@ -27,16 +27,14 @@ export function notificationText({ kind, data }) {
     const system = (title, text, href, image = "bell") => ({ title, text, href, left: icon(image) });
     const post = data.post && link("post", data.post);
     switch (kind) {
-        case "friend_request":
-            return from("Friend request", name, link("friends"));
-        case "friend_accepted":
-            return from("New friend", `${name} is your friend now`, link("player", data.player.id));
         case "follower":
             return from("New follower", name, link("player", data.player.id));
-        case "reaction":
-            return from("Reaction", `${name} reacted to your post`, post);
+        case "post":
+            return from(`New post from ${name}`, data.title, post);
         case "comment":
-            return from(`${name} wrote`, data.text, post ?? link("player", "me", "comments"));
+            return from(`${name} commented`, data.text, post);
+        case "answer":
+            return from(`${name} answered you`, data.text, post);
         case "sanction":
             return system(data.what === "warning" ? "You got a warning" : SANCTIONS[data.what], data.reason, link("settings", "appeal"), "admin");
         case "sanction_lifted":

@@ -18,7 +18,7 @@ import {
     shape,
     text,
 } from "./http";
-import { announce, unread } from "./social";
+import { unread } from "./social";
 import { recount, updateTotals } from "./totals";
 import { economy } from "./usage";
 import { BURST, type Event, oddScore, refusal, status } from "./validation";
@@ -198,7 +198,7 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
         );
     }
 
-    const results = await c.db.batch([
+    await c.db.batch([
         c.db.query(
             `INSERT OR IGNORE INTO games (id, name)
              SELECT DISTINCT game, game FROM (${from("game")})`,
@@ -290,27 +290,9 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             events,
             me.id,
         ),
-        c.db.query(
-            `SELECT p.game, p.provider, p.achievement AS subject, d.title, d.points, d.hidden
-             FROM progress p JOIN definitions d ON d.game = p.game AND d.provider = p.provider
-                 AND d.id = p.achievement
-             WHERE p.user_id = ? AND p.unlocked_at IS NOT NULL AND NOT p.removed
-                 AND p.suspicion = '' AND p.status <> 'imported'`,
-            me.id,
-        ),
     ]);
-    const unlocks = new Map<string, Row[]>();
-    for (const row of results.at(-1)!.results) {
-        if (had.has(subjectOf(row))) continue;
-        const { game, provider, subject, points } = row;
-        // Others read this who don't have it yet.
-        const title = row.hidden ? "" : row.title;
-        const unlock = { provider, id: subject, title, secret: !!row.hidden, points };
-        unlocks.set(game, [...(unlocks.get(game) ?? []), unlock]);
-    }
     await c.db.batch(recount(c.db, [...new Set(events.map((event) => event.game))]));
-    const completed = await updateTotals(c.db, me.id);
-    await announce(c, me, unlocks, completed);
+    await updateTotals(c.db, me.id);
 }
 
 /** Tells that the player is there, and what is new for them. Clients ask this

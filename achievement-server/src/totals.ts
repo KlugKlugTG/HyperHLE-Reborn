@@ -1,7 +1,7 @@
 /** Sums for profiles, rankings and rarity, so that those don't add up
  * everything at each request. */
 
-import type { Database, Row } from "./db";
+import type { Database } from "./db";
 
 /** What counts for rankings. */
 export const COUNTS =
@@ -38,19 +38,15 @@ export function recount(db: Database, games: string[]): D1PreparedStatement[] {
     ];
 }
 
-/** Returns the games that the player has completed now. */
-export async function updateTotals(db: Database, user: string): Promise<Row[]> {
-    const before = await db.value("SELECT completed_games FROM users WHERE id = ?", user);
+export async function updateTotals(db: Database, user: string): Promise<void> {
     const games = await db.all(
         // A game is complete with all achievements of one service: it may have
         // changed from one to another.
-        `SELECT id, min(at) AS at FROM (
-             SELECT d.game AS id, max(p.unlocked_at) AS at FROM definitions d
-             LEFT JOIN progress p ON p.user_id = ?1 AND p.game = d.game
-                 AND p.provider = d.provider AND p.achievement = d.id AND ${COUNTS}
-             WHERE d.known AND d.game IN (SELECT game FROM progress WHERE user_id = ?1)
-             GROUP BY d.game, d.provider HAVING count(*) = count(p.achievement))
-         GROUP BY id ORDER BY at DESC`,
+        `SELECT DISTINCT d.game FROM definitions d
+         LEFT JOIN progress p ON p.user_id = ?1 AND p.game = d.game
+             AND p.provider = d.provider AND p.achievement = d.id AND ${COUNTS}
+         WHERE d.known AND d.game IN (SELECT game FROM progress WHERE user_id = ?1)
+         GROUP BY d.game, d.provider HAVING count(*) = count(p.achievement)`,
         user,
     );
     await db.run(
@@ -66,7 +62,6 @@ export async function updateTotals(db: Database, user: string): Promise<Row[]> {
         user,
         games.length,
     );
-    return games.slice(0, Math.max(0, games.length - before));
 }
 
 /** Photos have to be removed before: see src/images.ts. */
@@ -82,6 +77,8 @@ export async function deleteUser(
     );
     await db.batch([
         ...more,
+        // What others answered stays, below a gap.
+        db.query("UPDATE comments SET text = '', deleted = 1 WHERE author = ?", user),
         db.query("DELETE FROM users WHERE id = ?", user),
         ...recount(
             db,

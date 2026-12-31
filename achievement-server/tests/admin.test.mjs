@@ -114,7 +114,7 @@ test("sanctions and appeals", async () => {
         moderator.post(`/admin/users/${alice.id}/sanctions`, { reason, ...body }, { status });
     await punish({ kind: "mute", reason: "" }, 400);
     await punish({ kind: "mute", hours: 2 });
-    const refused = await alice.post("/activity", { text: "Hi" }, { status: 403 });
+    const refused = await alice.post("/posts", { title: "Hi" }, { status: 403 });
     assert.equal(refused.error, "restricted");
     const headers = { "content-type": "image/webp" };
     await alice.post("/images", webp(), { headers, status: 403 });
@@ -132,9 +132,9 @@ test("sanctions and appeals", async () => {
     const body = { granted: true, reason };
     await moderator.post(`/admin/appeals/${id}`, body, { status: 403 });
     await other.post(`/admin/appeals/${id}`, body);
-    await alice.get("/friends");
+    await alice.get("/following");
     // The other one is still there.
-    await alice.post("/activity", { text: "Hi" }, { status: 403 });
+    await alice.post("/posts", { title: "Hi" }, { status: 403 });
 });
 
 test("bans", async () => {
@@ -145,10 +145,10 @@ test("bans", async () => {
         (await bob.get(`/games/${GAME}/leaderboards/game_center/ban-board`)).total;
     assert.equal(await total(), 1);
     const { id } = await admin.post(`/admin/users/${alice.id}/sanctions`, { kind: "ban", reason });
-    await alice.get("/friends", { status: 403 });
+    await alice.get("/following", { status: 403 });
     assert.equal(await total(), 0);
     await admin.post(`/admin/sanctions/${id}/lift`, { reason });
-    await alice.get("/friends");
+    await alice.get("/following");
     assert.equal(await total(), 1);
 });
 
@@ -157,16 +157,16 @@ test("reports", async () => {
     const [alice, bob] = [await server.person(), await server.person()];
     const headers = { "content-type": "image/webp" };
     const { id: image } = await alice.post("/images", webp(), { headers });
-    const { id: post } = await alice.post("/activity", { text: "Something bad", image });
+    const { id: post } = await alice.post("/posts", { title: "Something bad", image });
     const body = { kind: "post", target: String(post), reason: "harassment" };
     const { id } = await bob.post("/reports", body);
     const row = (await moderator.get("/admin/reports")).find((row) => row.id === id);
     assert.equal(row.owner_name, alice.name);
-    assert.match(row.snapshot.data, /Something bad/);
+    assert.match(row.snapshot.title, /Something bad/);
     assert.equal((await moderator.get(`/admin/users/${alice.id}`)).reports[0].id, id);
     const content = `/admin/content/post/${post}`;
     await moderator.post(content, { removed: true, reason });
-    await bob.get(`/activity/${post}`, { status: 404 });
+    await bob.get(`/posts/${post}`, { status: 404 });
     const see = (person, status) =>
         server.raw("GET", `/v1/images/${image}`, {
             headers: { authorization: `Bearer ${person.token}` },
@@ -175,7 +175,7 @@ test("reports", async () => {
     await see(bob, 404);
     await see(moderator);
     await moderator.post(content, { removed: false, reason });
-    await bob.get(`/activity/${post}`);
+    await bob.get(`/posts/${post}`);
     await moderator.post(`/admin/reports/${id}`, { status: "resolved", reason });
     await moderator.post(`/admin/reports/${id}`, { status: "resolved", reason }, { status: 404 });
     assert.equal((await bob.get("/notifications")).notifications[0].kind, "report");
@@ -292,7 +292,7 @@ test("what doesn't exist, and errors", async () => {
     await server.call("GET", "/players/%ff", undefined, { status: 404 });
     await server.call("GET", "/players/a%00b", undefined, { status: 404 });
     const alice = await server.person();
-    await alice.post("/activity", { text: "x".repeat(700_000) }, { status: 413 });
+    await alice.post("/posts", { text: "x".repeat(700_000) }, { status: 413 });
     const answer = await server.raw("GET", "/v1/server");
     assert.equal(answer.headers.get("cache-control"), "no-store");
     assert.equal(answer.headers.get("x-content-type-options"), "nosniff");

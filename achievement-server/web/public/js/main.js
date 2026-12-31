@@ -6,6 +6,7 @@ import * as account from "./account.js";
 import * as admin from "./admin.js";
 import * as games from "./games.js";
 import * as players from "./players.js";
+import * as posts from "./posts.js";
 import * as social from "./social.js";
 import { news, notificationText } from "./notifications.js";
 
@@ -20,12 +21,12 @@ const PAGES = [
     ["error/:", account.failed, "login", true],
     ["link", account.link, "settings"],
     ["me", players.me, "me"],
-    ["player/:", players.profile, "friends"],
-    ["player/:/games", players.library, "friends"],
-    ["player/:/game/:", players.playerGame, "friends"],
-    ["player/:/compare", players.compare, "friends"],
-    ["player/:/scores", players.scores, "friends"],
-    ["player/:/comments", social.profileComments, "friends"],
+    ["player/:", players.profile, "search"],
+    ["player/:/games", players.library, "search"],
+    ["player/:/game/:", players.playerGame, "search"],
+    ["player/:/compare", players.compare, "search"],
+    ["player/:/scores", players.scores, "search"],
+    ["player/:/posts", posts.byAuthor, "posts"],
     ["games", games.games, "games"],
     ["game/:", games.game, "games"],
     ["game/:/board/:/:", games.board, "leaderboards"],
@@ -33,11 +34,9 @@ const PAGES = [
     ["leaderboards", games.rankings, "leaderboards"],
     ["challenges", social.challenges, "leaderboards"],
     ["challenge/:", social.challenge, "leaderboards"],
-    ["friends", social.friends, "friends"],
-    ["activity", social.activity, "activity"],
-    ["post/:", social.post, "activity"],
-    ["messages", social.conversations, "messages"],
-    ["messages/:", social.conversation, "messages"],
+    ["posts", posts.posts, "posts"],
+    ["post/:", posts.post, "posts"],
+    ["following", social.following, "me"],
     ["notifications", social.notifications, "notifications"],
     ["statistics", games.statistics, "statistics"],
     ["search", players.search, "search"],
@@ -56,20 +55,18 @@ const PAGES = [
 
 const SECTIONS = [
     ["home", "Home", "home", "#/"],
+    ["posts", "Posts", "messages"],
     ["me", "My Profile", "me"],
     ["games", "Games", "games"],
     ["achievements", "Achievements", "trophy"],
     ["leaderboards", "Leaderboards", "ranking"],
-    ["friends", "Friends", "friends"],
-    ["activity", "Activity", "activity"],
-    ["messages", "Messages", "messages"],
     ["notifications", "Notifications", "bell"],
     ["statistics", "Statistics", "statistics"],
     ["search", "Search", "search"],
     ["settings", "Settings", "settings"],
     ["admin", "Administration", "admin"],
 ].map(([id, title, image, href]) => ({ id, title, image, href: href ?? `#/${id}` }));
-const TABS = ["home", "games", "friends", "messages"];
+const TABS = ["home", "posts", "games", "achievements"];
 const STAFF = ["moderator", "administrator", "owner"];
 const sections = () => SECTIONS.filter(({ id }) => id !== "admin" || STAFF.includes(api.user?.role));
 
@@ -77,12 +74,11 @@ const app = document.getElementById("app");
 const view = h("main", { id: "view" });
 const sidebar = h("nav", { id: "sidebar", "aria-label": "Sections" });
 const tabs = h("nav", { id: "tabs", "aria-label": "Sections" });
-const badgeOf = { friends: "requests", messages: "messages", notifications: "notifications" };
 
 function drawSections(current) {
     const signedIn = !!api.user;
     app.classList.toggle("outside", !signedIn);
-    const count = (id) => news.unread[badgeOf[id]] || 0;
+    const count = (id) => (id === "notifications" ? news.unread.notifications : 0);
     const badge = (n) => (n ? h("span", { class: "badge" }, String(n)) : null);
     const entry = ({ id, title, image, href }, n) =>
         h("a", { href, "aria-current": id === current ? "page" : null }, icon(image), h("span", {}, title), badge(n));
@@ -112,7 +108,7 @@ async function more() {
     const rows = sections()
         .filter(({ id }) => !TABS.includes(id))
         .map(({ id, title, image, href }) =>
-            row({ title, href, left: icon(image), badge: news.unread[badgeOf[id]] }),
+            row({ title, href, left: icon(image), badge: id === "notifications" ? news.unread.notifications : 0 }),
         );
     return { title: "More", body: group(null, rows) };
 }

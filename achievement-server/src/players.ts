@@ -4,37 +4,21 @@ import { ACTIVE, type Context, ONLINE, type Player } from "./context";
 import { type Row, now, pattern } from "./db";
 import { badRequest, notFound, route } from "./http";
 import { cards, findUser, may, refuseHidden, withCards } from "./people";
-import { SIZE, postsAsJson } from "./social";
+import { SIZE } from "./social";
+import { since } from "./time";
 import { COUNTS, ENOUGH_PLAYERS, RARE, RARITY } from "./totals";
 
 /** Who takes part in rankings, for the viewer (?1). */
 const RANKED = `
-    (u.id = ?1 OR coalesce(u.privacy ->> 'achievements', 'public') = 'public'
-     OR (u.privacy ->> 'achievements' = 'friends' AND EXISTS (
-         SELECT 1 FROM friendships f WHERE f.user_id = ?1 AND f.friend_id = u.id)))
+    (u.id = ?1 OR coalesce(u.privacy ->> 'achievements', 'public') = 'public')
     AND NOT EXISTS (SELECT 1 FROM sanctions WHERE user_id = u.id
         AND kind IN ('leaderboards', 'suspension', 'ban') AND ${ACTIVE})
     AND NOT EXISTS (SELECT 1 FROM blocks x WHERE (x.blocker = u.id AND x.blocked = ?1)
         OR (x.blocked = u.id AND x.blocker = ?1))`;
-const FRIENDS = ` AND (u.id = ?1 OR EXISTS (
-        SELECT 1 FROM friendships f WHERE f.user_id = ?1 AND f.friend_id = u.id))`;
-const ranked = (c: Context) => RANKED + (c.parameter("friends") === "1" ? FRIENDS : "");
+const FOLLOWED = ` AND (u.id = ?1 OR EXISTS (
+        SELECT 1 FROM follows f WHERE f.follower = ?1 AND f.followed = u.id))`;
+const ranked = (c: Context) => RANKED + (c.parameter("following") === "1" ? FOLLOWED : "");
 
-/** The beginning of the present day, week, month or quarter, in UTC. */
-export function since(period: string, date = new Date()): number {
-    const [year, month, day] = [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()];
-    const starts: Record<string, number> = {
-        all: 0,
-        day: Date.UTC(year, month, day),
-        // Monday is the first day.
-        week: Date.UTC(year, month, day - ((date.getUTCDay() + 6) % 7)),
-        month: Date.UTC(year, month),
-        season: Date.UTC(year, month - (month % 3)),
-    };
-    const start = starts[period];
-    if (start === undefined) throw badRequest("There is no such period");
-    return start / 1000;
-}
 const period = (c: Context) => c.parameter("period") || "all";
 
 // Players
@@ -62,49 +46,37 @@ route("GET", "/v1/players/:", async (c, who) => {
         ...card,
         created_at: user.created_at,
         is_me: isMe,
-        private: !(await may(c, me, user, "profile")),
+        private: !may(me, user, "profile"),
         badges: await c.db.all(
             `SELECT b.*, x.at FROM user_badges x JOIN badges b ON b.id = x.badge
              WHERE x.user_id = ? ORDER BY x.at`,
             user.id,
         ),
     };
-    if (!isMe) {
-        result.relation = await c.db.one(
-            `SELECT
-                 EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?1 AND receiver = ?2) AS asked,
-                 EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?2 AND receiver = ?1) AS asks,
-                 EXISTS (SELECT 1 FROM follows WHERE follower = ?1 AND followed = ?2) AS following`,
-            me.id,
-            user.id,
-        );
-    }
     if (result.private) {
         delete result.points;
         return result;
     }
     result.bio = user.bio;
-    result.may_comment = await may(c, me, user, "comments");
-    result.may_message = await may(c, me, user, "messages");
     result.favorite_games = await c.db.all(
         `SELECT id, name FROM games
          WHERE id IN (SELECT value FROM json_each(?)) AND NOT hidden`,
         user.favorite_games,
     );
-    result.followers = await c.db.value("SELECT count(*) FROM follows WHERE followed = ?", user.id);
-    if (await may(c, me, user, "achievements")) {
+    const sums = await c.db.one(
+        `SELECT (SELECT count(*) FROM follows WHERE followed = ?1) AS followers,
+             (SELECT count(*) FROM posts WHERE user_id = ?1 AND NOT removed) AS posts,
+             (SELECT coalesce(sum(ups - downs - 1), 0) FROM posts
+              WHERE user_id = ?1 AND NOT removed)
+             + (SELECT coalesce(sum(ups - downs - 1), 0) FROM comments
+                WHERE author = ?1 AND NOT removed AND NOT deleted) AS karma`,
+        user.id,
+    );
+    Object.assign(result, sums);
+    if (may(me, user, "achievements")) {
         result.achievements = await achievementSummary(c, me, user);
     }
-    if (await may(c, me, user, "statistics")) result.statistics = await playSummary(c, user);
-    if (await may(c, me, user, "friends")) {
-        const query = "SELECT friend_id AS user_id FROM friendships WHERE user_id = ?";
-        result.friends = await withCards(c, me, await c.db.all(query, user.id));
-    }
-    if (await may(c, me, user, "activity")) {
-        const query =
-            "SELECT * FROM posts WHERE user_id = ? AND NOT removed ORDER BY id DESC LIMIT 10";
-        result.activity = await postsAsJson(c, me, await c.db.all(query, user.id));
-    }
+    if (may(me, user, "statistics")) result.statistics = await playSummary(c, user);
     return result;
 });
 
@@ -201,9 +173,9 @@ async function library(c: Context, user: Row): Promise<Row[]> {
 route("GET", "/v1/players/:/games", async (c, who) => {
     const me = await c.me();
     const user = await findUser(c, me, who!);
-    await refuseHidden(c, me, user, "achievements");
+    refuseHidden(me, user, "achievements");
     const rows = await library(c, user);
-    if (await may(c, me, user, "statistics")) return rows;
+    if (may(me, user, "statistics")) return rows;
     return rows.map(({ launches: _a, seconds: _b, first_at: _c, last_at: _d, ...row }) => row);
 });
 
@@ -211,7 +183,7 @@ route("GET", "/v1/players/:/games", async (c, who) => {
 route("GET", "/v1/players/:/achievements", async (c, who) => {
     const me = await c.me();
     const user = await findUser(c, me, who!);
-    await refuseHidden(c, me, user, "achievements");
+    refuseHidden(me, user, "achievements");
     return achievementsOf(c, me, user.id, c.parameter("game", 155));
 });
 
@@ -244,7 +216,7 @@ async function achievementsOf(
 route("GET", "/v1/players/:/compare", async (c, who) => {
     const me = await c.me();
     const user = await findUser(c, me, who!);
-    await refuseHidden(c, me, user, "achievements");
+    refuseHidden(me, user, "achievements");
     const [mine, theirs] = [await library(c, me.row), await library(c, user)].map(
         (rows) => new Map(rows.map((row) => [row.id, row])),
     );
@@ -267,7 +239,7 @@ route("GET", "/v1/players/:/compare", async (c, who) => {
 route("GET", "/v1/players/:/scores", async (c, who) => {
     const me = await c.me();
     const user = await findUser(c, me, who!);
-    await refuseHidden(c, me, user, "statistics");
+    refuseHidden(me, user, "statistics");
     return c.db.all(
         `SELECT s.game, g.name AS game_name, s.provider, s.leaderboard, b.title, b.format,
                 CAST(CASE WHEN b.lowest_first THEN min(s.value) ELSE max(s.value) END AS TEXT)
@@ -383,9 +355,8 @@ const TOTALS: Record<string, [string, string | null]> = {
 };
 route("GET", "/v1/rankings/:", async (c, kind) => {
     const me = await c.me();
-    const total = TOTALS[kind!];
-    if (!total) throw notFound("ranking");
-    const [all, sum] = total;
+    if (!Object.hasOwn(TOTALS, kind!)) throw notFound("ranking");
+    const [all, sum] = TOTALS[kind!]!;
     let who = ranked(c);
     if (kind === "playtime") {
         who += " AND (u.id = ?1 OR coalesce(u.privacy ->> 'statistics', 'public') = 'public')";

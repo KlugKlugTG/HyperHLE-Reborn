@@ -261,13 +261,13 @@ test("changes", async () => {
     const changed = await alice.patch("/account", {
         username: "New-Name",
         bio: "Hi <b>there</b>",
-        privacy: { friends: "private" },
+        privacy: { statistics: "private" },
         invisible: true,
         favorite_games: ["com.example.one"],
     });
     assert.equal(changed.username, "New-Name");
     assert.equal(changed.bio, "Hi <b>there</b>");
-    assert.equal(changed.privacy.friends, "private");
+    assert.equal(changed.privacy.statistics, "private");
     assert.equal(changed.privacy.profile, "public");
     assert.deepEqual(changed.favorite_games, ["com.example.one"]);
     await alice.patch("/account", { role: "owner" }, { status: 400 });
@@ -320,11 +320,11 @@ test("pictures", async () => {
 test("export and leaving", async () => {
     const alice = await server.person();
     const bob = await server.person();
-    await alice.befriend(bob);
+    await alice.put(`/following/${bob.id}`);
     await alice.put("/account/avatar", webp(), { headers: { "content-type": "image/webp" } });
     const data = await alice.get("/account/export");
     assert.equal(data.account[0].username, alice.name);
-    assert.equal(data.friends[0].username, bob.name);
+    assert.equal(data.following[0].username, bob.name);
     assert.ok(!/check|salt|hash|secret/.test(JSON.stringify(Object.keys(data.account[0]))));
     const leave = (body, status) =>
         alice.post("/account/delete", { key: alice.key, username: alice.name, ...body }, { status });
@@ -333,7 +333,7 @@ test("export and leaving", async () => {
     await leave({});
     await alice.get("/account", { status: 401 });
     await bob.get(`/players/${alice.id}`, { status: 404 });
-    assert.deepEqual((await bob.get("/friends")).friends, []);
+    assert.deepEqual((await bob.get("/following")).followers, []);
     assert.deepEqual((await server.images.prepare("SELECT id FROM image_data").all()).results, []);
 });
 
@@ -427,11 +427,11 @@ test("suspended members can appeal, and nothing else", async () => {
         alice.id,
         now() + DAY,
     );
-    const refused = await alice.get("/friends", { status: 403 });
+    const refused = await alice.get("/following", { status: 403 });
     assert.equal(refused.error, "suspended");
     const [sanction] = (await alice.get("/account")).sanctions;
     await alice.post(`/account/sanctions/${sanction.id}/appeal`, { text: "It wasn't me" });
     await alice.post(`/account/sanctions/${sanction.id}/appeal`, { text: "Again" }, { status: 409 });
     await server.sql("UPDATE sanctions SET until = 5 WHERE user_id = ?", alice.id);
-    await alice.get("/friends");
+    await alice.get("/following");
 });

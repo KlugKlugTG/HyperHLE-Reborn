@@ -218,12 +218,13 @@ async function reports() {
         sheet(`${entry.target_kind} of ${entry.owner_name ?? "a deleted account"}`, [
             entry.target_kind !== "user" && ["Remove it", () => decide("Remove", "Nobody sees it anymore.", `/admin/content/${entry.target_kind}/${entry.target}`, { removed: true }), "red"],
             entry.target_kind !== "user" && ["Show it again", () => decide("Show again", "", `/admin/content/${entry.target_kind}/${entry.target}`, { removed: false })],
+            entry.target_kind === "post" && ["Look at the post", () => void (location.hash = link("post", entry.target))],
             entry.owner && ["Look at the member", () => void (location.hash = link("admin", "user", entry.owner))],
             entry.status === "open" && ["Done: something was wrong", () => decide("Resolved", "", `/admin/reports/${entry.id}`, { status: "resolved" }), "blue"],
             entry.status === "open" && ["Done: nothing was wrong", () => decide("Dismissed", "", `/admin/reports/${entry.id}`, { status: "dismissed" })],
         ].filter(Boolean));
     const shown = ({ snapshot }) => {
-        if (snapshot.data) return JSON.parse(snapshot.data).text || snapshot.kind;
+        if (snapshot.title) return [snapshot.title, snapshot.text].filter(Boolean).join("\n\n");
         return snapshot.text ?? `${snapshot.username}: ${snapshot.bio}`;
     };
     const image = ({ snapshot }) => {
@@ -381,7 +382,7 @@ async function settings() {
                     : row({ title: "Who can join", value: names[values.registration] }),
             ], owner ? null : "Only the owner can change this."),
             group("Features", [
-                toggle({ label: "Messages", value: values.messages, onchange: (value) => set("messages", value) }),
+                toggle({ label: "Posts and comments", value: values.posts, onchange: (value) => set("posts", value) }),
                 toggle({ label: "Challenges", value: values.challenges, onchange: (value) => set("challenges", value) }),
             ]),
             group(null, [toggle({ label: "Maintenance", value: values.maintenance, onchange: (value) => set("maintenance", value) })], "Devices then keep new results and send them later."),

@@ -74,7 +74,7 @@ write("database.sql", db, manifest.tables);
 write("images.sql", imageDb, ["image_data"]);
 
 console.log(`The backup of ${manifest.created} is complete and can be read.`);
-for (const table of ["users", "events", "posts", "messages"]) {
+for (const table of ["users", "events", "posts", "comments"]) {
     console.log(`  ${table}: ${db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n}`);
 }
 console.log(`  photos: ${used}`);

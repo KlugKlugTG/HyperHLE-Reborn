@@ -35,7 +35,7 @@ class GitHub {
         }
         assert.equal(request.headers.get("authorization"), "Bearer token");
         const body = request.method === "GET" ? null : await request.json();
-        const name = path.replace("/repos/friends/backup", "");
+        const name = path.replace("/repos/someone/backup", "");
         const id = (value) => createHash("sha1").update(JSON.stringify(value)).digest("hex");
         switch (name) {
             case "GET ":
@@ -83,7 +83,7 @@ before(async () => {
         outside: github.answer,
         vars: {
             SECRET_KEY: secret,
-            BACKUP_REPOSITORY: "friends/backup",
+            BACKUP_REPOSITORY: "someone/backup",
             BACKUP_TOKEN: "token",
             BACKUP_KEY: key,
         },
@@ -112,13 +112,13 @@ const restore = (from, to, backupKey = key) =>
 
 test("a backup, and a new server from it", async () => {
     const [alice, bob] = [await server.person("Alice"), await server.person("Bob")];
-    await alice.befriend(bob);
+    await alice.put(`/following/${bob.id}`);
     const headers = { "content-type": "image/webp" };
     const pictures = [];
     for (let n = 0; n < 6; n++) {
         const picture = webp(100 + n, 50, 60_000 + n);
         const { id: image } = await alice.post("/images", picture, { headers });
-        await alice.post("/activity", { text: `It's "photo" ${n};\nПривет 👋 '); --`, image });
+        await alice.post("/posts", { title: `It's "photo" ${n}`, text: "a;\nПривет 👋 '); --", image });
         pictures.push([image, picture]);
     }
     // More than one page of a table, exact numbers and long texts.
@@ -149,7 +149,7 @@ test("a backup, and a new server from it", async () => {
     const copy = join(directory, "copy");
     github.checkOut(copy);
     const output = restore(copy, join(directory, "restored"));
-    assert.match(output, /users: 2\n.*events: 1201\n.*posts: \d+\n.*messages: 0\n.*photos: 6/);
+    assert.match(output, /users: 2\n.*events: 1201\n.*posts: \d+\n.*comments: 0\n.*photos: 6/);
     assert.throws(() => restore(copy, join(directory, "restored")), /exists already/);
     const wrong = randomBytes(32).toString("base64");
     assert.throws(() => restore(copy, join(directory, "wrong"), wrong), /key is wrong/);
@@ -177,8 +177,8 @@ test("a backup, and a new server from it", async () => {
         }
         const body = { username: "bob", key: bob.key, device: { id: "n", name: "New" } };
         const again = new Person(second, await second.call("POST", "/auth/login", body));
-        const activity = await again.get("/activity");
-        assert.ok(activity.some((post) => post.data.text === `It's "photo" 0;\nПривет 👋 '); --`));
+        const activity = await again.get("/posts");
+        assert.ok(activity.some((post) => post.text === "a;\nПривет 👋 '); --"));
         const [[id, data]] = pictures;
         const answer = await second.raw("GET", `/v1/images/${id}`, {
             headers: { authorization: `Bearer ${again.token}` },

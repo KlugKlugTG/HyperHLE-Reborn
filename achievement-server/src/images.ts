@@ -7,7 +7,7 @@
 import { type Context, type Player, RANKS } from "./context";
 import { type Row, now, used } from "./db";
 import { Refused, badRequest, notFound, route } from "./http";
-import { are, may } from "./people";
+import { are } from "./people";
 import { economy } from "./usage";
 
 export const MAX_BYTES = 300 * 1024;
@@ -162,7 +162,7 @@ async function isReported(c: Context, me: Player, image: string): Promise<boolea
     return !!(await c.db.one(query, image));
 }
 
-/** Only for members, and for photos only if they may see the post. */
+/** Only for members, and only if they may see the post or the author. */
 route("GET", "/v1/images/:", async (c, id) => {
     const me = await c.me();
     const row = await c.db.one(
@@ -178,7 +178,7 @@ route("GET", "/v1/images/:", async (c, id) => {
             // Moderators have to see what they judge.
         } else if (hidden) {
             throw notFound("picture");
-        } else if (row.kind === "photo" && (row.removed || !(await may(c, me, owner, "activity")))) {
+        } else if (row.kind === "photo" && row.removed) {
             throw notFound("picture");
         }
     }

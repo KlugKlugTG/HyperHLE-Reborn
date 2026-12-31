@@ -3,6 +3,7 @@
 import * as api from "./api.js";
 import { reload } from "./main.js";
 import { achievementGroups, playerRow } from "./players.js";
+import { drawPosts, write } from "./posts.js";
 import {
     PROVIDERS, alert, ask, avatar, button, duration, empty, group, h, icon, link, list, medal, percent, plural, row, score,
     segments, toggle,
@@ -38,7 +39,11 @@ export async function games() {
 }
 
 export async function game(id) {
-    const [data, account] = await Promise.all([api.get(`/games/${encodeURIComponent(id)}`), api.get("/account")]);
+    const [data, account, posts] = await Promise.all([
+        api.get(`/games/${encodeURIComponent(id)}`),
+        api.get("/account"),
+        api.get(`/posts?game=${encodeURIComponent(id)}`),
+    ]);
     const favorite = account.favorite_games.includes(id);
     const change = async (value) => {
         const others = account.favorite_games.filter((other) => other !== id);
@@ -57,6 +62,8 @@ export async function game(id) {
             data.leaderboards.length > 0 &&
                 group("Leaderboards", data.leaderboards.map((board) => row({ title: board.title || board.id, text: PROVIDERS[board.provider], left: icon("ranking"), href: link("game", id, "board", board.provider, board.id) }))),
             achievementGroups(data.achievements),
+            posts.length > 0 && [h("h2", { class: "over" }, "Posts"), drawPosts(posts)],
+            button("Write a Post", () => write({ id, name: data.name }), "blue"),
             button("New Challenge", () => newChallenge(data)),
         ],
     };
@@ -95,10 +102,10 @@ function rankingRows(rows, value) {
     );
 }
 
-const boardState = { period: "all", friends: false, verified: false };
+const boardState = { period: "all", following: false, verified: false };
 export async function board(game, provider, id) {
-    const { period, friends, verified } = boardState;
-    const query = new URLSearchParams({ period, ...(friends ? { friends: 1 } : {}), ...(verified ? { verified: 1 } : {}) });
+    const { period, following, verified } = boardState;
+    const query = new URLSearchParams({ period, ...(following ? { following: 1 } : {}), ...(verified ? { verified: 1 } : {}) });
     const data = await api.get(`/games/${encodeURIComponent(game)}/leaderboards/${provider}/${encodeURIComponent(id)}?${query}`);
     const set = (changes) => {
         Object.assign(boardState, changes);
@@ -113,7 +120,7 @@ export async function board(game, provider, id) {
             data.mine && group(null, [row({ title: `You are #${data.mine.rank} of ${data.total}`, value: value(data.mine), left: avatar(api.user) })]),
             list(data.game_name, rankingRows(data.scores, value), "Nobody yet. Be the first!"),
             group(null, [
-                toggle({ label: "Only friends", value: friends, onchange: (friends) => set({ friends }) }),
+                toggle({ label: "Only those I follow", value: following, onchange: (following) => set({ following }) }),
                 toggle({ label: "Only seen by the server", value: verified, onchange: (verified) => set({ verified }) }),
             ], "Results with cheats or a changed speed don't count. HyperHLE is open source, so no check can prove a result: “seen by the server” means that the game was running and nothing looked odd."),
         ],
@@ -121,11 +128,11 @@ export async function board(game, provider, id) {
 }
 
 const KINDS = { points: "Points", achievements: "Unlocked", rare: "Rare", completed: "Completed", playtime: "Time" };
-const rankingState = { kind: "points", period: "all", friends: false };
+const rankingState = { kind: "points", period: "all", following: false };
 export async function rankings() {
-    const { kind, friends } = rankingState;
+    const { kind, following } = rankingState;
     const period = kind === "completed" ? "all" : rankingState.period;
-    const data = await api.get(`/rankings/${kind}?${new URLSearchParams({ period, ...(friends ? { friends: 1 } : {}) })}`);
+    const data = await api.get(`/rankings/${kind}?${new URLSearchParams({ period, ...(following ? { following: 1 } : {}) })}`);
     const set = (changes) => {
         Object.assign(rankingState, changes);
         return reload();
@@ -141,7 +148,7 @@ export async function rankings() {
             kind !== "completed" && segments(PERIODS, period, (period) => set({ period })),
             data.mine && group(null, [row({ title: `You are #${data.mine.rank}`, value: value(data.mine), left: avatar(api.user) })]),
             list(null, rankingRows(data.players, value), "Nobody yet"),
-            group(null, [toggle({ label: "Only friends", value: friends, onchange: (friends) => set({ friends }) })], "The leaderboards of a game are on its page."),
+            group(null, [toggle({ label: "Only those I follow", value: following, onchange: (following) => set({ following }) })], "The leaderboards of a game are on its page."),
         ],
     };
 }

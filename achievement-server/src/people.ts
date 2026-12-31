@@ -6,7 +6,6 @@ import { type Row, now } from "./db";
 import { ID, Refused, notFound } from "./http";
 
 const RELATIONS = {
-    friends: "SELECT 1 FROM friendships WHERE user_id = ?1 AND friend_id = ?2",
     // In any direction.
     blocked: `SELECT 1 FROM blocks WHERE (blocker = ?1 AND blocked = ?2)
               OR (blocker = ?2 AND blocked = ?1)`,
@@ -20,21 +19,15 @@ export async function are(
     return !!(await c.db.one(RELATIONS[relation], a, b));
 }
 
-/** Whether the viewer may see this section of a user, or, for "messages" and
- * "comments", write there. */
-export async function may(c: Context, me: Player, user: Row, section: string): Promise<boolean> {
+/** Whether the viewer may see this section of a user. */
+export function may(me: Player, user: Row, section: string): boolean {
     if (me.id === user.id) return true;
     const level = JSON.parse(user.privacy)[section] ?? DEFAULT_PRIVACY[section];
-    return level === "public" || (level === "friends" && (await are(c, "friends", me.id, user.id)));
+    return level === "public";
 }
-export async function refuseHidden(
-    c: Context,
-    me: Player,
-    user: Row,
-    ...sections: string[]
-): Promise<void> {
+export function refuseHidden(me: Player, user: Row, ...sections: string[]): void {
     for (const section of ["profile", ...sections]) {
-        if (!(await may(c, me, user, section))) {
+        if (!may(me, user, section)) {
             throw new Refused(403, "private", "This player doesn't show this");
         }
     }
@@ -58,8 +51,8 @@ export async function cards(c: Context, me: Player, users: string[]): Promise<Ma
     const rows = await c.db.all(
         `SELECT u.id, u.username, u.avatar, u.verified, u.role, u.points, u.invisible,
                 u.privacy ->> 'presence' AS presence, u.privacy ->> 'achievements' AS achievements,
-                EXISTS (SELECT 1 FROM friendships f
-                        WHERE f.user_id = ?1 AND f.friend_id = u.id) AS friend,
+                EXISTS (SELECT 1 FROM follows f
+                        WHERE f.follower = ?1 AND f.followed = u.id) AS following,
                 max(s.seen_at, u.last_seen) AS last_seen, g.id AS game, g.name AS game_name
          FROM users u
          LEFT JOIN sessions s ON s.id = (
@@ -71,10 +64,8 @@ export async function cards(c: Context, me: Player, users: string[]): Promise<Ma
         now() - ONLINE,
         ids,
     );
-    const shows = (row: Row, section: string) => {
-        const level = row[section] ?? DEFAULT_PRIVACY[section];
-        return row.id === me.id || level === "public" || (level === "friends" && !!row.friend);
-    };
+    const shows = (row: Row, section: string) =>
+        row.id === me.id || (row[section] ?? DEFAULT_PRIVACY[section]) === "public";
     return new Map(
         rows.map((row) => {
             const card: Row = {
@@ -82,7 +73,7 @@ export async function cards(c: Context, me: Player, users: string[]): Promise<Ma
                 username: row.username,
                 avatar: row.avatar,
                 verified: !!row.verified,
-                friend: !!row.friend,
+                following: !!row.following,
                 staff: RANKS[row.role]! >= RANKS.moderator!,
             };
             if (shows(row, "achievements")) card.points = row.points;

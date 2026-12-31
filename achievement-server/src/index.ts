@@ -7,6 +7,7 @@ import "./github";
 import "./images";
 import "./metadata";
 import "./players";
+import "./posts";
 import "./social";
 import "./sync";
 import * as backup from "./backup";
