@@ -413,10 +413,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     // via MainActivity.openExternalUrl and the emulator keeps running —
     // exiting the process here killed the app before the intent could
     // dispatch, so links never opened).
+    let logged = super::ui_view::ui_web_view::without_secrets(&url_string);
     if let Err(e) = crate::window::open_url(env, &url_string) {
-        echo!("App opened URL {:?} unsuccessfully ({}).", url_string, e);
+        echo!("App opened URL {:?} unsuccessfully ({}).", logged, e);
     } else {
-        echo!("App opened URL {:?}.", url_string);
+        echo!("App opened URL {:?}.", logged);
     }
     true
 }

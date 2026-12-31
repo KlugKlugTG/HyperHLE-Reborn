@@ -254,6 +254,90 @@ int test_table_touch_and_progress(void) {
   return result;
 }
 
+@interface UIView (WebViewTests)
+- (void)loadRequest:(id)request;
+- (void)loadHTMLString:(NSString *)html baseURL:(NSURL *)url;
+- (void)stopLoading;
+- (id)request;
+- (NSString *)stringByEvaluatingJavaScriptFromString:(NSString *)script;
+@end
+
+@interface NSObject (WebViewTests)
++ (id)requestWithURL:(NSURL *)url;
+- (NSURL *)URL;
+@end
+
+@interface WebViewProbe : NSObject {
+@public
+  BOOL allows;
+  int type;
+  int starts;
+  int finishes;
+  int failures;
+  NSString *address;
+}
+@end
+
+@implementation WebViewProbe
+- (BOOL)webView:(id)web
+    shouldStartLoadWithRequest:(id)request
+                navigationType:(int)navigationType {
+  [address release];
+  address = [[[request URL] absoluteString] retain];
+  type = navigationType;
+  return allows;
+}
+- (void)webViewDidStartLoad:(id)web {
+  starts++;
+}
+- (void)webViewDidFinishLoad:(id)web {
+  finishes++;
+}
+- (void)webView:(id)web didFailLoadWithError:(id)error {
+  failures++;
+}
+- (void)dealloc {
+  [address release];
+  [super dealloc];
+}
+@end
+
+// The delegate decides about every load, which is how logins see that they are
+// done, and is told about nothing else if it refuses one.
+// https://developer.apple.com/documentation/uikit/uiwebviewdelegate/webview(_:shouldstartloadwith:navigationtype:)
+int test_web_view_delegate_decides(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  WebViewProbe *probe = [WebViewProbe new];
+  UIView *web = [[objc_getClass("UIWebView") alloc]
+      initWithFrame:CGRectMake(0, 0, 200, 120)];
+  [web setDelegate:probe];
+  NSString *address = @"fbconnect://success#access_token=1&expires_in=0";
+  id request = [objc_getClass("NSURLRequest")
+      requestWithURL:[NSURL URLWithString:address]];
+  [web loadRequest:request];
+  if (![probe->address isEqualToString:address] || probe->type != 5)
+    result = -1;
+  if (probe->starts || probe->finishes || probe->failures || [web request])
+    result = -2;
+  [web stopLoading];
+  if (probe->failures)
+    result = -3;
+  probe->allows = YES;
+  [web loadHTMLString:@"" baseURL:nil];
+  if (![probe->address isEqualToString:@"about:blank"] || probe->type != 5)
+    result = -4;
+  NSString *agent =
+      [web stringByEvaluatingJavaScriptFromString:@"navigator.userAgent"];
+  if (![agent hasPrefix:@"Mozilla/5.0 (iP"])
+    result = -5;
+  [web setDelegate:nil];
+  [web release];
+  [probe release];
+  [pool drain];
+  return result;
+}
+
 @interface UIView (ArchivedProperties)
 - (BOOL)adjustsFontSizeToFitWidth;
 - (float)minimumFontSize;

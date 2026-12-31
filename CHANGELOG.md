@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Web pages in games work with the game on Android. The game is asked about every page a web view goes to, so it notices the end of a login, such as the one with Facebook in Subway Surfers. Web views report when a page really starts, ends or fails, run JavaScript without a pause of five seconds, open `http://` pages, send forms, open links to other apps, and present themselves as those of an iPhone. The log no longer has the keys that such addresses contain.
 - Strings, data and streams that take over a buffer without copying it free it when they are deallocated, and not too early or never. Other memory got damaged: Fast & Furious Adrenaline froze at random after the sound question. (#701)
 - Closing a file twice no longer closes a different file that was opened in between, and closed files stay closed. Sonic 2 lost its music or crashed. (#696)
 - HyperHLE's own graphics objects are out of the way of games that number theirs without asking OpenGL ES. Raging Thunder 2 had a black screen, and starts in landscape now. (#694)

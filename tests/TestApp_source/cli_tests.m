@@ -60,6 +60,7 @@
 #import "SyncTester.h"
 
 int test_archived_view_properties(void);
+int test_web_view_delegate_decides(void);
 int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
@@ -12191,6 +12192,7 @@ struct {
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
     FUNC_DEF(test_archived_view_properties),
+    FUNC_DEF(test_web_view_delegate_decides),
     FUNC_DEF(test_table_touch_and_progress),
     FUNC_DEF(test_UITableViewCell_nib_controls),
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),

@@ -97,10 +97,6 @@ public class MainActivity extends SDLActivity {
     // dialog.rs. 0x8001 is reserved, see onUnhandledMessage.
     private static final int MSG_CHOOSE_PHOTO = 0x8002;
 
-    // Message ID sent from the Rust WebView bridge (see android_web_view.rs)
-    // to notify the emulated app that a page finished loading in a real
-    // WebView overlay. Payload packs (overlay id, action) into one long.
-
     // Request codes for system document pickers started by this activity.
     private static final int REQUEST_ADD_IPA = 1;
     private static final int REQUEST_OPEN_APPS_FOLDER = 2;
@@ -126,6 +122,92 @@ public class MainActivity extends SDLActivity {
     private static final java.util.HashMap<Integer, android.webkit.WebView> webOverlays =
             new java.util.HashMap<Integer, android.webkit.WebView>();
     private static int nextWebOverlayId = 1;
+    // What the web view of the emulated iPhone says it is.
+    private static volatile String webUserAgent = null;
+
+    // Must match WebEventKind in src/android_web_view.rs.
+    private static final int WEB_NAVIGATE = 0;
+    private static final int WEB_LINK = 1;
+    private static final int WEB_STARTED = 2;
+    private static final int WEB_FINISHED = 3;
+    private static final int WEB_FAILED = 4;
+
+    // Tells the emulated app what happens in an overlay. This only queues the
+    // event, so that the UI thread never waits for the app.
+    private static native void webOverlayEvent(int id, int kind, int code, String url);
+
+    public static void setWebUserAgent(final String userAgent) {
+        webUserAgent = userAgent;
+    }
+
+    // Reports the pages of one overlay to the app, which decides about every
+    // navigation (-webView:shouldStartLoadWithRequest:navigationType:). For
+    // example, the end of a login is a redirect to an address that only the
+    // app knows.
+    private static final class OverlayClient extends android.webkit.WebViewClient {
+        private final int id;
+        // Whether the app is being asked about a navigation. The page that is
+        // interrupted for that didn't finish.
+        private boolean asking = false;
+        private boolean failed = false;
+
+        OverlayClient(int id) {
+            this.id = id;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean shouldOverrideUrlLoading(android.webkit.WebView view, String url) {
+            return ask(view, url, true, false);
+        }
+
+        @Override
+        @android.annotation.TargetApi(Build.VERSION_CODES.N)
+        public boolean shouldOverrideUrlLoading(android.webkit.WebView view,
+                                                android.webkit.WebResourceRequest request) {
+            return ask(view, request.getUrl().toString(), request.isForMainFrame(),
+                    request.hasGesture() && !request.isRedirect());
+        }
+
+        private boolean ask(android.webkit.WebView view, String url, boolean mainFrame,
+                            boolean gesture) {
+            if (!mainFrame && url.matches("(?i)(https?|about|data|blob):.*")) {
+                return false;
+            }
+            int hit = view.getHitTestResult().getType();
+            boolean link = gesture
+                    && (hit == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE
+                    || hit == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE);
+            asking = mainFrame;
+            webOverlayEvent(id, link ? WEB_LINK : WEB_NAVIGATE, 0, url);
+            return true;
+        }
+
+        @Override
+        public void onPageStarted(android.webkit.WebView view, String url,
+                                  android.graphics.Bitmap icon) {
+            asking = false;
+            failed = false;
+            webOverlayEvent(id, WEB_STARTED, 0, url);
+        }
+
+        @Override
+        public void onPageFinished(android.webkit.WebView view, String url) {
+            if (!asking && !failed) {
+                webOverlayEvent(id, WEB_FINISHED, 0, url);
+            }
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onReceivedError(android.webkit.WebView view, int code, String description,
+                                    String url) {
+            // Since Android 6 this one is called for the main frame only, by
+            // the default implementation of the newer callback.
+            failed = true;
+            webOverlayEvent(id, WEB_FAILED, code, url);
+        }
+    }
 
     // Open a URL in the system browser (or the app that owns the scheme,
     // e.g. a mailto: handler). Called from Rust via JNI (see
@@ -298,14 +380,12 @@ public class MainActivity extends SDLActivity {
             ws.setSupportZoom(true);
             ws.setMediaPlaybackRequiresUserGesture(false);
             wv.setWebChromeClient(new android.webkit.WebChromeClient());
-            wv.setWebViewClient(new android.webkit.WebViewClient() {
-                @Override
-                public void onPageFinished(android.webkit.WebView view, String u) {
-                    // The emulated side already fires webViewDidFinishLoad:
-                    // on a short timer after the load starts, so nothing
-                    // needs to be sent back into native code here.
-                }
-            });
+            if (webUserAgent != null) {
+                ws.setUserAgentString(webUserAgent);
+            }
+            wv.setWebViewClient(new OverlayClient(id));
+            wv.setFocusable(true);
+            wv.setFocusableInTouchMode(true);
             // Transparent background so the emulated app shows through before
             // the page paints.
             wv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -339,12 +419,40 @@ public class MainActivity extends SDLActivity {
         });
     }
 
-    // Load raw data (e.g. loadHTMLString:) into an existing overlay.
-    public static void loadDataWebOverlay(final int id, final String data,
-                                          final String mime) {
+    // Send a form of the app. Every character of the body is one byte.
+    public static void postWebOverlay(final int id, final String url, final String body) {
         withWebOverlay(id, new Runnable() {
             public void run() {
-                webOverlays.get(id).loadDataWithBaseURL(null, data,
+                webOverlays.get(id).postUrl(url,
+                        body.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            }
+        });
+    }
+
+    // Go to a page that the app has agreed to (see OverlayClient).
+    public static void continueWebOverlay(final int id, final String url) {
+        withWebOverlay(id, new Runnable() {
+            public void run() {
+                android.webkit.WebView wv = webOverlays.get(id);
+                java.util.HashMap<String, String> headers =
+                        new java.util.HashMap<String, String>();
+                String from = wv.getUrl();
+                // Like a browser, don't tell an unencrypted site.
+                if (from != null && from.startsWith("http")
+                        && (from.startsWith("http:") || url.startsWith("https:"))) {
+                    headers.put("Referer", from);
+                }
+                wv.loadUrl(url, headers);
+            }
+        });
+    }
+
+    // Load raw data (e.g. loadHTMLString:) into an existing overlay.
+    public static void loadDataWebOverlay(final int id, final String data,
+                                          final String mime, final String base) {
+        withWebOverlay(id, new Runnable() {
+            public void run() {
+                webOverlays.get(id).loadDataWithBaseURL(base, data,
                         mime != null ? mime : "text/html", "utf-8", null);
             }
         });
@@ -393,6 +501,10 @@ public class MainActivity extends SDLActivity {
                     if (parent != null) parent.removeView(wv);
                     wv.stopLoading();
                     wv.destroy();
+                    // Keys go to the game again.
+                    if (webOverlays.isEmpty() && mSurface != null) {
+                        mSurface.requestFocus();
+                    }
                 } catch (Throwable t) {
                     Log.e(TAG, "hideWebOverlay failed", t);
                 }
@@ -435,26 +547,38 @@ public class MainActivity extends SDLActivity {
     // Evaluate JavaScript synchronously (called from the SDL thread; blocks
     // the caller for up to ~5s until the UI thread produces the result).
     public static String evalJsWebOverlay(final int id, final String script) {
-        return withWebOverlayResult(id, new java.util.concurrent.Callable<String>() {
-            public String call() {
-                final java.util.concurrent.CountDownLatch latch =
-                        new java.util.concurrent.CountDownLatch(1);
-                final String[] result = new String[]{""};
-                webOverlays.get(id).evaluateJavascript(script,
-                        new android.webkit.ValueCallback<String>() {
-                            public void onReceiveValue(String value) {
-                                result[0] = value != null ? value : "";
-                                latch.countDown();
-                            }
-                        });
-                try {
-                    latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+        android.app.Activity act = mSingleton;
+        // The result arrives on the UI thread, so that thread can't wait.
+        if (act == null
+                || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return "";
+        }
+        final java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(1);
+        final String[] result = new String[]{""};
+        act.runOnUiThread(new Runnable() {
+            public void run() {
+                android.webkit.WebView wv = webOverlays.get(id);
+                if (wv == null) {
+                    latch.countDown();
+                    return;
                 }
-                return result[0];
+                wv.evaluateJavascript(script, new android.webkit.ValueCallback<String>() {
+                    public void onReceiveValue(String value) {
+                        result[0] = value != null ? value : "";
+                        latch.countDown();
+                    }
+                });
             }
-        }, "");
+        });
+        try {
+            if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                return "";
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return result[0];
     }
 
     public static void stopLoadingWebOverlay(final int id) {
