@@ -273,6 +273,12 @@ jobs:
           # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
           # this path. `adb push` creates the directory on the device.
           files=/sdcard/Android/data/"$package"/files
+          adb root; sleep 3; adb wait-for-device
+          uid=$(adb shell stat -c %u /data/data/"$package" | tr -d '\r')
+          own() {
+            adb shell chown -R "$uid" /data/media/0/Android/data/"$package"
+            adb shell chmod -R a+rwX /data/media/0/Android/data/"$package"
+          }
           adb shell mkdir -p "$files"/HyperHLE_apps
           adb push game/game.ipa "$files"/HyperHLE_apps/fruit.ipa
           convert -size 4000x3000 plasma:red-blue photo.jpg
@@ -288,9 +294,10 @@ jobs:
           shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }
           tap() { adb shell input tap "$1" "$2"; sleep "$3"; shot "$4"; }
           adb shell settings put secure immersive_mode_confirmations confirmed || true
+          own
           adb shell am force-stop "$package"
           adb shell am start -n "$package/$activity"
-          sleep 45; shot 01-first
+          sleep 60; shot 01-first
           adb shell am force-stop "$package"; sleep 2
           adb shell ls -la "$files" > "$RESULT_DIR/files.txt"
           db=$(adb shell ls "$files" | tr -d '\r' | grep -i achievements | grep sqlite | head -1)
@@ -299,6 +306,7 @@ jobs:
           python3 photo-check/sign_in.py "db/$db" "$RUNNER_TEMP/tok.json" http://10.0.2.2:8788
           adb shell rm -f "$files/$db-wal" "$files/$db-shm"
           adb push "db/$db" "$files/$db"
+          own
           adb logcat -c || true
           adb shell am start -n "$package/$activity"
           sleep 45; shot 02-game
@@ -327,8 +335,9 @@ jobs:
           curl -s localhost:8788/state | tee "$RESULT_DIR/state.txt"
           cp server.log "$RESULT_DIR/server.log"
           adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/log.txt" || true
-          grep -a "Achiev" "$RESULT_DIR/log.txt" > t || true; mv t "$RESULT_DIR/log.txt"
-          adb logcat -d | grep -aE "HyperHLE|touchHLE|AndroidRuntime|FATAL" | grep -av "OpenGL" \
+          cut -c 1-300 "$RESULT_DIR/log.txt" | tail -n 400 > t || true
+          mv t "$RESULT_DIR/log.txt"
+          adb logcat -d | grep -aE "HyperHLE|touchHLE|AndroidRuntime|FATAL" | grep -avE "OpenGL|avc:" \
             | tail -150 | cut -c 1-400 > "$RESULT_DIR/logcat.txt" || true
           adb shell am force-stop "$package" || true
           adb emu kill || true
