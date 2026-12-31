@@ -693,7 +693,11 @@ pub(crate) fn is_arabic_char(c: u32) -> bool {
 
 fn font_maps_text(font: &Font, text: &str) -> bool {
     text.chars()
-        .all(|c| c.is_control() || font.glyph_id_for_unicode(c).0 != 0)
+        .all(|c| {
+            c.is_control()
+                || crate::font::is_invisible_char(c)
+                || font.glyph_id_for_unicode(c).0 != 0
+        })
 }
 
 /// Select a touchHLE font with coverage for the supplied Unicode text.

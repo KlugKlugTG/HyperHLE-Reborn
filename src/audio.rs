@@ -175,7 +175,7 @@ impl AudioFile {
                 }
             }
             AudioFileInner::Symphonia(ref pcm) => AudioFileInner::Symphonia(pcm.clone()),
-            // This decodes the packets, unlike `packets_for_guest`.
+            // This decodes the packets, unlike `read_for_guest`.
             AudioFileInner::Ima4(ref ima4) => {
                 Self::parse_inner(self.raw_data.as_ref().clone())
                     .unwrap_or_else(|_| AudioFileInner::Ima4(ima4.clone()))
@@ -195,7 +195,7 @@ enum AudioFileInner {
     Aac(CompressedPackets),
     /// Only produced by [AudioFile::read_mp3_packets_from_vec].
     Mp3(CompressedPackets),
-    /// Only produced by [AudioFile::packets_for_guest].
+    /// Only produced by [AudioFile::read_for_guest].
     Ima4(Ima4Packets),
 }
 
@@ -203,6 +203,22 @@ impl AudioFile {
     pub fn open_for_reading<P: AsRef<GuestPath>>(
         path: P,
         fs: &Fs,
+    ) -> Result<Self, AudioFileOpenError> {
+        Self::open_with(path, fs, Self::read_from_vec)
+    }
+
+    /// Like [Self::open_for_reading], see [Self::read_for_guest].
+    pub fn open_for_guest<P: AsRef<GuestPath>>(
+        path: P,
+        fs: &Fs,
+    ) -> Result<Self, AudioFileOpenError> {
+        Self::open_with(path, fs, Self::read_for_guest)
+    }
+
+    fn open_with<P: AsRef<GuestPath>>(
+        path: P,
+        fs: &Fs,
+        read: fn(Vec<u8>) -> Result<Self, AudioFileOpenError>,
     ) -> Result<Self, AudioFileOpenError> {
         let bytes = match fs.read(path.as_ref()) {
             Ok(bytes) => bytes,
@@ -230,7 +246,7 @@ impl AudioFile {
         };
         let file_size = bytes.len();
         let header = bytes[..bytes.len().min(24)].to_vec();
-        match Self::read_from_vec(bytes) {
+        match read(bytes) {
             Ok(file) => {
                 log_once!("Audio: first decoded file {:?}: {:?}", path.as_ref(), file.audio_description());
                 log_dbg!("Audio: opened {:?}: {:?}", path.as_ref(), file.audio_description());
@@ -280,22 +296,24 @@ impl AudioFile {
     /// wait forever for it to produce samples from PCM.
     /// <https://developer.apple.com/documentation/audiotoolbox/audio-file-services>
     ///
-    /// Everything else is returned as it is.
-    pub fn packets_for_guest(self) -> Self {
-        let bytes = self.raw_data.as_slice();
+    /// The samples aren't decoded here: that takes half a second for a song on
+    /// a slow phone, and the game stands still meanwhile.
+    ///
+    /// Everything else is the same as with [Self::read_from_vec].
+    pub fn read_for_guest(bytes: Vec<u8>) -> Result<Self, AudioFileOpenError> {
         let ima4 = if bytes.starts_with(b"caff") {
-            caf_decoder::ima4_packets(bytes)
-        } else if is_aiff_aifc(bytes) {
-            aifc_decoder::ima4_packets(bytes)
+            caf_decoder::ima4_packets(&bytes)
+        } else if is_aiff_aifc(&bytes) {
+            aifc_decoder::ima4_packets(&bytes)
         } else {
             None
         };
         match ima4 {
-            Some(ima4) => AudioFile {
-                raw_data: self.raw_data,
+            Some(ima4) => Ok(AudioFile {
+                raw_data: std::sync::Arc::new(bytes),
                 inner: AudioFileInner::Ima4(ima4),
-            },
-            None => self,
+            }),
+            None => Self::read_from_vec(bytes),
         }
     }
 
@@ -1393,7 +1411,7 @@ mod ima4_packet_tests {
             let file = AudioFile::read_from_vec(caf(channels, &data)).unwrap();
             assert_eq!(file.packet_size_fixed(), 2 * channels);
 
-            let mut file = file.packets_for_guest();
+            let mut file = AudioFile::read_for_guest(caf(channels, &data)).unwrap();
             let desc = file.audio_description();
             assert!(matches!(desc.format, AudioFormat::AppleIma4));
             assert_eq!((desc.bytes_per_packet, desc.frames_per_packet), (34 * channels, 64));

@@ -175,7 +175,9 @@ fn parse_caf(bytes: &[u8]) -> Result<(CafDescription, &[u8]), &'static str> {
 /// The IMA4 packets of a CAF file, still compressed.
 pub fn ima4_packets(bytes: &[u8]) -> Option<super::Ima4Packets> {
     let (desc, data) = parse_caf(bytes).ok()?;
-    if &desc.format_id != b"ima4" {
+    if &desc.format_id != b"ima4"
+        || ![0, desc.channels_per_frame.checked_mul(34)?].contains(&desc.bytes_per_packet)
+    {
         return None;
     }
     super::Ima4Packets::new(desc.sample_rate, desc.channels_per_frame, data)

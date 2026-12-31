@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Line ends and other control characters in texts are no longer shown as boxes, as in Sword & Poker. (#680)
+- Music in IMA4 files starts without a pause in the game. The whole song was decoded first. (#680)
 - Apps can compare the class names of their objects. `object_getClassName()` returned the class instead of its name. The penguin fell through the ice in Air Penguin. (#679)
 - OpenGL ES 2.0 framebuffers no longer get a depth buffer the app didn't ask for. Games that only use a stencil buffer, such as Cut the Rope: Magic, had a black screen. (#681)
 - Decimal numbers work wherever other numbers do. Games that read numbers from JSON files as decimal numbers often got zero. (#681)

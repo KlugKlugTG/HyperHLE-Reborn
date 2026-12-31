@@ -43,6 +43,38 @@ impl Default for Font {
     }
 }
 
+/// Characters that take no space and have no glyph. UIKit draws strings with
+/// WebKit, which calls them zero-width spaces:
+/// https://github.com/apple-oss-distributions/WebKit/blob/main/Source/WebCore/platform/graphics/FontCascade.h
+pub(crate) fn is_invisible_char(c: char) -> bool {
+    matches!(
+        c,
+        '\0'..='\x08'
+            | '\x0b'..='\x1f'
+            | '\x7f'..='\u{9f}'
+            | '\u{ad}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{feff}'
+            | '\u{fffc}'
+    )
+}
+
+/// The characters to draw for a line of text, from left to right. Our fonts
+/// would show a box for control characters.
+fn displayed_line(line: &str) -> std::borrow::Cow<'_, str> {
+    // This needs the zero-width joiners.
+    let shaped = arabic::shape_line_for_display(line);
+    if !shaped.contains(|c| matches!(c, '\t' | '\n') || is_invisible_char(c)) {
+        return shaped;
+    }
+    shaped
+        .chars()
+        .filter(|&c| !is_invisible_char(c))
+        .map(|c| if matches!(c, '\t' | '\n') { ' ' } else { c })
+        .collect()
+}
+
 impl Font {
     /// Panic with a clear message if someone tries to use a phantom/default
     /// `Font` (one without an actual `rusttype::Font` loaded) — this
@@ -320,7 +352,7 @@ impl Font {
         text: &str,
         em_metrics: bool,
     ) -> f32 {
-        let glyphs: Vec<_> = text
+        let glyphs: Vec<_> = displayed_line(text)
             .chars()
             .map(|ch| self.glyph_id_for_unicode(ch))
             .collect();
@@ -519,8 +551,8 @@ impl Font {
         let mut line_x_max: f32 = 0.0;
 
         // Apply Arabic shaping/reordering so the measured width matches what
-        // will actually be drawn (see [arabic::shape_line_for_display]).
-        let line = arabic::shape_line_for_display(line);
+        // will actually be drawn (see [displayed_line]).
+        let line = displayed_line(line);
 
         for glyph in self
             .rt()
@@ -763,7 +795,7 @@ impl Font {
                 + layout_ascent;
 
             // Reshape/reorder Arabic text into visual order before layout.
-            let shaped_line = arabic::shape_line_for_display(line_text);
+            let shaped_line = displayed_line(line_text);
 
             for glyph in self.rt().layout(
                 &shaped_line,
@@ -1600,6 +1632,36 @@ fn name_from_table(data: &[u8], name_id: u16) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn control_characters_are_invisible() {
+        let font = Font::sans_regular();
+        let glyphs = |text: &str| {
+            let mut glyphs = Vec::new();
+            let left = TextAlignment::Left;
+            font.draw(20.0, text, (0.0, 0.0), None, left, |glyph| {
+                glyphs.push((glyph.origin(), glyph.dimensions()));
+            });
+            glyphs
+        };
+        // Sword & Poker splits its texts at "\n", but they end with "\r\n".
+        for (text, same) in [
+            ("a village. \r", "a village. "),
+            ("\u{feff}a\u{200b}b\u{ad}\x03", "ab"),
+            ("a\tb", "a b"),
+        ] {
+            assert_eq!(glyphs(text), glyphs(same));
+            assert_eq!(
+                font.calculate_text_size(20.0, text, None),
+                font.calculate_text_size(20.0, same, None)
+            );
+            assert_eq!(
+                font.text_advance_at_size(20.0, text, true),
+                font.text_advance_at_size(20.0, same, true)
+            );
+        }
+        assert_eq!(glyphs("\r"), []);
+    }
 
     #[test]
     fn invalid_glyph_metrics_use_notdef() {

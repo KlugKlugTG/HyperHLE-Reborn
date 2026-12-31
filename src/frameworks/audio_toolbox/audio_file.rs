@@ -20,7 +20,7 @@ use crate::frameworks::core_audio_types::{
 };
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
-use crate::fs::GuestPathBuf;
+use crate::fs::{Fs, GuestPathBuf};
 use crate::mem::{guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 use std::collections::HashMap;
@@ -492,21 +492,14 @@ fn AudioFileOpenURL(
     in_file_type_hint: AudioFileTypeID,
     out_audio_file: MutPtr<AudioFileID>,
 ) -> OSStatus {
-    let result = open_url_for_host(
+    open_url(
         env,
         in_file_ref,
         in_permissions,
         in_file_type_hint,
         out_audio_file,
-    );
-    if result == kAudioFileSuccess && !out_audio_file.is_null() {
-        let file = env.mem.read(out_audio_file);
-        let files = &mut State::get(&mut env.framework_state).audio_files;
-        if let Some(AudioFileHostObject::Real(opened)) = files.remove(&file) {
-            files.insert(file, AudioFileHostObject::Real(opened.packets_for_guest()));
-        }
-    }
-    result
+        audio::AudioFile::open_for_guest,
+    )
 }
 
 /// `AudioFileOpenURL` for our own frameworks, which read PCM.
@@ -516,6 +509,24 @@ pub fn open_url_for_host(
     in_permissions: AudioFilePermissions,
     in_file_type_hint: AudioFileTypeID,
     out_audio_file: MutPtr<AudioFileID>,
+) -> OSStatus {
+    open_url(
+        env,
+        in_file_ref,
+        in_permissions,
+        in_file_type_hint,
+        out_audio_file,
+        audio::AudioFile::open_for_reading,
+    )
+}
+
+fn open_url(
+    env: &mut Environment,
+    in_file_ref: CFURLRef,
+    in_permissions: AudioFilePermissions,
+    in_file_type_hint: AudioFileTypeID,
+    out_audio_file: MutPtr<AudioFileID>,
+    open: fn(GuestPathBuf, &Fs) -> Result<audio::AudioFile, audio::AudioFileOpenError>,
 ) -> OSStatus {
     return_if_null!(in_file_ref);
 
@@ -546,7 +557,7 @@ pub fn open_url_for_host(
     }
 
     let path = to_rust_path(env, in_file_ref);
-    let host_object = match audio::AudioFile::open_for_reading(path.clone(), &env.fs) {
+    let host_object = match open(path.clone().into_owned(), &env.fs) {
         Ok(audio_file) => AudioFileHostObject::Real(audio_file),
         Err(error) => {
             let status = match &error {
@@ -676,7 +687,7 @@ pub fn AudioFileOpenWithCallbacks(
     // every AudioFile.
     let opened = match audio::AudioFile::read_mp3_packets_from_vec(data_vec.clone()) {
         Some(file) => Ok(file),
-        None => audio::AudioFile::read_from_vec(data_vec).map(|file| file.packets_for_guest()),
+        None => audio::AudioFile::read_for_guest(data_vec),
     };
     let host_object = match opened {
         Ok(file) => AudioFileHostObject::Real(file),
