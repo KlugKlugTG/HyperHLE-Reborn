@@ -1,0 +1,46 @@
+12-31 20:27:21.884  5935  5963 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
+12-31 20:28:20.514  6530  6530 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:28:20.539  6530  6530 I AndroidRuntime: Using default boot image
+12-31 20:28:20.539  6530  6530 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:28:20.755  6530  6530 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:28:20.771  6530  6530 D AndroidRuntime: Shutting down VM
+12-31 20:28:27.112  6550  6550 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:28:27.123  6550  6550 I AndroidRuntime: Using default boot image
+12-31 20:28:27.123  6550  6550 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:28:27.210  6550  6550 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:28:27.218  6550  6550 D AndroidRuntime: Shutting down VM
+12-31 20:28:27.238  6550  6561 I AndroidRuntime: NOTE: attach of thread 'Binder:6550_2' failed
+12-31 20:28:35.625  6580  6580 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:28:35.627  6580  6580 I AndroidRuntime: Using default boot image
+12-31 20:28:35.627  6580  6580 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:28:35.747  6580  6580 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:28:35.754  6580  6580 D AndroidRuntime: Shutting down VM
+12-31 20:28:35.762  6580  6590 I AndroidRuntime: NOTE: attach of thread 'Binder:6580_1' failed
+12-31 20:29:01.066  6624  6624 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:29:01.080  6624  6624 I AndroidRuntime: Using default boot image
+12-31 20:29:01.080  6624  6624 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:29:01.193  6624  6624 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:29:01.199  6624  6624 D AndroidRuntime: Shutting down VM
+12-31 20:29:01.205  6624  6635 I AndroidRuntime: NOTE: attach of thread 'Binder:6624_1' failed
+12-31 20:29:05.560  6644  6644 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:29:05.572  6644  6644 I AndroidRuntime: Using default boot image
+12-31 20:29:05.572  6644  6644 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:29:05.652  6644  6644 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:29:05.705  6644  6644 D AndroidRuntime: Shutting down VM
+12-31 20:29:09.082  6663  6663 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:29:09.110  6663  6663 I AndroidRuntime: Using default boot image
+12-31 20:29:09.111  6663  6663 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:29:09.223  6663  6663 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:29:09.227  6663  6663 D AndroidRuntime: Shutting down VM
+12-31 20:29:09.235  6663  6674 I AndroidRuntime: NOTE: attach of thread 'Binder:6663_1' failed
+12-31 20:29:12.367  6678  6678 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:29:12.387  6678  6678 I AndroidRuntime: Using default boot image
+12-31 20:29:12.387  6678  6678 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:29:12.472  6678  6678 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:29:12.481  6678  6678 D AndroidRuntime: Shutting down VM
+12-31 20:29:19.062  6701  6701 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:29:19.068  6701  6701 I AndroidRuntime: Using default boot image
+12-31 20:29:19.069  6701  6701 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:29:19.190  6701  6701 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:29:19.203  6701  6701 D AndroidRuntime: Shutting down VM
+12-31 20:29:19.262  6701  6711 I AndroidRuntime: NOTE: attach of thread 'Binder:6701_1' failed
