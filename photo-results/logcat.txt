@@ -1,140 +1,141 @@
-12-31 22:34:03.249  5950  5950 I touchHLE: Wi-Fi multicast lock acquired (mDNS discovery enabled)
-12-31 22:34:03.483  5950  5979 V SDL     : Running main function SDL_main from library /data/app/~~crir-rpc9JVL7wp8Uxyliw==/org.hyperhle.reborn.unofficial-bs5qi0SMbv-FciC1Ui5wbA==/lib/x86_64/libtouchHLE.so
-12-31 22:34:03.697  5950  5979 I SDL/APP : HyperHLE v1.5.12 (ba193f9-dirty)
-12-31 22:34:03.702  5950  5979 I SDL/APP : Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53047828547.
-12-31 22:34:03.703  5950  5979 I SDL/APP : HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
-12-31 22:34:04.193  5950  5979 I SDL/APP : Auto-launching: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/fruit.ipa
-12-31 22:34:04.431  5950  5979 I SDL/APP : No options found for this app in HyperHLE_default_options.txt
-12-31 22:34:04.431  5950  5979 I SDL/APP : No options found for this app in /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
-12-31 22:34:04.431  5950  5979 I SDL/APP : HyperHLE: Effective compatibility options for com.Halfbrick.Fruit: dladdr=true, rotation_fix=false, fix_movie_player=false, skip_movie_player=false, fix_text=false, force_composition=false, no_gles3=false, legacy_gles_buffers=false
-12-31 22:34:04.432  5950  5979 I SDL/APP : HyperHLE::environment: iPhone3GS device family is chosen.
-12-31 22:34:04.743  5950  5979 I SDL/APP : HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Fruit.app/Default.png
-12-31 22:34:04.807  5950  5979 I SDL/APP : HyperHLE::window: Accelerometer detected: Goldfish 3-axis Accelerometer.
-12-31 22:34:04.809  5950  5979 I SDL/APP : HyperHLE::window: Gyroscope detected: Goldfish 3-axis Gyroscope.
-12-31 22:34:04.811  5950  5979 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
-12-31 22:34:04.831  5950  5979 I SDL/APP : HyperHLE::android_media::imp: HostMedia: activity=ok sdk=34 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
-12-31 22:34:04.831  5950  5979 I SDL/APP : HyperHLE::android_media::imp: Native camera/microphone bridge ready
-12-31 22:34:04.831  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
-12-31 22:34:04.832  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: CPU affinity: all 2 cores report the same top frequency; checking ARM core types.
-12-31 22:34:04.838  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: ADPF performance hint session opened for the emulator thread (target 16.67 ms per frame, preferred update rate 1.00 ms).
-12-31 22:34:04.859  5950  5979 I SDL/APP : HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
-12-31 22:34:04.859  5950  5979 I SDL/APP : HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
-12-31 22:34:04.863  5950  5979 I SDL/APP : HyperHLE::gles: => Success!
-12-31 22:34:04.878  5950  5979 I SDL/APP : HyperHLE::window: Vsync enabled (swap interval 1).
-12-31 22:34:04.945  5950  5979 I SDL/APP : HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
-12-31 22:34:07.448  5950  5979 I SDL/APP : HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
-12-31 22:34:07.455  5950  5979 I SDL/APP : HyperHLE::mach_o: Loading armv6 slice for "Fruit"
-12-31 22:34:07.581  5950  5979 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.0.dylib"
-12-31 22:34:07.597  5950  5979 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
-12-31 22:34:07.612  5950  5979 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
-12-31 22:34:07.684  5950  5979 I SDL/APP : HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
-12-31 22:34:07.684  5950  5979 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
-12-31 22:34:07.688  5950  5979 I SDL/APP : HyperHLE::dyld: Guest C++ SjLj runtime available: true
-12-31 22:34:07.697  5950  5979 I SDL/APP : HyperHLE::dyld: Guest C++ ABI implementations: 711 symbols will bypass host stubs
-12-31 22:34:07.874  5950  5979 I SDL/APP : HyperHLE::achievements::sdk: Achievements: listening to 9 methods of the game's achievement library.
-12-31 22:34:07.874  5950  5979 I SDL/APP : HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
-12-31 22:34:07.874  5950  5979 I SDL/APP : HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
-12-31 22:34:07.927  5950  5979 I SDL/APP : HyperHLE::achievements::metadata: Achievements: the game defines 0 achievements and 3 leaderboards for OpenFeint.
-12-31 22:34:08.047  5950  5979 I SDL/APP : HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.0.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Fruit.app/Fruit"]
-12-31 22:34:08.190  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: helloiphoneAppDelegate (original: UICustomObject)
-12-31 22:34:08.195  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
-12-31 22:34:08.208  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x3003f0c0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
-12-31 22:34:08.223  5950  5979 I SDL/APP : HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
-12-31 22:34:08.223  5950  5979 I SDL/APP : HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
-12-31 22:34:08.228  5950  5979 I SDL/APP : HyperHLE::gles: => Success!
-12-31 22:34:08.237  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuine
-12-31 22:34:08.242  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x3003ee70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=1
-12-31 22:34:08.503  5950  6125 I SDL/APP : HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
-12-31 22:34:08.641  5950  5979 I SDL/APP : HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x21fd20) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Returning 0x0.
-12-31 22:34:08.799  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3003f110]
-12-31 22:34:08.799  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x3003d0c0); allocating RGBA8 storage instead.
-12-31 22:34:08.799  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3003f110 -> 320x480 (contents_scale=1, scale_hack=1)
-12-31 22:34:09.666  5950  5979 I SDL/APP : HyperHLE::mem: Warning: 18 MiB requested by guest code returning to 0x374cd325; the guest heap now holds 18 MiB
-12-31 22:34:09.750  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 255) [this log will only be shown once]
-12-31 22:34:09.962  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2601) [this log will only be shown once]
-12-31 22:34:09.964  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(16x16, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
-12-31 22:34:09.964  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
-12-31 22:34:10.290  5950  5979 I SDL/APP : HyperHLE::frameworks::openal: Guest OpenAL: alcOpenDevice => 0x30091760 [this log will only be shown once]
-12-31 22:34:10.330  5950  5979 I SDL/APP : HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
-12-31 22:34:11.025  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(16x16, internalformat=0x8c01, image_size=64) (app uploading PVRTC/compressed texture) [this log will only be shown once]
-12-31 22:34:11.301  5950  5979 I SDL/APP : HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x21fd20) class method "isOnline". Returning 0x0.
-12-31 22:34:11.333  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
-12-31 22:34:11.333  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
-12-31 22:34:11.344  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
-12-31 22:34:15.230  5950  5979 I SDL/APP : HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
-12-31 22:34:15.230  5950  5979 I SDL/APP : HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
-12-31 22:34:15.230  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
-12-31 22:34:15.230  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
-12-31 22:34:16.360  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3003f110 will be presented via glReadPixels readback + compositor (present_mode=Auto, translator=true, native_es1=false, es2=true) [this log will only be shown once]
-12-31 22:34:16.446  5950  5979 I SDL/APP : HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM readback layer=0x3003f110 pixels=320x480 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } modelview=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) screen_rotation=Matrix([[-4.371139e-8, -1.0], 
-12-31 22:34:19.911  5950  5979 I SDL/APP : HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
-12-31 22:34:19.934  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: http://iphone.playhaven.com/api/v2/launch/?…
-12-31 22:34:19.936  5950  5979 I SDL/APP : HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
-12-31 22:34:19.970  5950  5979 I SDL/APP : HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM readback layer=0x3003f110 pixels=0x0 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } modelview=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) screen_rotation=Matrix([[-4.371139e-8, -1.0], [1.0
-12-31 22:34:21.207  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 1298 ms, of which the emulator thread was running for 799 ms (core 1 at 0 MHz).
-12-31 22:34:21.208  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: http://iphone.playhaven.com/api/v2/launch/?… failed (Android error -2)
-12-31 22:34:23.323  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/webview/setBackgroundColor?…
-12-31 22:34:23.330  5950  5979 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/services/loaded?…
-12-31 22:34:23.438  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 2231 ms, of which the emulator thread was running for 2040 ms (core 1 at 0 MHz).
-12-31 22:34:23.558  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 96 ms (core 1 at 0 MHz).
-12-31 22:34:23.677  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 118 ms, of which the emulator thread was running for 88 ms (core 1 at 0 MHz).
-12-31 22:34:23.804  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 128 ms, of which the emulator thread was running for 87 ms (core 1 at 0 MHz).
-12-31 22:34:23.939  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 135 ms, of which the emulator thread was running for 110 ms (core 1 at 0 MHz).
-12-31 22:34:24.064  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 91 ms (core 1 at 0 MHz).
-12-31 22:34:24.197  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 133 ms, of which the emulator thread was running for 94 ms (core 1 at 0 MHz).
-12-31 22:34:24.230  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-12-31 22:34:24.323  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 126 ms, of which the emulator thread was running for 86 ms (core 1 at 0 MHz).
-12-31 22:34:24.448  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
-12-31 22:34:24.568  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
-12-31 22:34:24.693  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 102 ms (core 1 at 0 MHz).
-12-31 22:34:24.815  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 92 ms (core 1 at 0 MHz).
-12-31 22:34:25.044  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 70 ms (core 1 at 0 MHz).
-12-31 22:34:25.170  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 94 ms (core 1 at 0 MHz).
-12-31 22:34:25.301  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 132 ms, of which the emulator thread was running for 115 ms (core 1 at 0 MHz).
-12-31 22:34:25.437  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 135 ms, of which the emulator thread was running for 106 ms (core 1 at 0 MHz).
-12-31 22:34:25.548  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
-12-31 22:34:25.669  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 121 ms, of which the emulator thread was running for 87 ms (core 1 at 0 MHz).
-12-31 22:34:25.800  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 132 ms, of which the emulator thread was running for 103 ms (core 1 at 0 MHz).
-12-31 22:34:25.927  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 127 ms, of which the emulator thread was running for 106 ms (core 1 at 0 MHz).
-12-31 22:34:26.050  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 90 ms (core 1 at 0 MHz).
-12-31 22:34:26.161  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
-12-31 22:34:26.290  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 129 ms, of which the emulator thread was running for 85 ms (core 1 at 0 MHz).
-12-31 22:34:26.418  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 128 ms, of which the emulator thread was running for 97 ms (core 1 at 0 MHz).
-12-31 22:34:26.559  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 142 ms, of which the emulator thread was running for 99 ms (core 1 at 0 MHz).
-12-31 22:34:26.678  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 118 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
-12-31 22:34:26.802  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 88 ms (core 0 at 0 MHz).
-12-31 22:34:26.925  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 95 ms (core 1 at 0 MHz).
-12-31 22:34:28.324  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 1399 ms, of which the emulator thread was running for 1004 ms (core 0 at 0 MHz).
-12-31 22:34:28.480  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 156 ms, of which the emulator thread was running for 55 ms (core 0 at 0 MHz).
-12-31 22:34:28.625  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 145 ms, of which the emulator thread was running for 43 ms (core 1 at 0 MHz).
-12-31 22:34:28.779  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 153 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
-12-31 22:34:28.918  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 140 ms, of which the emulator thread was running for 57 ms (core 0 at 0 MHz).
-12-31 22:34:29.085  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 166 ms, of which the emulator thread was running for 60 ms (core 1 at 0 MHz).
-12-31 22:34:29.231  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 146 ms, of which the emulator thread was running for 80 ms (core 1 at 0 MHz).
-12-31 22:34:29.393  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 162 ms, of which the emulator thread was running for 48 ms (core 0 at 0 MHz).
-12-31 22:34:29.515  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 69 ms (core 0 at 0 MHz).
-12-31 22:34:29.666  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 151 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
-12-31 22:34:29.839  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 172 ms, of which the emulator thread was running for 48 ms (core 0 at 0 MHz).
-12-31 22:34:29.983  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 54 ms (core 0 at 0 MHz).
-12-31 22:34:30.127  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 39 ms (core 0 at 0 MHz).
-12-31 22:34:30.251  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 85 ms (core 1 at 0 MHz).
-12-31 22:34:30.375  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
-12-31 22:34:30.477  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
-12-31 22:34:30.502  5950  5979 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
-12-31 22:34:31.067  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 590 ms, of which the emulator thread was running for 262 ms (core 0 at 0 MHz).
-12-31 22:34:31.208  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 141 ms, of which the emulator thread was running for 33 ms (core 0 at 0 MHz).
-12-31 22:34:31.359  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 151 ms, of which the emulator thread was running for 49 ms (core 0 at 0 MHz).
-12-31 22:34:31.503  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 46 ms (core 0 at 0 MHz).
-12-31 22:34:31.627  5950  5979 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 40 ms (core 0 at 0 MHz).
-12-31 22:34:37.716  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
-12-31 22:35:07.530  5950  5979 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
-12-31 22:35:10.946  5950  5979 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(1212236616)
-12-31 22:35:11.018  5950  5979 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
-12-31 22:35:11.019  5950  5979 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
-12-31 22:35:11.019  5950  5979 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
-12-31 22:35:11.019  5950  5979 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
-12-31 22:35:51.634  6613  6613 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
-12-31 22:35:51.656  6613  6613 I AndroidRuntime: Using default boot image
-12-31 22:35:51.656  6613  6613 I AndroidRuntime: Leaving lock profiling enabled
-12-31 22:35:51.883  6613  6613 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
-12-31 22:35:52.949  6613  6613 D AndroidRuntime: Shutting down VM
+12-31 22:59:06.277  6012  6012 I touchHLE: Wi-Fi multicast lock acquired (mDNS discovery enabled)
+12-31 22:59:06.672  6012  6066 V SDL     : Running main function SDL_main from library /data/app/~~v4mS2s_T6w81RSEOMnJ_5A==/org.hyperhle.reborn.unofficial-aqzw5hZlRVUUk2mybdRo8g==/lib/x86_64/libtouchHLE.so
+12-31 22:59:06.942  6012  6066 I SDL/APP : HyperHLE v1.5.12 (d9439e8-dirty)
+12-31 22:59:07.091  6012  6066 I SDL/APP : Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53050759199.
+12-31 22:59:07.092  6012  6066 I SDL/APP : HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
+12-31 22:59:07.612  6012  6066 I SDL/APP : Auto-launching: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/fruit.ipa
+12-31 22:59:07.960  6012  6066 I SDL/APP : No options found for this app in HyperHLE_default_options.txt
+12-31 22:59:07.961  6012  6066 I SDL/APP : No options found for this app in /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
+12-31 22:59:07.961  6012  6066 I SDL/APP : HyperHLE: Effective compatibility options for com.Halfbrick.Fruit: dladdr=true, rotation_fix=false, fix_movie_player=false, skip_movie_player=false, fix_text=false, force_composition=false, no_gles3=false, legacy_gles_buffers=false
+12-31 22:59:07.962  6012  6066 I SDL/APP : HyperHLE::environment: iPhone3GS device family is chosen.
+12-31 22:59:08.075  6012  6066 I SDL/APP : HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/Fruit.app/Default.png
+12-31 22:59:08.221  6012  6066 I SDL/APP : HyperHLE::window: Accelerometer detected: Goldfish 3-axis Accelerometer.
+12-31 22:59:08.225  6012  6066 I SDL/APP : HyperHLE::window: Gyroscope detected: Goldfish 3-axis Gyroscope.
+12-31 22:59:08.226  6012  6066 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
+12-31 22:59:08.254  6012  6066 I SDL/APP : HyperHLE::android_media::imp: HostMedia: activity=ok sdk=34 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
+12-31 22:59:08.254  6012  6066 I SDL/APP : HyperHLE::android_media::imp: Native camera/microphone bridge ready
+12-31 22:59:08.255  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
+12-31 22:59:08.257  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: CPU affinity: all 2 cores report the same top frequency; checking ARM core types.
+12-31 22:59:08.261  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: ADPF performance hint session opened for the emulator thread (target 16.67 ms per frame, preferred update rate 1.00 ms).
+12-31 22:59:08.278  6012  6066 I SDL/APP : HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+12-31 22:59:08.279  6012  6066 I SDL/APP : HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+12-31 22:59:08.285  6012  6066 I SDL/APP : HyperHLE::gles: => Success!
+12-31 22:59:08.296  6012  6066 I SDL/APP : HyperHLE::window: Vsync enabled (swap interval 1).
+12-31 22:59:08.363  6012  6066 I SDL/APP : HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
+12-31 22:59:10.824  6012  6066 I SDL/APP : HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+12-31 22:59:10.841  6012  6066 I SDL/APP : HyperHLE::mach_o: Loading armv6 slice for "Fruit"
+12-31 22:59:10.947  6012  6066 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libsqlite3.0.dylib"
+12-31 22:59:10.969  6012  6066 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libz.1.dylib"
+12-31 22:59:10.994  6012  6066 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+12-31 22:59:11.069  6012  6066 I SDL/APP : HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+12-31 22:59:11.069  6012  6066 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+12-31 22:59:11.074  6012  6066 I SDL/APP : HyperHLE::dyld: Guest C++ SjLj runtime available: true
+12-31 22:59:11.080  6012  6066 I SDL/APP : HyperHLE::dyld: Guest C++ ABI implementations: 711 symbols will bypass host stubs
+12-31 22:59:11.216  6012  6066 I SDL/APP : HyperHLE::achievements::sdk: Achievements: listening to 9 methods of the game's achievement library.
+12-31 22:59:11.216  6012  6066 I SDL/APP : HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+12-31 22:59:11.216  6012  6066 I SDL/APP : HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+12-31 22:59:11.247  6012  6066 I SDL/APP : HyperHLE::achievements::metadata: Achievements: the game defines 0 achievements and 3 leaderboards for OpenFeint.
+12-31 22:59:11.345  6012  6066 I SDL/APP : HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libsqlite3.0.dylib", "/usr/lib/libz.1.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/Fruit.app/Fruit"]
+12-31 22:59:11.419  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: helloiphoneAppDelegate (original: UICustomObject)
+12-31 22:59:11.423  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_nib: [DEBUG NIB] UIClassSwapper loading class: EAGLView (original: UIView)
+12-31 22:59:11.433  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: EAGLView 0x3003f0c0 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=false subviews=0
+12-31 22:59:11.447  6012  6066 I SDL/APP : HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+12-31 22:59:11.448  6012  6066 I SDL/APP : HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+12-31 22:59:11.453  6012  6066 I SDL/APP : HyperHLE::gles: => Success!
+12-31 22:59:11.468  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuine
+12-31 22:59:11.472  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x3003ee70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=1
+12-31 22:59:12.105  6012  6066 I SDL/APP : HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x21fd20) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Returning 0x0.
+12-31 22:59:12.185  6012  6208 I SDL/APP : HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
+12-31 22:59:12.261  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3003f110]
+12-31 22:59:12.261  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x3003d0c0); allocating RGBA8 storage instead.
+12-31 22:59:12.261  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3003f110 -> 320x480 (contents_scale=1, scale_hack=1)
+12-31 22:59:13.161  6012  6066 I SDL/APP : HyperHLE::mem: Warning: 18 MiB requested by guest code returning to 0x374cd325; the guest heap now holds 18 MiB
+12-31 22:59:13.174  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0, 0, 0, 255) [this log will only be shown once]
+12-31 22:59:13.315  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2601) [this log will only be shown once]
+12-31 22:59:13.315  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(16x16, internalformat=0x1908, format=0x1908, type=0x8033) (app uploading texture data) [this log will only be shown once]
+12-31 22:59:13.315  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
+12-31 22:59:13.668  6012  6066 I SDL/APP : HyperHLE::frameworks::openal: Guest OpenAL: alcOpenDevice => 0x30091760 [this log will only be shown once]
+12-31 22:59:13.715  6012  6066 I SDL/APP : HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+12-31 22:59:14.116  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(16x16, internalformat=0x8c01, image_size=64) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+12-31 22:59:14.197  6012  6066 I SDL/APP : HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x21fd20) class method "isOnline". Returning 0x0.
+12-31 22:59:14.219  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+12-31 22:59:14.221  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4100) [this log will only be shown once]
+12-31 22:59:14.230  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glDrawArrays(mode=0x5, first=0, count=4) (app submitting first draw) [this log will only be shown once]
+12-31 22:59:18.087  6012  6066 I SDL/APP : HyperHLE::frameworks::foundation::ns_thread: First [NSThread start] (app spawned a worker thread) [this log will only be shown once]
+12-31 22:59:18.087  6012  6066 I SDL/APP : HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+12-31 22:59:18.088  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+12-31 22:59:18.088  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+12-31 22:59:19.223  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3003f110 will be presented via glReadPixels readback + compositor (present_mode=Auto, translator=true, native_es1=false, es2=true) [this log will only be shown once]
+12-31 22:59:19.282  6012  6066 I SDL/APP : HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM readback layer=0x3003f110 pixels=320x480 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } modelview=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) screen_rotation=Matrix([[-4.371139e-8, -1.0], 
+12-31 22:59:22.945  6012  6066 I SDL/APP : HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+12-31 22:59:22.986  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: http://iphone.playhaven.com/api/v2/launch/?…
+12-31 22:59:22.998  6012  6066 I SDL/APP : HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+12-31 22:59:23.036  6012  6066 I SDL/APP : HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM readback layer=0x3003f110 pixels=0x0 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } modelview=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]]) screen_rotation=Matrix([[-4.371139e-8, -1.0], [1.0
+12-31 22:59:23.857  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 916 ms, of which the emulator thread was running for 580 ms (core 0 at 0 MHz).
+12-31 22:59:23.859  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: http://iphone.playhaven.com/api/v2/launch/?… failed (Android error -2)
+12-31 22:59:25.577  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/webview/setBackgroundColor?…
+12-31 22:59:25.587  6012  6066 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/services/loaded?…
+12-31 22:59:25.671  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 1814 ms, of which the emulator thread was running for 1589 ms (core 1 at 0 MHz).
+12-31 22:59:25.776  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
+12-31 22:59:25.972  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 61 ms (core 1 at 0 MHz).
+12-31 22:59:26.186  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 89 ms (core 1 at 0 MHz).
+12-31 22:59:26.295  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 108 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
+12-31 22:59:26.330  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+12-31 22:59:26.406  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
+12-31 22:59:26.624  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 81 ms (core 0 at 0 MHz).
+12-31 22:59:26.727  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 57 ms (core 0 at 0 MHz).
+12-31 22:59:26.829  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
+12-31 22:59:26.935  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 76 ms (core 1 at 0 MHz).
+12-31 22:59:27.035  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
+12-31 22:59:27.147  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 112 ms, of which the emulator thread was running for 67 ms (core 0 at 0 MHz).
+12-31 22:59:27.249  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+12-31 22:59:27.350  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 70 ms (core 0 at 0 MHz).
+12-31 22:59:27.453  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 61 ms (core 0 at 0 MHz).
+12-31 22:59:27.573  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 119 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+12-31 22:59:27.687  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 116 ms, of which the emulator thread was running for 83 ms (core 0 at 0 MHz).
+12-31 22:59:27.810  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 89 ms (core 0 at 0 MHz).
+12-31 22:59:27.931  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 121 ms, of which the emulator thread was running for 77 ms (core 0 at 0 MHz).
+12-31 22:59:28.055  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 93 ms (core 0 at 0 MHz).
+12-31 22:59:28.166  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+12-31 22:59:28.272  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 73 ms (core 0 at 0 MHz).
+12-31 22:59:28.382  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 108 ms, of which the emulator thread was running for 63 ms (core 0 at 0 MHz).
+12-31 22:59:28.481  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
+12-31 22:59:28.679  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
+12-31 22:59:29.797  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 1118 ms, of which the emulator thread was running for 547 ms (core 1 at 0 MHz).
+12-31 22:59:29.913  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 116 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
+12-31 22:59:30.014  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 59 ms (core 1 at 0 MHz).
+12-31 22:59:30.118  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 73 ms (core 1 at 0 MHz).
+12-31 22:59:30.417  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 73 ms (core 0 at 0 MHz).
+12-31 22:59:30.525  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 109 ms, of which the emulator thread was running for 82 ms (core 1 at 0 MHz).
+12-31 22:59:30.629  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 81 ms (core 0 at 0 MHz).
+12-31 22:59:30.733  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
+12-31 22:59:30.851  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 117 ms, of which the emulator thread was running for 75 ms (core 0 at 0 MHz).
+12-31 22:59:31.052  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 66 ms (core 0 at 0 MHz).
+12-31 22:59:31.163  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 85 ms (core 0 at 0 MHz).
+12-31 22:59:31.268  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 82 ms (core 0 at 0 MHz).
+12-31 22:59:31.368  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 75 ms (core 0 at 0 MHz).
+12-31 22:59:31.375  6012  6066 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+12-31 22:59:31.657  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 289 ms, of which the emulator thread was running for 226 ms (core 1 at 0 MHz).
+12-31 22:59:31.764  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 69 ms (core 1 at 0 MHz).
+12-31 22:59:31.867  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 61 ms (core 1 at 0 MHz).
+12-31 22:59:32.163  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 70 ms (core 1 at 0 MHz).
+12-31 22:59:32.363  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 65 ms (core 1 at 0 MHz).
+12-31 22:59:35.875  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 3420 ms, of which the emulator thread was running for 1970 ms (core 1 at 0 MHz).
+12-31 22:59:36.032  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 157 ms, of which the emulator thread was running for 57 ms (core 1 at 0 MHz).
+12-31 22:59:36.146  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 114 ms, of which the emulator thread was running for 64 ms (core 1 at 0 MHz).
+12-31 22:59:36.183  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+12-31 22:59:36.246  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
+12-31 22:59:36.356  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
+12-31 22:59:36.483  6012  6066 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 127 ms, of which the emulator thread was running for 54 ms (core 1 at 0 MHz).
+12-31 23:00:05.749  6012  6066 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+12-31 23:00:14.580  6012  6066 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(1212236616)
+12-31 23:00:14.652  6012  6066 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 23:00:14.652  6012  6066 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 23:00:14.652  6012  6066 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 23:00:14.652  6012  6066 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 23:00:56.390  7059  7059 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 23:00:56.442  7059  7059 I AndroidRuntime: Using default boot image
+12-31 23:00:56.442  7059  7059 I AndroidRuntime: Leaving lock profiling enabled
+12-31 23:00:57.085  7059  7059 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 23:00:58.307  7059  7059 D AndroidRuntime: Shutting down VM
+12-31 23:01:09.830  6012  7155 I SDL/APP : HyperHLE::achievements::sync: Achievements: a photo wasn't sent, trying again: http://10.0.2.2:8788/v1/images: Network Error: Unexpected EOF

@@ -1,5 +1,5 @@
-HyperHLE v1.5.12 (ba193f9-dirty)
-Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53047828547.
+HyperHLE v1.5.12 (d9439e8-dirty)
+Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53050759199.
 
 HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
 No app specified, opening app picker. Use the --help flag to see command-line usage.
@@ -65,8 +65,8 @@ HyperHLE::gles: => Success!
 HyperHLE::frameworks::opengles::eagl: Driver info: GLES1 translated by GLES2 / OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
 HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. D
 HyperHLE::frameworks::uikit::ui_view: UIView initWithCoder finished: UIWindow 0x3003ee70 frame=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } userInteraction=true hidden=true subviews=1
-HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
 HyperHLE::objc::messages: Call to faked class "OpenFeint" (0x21fd20) class method "initializeWithProductKey:andSecret:andDisplayName:andSettings:andDelegates:". Returning 0x0.
+HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3003f110]
 HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:fromDrawable:] the layer asked for a non-RGBA8 drawable (0x3003d0c0); allocating RGBA8 storage instead.
 HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3003f110 -> 320x480 (contents_scale=1, scale_hack=1)
@@ -92,67 +92,68 @@ HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching ev
 HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: http://iphone.playhaven.com/api/v2/launch/?…
 HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
 HyperHLE::frameworks::core_animation::composition: PRESENT-GEOM readback layer=0x3003f110 pixels=0x0 bounds=CGRect { origin: CGPoint { x: 0.0, y: 0.0 }, size: CGSize { width: 320.0, height: 480.0 } } modelview=Matrix([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 
-HyperHLE::perf_hints::android: Slow frame: 1298 ms, of which the emulator thread was running for 799 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 916 ms, of which the emulator thread was running for 580 ms (core 0 at 0 MHz).
 HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: http://iphone.playhaven.com/api/v2/launch/?… failed (Android error -2)
 Fruit[0] [PlayHaven-0.3.0:W] [WEBVIEW] didFailLoad: Error Domain=NSURLErrorDomain Code=-1003
 Fruit[0] [PlayHaven-0.3.0:E] Bootstrap HTML failed to load: The operation couldn’t be completed. (NSURLErrorDomain error -1003.)
 HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/webview/setBackgroundColor?…
 HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to playhaven+sdk://dispatch/services/loaded?…
-HyperHLE::perf_hints::android: Slow frame: 2231 ms, of which the emulator thread was running for 2040 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 96 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 118 ms, of which the emulator thread was running for 88 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 128 ms, of which the emulator thread was running for 87 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 135 ms, of which the emulator thread was running for 110 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 91 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 133 ms, of which the emulator thread was running for 94 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 1814 ms, of which the emulator thread was running for 1589 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 61 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 89 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 108 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
-HyperHLE::perf_hints::android: Slow frame: 126 ms, of which the emulator thread was running for 86 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 102 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 92 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 70 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 125 ms, of which the emulator thread was running for 94 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 132 ms, of which the emulator thread was running for 115 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 135 ms, of which the emulator thread was running for 106 ms (core 1 at 0 MHz).
 HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 121 ms, of which the emulator thread was running for 87 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 132 ms, of which the emulator thread was running for 103 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 127 ms, of which the emulator thread was running for 106 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 90 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 129 ms, of which the emulator thread was running for 85 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 128 ms, of which the emulator thread was running for 97 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 142 ms, of which the emulator thread was running for 99 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 118 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 88 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 95 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 1399 ms, of which the emulator thread was running for 1004 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 156 ms, of which the emulator thread was running for 55 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 145 ms, of which the emulator thread was running for 43 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 153 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 140 ms, of which the emulator thread was running for 57 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 166 ms, of which the emulator thread was running for 60 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 146 ms, of which the emulator thread was running for 80 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 162 ms, of which the emulator thread was running for 48 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 69 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 151 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 172 ms, of which the emulator thread was running for 48 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 54 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 39 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 123 ms, of which the emulator thread was running for 85 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 120 ms, of which the emulator thread was running for 81 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 57 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 76 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 71 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 112 ms, of which the emulator thread was running for 67 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 70 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 61 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 119 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 116 ms, of which the emulator thread was running for 83 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 122 ms, of which the emulator thread was running for 89 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 121 ms, of which the emulator thread was running for 77 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 93 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 111 ms, of which the emulator thread was running for 78 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 73 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 108 ms, of which the emulator thread was running for 63 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 71 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 1118 ms, of which the emulator thread was running for 547 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 116 ms, of which the emulator thread was running for 77 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 59 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 73 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 73 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 109 ms, of which the emulator thread was running for 82 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 81 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 62 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 117 ms, of which the emulator thread was running for 75 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 66 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 85 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 82 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 75 ms (core 0 at 0 MHz).
 HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 22050.0, format_id: "'aac '", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1024, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
-HyperHLE::perf_hints::android: Slow frame: 590 ms, of which the emulator thread was running for 262 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 141 ms, of which the emulator thread was running for 33 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 151 ms, of which the emulator thread was running for 49 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 46 ms (core 0 at 0 MHz).
-HyperHLE::perf_hints::android: Slow frame: 124 ms, of which the emulator thread was running for 40 ms (core 0 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 289 ms, of which the emulator thread was running for 226 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 69 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 61 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 70 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 65 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 3420 ms, of which the emulator thread was running for 1970 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 157 ms, of which the emulator thread was running for 57 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 114 ms, of which the emulator thread was running for 64 ms (core 1 at 0 MHz).
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 63 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 72 ms (core 1 at 0 MHz).
+HyperHLE::perf_hints::android: Slow frame: 127 ms, of which the emulator thread was running for 54 ms (core 1 at 0 MHz).
 HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
 HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(1212236616)
 HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
 HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
 HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
 HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+HyperHLE::achievements::sync: Achievements: a photo wasn't sent, trying again: http://10.0.2.2:8788/v1/images: Network Error: Unexpected EOF
