@@ -1,0 +1,87 @@
+12-31 20:51:51.450  6313  6375 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
+12-31 20:52:50.762  6862  6862 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:52:50.800  6862  6862 I AndroidRuntime: Using default boot image
+12-31 20:52:50.801  6862  6862 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:52:51.063  6862  6862 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:52:51.074  6862  6862 D AndroidRuntime: Shutting down VM
+12-31 20:52:51.082  6862  6872 I AndroidRuntime: NOTE: attach of thread 'Binder:6862_1' failed
+12-31 20:52:57.379  6887  6887 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:52:57.396  6887  6887 I AndroidRuntime: Using default boot image
+12-31 20:52:57.396  6887  6887 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:52:57.472  6887  6887 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:52:57.478  6887  6887 D AndroidRuntime: Shutting down VM
+12-31 20:53:03.975  6911  6911 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:03.995  6911  6911 I AndroidRuntime: Using default boot image
+12-31 20:53:03.996  6911  6911 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:04.064  6911  6911 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:04.070  6911  6911 D AndroidRuntime: Shutting down VM
+12-31 20:53:04.076  6911  6921 I AndroidRuntime: NOTE: attach of thread 'Binder:6911_1' failed
+12-31 20:53:12.393  6969  6969 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:12.417  6969  6969 I AndroidRuntime: Using default boot image
+12-31 20:53:12.417  6969  6969 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:12.504  6969  6969 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:12.512  6969  6969 D AndroidRuntime: Shutting down VM
+12-31 20:53:12.678  6313  6375 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: https://m.facebook.com/dialog/oauth?…
+12-31 20:53:12.688  6313  6313 I WebViewFactory: Loading com.google.android.webview version 74.0.3729.185 (code 373018568)
+12-31 20:53:12.758  6313  6313 I chromium: [INFO:library_loader_hooks.cc(50)] Chromium logging enabled: level = 0, default verbosity = 0
+12-31 20:53:12.779  6313  6313 I cr_BrowserStartup: Initializing chromium process, singleProcess=false
+12-31 20:53:12.782  1909  1938 I ActivityManager: Start proc 6987:com.google.android.webview:webview_service/u0a130 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-31 20:53:12.795  1909  1938 I ActivityManager: Start proc 6993:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0/u0ai9000 for  {org.hyperhle.reborn.unofficial/org.chromium.content.app.SandboxedProcessService0}
+12-31 20:53:12.804  6313  6313 E chromium: [ERROR:filesystem_posix.cc(89)] stat /data/user/0/org.hyperhle.reborn.unofficial/cache/WebView/Crashpad: No such file or directory (2)
+12-31 20:53:12.804  6313  6313 E chromium: [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/org.hyperhle.reborn.unofficial/cache/WebView/Crashpad: No such file or directory (2)
+12-31 20:53:13.264  6993  7037 I chromium: [INFO:library_loader_hooks.cc(50)] Chromium logging enabled: level = 0, default verbosity = 0
+12-31 20:53:13.846  6313  6375 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to https://m.facebook.com/login.php?…
+12-31 20:53:14.825  6993  7037 I chromium: [INFO:audio_latency.cc(136)] audioHardwareBufferSize = 2116
+12-31 20:53:14.936  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:15.033  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:15.892  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:15.914  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:16.349  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:18.099  6313  6313 I chromium: [INFO:CONSOLE(62)] "Uncaught TypeError: Cannot read property 'getElementsByTagName' of undefined", source: https://z-m-static.xx.fbcdn.net/rsrc.php/v4/y_/r/ya9u255ge1x.js (62)
+12-31 20:53:18.352  6313  6313 I chromium: [INFO:CONSOLE(600)] "Uncaught TypeError: Promise.allSettled is not a function", source: https://www.googletagmanager.com/gtag/js?id=AW-1032622309 (600)
+12-31 20:53:18.354  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Ftype%3Duser_agent%26client_id%3D254616967963463%26scope%26sdk%3Dios%26display%3Dtouch%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D50c0fab8-cca0-46ae-a0a7-7fee8a71c171%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:53:38.183  7105  7105 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:38.248  7105  7105 I AndroidRuntime: Using default boot image
+12-31 20:53:38.249  7105  7105 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:38.573  7105  7105 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:38.598  7105  7105 D AndroidRuntime: Shutting down VM
+12-31 20:53:44.083  7147  7147 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:44.105  7147  7147 I AndroidRuntime: Using default boot image
+12-31 20:53:44.105  7147  7147 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:44.252  7147  7147 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:44.344  7147  7147 D AndroidRuntime: Shutting down VM
+12-31 20:53:48.104  7178  7178 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:48.130  7178  7178 I AndroidRuntime: Using default boot image
+12-31 20:53:48.130  7178  7178 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:48.274  7178  7178 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:48.305  7178  7178 D AndroidRuntime: Shutting down VM
+12-31 20:53:51.513  7193  7193 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:51.528  7193  7193 I AndroidRuntime: Using default boot image
+12-31 20:53:51.528  7193  7193 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:51.582  7193  7193 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:51.588  7193  7193 D AndroidRuntime: Shutting down VM
+12-31 20:53:57.803  7247  7247 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:53:57.814  7247  7247 I AndroidRuntime: Using default boot image
+12-31 20:53:57.814  7247  7247 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:53:57.857  7247  7247 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:53:57.860  7247  7247 D AndroidRuntime: Shutting down VM
+12-31 20:54:00.988  6313  6375 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: https://m.facebook.com/dialog/oauth?…
+12-31 20:54:01.011  1909  3343 I ActivityManager: Killing 6993:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0/u0a146i0 (adj 0): isolated not needed
+12-31 20:54:01.077  1909  1938 I ActivityManager: Start proc 7259:com.google.android.webview:sandboxed_process1:org.chromium.content.app.SandboxedProcessService1/u0i1 for  {org.hyperhle.reborn.unofficial/org.chromium.content.app.SandboxedProcessService1}
+12-31 20:54:01.234  7259  7276 I chromium: [INFO:library_loader_hooks.cc(50)] Chromium logging enabled: level = 0, default verbosity = 0
+12-31 20:54:01.368  6313  6375 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to https://m.facebook.com/login.php?…
+12-31 20:54:01.619  7259  7276 I chromium: [INFO:audio_latency.cc(136)] audioHardwareBufferSize = 2116
+12-31 20:54:01.679  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:01.680  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:02.570  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:03.001  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:03.025  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:03.313  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:04.415  6313  6313 I chromium: [INFO:CONSOLE(62)] "Uncaught TypeError: Cannot read property 'getElementsByTagName' of undefined", source: https://z-m-static.xx.fbcdn.net/rsrc.php/v4/y_/r/ya9u255ge1x.js (62)
+12-31 20:54:04.782  6313  6313 I chromium: [INFO:CONSOLE(600)] "Uncaught TypeError: Promise.allSettled is not a function", source: https://www.googletagmanager.com/gtag/js?id=AW-1032622309 (600)
+12-31 20:54:04.782  6313  6313 I chromium: [INFO:CONSOLE(25)] "Preflight request for request with keepalive specified is currently not supported", source: https://m.facebook.com/login.php?skip_api_login=1&api_key=254616967963463&kid_directed_site=0&app_id=254616967963463&signed_next=1&next=https%3A%2F%2Fm.facebook.com%2Fdialog%2Foauth%3Fscope%26type%3Duser_agent%26client_id%3D254616967963463%26redirect_uri%3Dfbconnect%253A%252F%252Fsuccess%26display%3Dtouch%26sdk%3Dios%26ret%3Dlogin%26fbapp_pres%3D0%26logger_id%3D2d43b29c-5a8e-4363-8a7a-2f3b6684cb99%26tp%3Dunspecified&cancel_url=fbconnect%3A%2
+12-31 20:54:18.343  7319  7319 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 20:54:18.379  7319  7319 I AndroidRuntime: Using default boot image
+12-31 20:54:18.380  7319  7319 I AndroidRuntime: Leaving lock profiling enabled
+12-31 20:54:18.559  7319  7319 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 20:54:18.579  7319  7319 D AndroidRuntime: Shutting down VM
