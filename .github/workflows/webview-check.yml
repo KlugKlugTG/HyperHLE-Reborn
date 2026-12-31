@@ -293,7 +293,8 @@ jobs:
           adb shell input text player1; sleep 3; shot subway-6
           adb shell input keyevent 111; sleep 3
           tap 27 97 6 subway-7
-          tap 270 298 15 subway-8
+          tap 270 298 20 subway-8
+          tap 27 97 6 subway-9
           log subway
           adb shell am force-stop "$package" || true
           adb emu kill || true
