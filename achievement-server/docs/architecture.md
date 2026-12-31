@@ -84,6 +84,16 @@ that an achievement is authentic. It shows how it came there:
   flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow)).
   HyperHLE never sees a password or a token of GitHub, and only opens that page
   of github.com, whatever a server says.
+  Phones often cut the connection of HyperHLE, or end it, while the browser is
+  in front. So the server repeats the answer for a confirmed code until the
+  code expires, each time with a new session in place of the last one.
+  HyperHLE remembers its last code: pressing the button again finishes a
+  sign-in that was confirmed already.
+- GitHub limits how often an address may ask, and Workers share theirs with
+  everybody at Cloudflare. Its refusals (status 429) last some seconds and are
+  listed under "Errors" in the administration. They never end a sign-in: the
+  server and HyperHLE ask again. GitHub's token is kept, encrypted, only until
+  GitHub has said whose it is.
 - Every request is checked on the server: who it is, the role, sanctions, who
   blocked whom, and what is private.
 - All queries have parameters, and all input is checked for its type and

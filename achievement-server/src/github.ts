@@ -14,14 +14,43 @@ import { Refused, matching, maybe, route, text } from "./http";
 
 const failed = () => new Refused(502, "github_failed", "GitHub doesn't answer. Please try again.");
 
-async function askGithub(path: string, values: Record<string, string>): Promise<Row> {
-    const answer = await fetch(`https://github.com/login/${path}`, {
-        method: "POST",
-        headers: { Accept: "application/json", "User-Agent": "hyperhle-achievement" },
-        body: new URLSearchParams(values),
-    });
-    if (!answer.ok) throw failed();
-    return answer.json<Row>();
+/** GitHub limits how often an address may ask, and Workers share theirs with
+ * everybody at Cloudflare. So it can refuse at any time, for some seconds. What
+ * it said is under "Errors" in the administration. */
+class Busy extends Refused {
+    constructor() {
+        super(502, "github_failed", "GitHub is busy. Please try again.");
+    }
+}
+async function insist(c: Context, request: () => Promise<Response>): Promise<Row> {
+    let reason = "";
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        try {
+            const answer = await request();
+            const body = await answer.text();
+            if (answer.ok) return JSON.parse(body);
+            reason = `Status ${answer.status}: ${body.slice(0, 200)}`;
+        } catch (error) {
+            reason = String(error).slice(0, 200);
+        }
+    }
+    await note(c, "no answer", reason);
+    throw new Busy();
+}
+async function note(c: Context, where: string, reason: string) {
+    const query = "INSERT INTO errors (at, request, trace) VALUES (?, ?, ?)";
+    await c.db.run(query, now(), `GitHub: ${c.url.pathname}, ${where}`, reason);
+}
+
+async function askGithub(c: Context, path: string, values: Record<string, string>): Promise<Row> {
+    return insist(c, () =>
+        fetch(`https://github.com/login/${path}`, {
+            method: "POST",
+            headers: { Accept: "application/json", "User-Agent": "hyperhle-achievement" },
+            body: new URLSearchParams(values),
+        }),
+    );
 }
 
 /** `user` is set to connect an account that exists. */
@@ -34,16 +63,20 @@ async function begin(
     if (!c.env.GITHUB_CLIENT_ID) {
         throw new Refused(503, "no_github", "This server doesn't offer GitHub");
     }
-    await c.limit("github", c.address, 20, 900);
-    const asked = await askGithub("device/code", { client_id: c.env.GITHUB_CLIENT_ID });
-    if (typeof asked.device_code !== "string" || typeof asked.user_code !== "string") throw failed();
+    await c.limit("github", c.address, 40, 900);
+    const asked = await askGithub(c, "device/code", { client_id: c.env.GITHUB_CLIENT_ID });
+    if (typeof asked.device_code !== "string" || typeof asked.user_code !== "string") {
+        await note(c, "no code", String(asked.error).slice(0, 200));
+        throw failed();
+    }
     const code = newToken();
     const interval = Math.min(Math.max(Number(asked.interval) || 5, 5), 60);
     const lifetime = Math.min(Number(asked.expires_in) || 900, 900);
     // GitHub's code stays here: whoever has it can finish the sign-in.
     const secret = await c.secret.encrypt(new TextEncoder().encode(asked.device_code));
     await c.db.run(
-        "INSERT INTO github_codes VALUES (?, ?, ?, ?, ?, ?, ?)",
+        `INSERT INTO github_codes (hash, code, device_id, device_name, user_id, invitation, expires)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         await digest(code),
         secret,
         id,
@@ -84,36 +117,52 @@ route("DELETE", "/v1/account/github", async (c) => {
     await c.db.run("UPDATE users SET github_id = NULL, github_login = NULL WHERE id = ?", me.id);
 });
 
-/** Returns the number and the name of the account. */
-async function whoIs(env: Env, code: string) {
-    const answer = await askGithub("oauth/access_token", {
-        client_id: env.GITHUB_CLIENT_ID!,
+/** Returns GitHub's token once the player has confirmed the code. */
+async function exchange(c: Context, code: string): Promise<string> {
+    const answer = await askGithub(c, "oauth/access_token", {
+        client_id: c.env.GITHUB_CLIENT_ID!,
         device_code: code,
         grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     });
-    if (!answer.access_token) {
-        if (["authorization_pending", "slow_down"].includes(answer.error)) {
-            throw new Refused(400, answer.error, "Waiting for the code to be entered");
-        }
-        if (answer.error === "access_denied") {
-            throw new Refused(400, "access_denied", "The request was refused");
-        }
-        if (["expired_token", "token_expired"].includes(answer.error)) {
-            throw new Refused(400, "expired_token", "The code has expired");
-        }
-        throw failed();
+    if (typeof answer.access_token === "string") return answer.access_token;
+    if (["authorization_pending", "slow_down"].includes(answer.error)) {
+        throw new Refused(400, answer.error, "Waiting for the code to be entered");
     }
-    const user = await fetch("https://api.github.com/user", {
-        headers: {
-            Authorization: `Bearer ${answer.access_token}`,
-            "User-Agent": "hyperhle-achievement",
-        },
-    });
-    if (!user.ok) throw failed();
-    const data = await user.json<Row>();
+    if (answer.error === "access_denied") {
+        throw new Refused(400, "access_denied", "The request was refused");
+    }
+    if (["expired_token", "token_expired"].includes(answer.error)) {
+        throw new Refused(400, "expired_token", "The code has expired");
+    }
+    await note(c, "no token", String(answer.error).slice(0, 200));
+    throw failed();
+}
+
+/** Finds out which account confirmed the code, and remembers it. */
+async function identify(c: Context, row: Row) {
+    const open = async (secret: string) =>
+        new TextDecoder().decode(await c.secret.decrypt(secret));
+    let token: string;
+    if (row.token) {
+        token = await open(row.token);
+    } else {
+        token = await exchange(c, await open(row.code));
+        const secret = await c.secret.encrypt(new TextEncoder().encode(token));
+        await c.db.run("UPDATE github_codes SET token = ? WHERE hash = ?", secret, row.hash);
+    }
+    const data = await insist(c, () =>
+        fetch("https://api.github.com/user", {
+            headers: { Authorization: `Bearer ${token}`, "User-Agent": "hyperhle-achievement" },
+        }),
+    );
     if (!Number.isSafeInteger(data.id) || typeof data.login !== "string") throw failed();
     // The token isn't kept: nothing else is needed from GitHub.
-    return { id: data.id as number, login: data.login };
+    await c.db.run(
+        "UPDATE github_codes SET github_id = ?, github_login = ?, token = NULL WHERE hash = ?",
+        data.id,
+        data.login,
+        row.hash,
+    );
 }
 
 /** The role that the configuration of the server gives to a GitHub account. */
@@ -123,18 +172,35 @@ function configuredRole(env: Env, github: number): string | null {
     return admins.includes(String(github)) ? "administrator" : null;
 }
 
-/** HyperHLE asks this until the player has entered the code. */
+/** HyperHLE asks this until the player has entered the code. A phone often cuts
+ * the connection while the browser is in front. So this goes on without one,
+ * and HyperHLE gets the same answer again if it asks again. */
 route("POST", "/v1/auth/github/token", async (c) => {
+    const work = finish(c);
+    c.execution.waitUntil(work.catch(() => {}));
+    return work;
+});
+
+async function finish(c: Context) {
     const body = await c.body({ device_code: text(1, 100) });
     await c.limit("github-token", c.address, 400, 900);
     const hash = await digest(body.device_code);
-    const expired = new Refused(400, "expired_token", "The code has expired");
     const query = "SELECT * FROM github_codes WHERE hash = ? AND expires > ?";
-    const row = await c.db.one(query, hash, now());
-    if (!row) throw expired;
-    const code = new TextDecoder().decode(await c.secret.decrypt(row.code));
-    const github = await whoIs(c.env, code);
-    if (!(await c.db.run("DELETE FROM github_codes WHERE hash = ?", hash))) throw expired;
+    let row = await c.db.one(query, hash, now());
+    if (!row) throw new Refused(400, "expired_token", "The code has expired");
+    if (!row.github_id) {
+        const failure = await identify(c, row).catch((error) => error);
+        // Another request for the same code may have had the answer.
+        row = await c.db.one(query, hash, now());
+        if (!row?.github_id) {
+            // Whoever waits just has to ask again.
+            if (failure instanceof Busy) {
+                throw new Refused(400, "authorization_pending", "GitHub is busy");
+            }
+            throw failure;
+        }
+    }
+    const github = { id: row.github_id as number, login: row.github_login as string };
     const owner = await c.db.value("SELECT id FROM users WHERE github_id = ?", github.id);
     if (row.user_id && owner && owner !== row.user_id) {
         throw new Refused(409, "github_taken", "Another account has this GitHub account");
@@ -158,11 +224,17 @@ route("POST", "/v1/auth/github/token", async (c) => {
         github.login,
         user,
     );
-    if (row.user_id) await c.securityEvent("github_linked", user, { github: github.id });
+    if (row.user_id && !row.session_id) await c.securityEvent("github_linked", user, { github: github.id });
     await applyRole(c, user);
     // An account with a second factor needs it here, too: /v1/auth/mfa.
-    return startSession(c, user, row.device_id, row.device_name, false);
-});
+    const session = crypto.randomUUID();
+    const answer = await startSession(c, user, row.device_id, row.device_name, false, session);
+    await c.db.batch([
+        c.db.query("DELETE FROM sessions WHERE id = ?", row.session_id),
+        c.db.query("UPDATE github_codes SET session_id = ? WHERE hash = ?", session, hash),
+    ]);
+    return answer;
+}
 
 async function freeName(c: Context, login: string): Promise<string> {
     const base = `${login.replace(/[^A-Za-z0-9-]/g, "").slice(0, 18)}`.replace(/^-+|-+$/g, "");

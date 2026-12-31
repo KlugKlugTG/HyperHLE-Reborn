@@ -5,9 +5,19 @@ import { DAY, Person, hash, keyOf, now, start, totp, webp } from "./harness.mjs"
 // What GitHub says about each code: an account, or an error.
 const github = new Map();
 let codes = 0;
+/** How many of the next requests GitHub refuses. */
+let hiccups = 0;
+let refusesNames = false;
+/** The code whose token was given already. */
+let tokenOnly = null;
 const outside = async (request) => {
+    if (hiccups > 0) {
+        hiccups--;
+        return new Response("Unicorn!", { status: 503 });
+    }
     const url = new URL(request.url);
     if (url.hostname === "api.github.com") {
+        if (refusesNames) return new Response("Wait", { status: 429 });
         return Response.json(github.get(request.headers.get("authorization").split(" ")[1]));
     }
     const asked = Object.fromEntries(new URLSearchParams(await request.text()));
@@ -17,6 +27,7 @@ const outside = async (request) => {
         github.set(device_code, "authorization_pending");
         return Response.json({ device_code, user_code: `AB-${codes}`, expires_in: 900, interval: 5 });
     }
+    if (asked.device_code === tokenOnly) return Response.json({ error: "incorrect_device_code" });
     const answer = github.get(asked.device_code);
     return Response.json(typeof answer === "string" ? { error: answer } : { access_token: asked.device_code });
 };
@@ -358,13 +369,41 @@ test("codes for GitHub", async () => {
     }
     enter(begin, "incorrect_client_credentials");
     assert.equal((await askGithub(begin.device_code, 502)).error, "github_failed");
-    // It works once, and only for the one who has it.
+    // It works only for the one who has it.
     enter(begin, { id: 77, login: "once" });
     assert.equal((await askGithub("x", 400)).error, "expired_token");
-    await askGithub(begin.device_code);
+    const lost = new Person(server, await askGithub(begin.device_code));
+    // GitHub answers once. If that didn't arrive, it's repeated, and there is
+    // still one session only.
+    enter(begin, "incorrect_device_code");
+    const found = new Person(server, await askGithub(begin.device_code));
+    assert.equal(found.id, lost.id);
+    await lost.get("/account", { status: 401 });
+    assert.equal((await found.get("/account/sessions")).length, 1);
+    // Until the code expires.
+    await server.sql("UPDATE github_codes SET expires = 1");
     assert.equal((await askGithub(begin.device_code, 400)).error, "expired_token");
+    // Some requests in a row can fail without a player noticing.
+    hiccups = 2;
     const late = await beginGithub();
+    hiccups = 3;
+    assert.equal((await beginGithub({ status: 502 })).error, "github_failed");
+    const [{ trace }] = await server.sql("SELECT trace FROM errors ORDER BY id DESC LIMIT 1");
+    assert.equal(trace, "Status 503: Unicorn!");
     enter(late, { id: 78, login: "late" });
+    // Who has a code only waits longer. Also when GitHub fails between the
+    // token, which it gives once, and the name.
+    hiccups = 3;
+    assert.equal((await askGithub(late.device_code, 400)).error, "authorization_pending");
+    refusesNames = true;
+    assert.equal((await askGithub(late.device_code, 400)).error, "authorization_pending");
+    refusesNames = false;
+    const [kept] = await server.sql("SELECT token FROM github_codes WHERE token IS NOT NULL");
+    assert.ok(!kept.token.includes("code"));
+    tokenOnly = "code" + late.user_code.slice(3);
+    assert.equal((await askGithub(late.device_code)).user.username, "late");
+    tokenOnly = null;
+    assert.deepEqual(await server.sql("SELECT token FROM github_codes WHERE token IS NOT NULL"), []);
     await server.sql("UPDATE github_codes SET expires = 1");
     assert.equal((await askGithub(late.device_code, 400)).error, "expired_token");
 });

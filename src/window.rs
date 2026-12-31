@@ -2388,6 +2388,11 @@ impl Window {
                 self.presentation_revision = self.presentation_revision.wrapping_add(1);
             }
 
+            if matches!(&event,
+                E::AppDidEnterForeground { .. }
+                | E::Window { win_event: sdl2::event::WindowEvent::FocusGained, .. }) {
+                crate::achievements::sync::player_returned();
+            }
             // Before the key bindings, which would take letters.
             if crate::achievements::dashboard::take_event(&event) {
                 continue;

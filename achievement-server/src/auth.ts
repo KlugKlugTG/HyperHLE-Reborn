@@ -144,6 +144,7 @@ export async function startSession(
     deviceId: string,
     deviceName: string,
     mfa: boolean,
+    id: string = crypto.randomUUID(),
 ): Promise<Row> {
     const [access, refresh] = [newToken(), newToken()];
     const time = now();
@@ -151,7 +152,7 @@ export async function startSession(
         `INSERT INTO sessions (id, user_id, access_hash, access_expires, refresh_hash,
              refresh_expires, device_id, device_name, mfa, created_at, last_used)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)`,
-        crypto.randomUUID(),
+        id,
         user,
         await digest(access),
         time + ACCESS_TIME,
