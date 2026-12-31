@@ -479,6 +479,7 @@ mod imp {
         set_user_agent: *mut c_void,
         load_data: *mut c_void,
         set_bounds: *mut c_void,
+        set_holes: *mut c_void,
         hide: *mut c_void,
         go_back: *mut c_void,
         go_forward: *mut c_void,
@@ -541,6 +542,7 @@ mod imp {
                     "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
                 )?,
                 set_bounds: method(jni, class, "setWebOverlayBounds", "(IIIII)V")?,
+                set_holes: method(jni, class, "setWebOverlayHoles", "(ILjava/lang/String;)V")?,
                 hide: method(jni, class, "hideWebOverlay", "(I)V")?,
                 go_back: method(jni, class, "goBackWebOverlay", "(I)V")?,
                 go_forward: method(jni, class, "goForwardWebOverlay", "(I)V")?,
@@ -733,6 +735,27 @@ mod imp {
         })
     }
 
+    /// Show the app in these places (left, top, width and height in the
+    /// window) instead of the page, and let it have the touches there.
+    pub fn set_holes(id: OverlayId, holes: &[(i32, i32, i32, i32)]) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let holes: Vec<String> = holes
+                .iter()
+                .map(|(x, y, w, h)| format!("{x},{y},{},{}", x + w, y + h))
+                .collect();
+            let string = jni.new_jstring(&holes.join(","));
+            let args = [JValue { i: id }, JValue { l: string }];
+            jni.call_static_void(c.class, c.set_holes, &args);
+            jni.delete_local_ref(string);
+        })
+    }
+
     pub fn hide(id: OverlayId) {
         on_java_thread(|| {
             let Some(jni) = Jni::attach() else {
@@ -918,6 +941,7 @@ mod imp {
     pub fn set_user_agent(_user_agent: &str) {}
     pub fn load_data(_id: OverlayId, _data: &str, _mime: &str, _base: Option<&str>) {}
     pub fn set_bounds(_id: OverlayId, _x: i32, _y: i32, _w: i32, _h: i32) {}
+    pub fn set_holes(_id: OverlayId, _holes: &[(i32, i32, i32, i32)]) {}
     pub fn hide(_id: OverlayId) {}
     pub fn go_back(_id: OverlayId) {}
     pub fn go_forward(_id: OverlayId) {}

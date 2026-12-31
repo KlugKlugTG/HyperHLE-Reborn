@@ -135,6 +135,18 @@ pub(crate) struct CALayerHostObject {
 impl HostObject for CALayerHostObject {}
 
 impl CALayerHostObject {
+    /// `None` if the layer itself shows nothing (its sublayers may), otherwise
+    /// whether it covers everything behind it.
+    pub(crate) fn coverage(&self) -> Option<bool> {
+        let background = self.background_color.as_ref().map_or(0.0, |c| c.a) * self.opacity;
+        let shows = background > 0.01
+            || (self.opacity > 0.01
+                && (self.contents != nil
+                    || self.cg_context.is_some()
+                    || self.background_pattern_cg_image != nil));
+        shows.then_some(background >= 0.99)
+    }
+
     // UIView starts opaque. An explicit translucent background still
     // needs alpha for the parts of drawRect: left clear by the guest.
     // https://developer.apple.com/documentation/uikit/uiview/clearscontextbeforedrawing

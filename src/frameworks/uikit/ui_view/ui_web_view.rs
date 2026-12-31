@@ -7,6 +7,7 @@
 //! `UIWebView`.
 
 use crate::android_web_view::{self, WebEvent, WebEventKind};
+use crate::frameworks::core_animation::ca_layer::CALayerHostObject;
 use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_error::NSURLErrorDomain;
 use crate::frameworks::foundation::ns_string::{self, to_rust_string};
@@ -84,6 +85,8 @@ struct UIWebViewHostObject {
     overlay_id: i32,
     /// Where the overlay is, in window pixels. No size means hidden.
     overlay_bounds: (i32, i32, i32, i32),
+    /// What the overlay leaves free for the views in front of the web view.
+    overlay_holes: Vec<WindowRect>,
     /// Load deferred until the view has an on-screen extent.
     pending_load: Option<PendingLoad>,
     snapshot: Option<Snapshot>,
@@ -129,6 +132,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         forward_stack: Vec::new(),
         overlay_id: -2,
         overlay_bounds: (0, 0, 0, 0),
+        overlay_holes: Vec::new(),
         pending_load: None,
         snapshot: None,
         snapshot_timer: false,
@@ -755,6 +759,19 @@ fn decode_html(bytes: &[u8]) -> String {
 }
 
 #[test]
+fn page_leaves_views_in_front_free() {
+    let page = (45, 100, 450, 780);
+    // A close button over the corner.
+    let hole = overlay_hole(page, (20, 80, 50, 50), false);
+    assert_eq!(hole, Some((45, 100, 25, 30)));
+    // Beside the page.
+    assert_eq!(overlay_hole(page, (0, 0, 45, 45), true), None);
+    // A frame around the page, and a view that hides it.
+    assert_eq!(overlay_hole(page, (0, 0, 540, 960), false), None);
+    assert_eq!(overlay_hole(page, (0, 0, 540, 960), true), Some(page));
+}
+
+#[test]
 fn local_html_respects_legacy_charset_and_bom() {
     let page = b"<meta charset='euc-kr'>\xb0\xa1";
     assert_eq!(decode_html(page), "\u{feff}<meta charset='euc-kr'>가");
@@ -942,6 +959,7 @@ pub(super) fn sync_overlays(env: &mut Environment) {
     }
     for view in views {
         overlay_show_or_update(env, view);
+        update_overlay_holes(env, view);
         release(env, view);
     }
 }
@@ -1026,6 +1044,97 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         Some(current)
     } else {
         None
+    }
+}
+
+/// Left, top, width and height in pixels of the host's window.
+type WindowRect = (i32, i32, i32, i32);
+
+/// The part of a page that a view in front of it needs. An image with clear
+/// parts, such as a frame, would hide most of the page, so those only count
+/// if they are small, like a button.
+fn overlay_hole(page: WindowRect, view: WindowRect, covers: bool) -> Option<WindowRect> {
+    let left = page.0.max(view.0);
+    let top = page.1.max(view.1);
+    let width = (page.0 + page.2).min(view.0 + view.2) - left;
+    let height = (page.1 + page.3).min(view.1 + view.3) - top;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let area = i64::from(width) * i64::from(height);
+    let page_area = i64::from(page.2) * i64::from(page.3);
+    (covers || area * 2 <= page_area).then_some((left, top, width, height))
+}
+
+/// Find what `view` and its subviews show in front of a page.
+fn collect_overlay_holes(
+    env: &mut Environment,
+    view: id,
+    page: WindowRect,
+    holes: &mut Vec<WindowRect>,
+) {
+    let layer = env.objc.borrow::<UIViewHostObject>(view).layer;
+    let hidden: bool = msg![env; layer isHidden];
+    let opacity: f32 = msg![env; layer opacity];
+    if hidden || opacity <= 0.01 {
+        return;
+    }
+    let before = holes.len();
+    for subview in env.objc.borrow::<UIViewHostObject>(view).subviews.clone() {
+        collect_overlay_holes(env, subview, page, holes);
+    }
+    let coverage = env.objc.borrow::<CALayerHostObject>(layer).coverage();
+    // All of a button can be tapped, not only its image.
+    let control_class = env.objc.get_known_class("UIControl", &mut env.mem);
+    let is_control: bool = msg![env; view isKindOfClass:control_class];
+    if coverage.is_none() && !(is_control && holes.len() > before) {
+        return;
+    }
+    let bounds: CGRect = msg![env; view bounds];
+    let frame: CGRect = msg![env; view convertRect:bounds toView:nil];
+    let rect = env.window().guest_frame_to_window_px(frame);
+    if let Some(hole) = overlay_hole(page, rect, coverage == Some(true)) {
+        holes.truncate(before);
+        holes.push(hole);
+    }
+}
+
+/// An overlay is in front of everything that the app draws. Leave the places
+/// free where views are in front of the web view, for example the button that
+/// closes it, so that they can be seen and tapped.
+/// <https://developer.apple.com/documentation/uikit/uiview/subviews>
+fn update_overlay_holes(env: &mut Environment, this: id) {
+    let host = env.objc.borrow::<UIWebViewHostObject>(this);
+    let (overlay, page) = (host.overlay_id, host.overlay_bounds);
+    if overlay < 0 || page.2 <= 0 || page.3 <= 0 {
+        return;
+    }
+    let mut holes = Vec::new();
+    let mut view = this;
+    loop {
+        let superview = env.objc.borrow::<UIViewHostObject>(view).superview;
+        if superview == nil {
+            break;
+        }
+        let siblings = &env.objc.borrow::<UIViewHostObject>(superview).subviews;
+        let in_front = siblings.iter().rposition(|&other| other == view);
+        let in_front = in_front.map_or(Vec::new(), |index| siblings[index + 1..].to_vec());
+        for other in in_front {
+            collect_overlay_holes(env, other, page, &mut holes);
+        }
+        view = superview;
+    }
+    // Windows are in the order from back to front.
+    let windows = &env.framework_state.uikit.ui_view.ui_window.windows;
+    let in_front = windows.iter().rposition(|&other| other == view);
+    let in_front = in_front.map_or(Vec::new(), |index| windows[index + 1..].to_vec());
+    for window in in_front {
+        collect_overlay_holes(env, window, page, &mut holes);
+    }
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    if host.overlay_holes != holes {
+        android_web_view::set_holes(overlay, &holes);
+        host.overlay_holes = holes;
     }
 }
 

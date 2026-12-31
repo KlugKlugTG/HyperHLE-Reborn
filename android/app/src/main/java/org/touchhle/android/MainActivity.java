@@ -365,11 +365,73 @@ public class MainActivity extends SDLActivity {
         return id;
     }
 
+    // A page with places where the app is shown, and gets the touches.
+    private static final class OverlayView extends android.webkit.WebView {
+        // Left, top, right and bottom of each place in the window.
+        private int[] holes = new int[0];
+
+        OverlayView(android.content.Context context) {
+            super(context);
+        }
+
+        void setHoles(int[] holes) {
+            this.holes = holes;
+            invalidate();
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            int saved = canvas.save();
+            float left = getTranslationX() - getScrollX();
+            float top = getTranslationY() - getScrollY();
+            for (int i = 0; i + 3 < holes.length; i += 4) {
+                android.graphics.RectF hole = new android.graphics.RectF(holes[i] - left,
+                        holes[i + 1] - top, holes[i + 2] - left, holes[i + 3] - top);
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    canvas.clipOutRect(hole);
+                } else {
+                    canvas.clipRect(hole, android.graphics.Region.Op.DIFFERENCE);
+                }
+            }
+            super.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                float x = event.getX() + getTranslationX();
+                float y = event.getY() + getTranslationY();
+                for (int i = 0; i + 3 < holes.length; i += 4) {
+                    if (x >= holes[i] && y >= holes[i + 1]
+                            && x < holes[i + 2] && y < holes[i + 3]) {
+                        // The view behind this one gets the touch.
+                        return false;
+                    }
+                }
+            }
+            return super.dispatchTouchEvent(event);
+        }
+    }
+
+    public static void setWebOverlayHoles(final int id, String list) {
+        String[] parts = list.isEmpty() ? new String[0] : list.split(",");
+        final int[] holes = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            holes[i] = Integer.parseInt(parts[i]);
+        }
+        withWebOverlay(id, new Runnable() {
+            public void run() {
+                ((OverlayView) webOverlays.get(id)).setHoles(holes);
+            }
+        });
+    }
+
     private static void createWebOverlay(int id, String url, int x, int y, int w, int h) {
         android.app.Activity act = mSingleton;
         if (act == null) return;
         try {
-            android.webkit.WebView wv = new android.webkit.WebView(act);
+            android.webkit.WebView wv = new OverlayView(act);
             android.webkit.WebSettings ws = wv.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(true);
