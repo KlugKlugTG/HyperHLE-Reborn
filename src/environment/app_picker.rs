@@ -1192,7 +1192,9 @@ impl PickerSettings {
                 "quick_menu" => set_bool(value, &mut settings.quick_menu),
                 "bind_buttons" => set_bool(value, &mut settings.bind_buttons),
                 "network" => set_bool(value, &mut settings.network),
-                "game_center_authenticated" => {
+                // Not the name of earlier versions. They saved that it's off
+                // for everybody who saved anything, and it does more now.
+                "game_center_sign_in" => {
                     set_bool(value, &mut settings.game_center_authenticated)
                 }
                 "analog_stick_tilt_controls" => {
@@ -1246,7 +1248,7 @@ impl PickerSettings {
              quick_menu={}\n\
              bind_buttons={}\n\
              network={}\n\
-             game_center_authenticated={}\n\
+             game_center_sign_in={}\n\
              analog_stick_tilt_controls={}\n\
              device_model_tag={}\n\
              language_tag={}\n\

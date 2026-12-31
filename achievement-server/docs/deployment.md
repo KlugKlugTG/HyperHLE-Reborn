@@ -34,6 +34,11 @@ of the ones that begin with `00000000`: the first at `DB`, the second at
 
 ## 3. Signing in with GitHub
 
+HyperHLE doesn't offer this anymore: players choose a name and a password. The
+server still has it for older versions, and for the role of the owner. It can
+be left out if `ADMIN_ACCOUNT_IDS` has an administrator, see
+[administration](administration.md).
+
 Players press one button in HyperHLE, enter a short code on github.com, and are
 signed in. This needs an "OAuth app", which is only a name that GitHub shows
 them.
@@ -120,8 +125,9 @@ Players never see or enter it. For tests, the option
 
 ## 8. The first sign-in
 
-1. In HyperHLE, open "Achievements" and press "Sign In with GitHub". You get
-   the role of the owner because of the number in step 3.
+1. In HyperHLE, open "Achievements" and create an account. Enter its number
+   as `ADMIN_ACCOUNT_IDS` and publish again: you are an administrator some
+   minutes later.
 2. Open "More", "Account", "Security", and turn on two-factor authentication.
    "Administration" needs it. Keep the recovery codes.
 3. Everybody can join at first. In "Administration", "Settings", the owner can

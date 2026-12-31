@@ -868,10 +868,10 @@ Other options:
 
     --game-center-authenticated
     --no-game-center-authenticated
-        Report the local Game Center player as signed in. This can let games
-        that require authentication at startup enter their offline content.
+        Report the local player as signed in to Game Center. Games only send
+        their achievements and scores then, which HyperHLE keeps.
         Also available as "Local Game Center sign-in" in Settings > Emulation.
-        Disabled by default. Online Game Center services remain unavailable.
+        Enabled by default. Apple's own servers aren't used.
 
     --ignore-gl-errors
         Ignore host OpenGL errors as queried by glGetError function.

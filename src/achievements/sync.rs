@@ -37,8 +37,6 @@ const DEVICE: &str = "device";
 const CURSOR: &str = "cursor";
 /// The last notification that was shown.
 const NOTIFICATION: &str = "notification";
-/// The last code for GitHub, until its session has begun.
-const GITHUB_CODE: &str = "github_code";
 
 static REQUESTED: Mutex<bool> = Mutex::new(false);
 static WAKE: Condvar = Condvar::new();
@@ -295,7 +293,7 @@ pub(super) fn ask_openly(method: &str, path: &str, mut body: Value) -> Result<Va
     };
     let answer = send(&server, method, path, None, &body)?;
     if answer["access_token"].is_string() {
-        begin_session(&server, &answer, profile.as_deref(), None)?;
+        begin_session(&server, &answer, profile.as_deref())?;
     }
     Ok(answer)
 }
@@ -476,82 +474,6 @@ pub fn set_server_option(address: &str) -> Result<(), Error> {
     Ok(())
 }
 
-/// Where a code is entered, and nowhere else: a server can't send the player
-/// to a page that only looks like it.
-const GITHUB_PAGE: &str = "https://github.com/login/device";
-
-/// Asks whether the code was entered.
-const GITHUB_TOKEN: &str = "/v1/auth/github/token";
-
-const GITHUB_BUSY: &str = "github_failed";
-
-/// How far signing in with GitHub is. HyperHLE never sees a password or a
-/// token of GitHub: the player confirms a code there.
-/// <https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow>
-#[derive(Clone, Debug, PartialEq)]
-pub enum SignIn {
-    Idle,
-    Starting,
-    Code { code: String, url: &'static str },
-    Failed(Error),
-}
-static SIGN_IN: Mutex<(u64, SignIn)> = Mutex::new((0, SignIn::Idle));
-
-pub fn sign_in_state() -> SignIn {
-    SIGN_IN.lock().unwrap().1.clone()
-}
-
-/// Begins something new and returns its number. What runs for the previous one
-/// notices this and ends.
-fn next_sign_in(state: SignIn) -> u64 {
-    let mut current = SIGN_IN.lock().unwrap();
-    *current = (current.0 + 1, state);
-    changed();
-    current.0
-}
-fn update_sign_in(number: u64, state: SignIn) -> bool {
-    let mut current = SIGN_IN.lock().unwrap();
-    if current.0 != number {
-        return false;
-    }
-    current.1 = state;
-    changed();
-    true
-}
-fn is_current_sign_in(number: u64) -> bool {
-    SIGN_IN.lock().unwrap().0 == number
-}
-
-pub fn cancel_sign_in() {
-    next_sign_in(SignIn::Idle);
-}
-
-/// What the player signs in to GitHub for.
-#[derive(Clone, Debug, PartialEq)]
-pub(super) enum Purpose {
-    /// A new session. A server may want an invitation for new accounts.
-    SignIn(Option<String>),
-    /// To connect it to the account that the profile has, which has a
-    /// password.
-    Connect(Option<String>),
-}
-
-/// Signs the active profile in to [server] with GitHub, on a thread of its
-/// own.
-pub(super) fn begin_sign_in(purpose: Purpose) {
-    let number = next_sign_in(SignIn::Starting);
-    std::thread::spawn(move || {
-        let state = match sign_in(purpose, number) {
-            Ok(()) => SignIn::Idle,
-            Err(error) => {
-                log!("Achievements: signing in failed: {error}");
-                SignIn::Failed(error)
-            }
-        };
-        update_sign_in(number, state);
-    });
-}
-
 fn active_profile() -> Option<String> {
     with_store(|store| store.profile()).map(|profile| profile.uuid)
 }
@@ -562,168 +484,12 @@ fn device() -> Value {
     })
 }
 
-fn sign_in(purpose: Purpose, number: u64) -> Result<(), Error> {
-    let profile = active_profile();
-    let mut body = json!({ "device": device() });
-    let is_connecting = matches!(purpose, Purpose::Connect(_));
-    let (server, answer) = match purpose {
-        Purpose::SignIn(invitation) => {
-            if finish_confirmed(profile.as_deref(), number)? {
-                return Ok(());
-            }
-            if let Some(invitation) = invitation {
-                body["invitation"] = invitation.into();
-            }
-            let server = server().ok_or_else(|| Error::refused("There is no server"))?;
-            let body = Body::Json(body);
-            let begin = || send(&server, "POST", "/v1/auth/github", None, &body);
-            let Some(answer) = while_github_is_busy(number, begin)? else {
-                return Ok(());
-            };
-            (server, answer)
-        }
-        Purpose::Connect(password) => {
-            let account = account().ok_or(Error::SignedOut)?;
-            if let Some(password) = password {
-                body["key"] = password::key_for(&account.user_name, &password)?.into();
-            }
-            let begin = || ask("POST", "/v1/account/github", Some(body.clone()));
-            let Some(answer) = while_github_is_busy(number, begin)? else {
-                return Ok(());
-            };
-            (account.server, answer)
-        }
-    };
-    let text = |name: &str| answer[name].as_str().map(ToString::to_string);
-    let device_code = text("device_code").ok_or_else(malformed)?;
-    let code = text("user_code").ok_or_else(malformed)?;
-    if text("verification_uri").as_deref() != Some(GITHUB_PAGE) {
-        return Err(malformed());
-    }
-    let mut interval = Duration::from_secs(answer["interval"].as_u64().unwrap_or(5).clamp(1, 60));
-    let lifetime = Duration::from_secs(answer["expires_in"].as_u64().unwrap_or(900));
-    let end = Instant::now() + lifetime;
-    let url = GITHUB_PAGE;
-    if !update_sign_in(number, SignIn::Code { code, url }) {
-        return Ok(());
-    }
-    if !is_connecting {
-        let expires = store::now() + lifetime.as_secs() as i64;
-        let confirmed = json!({ "server": server, "code": device_code, "expires": expires });
-        set(GITHUB_CODE, &confirmed.to_string());
-    }
-    loop {
-        wait_for_player(interval);
-        let asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
-        if !is_current_sign_in(number) {
-            return Ok(());
-        }
-        let error = match ask_for_session(&server, &device_code) {
-            Ok(answer) => {
-                return begin_session(&server, &answer, profile.as_deref(), Some(number));
-            }
-            Err(error) => error,
-        };
-        drop(asking);
-        match error.code() {
-            "slow_down" => interval += Duration::from_secs(5),
-            // GitHub's troubles pass, and the code stays good.
-            "authorization_pending" | GITHUB_BUSY => (),
-            // The network may come back.
-            _ if matches!(error, Error::Offline(_)) => (),
-            _ => return Err(error),
-        }
-        if Instant::now() > end {
-            return Err(Error::refused("The code has expired"));
-        }
-    }
-}
-
-/// GitHub refuses the server now and then, for some seconds. It mustn't be the
-/// player who has to try again. Returns nothing if the player gave up.
-fn while_github_is_busy(
-    number: u64,
-    request: impl Fn() -> Result<Value, Error>,
-) -> Result<Option<Value>, Error> {
-    let end = Instant::now() + Duration::from_secs(45);
-    loop {
-        match request() {
-            Err(error) if error.code() == GITHUB_BUSY && Instant::now() < end => (),
-            result => return result.map(Some),
-        }
-        std::thread::sleep(Duration::from_secs(3));
-        if !is_current_sign_in(number) {
-            return Ok(None);
-        }
-    }
-}
-
-/// Held while a code is asked about and its session begins. The server
-/// replaces the session if it's asked again, so only one may do it.
-static ASKING: Mutex<()> = Mutex::new(());
-
-fn ask_for_session(server: &str, device_code: &str) -> Result<Value, Error> {
-    let body = Body::Json(json!({ "device_code": device_code }));
-    send(server, "POST", GITHUB_TOKEN, None, &body)
-}
-
-/// Whether the player has confirmed the last code after all, and is signed in
-/// now. Android may have ended HyperHLE while the browser was in front, or the
-/// player came back and began again before the server was asked.
-fn finish_confirmed(profile: Option<&str>, number: u64) -> Result<bool, Error> {
-    let _asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(old) = get(GITHUB_CODE) else {
-        return Ok(false);
-    };
-    let old: Value = serde_json::from_str(&old).unwrap_or_default();
-    let (Some(server), Some(code)) = (old["server"].as_str(), old["code"].as_str()) else {
-        return Ok(false);
-    };
-    let is_expired = old["expires"].as_i64().unwrap_or(0) < store::now();
-    if is_expired || self::server().as_deref() != Some(server) {
-        return Ok(false);
-    }
-    let Ok(answer) = ask_for_session(server, code) else {
-        return Ok(false);
-    };
-    begin_session(server, &answer, profile, Some(number))?;
-    Ok(true)
-}
-
-/// Raised whenever the player comes back to HyperHLE.
-static RETURNS: Mutex<u64> = Mutex::new(0);
-static RETURNED: Condvar = Condvar::new();
-
-/// The player is back, most likely from the browser with the code.
-pub fn player_returned() {
-    *RETURNS.lock().unwrap() += 1;
-    RETURNED.notify_all();
-}
-
-/// Waits between two questions for the server, but only shortly if the player
-/// comes back meanwhile. A phone can stop HyperHLE behind the browser.
-fn wait_for_player(interval: Duration) {
-    let returns = RETURNS.lock().unwrap();
-    let before = *returns;
-    let result = RETURNED.wait_timeout_while(returns, interval, |now| *now == before);
-    let is_back = result.is_ok_and(|(_, timeout)| !timeout.timed_out());
-    if is_back {
-        std::thread::sleep(Duration::from_secs(1));
-    }
-}
-
 /// Uses the tokens from the server.
-fn begin_session(
-    server: &str,
-    answer: &Value,
-    profile: Option<&str>,
-    number: Option<u64>,
-) -> Result<(), Error> {
+fn begin_session(server: &str, answer: &Value, profile: Option<&str>) -> Result<(), Error> {
     let user_name = answer["user"]["username"].as_str().ok_or_else(malformed)?;
     let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
     // It's for the profile that was active then, and for nobody else.
-    let is_same = active_profile().as_deref() == profile;
-    if !is_same || number.is_some_and(|number| !is_current_sign_in(number)) {
+    if active_profile().as_deref() != profile {
         end_session(server, answer["refresh_token"].as_str());
         return Ok(());
     }
@@ -759,8 +525,6 @@ fn accept(server: &str, user_name: &str, answer: &Value) -> Result<(), Error> {
             store.forget_confirmations()
         });
     }
-    // It has done its work.
-    with_store(|store| store.remove_meta(&key(store, GITHUB_CODE)?));
     *LAST_ERROR.lock().unwrap() = None;
     start();
     Ok(())
@@ -929,11 +693,6 @@ fn transfer(
             .build()
     });
     let mut request = agent.request(method, &format!("{server}{path}"));
-    // The connection may be dead since the browser was in front. The player
-    // waits for this, and the server repeats an answer that was lost.
-    if path == GITHUB_TOKEN {
-        request = request.timeout(Duration::from_secs(10));
-    }
     if let Some(token) = token {
         request = request.set("Authorization", &format!("Bearer {token}"));
     }
@@ -969,7 +728,6 @@ fn transfer(
                     Error::Refused { code, text }
                 }
                 (401, _) => Error::SignedOut,
-                (_, GITHUB_BUSY) => Error::Refused { code, text },
                 (408 | 429 | 500..=599, _) => Error::Offline(text),
                 _ => Error::Refused { code, text },
             })
@@ -1024,20 +782,5 @@ mod tests {
             let json = serde_json::from_str(&text).unwrap();
             assert_eq!(event_from_json(&json), Some(event));
         }
-    }
-
-    /// Who comes back from the browser doesn't wait for the next question.
-    #[test]
-    fn coming_back_ends_the_wait() {
-        let start = Instant::now();
-        let waiting = std::thread::spawn(|| wait_for_player(Duration::from_secs(60)));
-        while !waiting.is_finished() && start.elapsed() < Duration::from_secs(20) {
-            player_returned();
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        assert!(waiting.is_finished());
-        let start = Instant::now();
-        wait_for_player(Duration::from_millis(20));
-        assert!(start.elapsed() < Duration::from_secs(10));
     }
 }

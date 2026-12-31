@@ -165,6 +165,27 @@ async function identify(c: Context, row: Row) {
     );
 }
 
+/** Administrators by the permanent numbers of their accounts here, for those
+ * without GitHub. This runs regularly. */
+export async function applyRoles(c: Context): Promise<void> {
+    const ids = (c.env.ADMIN_ACCOUNT_IDS ?? "").split(/[\s,]+/).filter(Boolean);
+    const users = await c.db.all(
+        `SELECT * FROM users WHERE id IN (SELECT value FROM json_each(?))
+         AND role NOT IN ('administrator', 'owner')
+         AND id NOT IN (SELECT user_id FROM revoked_accounts)`,
+        ids,
+    );
+    for (const user of users) {
+        const role = "administrator";
+        // The administration also wants a second factor, so that a session
+        // from before has no power by itself.
+        await c.db.batch([
+            c.db.query("UPDATE users SET role = ? WHERE id = ?", role, user.id),
+            audit(c, null, "role", user, "From the configuration of the server", { role }),
+        ]);
+    }
+}
+
 /** The role that the configuration of the server gives to a GitHub account. */
 function configuredRole(env: Env, github: number): string | null {
     if (String(github) === env.OWNER_GITHUB_ID?.trim()) return "owner";

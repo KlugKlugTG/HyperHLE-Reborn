@@ -144,8 +144,8 @@ int test_GKAchievement(void) {
     return -7;
   for (unsigned i = 0; i < 2; i++) {
     GKAchievement *achievement = [loaded objectAtIndex:i];
-    BOOL is_first =
-        [[achievement identifier] isEqualToString:@"org.touchhle.testapp.first"];
+    BOOL is_first = [[achievement identifier]
+        isEqualToString:@"org.touchhle.testapp.first"];
     if ([achievement percentComplete] != (is_first ? 50 : 100))
       return -8;
     if ([achievement isCompleted] == is_first)
@@ -293,8 +293,8 @@ static BOOL sdk_ok;
              forLeaderboardId:(NSString *)leaderboard
                lowestValFirst:(BOOL)lowest_first {
   sdk_calls++;
-  sdk_ok = result == 59.25 && [leaderboard isEqualToString:@"3001"] &&
-           lowest_first;
+  sdk_ok =
+      result == 59.25 && [leaderboard isEqualToString:@"3001"] && lowest_first;
 }
 @end
 
@@ -466,6 +466,14 @@ int test_achievement_libraries(void) {
 - (void)setLeaderboardIdentifier:(NSString *)identifier;
 - (NSString *)leaderboardCategory;
 - (int)viewState;
+- (id)initWithMatchRequest:(id)request;
+- (id)matchRequest;
+- (void)setMatchmakerDelegate:(id)delegate;
+- (void)setMinPlayers:(NSUInteger)count;
+- (NSUInteger)minPlayers;
+- (void)setMaxPlayers:(NSUInteger)count;
+- (NSUInteger)maxPlayers;
+- (void)viewDidAppear:(BOOL)animated;
 - (void)viewWillAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
 @end
@@ -520,6 +528,52 @@ int test_GKViewControllers(void) {
     [controllers[i] viewWillDisappear:NO];
     [controllers[i] release];
   }
+  [delegate release];
+  return 0;
+}
+
+static id matchmaking_error;
+
+@interface MatchmakerDelegate : NSObject
+@end
+@implementation MatchmakerDelegate
+- (void)matchmakerViewController:(id)controller
+                didFailWithError:(NSError *)error {
+  finished_controllers[finished_count++ & 3] = controller;
+  matchmaking_error = [error retain];
+}
+@end
+
+// There are no other players, and games have to hear of it.
+int test_GKMatchmakerViewController(void) {
+  id request = [NSClassFromString(@"GKMatchRequest") new];
+  [request setMinPlayers:2];
+  [request setMaxPlayers:4];
+  if (!request || [request minPlayers] != 2 || [request maxPlayers] != 4)
+    return -1;
+  id controller = [[NSClassFromString(@"GKMatchmakerViewController") alloc]
+      initWithMatchRequest:request];
+  [request release];
+  if ([controller matchRequest] != request)
+    return -2;
+  id delegate = [MatchmakerDelegate new];
+  [controller setMatchmakerDelegate:delegate];
+  finished_count = 0;
+  [controller viewDidAppear:NO];
+  if (finished_count)
+    return -3;
+  for (int i = 0; i < 100 && !finished_count; i++)
+    [[NSRunLoop mainRunLoop]
+           runMode:NSDefaultRunLoopMode
+        beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+  if (finished_count != 1 || finished_controllers[0] != controller)
+    return -4;
+  // GKErrorCommunicationsFailure
+  if (![[matchmaking_error domain] isEqual:@"GKErrorDomain"] ||
+      [matchmaking_error code] != 3)
+    return -5;
+  [matchmaking_error release];
+  [controller release];
   [delegate release];
   return 0;
 }

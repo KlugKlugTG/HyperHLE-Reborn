@@ -26,7 +26,9 @@ mod gk_score;
 mod gk_session;
 mod gk_turn_based_event_handler;
 
+use crate::achievements::dashboard::{self, Page};
 use crate::dyld::{ConstantExports, HostConstant};
+use crate::Environment;
 
 /// Apple GameKit framework — `GKError.h`. `GKErrorDomain` is the
 /// `NSError.domain` value used for every error reported by GameKit
@@ -78,3 +80,52 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     ],
     function_exports: &[],
 };
+
+/// Opens HyperHLE's own screens in place of the Game Center app, which has the
+/// `gamecenter:` scheme. Returns `false` for all other addresses.
+///
+/// Apple doesn't document the paths. These are the ones that apps use, such as
+/// <https://github.com/cranberrygame/cordova-plugin-game/blob/master/src/ios/Game.m>
+/// and <https://github.com/PlenipotentSS/HoleInTheWall>.
+pub fn open_url(env: &mut Environment, url: &str) -> bool {
+    let Some(page) = page_of_url(url) else {
+        return false;
+    };
+    log!("The app opened the Game Center app: {:?}", url);
+    // Nobody could close it.
+    if !env.options.headless {
+        dashboard::open(page, None);
+    }
+    true
+}
+fn page_of_url(url: &str) -> Option<Page> {
+    let (scheme, path) = url.split_once(':')?;
+    if !scheme.eq_ignore_ascii_case("gamecenter") {
+        return None;
+    }
+    let mut parts = path.split(['/', '?']).filter(|part| !part.is_empty());
+    Some(match parts.next() {
+        Some("me") => Page::Account,
+        Some("games") => Page::Games,
+        _ => Page::Home,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_of_the_game_center_app() {
+        for (url, page) in [
+            ("gamecenter:", Some(Page::Home)),
+            ("GameCenter://", Some(Page::Home)),
+            ("gamecenter:/me/account", Some(Page::Account)),
+            ("gamecenter:/games/recommendations", Some(Page::Games)),
+            ("https://gamecenter:80/me", None),
+            ("gamecenter", None),
+        ] {
+            assert!(page_of_url(url) == page, "{url}");
+        }
+    }
+}

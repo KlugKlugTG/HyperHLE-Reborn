@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Games find the player signed in to Game Center from the start, as on an iPhone with an account. Before, "Local Game Center sign-in" had to be switched on, and games such as 3D Rollercoaster Rush and Subway Surfers sent no scores without it. Buttons that open the Game Center app, as in 3D Rollercoaster Rush, open "Achievements". The Game Center window that looks for other players exists now, and tells games that there is no connection.
 - Operations keep their own copy of blocks. Geometry Dash 2.0 and other games with AFNetworking crashed at launch.
 - Achievements, scores and leaderboards work for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap. Everything is stored on the device, and the buttons of games open HyperHLE's own screens.
 - Classes of games that start with "OpenFeint" are no longer disabled together with that library. Fruit Ninja 1.3 has some, and lost its scores.
@@ -147,8 +148,8 @@ Compatibility:
 
 Usability:
 
-- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game.
-- Achievements can be synchronized between devices. "Sign In with GitHub" or a name and a password are enough; HyperHLE never asks for the address of a server. Posts with photos and comments, profiles, rankings, challenges and administration are pages of HyperHLE itself, over the launcher or over a game: there is no website. The server fits into the free plan of Cloudflare: see `achievement-server/README.md`. Without an account, everything stays on the device.
+- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game with a soft chime, or with a sound of your own: `achievement.mp3` in the folder of HyperHLE. The older look is in the settings of "Achievements".
+- Achievements can be synchronized between devices. A name and a password are enough; HyperHLE never asks for the address of a server. Posts with photos and comments, profiles, rankings, challenges and administration are pages of HyperHLE itself, over the launcher or over a game: there is no website. The server fits into the free plan of Cloudflare: see `achievement-server/README.md`. Without an account, everything stays on the device. Your picture can be set right on your profile, and on Android from photos of all kinds that the phone can open, such as HEIC.
 - The menus of HyperHLE also appear while a game doesn't draw anything itself, for example because it is paused.
 - Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)
 - The WASD keys use the place of the stick from `--stick-to-touch=`, if it is known for a game and there is no layout from the F6 editor. (#665)

@@ -32,6 +32,9 @@
     // Account numbers at GitHub, from https://api.github.com/users/NAME
     "OWNER_GITHUB_ID": "252151737",
     "ADMIN_GITHUB_IDS": "236117407,132895841",
+    // The same for accounts without GitHub: their permanent numbers here,
+    // never names. Nekono.
+    "ADMIN_ACCOUNT_IDS": "6a553ad2-e7b8-440d-b2cf-18780dd71104",
     "GITHUB_CLIENT_ID": "Ov23li1EPdT6gLFoWCSt",
     // "name/repository", a private one.
     "BACKUP_REPOSITORY": ""

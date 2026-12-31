@@ -208,10 +208,18 @@ fn key_click() -> Vec<u8> {
 
 /// Not a sound of iOS: the chime for [play_achievement_sound].
 const ACHIEVEMENT_CHIME: SystemSoundID = 0x4841_4348;
+/// A sound that takes its place, see `Text::OwnSound` of the dashboard.
+pub const ACHIEVEMENT_FILE: &str = "achievement.mp3";
 
-/// Three rising notes of a small bell, synthesized for HyperHLE.
+/// Four quick, soft notes that rise, like those of a music box. Composed and
+/// synthesized for HyperHLE.
 fn achievement_chime() -> Vec<u8> {
-    let notes = [(0.0, 1046.5f32), (0.09, 1318.5), (0.18, 1568.0)];
+    let notes = [
+        (0.0, 587.33f32),
+        (0.07, 783.99),
+        (0.14, 987.77),
+        (0.21, 1318.5),
+    ];
     (0..CLICK_RATE * 9 / 10)
         .flat_map(|i| {
             let t = i as f32 / CLICK_RATE as f32;
@@ -221,14 +229,43 @@ fn achievement_chime() -> Vec<u8> {
                 .map(|(start, frequency)| {
                     let t = t - start;
                     let phase = 2.0 * std::f32::consts::PI * frequency * t;
-                    let attack = (t * 400.0).min(1.0);
-                    let bell = phase.sin() + 0.3 * (phase * 2.76).sin() * (-9.0 * t).exp();
-                    attack * bell * (-6.0 * t).exp()
+                    let attack = (t * 250.0).min(1.0);
+                    let bell = phase.sin() + 0.12 * (phase * 2.0).sin() * (-12.0 * t).exp();
+                    let end = ((0.65 - t) * 20.0).clamp(0.0, 1.0);
+                    attack * end * bell * (-8.0 * t).exp()
                 })
                 .sum();
-            ((level * 5000.0) as i16).to_ne_bytes()
+            ((level * 7000.0) as i16).to_ne_bytes()
         })
         .collect()
+}
+
+/// The sound that the player has put into the folder of HyperHLE, if any, with
+/// its format and frequency.
+fn own_achievement_sound() -> Option<(ALenum, ALsizei, Vec<u8>)> {
+    /// Much more than a short sound needs.
+    const MAXIMUM: u64 = 10 * 1024 * 1024;
+    let path = crate::paths::user_data_base_path().join(ACHIEVEMENT_FILE);
+    let size = std::fs::metadata(&path).ok()?.len();
+    let sound = (size <= MAXIMUM)
+        .then(|| std::fs::read(&path).ok())
+        .flatten()
+        .and_then(decode_sound);
+    if sound.is_none() {
+        log!("Warning: {} can't be used as a sound", path.display());
+    }
+    sound
+}
+fn decode_sound(bytes: Vec<u8>) -> Option<(ALenum, ALsizei, Vec<u8>)> {
+    let file = audio::AudioFile::read_from_vec(bytes).ok()?;
+    let (samples, frequency, channels) = file.into_decoded_pcm()?;
+    let format = match channels {
+        1 => al::AL_FORMAT_MONO16,
+        2 => al::AL_FORMAT_STEREO16,
+        _ => return None,
+    };
+    let frequency = frequency.try_into().ok().filter(|&hz| hz > 0)?;
+    (!samples.is_empty()).then_some((format, frequency, samples))
 }
 
 /// Plays the sound of the banner for an unlocked achievement.
@@ -376,13 +413,9 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
     }
     if in_system_sound_id == ACHIEVEMENT_CHIME {
         state.system_sounds.entry(ACHIEVEMENT_CHIME).or_insert_with(|| {
-            upload_sound(
-                &context,
-                al::AL_FORMAT_MONO16,
-                CLICK_RATE,
-                &achievement_chime(),
-                &"achievement",
-            )
+            let (format, frequency, samples) = own_achievement_sound()
+                .unwrap_or_else(|| (al::AL_FORMAT_MONO16, CLICK_RATE, achievement_chime()));
+            upload_sound(&context, format, frequency, &samples, &"achievement")
         });
     }
     if let Some(entry) = state.system_sounds.get(&in_system_sound_id) {

@@ -488,8 +488,8 @@ pub struct Options {
     /// without editing a settings file.
     pub legacy_gles_buffers: bool,
     pub network_access: bool,
-    /// Report a local Game Center player as signed in, without providing
-    /// online Game Center services. Some games require this at startup.
+    /// Report the local player as signed in to Game Center, as on an iPhone
+    /// with an account. Games only send achievements and scores then.
     pub game_center_authenticated: bool,
     pub popup_errors: bool,
     pub dumping_options: DumpingOptions,
@@ -681,7 +681,7 @@ impl Default for Options {
                 })
                 .unwrap_or(false),
             network_access: false,
-            game_center_authenticated: false,
+            game_center_authenticated: true,
             popup_errors: true,
             dumping_options: Default::default(),
             dumping_file: crate::paths::user_data_base_path().join("DUMP.txt"),
@@ -1484,13 +1484,13 @@ mod option_parsing_tests {
     }
 
     #[test]
-    fn local_game_center_sign_in_is_opt_in_and_can_be_disabled() {
+    fn local_game_center_sign_in_can_be_disabled() {
         let mut options = Options::default();
-        assert!(!options.game_center_authenticated);
-        assert!(options.parse_argument("--game-center-authenticated").unwrap());
         assert!(options.game_center_authenticated);
         assert!(options.parse_argument("--no-game-center-authenticated").unwrap());
         assert!(!options.game_center_authenticated);
+        assert!(options.parse_argument("--game-center-authenticated").unwrap());
+        assert!(options.game_center_authenticated);
     }
 
     #[test]

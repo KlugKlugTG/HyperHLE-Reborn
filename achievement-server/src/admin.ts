@@ -274,6 +274,11 @@ route("POST", "/v1/admin/users/:/role", async (c, who) => {
     } else if (user.github_id && user.role === "administrator") {
         changes.push(c.db.query("INSERT OR IGNORE INTO revoked_admins VALUES (?)", user.github_id));
     }
+    if (body.role === "administrator") {
+        changes.push(c.db.query("DELETE FROM revoked_accounts WHERE user_id = ?", user.id));
+    } else if (user.role === "administrator") {
+        changes.push(c.db.query("INSERT OR IGNORE INTO revoked_accounts VALUES (?)", user.id));
+    }
     await c.db.batch(changes);
 });
 

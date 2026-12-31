@@ -105,14 +105,6 @@ impl Dashboard {
                 self.go_back();
             }
         }
-        if let SignIn::Code { code, url } = sync::sign_in_state() {
-            // The player only has to paste it there.
-            if self.is_open && self.memory().copied != code {
-                self.memory().copied.clone_from(&code);
-                self.requests.push(Errand::Copy(code));
-                self.requests.push(Errand::Url(url.to_string()));
-            }
-        }
     }
 
     // Questions for the server
@@ -278,7 +270,6 @@ impl Dashboard {
                 }
                 return;
             }
-            Then::Invited | Then::ConnectGitHub => (),
         }
         self.reload();
     }
@@ -322,8 +313,13 @@ impl Dashboard {
             .iter()
             .position(|field| matches!(field.kind, Kind::Text | Kind::Password | Kind::Area));
         let is_empty = first.is_some_and(|index| form.fields[index].value.is_empty());
+        let is_photo = matches!(form.fields.as_slice(), [field] if field.kind == Kind::Photo);
         self.memory().form = Some(form);
         self.go(Page::Form);
+        if is_photo {
+            // There is nothing else to do on that page.
+            self.choose_photo();
+        }
         if let Some(first) = first.filter(|_| is_empty) {
             self.begin_editing(first);
         }
@@ -334,20 +330,7 @@ impl Dashboard {
         let Some(form) = self.memory().form.clone() else {
             return;
         };
-        let value = |name: &str| {
-            let field = form.fields.iter().find(|field| field.name == name);
-            field.map(|field| field.value.trim().to_string())
-        };
-        let purpose = match form.request.then {
-            Then::Invited => Purpose::SignIn(value("invitation")),
-            Then::ConnectGitHub => Purpose::Connect(value("password")),
-            _ => return self.send_form(form),
-        };
-        self.end_form();
-        sync::begin_sign_in(purpose);
-        if self.stack.last() != Some(&Page::Account) {
-            self.go(Page::Account);
-        }
+        self.send_form(form);
     }
 
     pub(super) fn set_photo(&mut self, photo: Picture) {
@@ -476,6 +459,7 @@ impl Dashboard {
                         Action::Toggle(Switch::Sound) => &mut settings.sound,
                         Action::Toggle(Switch::Bottom) => &mut settings.at_bottom,
                         Action::Toggle(Switch::Posts) => &mut settings.posts,
+                        Action::Toggle(Switch::Classic) => &mut settings.classic,
                         _ => {
                             settings.seconds = match settings.seconds {
                                 0..=2 => 4,
@@ -495,13 +479,11 @@ impl Dashboard {
                 }
             }
             Action::SelectProfile(id) => {
-                sync::cancel_sign_in();
                 with_store(|store| store.select_profile(id));
                 sync::start();
                 sync::changed();
             }
             Action::NewProfile => {
-                sync::cancel_sign_in();
                 with_store(|store| {
                     let count = store.profiles()?.len();
                     let id = store.create_profile(&format!("Player {}", count + 1))?;
@@ -509,17 +491,6 @@ impl Dashboard {
                 });
                 sync::changed();
             }
-            Action::GitHub => {
-                self.memory().copied.clear();
-                // How to go on is on that page.
-                if self.stack.last() != Some(&Page::Account) {
-                    self.go(Page::Account);
-                }
-                if sync::server().is_some() {
-                    sync::begin_sign_in(Purpose::SignIn(None));
-                }
-            }
-            Action::CancelSignIn => sync::cancel_sign_in(),
             Action::SignOut => {
                 // It asks the server.
                 std::thread::spawn(sync::sign_out);

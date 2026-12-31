@@ -249,6 +249,11 @@ texts! {
         "Choose a Picture…" "اختيار صورة…" "Выбрать картинку…" "Вибрати зображення…"
         "Wybierz obraz…" "Bild auswählen …" "Choisir une image…" "Elegir imagen…"
         "Scegli immagine…" "Escolher imagem…" "Kies een afbeelding…" "Resim Seç…";
+    ClassicBanner:
+        "Classic iOS look" "مظهر iOS الكلاسيكي" "Классический вид iOS" "Класичний вигляд iOS"
+        "Klasyczny wygląd iOS" "Klassischer iOS-Look" "Style iOS classique"
+        "Aspecto clásico de iOS" "Aspetto iOS classico" "Aspeto clássico do iOS"
+        "Klassieke iOS-stijl" "Klasik iOS görünümü";
     Code:
         "Code" "الرمز" "Код" "Код" "Kod" "Code" "Code" "Código" "Codice" "Código" "Code" "Kod";
     CodeExpired:
@@ -310,20 +315,6 @@ texts! {
         "Games at 100%" "ألعاب مكتملة 100%" "Игр на 100%" "Ігор на 100%" "Gry na 100%"
         "Spiele mit 100 %" "Jeux à 100 %" "Juegos al 100 %" "Giochi al 100%" "Jogos a 100%"
         "Spellen op 100%" "%100 Oyunlar";
-    ConnectGitHub:
-        "Connect GitHub" "ربط GitHub" "Подключить GitHub" "Під'єднати GitHub" "Połącz GitHub"
-        "GitHub verbinden" "Associer GitHub" "Conectar GitHub" "Collega GitHub" "Ligar GitHub"
-        "GitHub koppelen" "GitHub'ı Bağla";
-    ConnectNote:
-        "Then you can sign in with GitHub, too." "عندها يمكنك تسجيل الدخول عبر GitHub أيضًا."
-        "Тогда вы сможете входить и через GitHub." "Тоді ви зможете входити й через GitHub."
-        "Wtedy zalogujesz się też przez GitHub."
-        "Dann kannst du dich auch mit GitHub anmelden."
-        "Vous pourrez aussi vous connecter avec GitHub."
-        "Así también podrás iniciar sesión con GitHub."
-        "Così potrai accedere anche con GitHub."
-        "Assim também podes iniciar sessão com o GitHub." "Dan kun je ook met GitHub inloggen."
-        "Böylece GitHub ile de giriş yapabilirsin.";
     Copy:
         "Copy" "نسخ" "Копировать" "Копіювати" "Kopiuj" "Kopieren" "Copier" "Copiar" "Copia"
         "Copiar" "Kopieer" "Kopyala";
@@ -398,11 +389,6 @@ texts! {
         "Angemeldete Geräte" "Appareils connectés" "Dispositivos conectados"
         "Dispositivi collegati" "Dispositivos ligados" "Ingelogde apparaten"
         "Oturum Açık Cihazlar";
-    DisconnectGitHub:
-        "Disconnect GitHub?" "فصل GitHub؟" "Отключить GitHub?" "Від'єднати GitHub?"
-        "Odłączyć GitHub?" "GitHub trennen?" "Dissocier GitHub ?" "¿Desconectar GitHub?"
-        "Scollegare GitHub?" "Desligar o GitHub?" "GitHub loskoppelen?"
-        "GitHub bağlantısı kesilsin mi?";
     EachTime:
         "Each Time" "في كل مرة" "За один раз" "За один раз" "Za każdym razem" "Jedes Mal"
         "À chaque fois" "Cada vez" "Ogni volta" "De cada vez" "Elke keer" "Her Seferinde";
@@ -451,60 +437,6 @@ texts! {
         "Van {}" "Oluşturan: {}";
     Game:
         "Game" "اللعبة" "Игра" "Гра" "Gra" "Spiel" "Jeu" "Juego" "Gioco" "Jogo" "Spel" "Oyun";
-    GitHub:
-        "Sign In with GitHub" "تسجيل الدخول عبر GitHub" "Войти через GitHub"
-        "Увійти через GitHub" "Zaloguj przez GitHub" "Mit GitHub anmelden"
-        "Se connecter avec GitHub" "Iniciar sesión con GitHub" "Accedi con GitHub"
-        "Iniciar sessão com o GitHub" "Inloggen met GitHub" "GitHub ile Giriş Yap";
-    GitHubSteps:
-        "1. The page of GitHub opens.\n2. Paste this code there. It is already copied.\n3. Tap \
-         “Authorize”."
-        "1. تُفتح صفحة GitHub.\n2. الصق هذا الرمز هناك، وقد نُسخ بالفعل.\n3. اضغط «Authorize»."
-        "1. Откроется страница GitHub.\n2. Вставьте там этот код — он уже скопирован.\n3. Нажмите \
-         «Authorize»."
-        "1. Відкриється сторінка GitHub.\n2. Вставте там цей код — його вже скопійовано.\n3. \
-         Натисніть «Authorize»."
-        "1. Otworzy się strona GitHub.\n2. Wklej tam ten kod. Jest już skopiowany.\n3. Dotknij \
-         „Authorize”."
-        "1. Die Seite von GitHub öffnet sich.\n2. Füge dort diesen Code ein. Er ist schon \
-         kopiert.\n3. Tippe auf „Authorize“."
-        "1. La page de GitHub s'ouvre.\n2. Collez-y ce code, il est déjà copié.\n3. Touchez « \
-         Authorize »."
-        "1. Se abre la página de GitHub.\n2. Pega allí este código; ya está copiado.\n3. Toca \
-         «Authorize»."
-        "1. Si apre la pagina di GitHub.\n2. Incolla lì questo codice, è già copiato.\n3. Tocca \
-         “Authorize”."
-        "1. A página do GitHub abre-se.\n2. Cola lá este código; já está copiado.\n3. Toca em \
-         “Authorize”."
-        "1. De pagina van GitHub wordt geopend.\n2. Plak daar deze code. Die is al \
-         gekopieerd.\n3. Tik op ‘Authorize’."
-        "1. GitHub sayfası açılır.\n2. Bu kodu oraya yapıştır; zaten kopyalandı.\n3. “Authorize” \
-         düğmesine dokun.";
-    GitHubTaken:
-        "This GitHub account is already connected to another member."
-        "حساب GitHub هذا مرتبط بعضو آخر."
-        "Этот аккаунт GitHub уже подключён к другому участнику."
-        "Цей запис GitHub уже під'єднано до іншого учасника."
-        "To konto GitHub jest już połączone z innym członkiem."
-        "Dieses GitHub-Konto ist schon mit einem anderen Mitglied verbunden."
-        "Ce compte GitHub est déjà associé à un autre membre."
-        "Esta cuenta de GitHub ya está conectada a otro miembro."
-        "Questo account GitHub è già collegato a un altro membro."
-        "Esta conta GitHub já está ligada a outro membro."
-        "Dit GitHub-account is al aan een ander lid gekoppeld."
-        "Bu GitHub hesabı zaten başka bir üyeye bağlı.";
-    GitHubWaiting:
-        "Come back here afterwards. The rest happens by itself."
-        "ارجع إلى هنا بعد ذلك. الباقي يحدث تلقائيًا."
-        "Затем вернитесь сюда. Остальное произойдёт само."
-        "Потім поверніться сюди. Решта станеться сама."
-        "Potem wróć tutaj. Reszta stanie się sama."
-        "Komm danach hierher zurück. Der Rest geht von selbst."
-        "Revenez ensuite ici. Le reste est automatique."
-        "Después vuelve aquí. El resto es automático."
-        "Poi torna qui. Il resto avviene da solo." "Depois volta aqui. O resto é automático."
-        "Kom daarna hier terug. De rest gaat vanzelf."
-        "Sonra buraya dön. Gerisi kendiliğinden olur.";
     Goal:
         "Goal" "الهدف" "Цель" "Мета" "Cel" "Ziel" "Objectif" "Objetivo" "Obiettivo" "Objetivo"
         "Doel" "Hedef";
@@ -822,10 +754,6 @@ texts! {
         "Bez funkcji społecznych" "Keine sozialen Funktionen" "Fonctions sociales interdites"
         "Sin funciones sociales" "Niente funzioni sociali" "Sem funções sociais"
         "Geen sociale functies" "Sosyal Özellikler Yasak";
-    NotConnected:
-        "Not connected" "غير مرتبط" "Не подключён" "Не під'єднано" "Niepołączony"
-        "Nicht verbunden" "Non associé" "Sin conectar" "Non collegato" "Não ligado"
-        "Niet gekoppeld" "Bağlı değil";
     NothingWritten:
         "Nothing written yet" "لم يُكتب شيء بعد" "Пока ничего не написано"
         "Поки нічого не написано" "Jeszcze nic nie napisano" "Noch nichts geschrieben"
@@ -896,10 +824,6 @@ texts! {
         "Seulement vus par le serveur" "Solo vistos por el servidor" "Solo visti dal server"
         "Só vistos pelo servidor" "Alleen door de server gezien"
         "Yalnızca Sunucunun Gördükleri";
-    OpenGitHub:
-        "Open GitHub" "فتح GitHub" "Открыть GitHub" "Відкрити GitHub" "Otwórz GitHub"
-        "GitHub öffnen" "Ouvrir GitHub" "Abrir GitHub" "Apri GitHub" "Abrir GitHub"
-        "GitHub openen" "GitHub'ı Aç";
     OptionalText:
         "Text (optional)" "النص (اختياري)" "Текст (необязательно)" "Текст (необов'язково)"
         "Tekst (opcjonalnie)" "Text (freiwillig)" "Texte (facultatif)" "Texto (opcional)"
@@ -910,6 +834,19 @@ texts! {
     Over:
         "Over" "انتهى" "Завершено" "Завершено" "Zakończone" "Vorbei" "Terminé" "Terminado"
         "Finito" "Terminado" "Voorbij" "Bitti";
+    OwnSound:
+        "For a sound of your own, put it into the folder of HyperHLE as {}."
+        "لاستخدام صوت خاص بك، ضعه في مجلد HyperHLE باسم {}."
+        "Чтобы поставить свой звук, положите его в папку HyperHLE под именем {}."
+        "Щоб поставити свій звук, покладіть його в папку HyperHLE під назвою {}."
+        "Aby użyć własnego dźwięku, umieść go w folderze HyperHLE jako {}."
+        "Für einen eigenen Ton lege ihn als {} in den Ordner von HyperHLE."
+        "Pour utiliser votre propre son, placez-le dans le dossier de HyperHLE sous le nom {}."
+        "Para usar tu propio sonido, ponlo en la carpeta de HyperHLE con el nombre {}."
+        "Per usare un tuo suono, mettilo nella cartella di HyperHLE con il nome {}."
+        "Para usares um som teu, coloca-o na pasta do HyperHLE com o nome {}."
+        "Zet je eigen geluid als {} in de map van HyperHLE."
+        "Kendi sesin için onu {} adıyla HyperHLE klasörüne koy.";
     Password:
         "Password" "كلمة المرور" "Пароль" "Пароль" "Hasło" "Passwort" "Mot de passe"
         "Contraseña" "Password" "Palavra-passe" "Wachtwoord" "Parola";
@@ -918,6 +855,23 @@ texts! {
         "Hasło zostało zmienione." "Das Passwort ist geändert." "Le mot de passe est modifié."
         "La contraseña se ha cambiado." "La password è stata cambiata."
         "A palavra-passe foi alterada." "Het wachtwoord is gewijzigd." "Parola değiştirildi.";
+    PasswordNeeded:
+        "Your account has no password yet. Set one, or you can't sign in again."
+        "ليس لحسابك كلمة مرور بعد. عيّن واحدة، وإلا فلن تتمكن من تسجيل الدخول مجددًا."
+        "У вашего аккаунта ещё нет пароля. Задайте его, иначе вы не сможете войти снова."
+        "Ваш обліковий запис ще не має пароля. Задайте його, інакше ви не зможете ввійти знову."
+        "Twoje konto nie ma jeszcze hasła. Ustaw je, inaczej nie zalogujesz się ponownie."
+        "Dein Konto hat noch kein Passwort. Lege eines fest, sonst kannst du dich nicht wieder \
+         anmelden."
+        "Votre compte n'a pas encore de mot de passe. Définissez-en un, sinon vous ne pourrez \
+         plus vous reconnecter."
+        "Tu cuenta aún no tiene contraseña. Pon una o no podrás volver a iniciar sesión."
+        "Il tuo account non ha ancora una password. Impostane una, o non potrai più accedere."
+        "A tua conta ainda não tem palavra-passe. Define uma, ou não poderás voltar a iniciar \
+         sessão."
+        "Je account heeft nog geen wachtwoord. Stel er een in, anders kun je niet opnieuw \
+         inloggen."
+        "Hesabının henüz parolası yok. Bir parola belirle, yoksa yeniden giriş yapamazsın.";
     PasswordNote:
         "At least 10 characters. Your password never leaves this device."
         "10 أحرف على الأقل. لا تغادر كلمة المرور هذا الجهاز أبدًا."
@@ -1333,11 +1287,6 @@ texts! {
     WithCheat:
         "with a cheat" "باستخدام غش" "с читом" "з читом" "z oszustwem" "mit Schummelhilfe"
         "avec une triche" "con trampas" "con un trucco" "com batota" "met een cheat" "hileyle";
-    WithPassword:
-        "Sign In with a Password" "الدخول بكلمة مرور" "Войти с паролем" "Увійти з паролем"
-        "Zaloguj hasłem" "Mit Passwort anmelden" "Se connecter avec un mot de passe"
-        "Entrar con contraseña" "Accedi con password" "Entrar com palavra-passe"
-        "Inloggen met wachtwoord" "Parolayla Giriş Yap";
     Works:
         "Everything works" "كل شيء يعمل" "Всё работает" "Усе працює" "Wszystko działa"
         "Alles funktioniert" "Tout fonctionne" "Todo funciona" "Funziona tutto" "Tudo funciona"

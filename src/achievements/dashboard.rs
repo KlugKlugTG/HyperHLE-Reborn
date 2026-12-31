@@ -29,7 +29,7 @@ mod texts;
 
 use super::canvas::{mix, rounded_rect, text_width, Canvas, Color, Picture};
 use super::store::Provider;
-use super::sync::{self, Error, Purpose, SignIn};
+use super::sync::{self, Error};
 use super::{banner, with_store};
 use crate::environment::app_picker::localization::Text;
 use crate::gles::GLES;
@@ -132,6 +132,7 @@ pub enum Switch {
     Sound,
     Bottom,
     Posts,
+    Classic,
 }
 
 /// What the player chose to see on pages. It stays when they come back.
@@ -181,10 +182,6 @@ enum Then {
     Rename,
     /// Try again what wasn't possible.
     Repeat(Box<Request>),
-    // These aren't sent to the server:
-    /// Sign in with GitHub, with an invitation.
-    Invited,
-    ConnectGitHub,
 }
 
 /// Something to do on the server.
@@ -238,8 +235,6 @@ enum Action {
     Seconds,
     SelectProfile(i64),
     NewProfile,
-    GitHub,
-    CancelSignIn,
     SignOut,
     Synchronize,
     Url(String),
@@ -393,8 +388,6 @@ struct Memory {
     /// The field with the cursor, and where that is in its value.
     editing: Option<(usize, usize)>,
     is_busy: bool,
-    /// The code that was copied already.
-    copied: String,
 }
 
 /// The numbers of fields that aren't in a form.

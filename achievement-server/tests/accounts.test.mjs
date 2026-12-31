@@ -39,6 +39,7 @@ before(async () => {
             GITHUB_CLIENT_ID: "client",
             OWNER_GITHUB_ID: "1000",
             ADMIN_GITHUB_IDS: "2000,3000",
+            ADMIN_ACCOUNT_IDS: "00000000-0000-4000-8000-000000000001, Mallory",
         },
     });
     await server.open();
@@ -352,6 +353,36 @@ test("GitHub", async () => {
     assert.equal((await connect(alice, 6)).error, "github_taken");
     assert.equal((await connect(alice, 5)).user.id, alice.id);
     assert.equal((await alice.get("/account")).github_login, "octocat");
+});
+
+test("administrators without GitHub", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const mallory = await server.person("Mallory");
+    await server.sql(
+        "INSERT INTO users (id, username, created_at, last_seen) VALUES (?, 'Named', 0, 0)",
+        id,
+    );
+    const role = async (user) =>
+        (await server.sql("SELECT role FROM users WHERE id = ?", user))[0].role;
+    await server.cron(1);
+    assert.equal(await role(id), "administrator");
+    // A name in the configuration means nothing.
+    assert.equal(await role(mallory.id), "user");
+    // What the owner takes away stays away.
+    const owner = await server.staff("administrator");
+    await server.sql("INSERT INTO owner_change VALUES (1)");
+    const [old] = await server.sql("SELECT id FROM users WHERE role = 'owner'");
+    if (old) await server.sql("UPDATE users SET role = 'administrator' WHERE id = ?", old.id);
+    await server.sql("UPDATE users SET role = 'owner' WHERE id = ?", owner.id);
+    await server.sql("DELETE FROM owner_change");
+    const body = { role: "user", reason: "Test", confirm: "Named" };
+    await owner.post(`/admin/users/${id}/role`, body);
+    await server.cron(1);
+    assert.equal(await role(id), "user");
+    await server.sql("INSERT INTO owner_change VALUES (1)");
+    await server.sql("UPDATE users SET role = 'user' WHERE id = ?", owner.id);
+    if (old) await server.sql("UPDATE users SET role = 'owner' WHERE id = ?", old.id);
+    await server.sql("DELETE FROM owner_change");
 });
 
 test("codes for GitHub", async () => {

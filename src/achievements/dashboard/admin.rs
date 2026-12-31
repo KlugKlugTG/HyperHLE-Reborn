@@ -358,6 +358,7 @@ fn user(context: &Context, id: &str) -> Items {
             .opens(Page::Player(Some(id.to_string()))),
         row("Member since", date(number(&data["created_at"]))),
         row("Seen", ago(context, number(&data["last_seen"]))),
+        row("Number", string(&data["id"])),
         row("GitHub", github),
         row("Two factors", if is_on { "On" } else { "Off" }),
         row("Odd results", number(&data["suspicious"])),

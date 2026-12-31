@@ -12,12 +12,13 @@ use super::super::{current_game, database_path, sync, with_store};
 use super::form::{Field, Form, Kind};
 use super::icons::Icon;
 use super::items::{Cell, Count, Face, Item, Left, Plate, Style};
-use super::sync::{Error, SignIn};
+use super::sync::Error;
 use super::texts::{self, T};
 use super::{
     admin, online, Action, Answer, Filters, Memory, Page, Period, Request, Sheet, Switch, Then,
 };
 use crate::environment::app_picker::localization::{Language, Text};
+use crate::frameworks::audio_toolbox::audio_services::ACHIEVEMENT_FILE;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -207,7 +208,6 @@ pub(super) fn explain(language: Language, error: &Error) -> String {
             "name_taken" => text(T::NameTaken),
             "invitation_required" => text(T::NeedsInvitation),
             "expired_token" => text(T::CodeExpired),
-            "github_taken" => text(T::GitHubTaken),
             _ => reason.clone(),
         },
     }
@@ -555,7 +555,11 @@ fn home_page(context: &Context) -> Vec<Item> {
         fourth,
     ]));
     if !context.is_signed_in && sync::server().is_some() {
-        items.push(context.button(T::GitHub, Style::Blue, Action::GitHub));
+        items.push(Item::Button(
+            context.text(Text::SignIn),
+            Style::Blue,
+            Action::Open(Page::Account),
+        ));
     }
     if let Some(game) = game {
         items.push(Item::Header(context.t(T::PlayedLast)));
@@ -1040,30 +1044,7 @@ fn profiles_page(store: &mut Store, context: &Context) -> store::Result<Vec<Item
 
 fn account_page(context: &Context) -> Vec<Item> {
     let text = |key| context.text(key);
-    let state = sync::sign_in_state();
-    match state {
-        SignIn::Starting => return vec![Item::Note(text(Text::LoadingScores))],
-        SignIn::Code { code, url } => {
-            return vec![
-                Item::Header(context.t(T::GitHub)),
-                Item::Note(context.t(T::GitHubSteps)),
-                Item::Code(code.clone()),
-                context.button(T::OpenGitHub, Style::Blue, Action::Url(url.to_string())),
-                context.button(T::Copy, Style::Plain, Action::Copy(code)),
-                Item::Button(text(Text::Cancel), Style::Plain, Action::CancelSignIn),
-                Item::Note(context.t(T::GitHubWaiting)),
-            ]
-        }
-        SignIn::Failed(_) | SignIn::Idle => (),
-    }
     let mut items = Vec::new();
-    if let SignIn::Failed(error) = &state {
-        items.push(Item::Note(explain(context.language, error)));
-        if error.code() == "invitation_required" {
-            let form = Box::new(invitation_form(context));
-            items.push(context.button(T::Invitation, Style::Blue, Action::Fill(form)));
-        }
-    }
     let account = sync::account();
     if let (Some(account), true) = (&account, context.is_signed_in) {
         let status = match with_store(|store| store.pending_count()) {
@@ -1115,28 +1096,19 @@ fn account_page(context: &Context) -> Vec<Item> {
     if is("maintenance", true.into()) {
         items.push(Item::Note(context.t(T::Maintenance)));
     }
-    // Until the server has answered, it's assumed to be there.
-    if !is("github", false.into()) {
-        items.push(context.button(T::GitHub, Style::Blue, Action::GitHub));
-    }
-    items.push(Item::Note(text(Text::SignInNote)));
     let form = |form: Form| Action::Fill(Box::new(form));
-    items.push(cell(context.t(T::WithPassword), "").does(form(sign_in_form(context))));
-    items.push(cell(context.t(T::NewAccount), "").does(form(register_form(context, about))));
+    items.push(Item::Button(
+        text(Text::SignIn),
+        Style::Blue,
+        form(sign_in_form(context)),
+    ));
+    let action = form(register_form(context, about));
+    items.push(context.button(T::NewAccount, Style::Plain, action));
+    items.push(Item::Note(text(Text::SignInNote)));
     items.push(cell(context.t(T::CantSignIn), "").does(form(recover_form(context))));
     items
 }
 
-fn invitation_form(context: &Context) -> Form {
-    Form {
-        title: context.t(T::Invitation),
-        note: context.t(T::NeedsInvitation),
-        fields: vec![invitation_field(context)],
-        button: context.text(Text::SignIn),
-        style: Style::Blue,
-        request: Request::new("POST", "", Value::Null).then(Then::Invited),
-    }
-}
 fn invitation_field(context: &Context) -> Field {
     Field::new("invitation", context.t(T::Invitation), Kind::Text)
         .hint("XXXX-XXXX-XXXX-XXXX")
@@ -1321,11 +1293,12 @@ fn settings_page(context: &Context) -> Vec<Item> {
     let language = context.language;
     let header = |key| Item::Header(context.text(key));
     let settings = with_store(|store| Settings::load(store)).unwrap_or_default();
-    let toggle = |key, value, switch| {
-        let mut row = cell(language.text(key), "");
+    let toggle_named = |name: String, value, switch| {
+        let mut row = cell(name, "");
         row.switch = Some(value);
         row.does(Action::Toggle(switch))
     };
+    let toggle = |key, value, switch| toggle_named(language.text(key).to_string(), value, switch);
     let backup = backup_path(&database_path());
     let made = std::fs::metadata(&backup)
         .and_then(|data| data.modified())
@@ -1337,8 +1310,14 @@ fn settings_page(context: &Context) -> Vec<Item> {
         toggle(Text::ShowBanners, settings.enabled, Switch::Banners),
         toggle(Text::BannerSound, settings.sound, Switch::Sound),
         toggle(Text::BannerBottom, settings.at_bottom, Switch::Bottom),
+        toggle_named(
+            context.t(T::ClassicBanner),
+            settings.classic,
+            Switch::Classic,
+        ),
         toggle(Text::BannerPosts, settings.posts, Switch::Posts),
         cell(language.text(Text::BannerSeconds), settings.seconds).does(Action::Seconds),
+        Item::Note(context.with(T::OwnSound, &[ACHIEVEMENT_FILE])),
         header(Text::BackupTitle),
         cell(
             language.text(Text::BackUpNow),

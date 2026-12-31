@@ -2753,6 +2753,7 @@ int test_GKAchievement(void);             // AchievementTests.m
 int test_GKScore_and_GKLeaderboard(void); // AchievementTests.m
 int test_achievement_libraries(void);     // AchievementTests.m
 int test_GKViewControllers(void);        // AchievementTests.m
+int test_GKMatchmakerViewController(void); // AchievementTests.m
 int test_achievement_library_screens(void); // AchievementTests.m
 int test_message_forwarding(void);        // MessageForwarding.m
 int test_NSProxy_grabs_invocations(void); // MessageForwarding.m
@@ -11835,6 +11836,7 @@ struct {
     FUNC_DEF(test_GKScore_and_GKLeaderboard),
     FUNC_DEF(test_achievement_libraries),
     FUNC_DEF(test_GKViewControllers),
+    FUNC_DEF(test_GKMatchmakerViewController),
     FUNC_DEF(test_achievement_library_screens),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),

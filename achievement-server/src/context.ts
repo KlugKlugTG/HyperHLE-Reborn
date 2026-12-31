@@ -12,6 +12,7 @@ export interface Env {
     IMAGES?: R2Bucket;
     OWNER_GITHUB_ID?: string;
     ADMIN_GITHUB_IDS?: string;
+    ADMIN_ACCOUNT_IDS?: string;
     GITHUB_CLIENT_ID?: string;
     BACKUP_REPOSITORY?: string;
     // Secrets: "wrangler secret put", never in a file.

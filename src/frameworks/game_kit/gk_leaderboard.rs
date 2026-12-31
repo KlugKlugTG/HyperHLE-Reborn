@@ -291,7 +291,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         ns_string::to_rust_string(env, string).into_owned()
     };
     let (title, message) = (text(title), text(message));
-    achievements::banner::show(&title, &message, 0);
+    achievements::banner::show(&title, &message, "", 0);
     call_later(env, handler, [nil, nil, nil]);
 }
 

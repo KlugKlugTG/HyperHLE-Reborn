@@ -16,6 +16,10 @@
 - The roles of the owner and the first administrators come from the
   configuration of the server (`OWNER_GITHUB_ID`, `ADMIN_GITHUB_IDS`) after
   GitHub has confirmed the number of the account.
+- HyperHLE itself no longer signs in with GitHub. For accounts with a password,
+  `ADMIN_ACCOUNT_IDS` takes their permanent numbers on this server ("Number" of a
+  member in "Administration"). Names don't work there on purpose: names can be
+  changed and taken.
 - Everything in "Administration" needs two-factor authentication, needs a
   reason, and is in the audit log. Deleting an account and changing a role need
   the name of the account as a confirmation.

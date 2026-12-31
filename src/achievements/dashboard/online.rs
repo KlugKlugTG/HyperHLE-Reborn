@@ -687,6 +687,13 @@ fn profile(context: &Context, player: &Value, id: &str, is_me: bool) -> Vec<Item
         action: None,
     })];
     items.extend(badges(&player["badges"]));
+    if let Some(me) = context.maybe("/v1/account").filter(|_| is_me) {
+        let action = avatar_action(context, me);
+        if let Some(Item::Plate(plate)) = items.first_mut() {
+            plate.action = Some(action.clone());
+        }
+        items.push(context.button(T::Picture, Style::Plain, action));
+    }
     if !is_me {
         let (label, style, action) = follow_action(context, player);
         items.push(Item::Button(label, style, action));
@@ -1588,13 +1595,18 @@ pub(super) fn account(context: &Context, items: &mut Vec<Item>) {
     });
     let open = open.count() as i64;
     let page = |title: T, page| cell(context.t(title), "").opens(page);
+    if !is_true(&me["has_password"]) {
+        items.push(Item::Note(context.t(T::PasswordNeeded)));
+        let form = password_form(context, false);
+        items.push(Item::Button(form.title.clone(), Style::Blue, fill(form)));
+    }
     if open > 0 {
         let row = cell(context.t(T::Decisions), "").badge(open).red();
         items.push(row.opens(Page::Decisions));
         items.push(Item::Note(String::new()));
     }
     items.push(cell(context.t(T::EditProfile), "").does(fill(profile_form(context, me))));
-    items.push(avatar_row(context, me));
+    items.push(cell(context.t(T::Picture), "").does(avatar_action(context, me)));
     let mut invisible = cell(context.t(T::AppearOffline), "");
     invisible.switch = Some(is_true(&me["invisible"]));
     let body = json!({ "invisible": !is_true(&me["invisible"]) });
@@ -1645,7 +1657,7 @@ fn profile_form(context: &Context, me: &Value) -> Form {
     }
 }
 
-fn avatar_row(context: &Context, me: &Value) -> Item {
+fn avatar_action(context: &Context, me: &Value) -> Action {
     let form = Form {
         title: context.t(T::Picture),
         note: String::new(),
@@ -1654,18 +1666,41 @@ fn avatar_row(context: &Context, me: &Value) -> Item {
         style: Style::Blue,
         request: Request::new("PUT", "/v1/account/avatar", json!({})),
     };
-    let title = context.t(T::Picture);
-    let action = if me["avatar"].is_string() {
+    if me["avatar"].is_string() {
         let remove = send(Request::new("DELETE", "/v1/account/avatar", Value::Null));
         let buttons = vec![
             (context.t(T::Change), Style::Plain, fill(form)),
             (context.t(T::RemovePicture), Style::Red, remove),
         ];
-        sheet(context, title.clone(), buttons)
+        sheet(context, context.t(T::Picture), buttons)
     } else {
         fill(form)
-    };
-    cell(title, "").does(action)
+    }
+}
+
+/// Accounts that began with GitHub have none.
+fn password_form(context: &Context, has_password: bool) -> Form {
+    let mut fields = vec![
+        password_field(context, "new_password", T::NewPassword),
+        password_field(context, "again", T::Again),
+    ];
+    if has_password {
+        fields.insert(0, password_field(context, "password", T::Password));
+    }
+    let title = context.t(if has_password {
+        T::ChangePassword
+    } else {
+        T::SetPassword
+    });
+    Form {
+        title,
+        note: context.t(T::PasswordNote),
+        fields,
+        button: context.t(T::Save),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/account/password", json!({}))
+            .then(Then::Tell(String::new(), context.t(T::PasswordChanged))),
+    }
 }
 
 /// Adds what proves who this is.
@@ -1757,51 +1792,8 @@ fn security(context: &Context) -> Items {
         items.push(cell(context.t(T::TurnOn), "").does(action));
     }
     items.push(Item::Note(context.t(T::TwoFactorsNote)));
-    let login = me["github_login"].as_str();
-    let action = if login.is_some() {
-        let request = Request::new("DELETE", "/v1/account/github", Value::Null);
-        confirm(
-            context,
-            context.t(T::DisconnectGitHub),
-            String::new(),
-            "OK".to_string(),
-            send(request),
-        )
-    } else {
-        form(
-            T::ConnectGitHub,
-            T::ConnectNote,
-            T::ConnectGitHub,
-            "",
-            Then::ConnectGitHub,
-            false,
-        )
-    };
-    let status = login.map_or_else(|| context.t(T::NotConnected), ToString::to_string);
-    items.push(cell("GitHub", status).does(action));
-    let mut fields = vec![
-        password_field(context, "new_password", T::NewPassword),
-        password_field(context, "again", T::Again),
-    ];
-    if has_password {
-        fields.insert(0, password_field(context, "password", T::Password));
-    }
-    let title = context.t(if has_password {
-        T::ChangePassword
-    } else {
-        T::SetPassword
-    });
-    let text = context.t(T::PasswordChanged);
-    let form = Form {
-        title: title.clone(),
-        note: context.t(T::PasswordNote),
-        fields,
-        button: context.t(T::Save),
-        style: Style::Blue,
-        request: Request::new("POST", "/v1/account/password", json!({}))
-            .then(Then::Tell(String::new(), text)),
-    };
-    items.push(cell(title, "").does(fill(form)));
+    let form = password_form(context, has_password);
+    items.push(cell(form.title.clone(), "").does(fill(form)));
     Ok(items)
 }
 
@@ -2038,7 +2030,7 @@ mod tests {
             (Page::Search, "Kenji"),
             (Page::Account, ""),
             (Page::Privacy, "Show Achievements"),
-            (Page::Security, "ada-l"),
+            (Page::Security, "Change Password"),
             (Page::Devices, "This Device"),
             (Page::Decisions, "Everything is fine"),
             (Page::Contribute, "Suggest a File"),

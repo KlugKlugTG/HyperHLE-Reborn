@@ -3,7 +3,7 @@
 
 import "./admin";
 import "./auth";
-import "./github";
+import { applyRoles } from "./github";
 import "./images";
 import "./metadata";
 import "./players";
@@ -82,6 +82,10 @@ async function failure(c: Context, error: unknown): Promise<Response> {
     );
 }
 
+/** For what no request asks for. */
+const background = (env: Env) =>
+    new Context(new Request("https://worker/"), env, { waitUntil: () => {} });
+
 /** What isn't needed anymore. */
 async function clean(env: Env): Promise<void> {
     const db = new Database(env.DB);
@@ -98,8 +102,8 @@ async function clean(env: Env): Promise<void> {
         db.query("DELETE FROM errors WHERE at < ?", time - 30 * day),
         db.query("DELETE FROM usage WHERE day < date('now', '-400 days')"),
     ]);
+    const c = background(env);
     // Photos that were never used in a post.
-    const c = new Context(new Request("https://worker/"), env, { waitUntil: () => {} });
     await removeImages(
         c,
         await db.all(
@@ -131,6 +135,7 @@ export default {
     /** Every ten minutes. Only one thing at a time: the free plan has 10 ms
      * of computing time for each. */
     async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+        await applyRoles(background(env));
         const turn = Math.floor(controller.scheduledTime / 600_000) % 6;
         if (turn === 0) return clean(env);
         if (turn === 1) return warn(env);

@@ -15,6 +15,10 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.net.wifi.WifiManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -105,6 +109,8 @@ public class MainActivity extends SDLActivity {
 
     // More than any camera makes; it has to fit into memory.
     private static final int MAXIMUM_PHOTO = 64 * 1024 * 1024;
+    // The longest side of what HyperHLE gets. It makes them smaller itself.
+    private static final int PHOTO_SIDE = 2048;
 
     // APK queued for installation while the user grants the "Install unknown
     // apps" permission on Android 8.0+.
@@ -725,6 +731,92 @@ public class MainActivity extends SDLActivity {
         }
     }
 
+    // Android opens more kinds of photos than HyperHLE, such as the HEIC files
+    // that many phones make. This also makes them upright and not needlessly
+    // large. Returns the original if Android can't open it.
+    // https://developer.android.com/media/platform/supported-formats#image-formats
+    private static byte[] convertPhoto(byte[] bytes) {
+        try {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            int longest = Math.max(options.outWidth, options.outHeight);
+            if (longest <= 0) {
+                return bytes;
+            }
+            options.inJustDecodeBounds = false;
+            options.inSampleSize = 1;
+            while (longest / options.inSampleSize > 2 * PHOTO_SIDE) {
+                options.inSampleSize *= 2;
+            }
+            Bitmap photo = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            if (photo == null) {
+                return bytes;
+            }
+            longest = Math.max(photo.getWidth(), photo.getHeight());
+            Matrix matrix = turnOf(bytes);
+            if (longest > PHOTO_SIDE) {
+                float zoom = (float) PHOTO_SIDE / longest;
+                matrix.postScale(zoom, zoom);
+            }
+            photo = Bitmap.createBitmap(
+                    photo, 0, 0, photo.getWidth(), photo.getHeight(), matrix, true);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            // PNG keeps what is transparent.
+            boolean isWritten = photo.hasAlpha()
+                    ? photo.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    : photo.compress(Bitmap.CompressFormat.JPEG, 95, out);
+            return isWritten ? out.toByteArray() : bytes;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Log.e(TAG, "Couldn't convert photo", e);
+            return bytes;
+        }
+    }
+
+    // Cameras don't turn the picture, but note how it was held.
+    // https://developer.android.com/reference/android/media/ExifInterface#TAG_ORIENTATION
+    private static Matrix turnOf(byte[] bytes) {
+        Matrix matrix = new Matrix();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return matrix;
+        }
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
+        try {
+            orientation = new ExifInterface(new java.io.ByteArrayInputStream(bytes))
+                    .getAttributeInt(ExifInterface.TAG_ORIENTATION, orientation);
+        } catch (IOException e) {
+            // Not all kinds of files have it.
+        }
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                matrix.setScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                matrix.setRotate(180);
+                break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                matrix.setScale(1, -1);
+                break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                matrix.setRotate(90);
+                matrix.postScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                matrix.setRotate(90);
+                break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                matrix.setRotate(-90);
+                matrix.postScale(-1, 1);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                matrix.setRotate(270);
+                break;
+            default:
+                break;
+        }
+        return matrix;
+    }
+
     private void readPhoto(final Uri uri) {
         // It may come from the network.
         new Thread(new Runnable() {
@@ -739,7 +831,7 @@ public class MainActivity extends SDLActivity {
                         out.write(buffer, 0, read);
                     }
                     if (out.size() <= MAXIMUM_PHOTO) {
-                        bytes = out.toByteArray();
+                        bytes = convertPhoto(out.toByteArray());
                     }
                 } catch (IOException | SecurityException e) {
                     Log.e(TAG, "Couldn't read photo", e);

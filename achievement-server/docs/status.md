@@ -41,14 +41,14 @@ Known limits:
 - [x] Notifications over the game, with sound, duration and place to choose
 - [x] A screen in the style of iOS, from the settings, the quick menu, and the
       game's own buttons
-- [x] Signing in with GitHub or a password, without a website; synchronizing in the background
+- [x] Signing in with a name and a password, without a website; synchronizing in the background
 - [x] Cheats and changed speed are marked
 - [x] A backup of the database each day
 - [ ] The quick menu is in English only, like the rest of it
 
 ## Server, and its pages in HyperHLE
 
-- [x] Accounts with password or GitHub, two-factor authentication, recovery
+- [x] Accounts with a password (the server also knows GitHub, for versions of HyperHLE that offered it), two-factor authentication, recovery
       codes, devices, export and deletion
 - [x] Profiles with privacy settings, avatars, badges, comparing
 - [x] Posts with votes, comments and photos; following; notifications

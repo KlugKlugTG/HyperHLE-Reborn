@@ -23,6 +23,10 @@ for (const database of config.d1_databases) {
 need(/^\d*$/.test(vars.OWNER_GITHUB_ID), "OWNER_GITHUB_ID: only the number, not the name");
 need(/^[\d,\s]*$/.test(vars.ADMIN_GITHUB_IDS), "ADMIN_GITHUB_IDS: only numbers and commas");
 need(
+    /^[0-9a-f,\s-]*$/.test(vars.ADMIN_ACCOUNT_IDS ?? ""),
+    "ADMIN_ACCOUNT_IDS: only numbers of accounts, not names",
+);
+need(
     !vars.BACKUP_REPOSITORY || /^[\w.-]+\/[\w.-]+$/.test(vars.BACKUP_REPOSITORY),
     "BACKUP_REPOSITORY: name/repository",
 );

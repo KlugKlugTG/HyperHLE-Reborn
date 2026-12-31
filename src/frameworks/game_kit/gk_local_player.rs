@@ -23,6 +23,9 @@ use crate::Environment;
 /// local authentication emulation is disabled. Online Game Center
 /// connectivity is unavailable either way.
 const GK_ERROR_NOT_AUTHENTICATED: i32 = 6;
+/// `GKErrorCommunicationsFailure`:
+/// <https://developer.apple.com/documentation/gamekit/gkerror/code/communicationsfailure>
+const GK_ERROR_COMMUNICATIONS_FAILURE: i32 = 3;
 
 /// Apple Block ABI: word offset 3 (== byte offset 12) of a block
 /// struct holds its `invoke` function pointer.
@@ -34,18 +37,27 @@ const BLOCK_INVOKE_WORD_OFFSET: u32 = 3;
 /// code = `GKErrorNotAuthenticated`, with a localized description so
 /// games that surface the error to the user get a sensible message.
 pub fn make_not_authenticated_error(env: &mut Environment) -> id {
-    use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
-    let domain = from_rust_string(env, "GKErrorDomain".to_string());
-    autorelease(env, domain);
+    let text = "The requested operation could not be completed because local \
+                player has not been authenticated. (touchHLE: Game Center is \
+                offline)";
+    make_error(env, GK_ERROR_NOT_AUTHENTICATED, text)
+}
 
+/// The error for what needs other players: there is no connection to any.
+pub fn make_no_connection_error(env: &mut Environment) -> id {
+    if !env.options.game_center_authenticated {
+        return make_not_authenticated_error(env);
+    }
+    let text = "The requested operation could not be completed due to an error \
+                communicating with the server.";
+    make_error(env, GK_ERROR_COMMUNICATIONS_FAILURE, text)
+}
+
+fn make_error(env: &mut Environment, code: i32, text: &str) -> id {
+    use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
+    let domain = get_static_str(env, "GKErrorDomain");
     let desc_key = get_static_str(env, "NSLocalizedDescription");
-    let desc_val = from_rust_string(
-        env,
-        "The requested operation could not be completed because local \
-         player has not been authenticated. (touchHLE: Game Center is \
-         offline)"
-            .to_string(),
-    );
+    let desc_val = from_rust_string(env, text.to_string());
     autorelease(env, desc_val);
 
     let user_info: id = msg_class![env; NSMutableDictionary new];
@@ -53,12 +65,8 @@ pub fn make_not_authenticated_error(env: &mut Environment) -> id {
     () = msg![env; user_info setObject:desc_val forKey:desc_key];
 
     let error: id = msg_class![env; NSError alloc];
-    let error: id = msg![env;
-        error initWithDomain:domain
-                        code:(GK_ERROR_NOT_AUTHENTICATED)
-                    userInfo:user_info];
-    autorelease(env, error);
-    error
+    let error: id = msg![env; error initWithDomain:domain code:code userInfo:user_info];
+    autorelease(env, error)
 }
 
 /// Read the `invoke` function pointer of an ObjC block, returning `None`
