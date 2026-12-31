@@ -16,6 +16,7 @@ pub mod ui_switch;
 pub mod ui_text_field;
 
 use crate::frameworks::core_graphics::CGPoint;
+use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_application;
 use crate::objc::{
@@ -113,6 +114,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<UIControlHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
+}
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    // Subclasses may not be ready for their setters before they are decoded.
+    let disabled_key = get_static_str(env, "UIDisabled");
+    let disabled: bool = msg![env; coder decodeBoolForKey:disabled_key];
+    let selected_key = get_static_str(env, "UISelected");
+    let selected: bool = msg![env; coder decodeBoolForKey:selected_key];
+    let host_object = env.objc.borrow_mut::<UIControlHostObject>(this);
+    host_object.enabled = !disabled;
+    host_object.selected = selected;
+    this
 }
 
 - (())dealloc {

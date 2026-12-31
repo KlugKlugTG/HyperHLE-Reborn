@@ -23,6 +23,7 @@
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::NSInteger;
+use crate::frameworks::foundation::ns_operation::NSOperationHostObject;
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, objc_retainBlock,
     release, retain, ClassExports, HostObject, NSZonePtr,
@@ -34,11 +35,12 @@ pub const UIActivityCategoryAction: UIActivityCategory = 0;
 pub const UIActivityCategoryShare: UIActivityCategory = 1;
 
 #[derive(Default)]
-pub struct UIActivityItemProviderHostObject {
+struct UIActivityItemProviderHostObject {
+    superclass: NSOperationHostObject,
     placeholder_item: id,
     item: id,
 }
-impl HostObject for UIActivityItemProviderHostObject {}
+impl_HostObject_with_superclass!(UIActivityItemProviderHostObject);
 
 #[derive(Default)]
 pub struct UIActivityViewControllerHostObject {
@@ -76,11 +78,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 // --- UIActivity ---------------------------------------------------------
 
 @implementation UIActivity: NSObject
-
-+ (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(UIActivityItemProviderHostObject::default());
-    env.objc.alloc_object(this, host_object, &mut env.mem)
-}
 
 - (id)init {
     this
@@ -145,10 +142,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let host = std::mem::take(env.objc.borrow_mut::<UIActivityItemProviderHostObject>(this));
-    release(env, host.placeholder_item);
-    release(env, host.item);
-    env.objc.dealloc_object(this, &mut env.mem);
+    let &UIActivityItemProviderHostObject {
+        placeholder_item,
+        item,
+        ..
+    } = env.objc.borrow(this);
+    release(env, placeholder_item);
+    release(env, item);
+    msg_super![env; this dealloc]
 }
 
 @end

@@ -12,8 +12,10 @@ pub mod ui_text_view;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::NSInteger;
 use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg, msg_class, nil, objc_classes, ClassExports, NSZonePtr, SEL,
+    id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, ClassExports,
+    NSZonePtr, SEL,
 };
 
 type UIScrollViewIndicatorStyle = NSInteger;
@@ -154,6 +156,30 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<UIScrollViewHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
+}
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    set_archived_properties(env, this, coder, &[
+        ("UIContentSize", "setContentSize:", Archived::Size),
+        ("UIContentInset", "setContentInset:", Archived::Insets),
+        ("UIScrollDisabled", "setScrollEnabled:", Archived::InvertedBool),
+        ("UIPagingEnabled", "setPagingEnabled:", Archived::Bool),
+        ("UIBounceEnabled", "setBounces:", Archived::Bool),
+        ("UIBouncesZoom", "setBouncesZoom:", Archived::Bool),
+        ("UIAlwaysBounceVertical", "setAlwaysBounceVertical:", Archived::Bool),
+        ("UIAlwaysBounceHorizontal", "setAlwaysBounceHorizontal:", Archived::Bool),
+        ("UIDirectionalLockEnabled", "setDirectionalLockEnabled:", Archived::Bool),
+        ("UIShowsHorizontalScrollIndicator", "setShowsHorizontalScrollIndicator:", Archived::Bool),
+        ("UIShowsVerticalScrollIndicator", "setShowsVerticalScrollIndicator:", Archived::Bool),
+        ("UIIndicatorStyle", "setIndicatorStyle:", Archived::Integer),
+        ("UIMinimumZoomScale", "setMinimumZoomScale:", Archived::Float),
+        ("UIMaximumZoomScale", "setMaximumZoomScale:", Archived::Float),
+        ("UIDelaysContentTouches", "setDelaysContentTouches:", Archived::Bool),
+        ("UICanCancelContentTouches", "setCanCancelContentTouches:", Archived::Bool),
+        ("UIScrollsToTop", "setScrollsToTop:", Archived::Bool),
+    ]);
+    this
 }
 
 // MARK: - Delegate

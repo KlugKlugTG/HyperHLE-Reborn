@@ -13,13 +13,15 @@
 
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::foundation::ns_string::{get_static_str, to_rust_string};
-use crate::frameworks::foundation::{ns_string, NSUInteger};
+use crate::frameworks::core_graphics::{CGRect, CGSize};
+use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};
+use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
 use crate::frameworks::uikit::ui_view::ui_control::UIControlEvents;
 use crate::fs::GuestPathBuf;
 use crate::mem::ConstVoidPtr;
 use crate::objc::{
-    autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
-    release, retain, Class, ClassExports, HostObject,
+    autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_send, msg_super, nil,
+    objc_classes, release, retain, Class, ClassExports, HostObject, SEL,
 };
 use crate::Environment;
 
@@ -43,6 +45,78 @@ pub const CONSTANTS: ConstantExports = &[
         HostConstant::NSString(UINibExternalObjects),
     ),
 ];
+
+/// How a nib stores a property, see [set_archived_properties].
+#[derive(Clone, Copy)]
+pub enum Archived {
+    Bool,
+    /// The key says the opposite of the property.
+    InvertedBool,
+    Integer,
+    Float,
+    Object,
+    Size,
+    Insets,
+}
+
+/// Set those properties of a decoded object that the nib has a value for. A
+/// value that equals the default isn't archived. The settings are the key, the
+/// setter and the type.
+///
+/// The keys can be seen in the nibs of games, and in
+/// <https://github.com/darlinghq/darling/blob/master/src/private-frameworks/UIKitCore/src/UIKitNibDecoding.m>
+pub fn set_archived_properties(
+    env: &mut Environment,
+    object: id,
+    coder: id,
+    settings: &[(&'static str, &str, Archived)],
+) {
+    for &(key, setter, archived) in settings {
+        let key = get_static_str(env, key);
+        if !msg![env; coder containsValueForKey:key] {
+            continue;
+        }
+        let setter: SEL = env.objc.lookup_selector_or_register(setter, &mut env.mem);
+        if !env.objc.object_has_method(&env.mem, object, setter) {
+            log!("TODO: {} of archived {:?}", setter.as_str(&env.mem), object);
+            continue;
+        }
+        match archived {
+            Archived::Bool | Archived::InvertedBool => {
+                let value: bool = msg![env; coder decodeBoolForKey:key];
+                let value = value != matches!(archived, Archived::InvertedBool);
+                () = msg_send(env, (object, setter, value));
+            }
+            Archived::Integer => {
+                let value: NSInteger = msg![env; coder decodeIntegerForKey:key];
+                () = msg_send(env, (object, setter, value));
+            }
+            Archived::Float => {
+                let value: f32 = msg![env; coder decodeFloatForKey:key];
+                () = msg_send(env, (object, setter, value));
+            }
+            Archived::Object => {
+                let value: id = msg![env; coder decodeObjectForKey:key];
+                () = msg_send(env, (object, setter, value));
+            }
+            Archived::Size => {
+                let value: CGSize = msg![env; coder decodeCGSizeForKey:key];
+                () = msg_send(env, (object, setter, value));
+            }
+            Archived::Insets => {
+                // Like a rectangle: top, left, bottom, right
+                let value: CGRect = msg![env; coder decodeCGRectForKey:key];
+                let value = UIEdgeInsets {
+                    top: value.origin.x,
+                    left: value.origin.y,
+                    bottom: value.size.width,
+                    right: value.size.height,
+                };
+                () = msg_send(env, (object, setter, value));
+            }
+        }
+    }
+}
 
 #[derive(Default)]
 struct UINibHostObject {

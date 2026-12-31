@@ -27,10 +27,11 @@ use crate::Environment;
 
 #[derive(Default)]
 struct SKStoreProductViewControllerHostObject {
+    superclass: crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject,
     /// `SKStoreProductViewControllerDelegate` — weak, like the real API.
     delegate: id,
 }
-impl HostObject for SKStoreProductViewControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(SKStoreProductViewControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -115,7 +116,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if delegate != nil {
         release(env, delegate);
     }
-    env.objc.dealloc_object(this, &mut env.mem);
+    crate::objc::msg_super![env; this dealloc]
 }
 
 @end

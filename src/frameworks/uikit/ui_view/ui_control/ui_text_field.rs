@@ -12,6 +12,7 @@ use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{ns_string, NSInteger, NSRange, NSUInteger};
 use crate::frameworks::uikit::ui_font::{UITextAlignment, UITextAlignmentLeft};
 use crate::frameworks::uikit::ui_keyboard::post_text_field_notifications;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::frameworks::uikit::ui_view::ui_alert_view;
 use crate::impl_HostObject_with_superclass;
 use crate::objc::{
@@ -122,6 +123,18 @@ impl Default for UITextFieldHostObject {
     }
 }
 
+/// The archived `UITextInputTraits`, for [set_archived_properties].
+pub const TEXT_INPUT_TRAITS: &[(&str, &str, Archived)] = &[
+    ("UIAutocapitalizationType", "setAutocapitalizationType:", Archived::Integer),
+    ("UIAutocorrectionType", "setAutocorrectionType:", Archived::Integer),
+    ("UISpellCheckingType", "setSpellCheckingType:", Archived::Integer),
+    ("UIKeyboardType", "setKeyboardType:", Archived::Integer),
+    ("UIKeyboardAppearance", "setKeyboardAppearance:", Archived::Integer),
+    ("UIReturnKeyType", "setReturnKeyType:", Archived::Integer),
+    ("UIEnablesReturnKeyAutomatically", "setEnablesReturnKeyAutomatically:", Archived::Bool),
+    ("UISecureTextEntry", "setSecureTextEntry:", Archived::Bool),
+];
+
 fn layout_text_label(env: &mut Environment, text_field: id) {
     let label = env
         .objc
@@ -218,6 +231,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         let align: UITextAlignment = msg![env; coder decodeIntegerForKey:key_align];
         () = msg![env; this setTextAlignment:align];
     }
+
+    set_archived_properties(env, this, coder, &[
+        ("UIPlaceholder", "setPlaceholder:", Archived::Object),
+        ("UIBorderStyle", "setBorderStyle:", Archived::Integer),
+        ("UIBackground", "setBackground:", Archived::Object),
+        ("UIDisabledBackground", "setDisabledBackground:", Archived::Object),
+        ("UIClearButtonMode", "setClearButtonMode:", Archived::Integer),
+        ("UIClearsOnBeginEditing", "setClearsOnBeginEditing:", Archived::Bool),
+        ("UIAdjustsFontSizeToFit", "setAdjustsFontSizeToFitWidth:", Archived::Bool),
+        ("UIMinimumFontSize", "setMinimumFontSize:", Archived::Float),
+    ]);
+    set_archived_properties(env, this, coder, TEXT_INPUT_TRAITS);
 
     layout_text_label(env, this);
     this

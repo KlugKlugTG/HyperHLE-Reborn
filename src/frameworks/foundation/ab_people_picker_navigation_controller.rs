@@ -6,6 +6,7 @@
 //! `ABPeoplePickerNavigationController` and related AddressBook UI types.
 
 use crate::frameworks::foundation::ns_string;
+use crate::frameworks::uikit::ui_view_controller::ui_navigation_controller::UINavigationControllerHostObject;
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
 };
@@ -24,6 +25,7 @@ pub const AB_PERSON_COMPOSITE_NAME_FORMAT_LAST_NAME_FIRST: ABPersonCompositeName
 
 #[derive(Default)]
 struct ABPeoplePickerNavigationControllerHostObject {
+    superclass: UINavigationControllerHostObject,
     /// Weak delegate reference (per Apple convention for picker delegates).
     people_picker_delegate: id,
     /// `NSArray*` of `NSNumber*` — ABPropertyID values to display.
@@ -37,7 +39,7 @@ struct ABPeoplePickerNavigationControllerHostObject {
     /// `NSPredicate*` — filter displayed people (iOS 8+, stub).
     predicate_for_displayed_results: id,
 }
-impl HostObject for ABPeoplePickerNavigationControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(ABPeoplePickerNavigationControllerHostObject);
 
 struct EmptyHostObject;
 impl HostObject for EmptyHostObject {}
@@ -54,6 +56,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(ABPeoplePickerNavigationControllerHostObject {
+        superclass: Default::default(),
         people_picker_delegate: nil,
         displayed_properties: nil,
         address_book: nil,
@@ -84,7 +87,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, p1);
     release(env, p2);
     release(env, p3);
-    env.objc.dealloc_object(this, &mut env.mem)
+    crate::objc::msg_super![env; this dealloc]
 }
 
 // =========================================================================

@@ -16,7 +16,10 @@ use crate::frameworks::uikit::ui_font::{
     UITextAlignmentLeft,
 };
 use crate::frameworks::uikit::ui_graphics::UIGraphicsGetCurrentContext;
-use crate::frameworks::uikit::ui_view::ui_control::ui_text_field::UIReturnKeyType;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
+use crate::frameworks::uikit::ui_view::ui_control::ui_text_field::{
+    UIReturnKeyType, TEXT_INPUT_TRAITS,
+};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
     retain, ClassExports, NSZonePtr,
@@ -151,6 +154,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         let align: UITextAlignment = msg![env; coder decodeIntegerForKey:key_align];
         () = msg![env; this setTextAlignment:align];
     }
+
+    set_archived_properties(env, this, coder, &[
+        ("UIEditable", "setEditable:", Archived::Bool),
+        ("UIDataDetectorTypes", "setDataDetectorTypes:", Archived::Integer),
+    ]);
+    set_archived_properties(env, this, coder, TEXT_INPUT_TRAITS);
 
     this
 }

@@ -26,6 +26,7 @@ pub const MP_MEDIA_TYPE_ANY: MPMediaType = !0;
 
 #[derive(Default)]
 struct MPMediaPickerControllerHostObject {
+    superclass: crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject,
     /// `MPMediaType` bitmask
     allowed_media_types: MPMediaType,
     /// Whether the user can select multiple items
@@ -37,7 +38,7 @@ struct MPMediaPickerControllerHostObject {
     /// Whether to show cloud items
     show_network_activity: bool,
 }
-impl HostObject for MPMediaPickerControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(MPMediaPickerControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -47,6 +48,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(MPMediaPickerControllerHostObject {
+        superclass: Default::default(),
         allowed_media_types: MP_MEDIA_TYPE_ANY,
         allows_picking_multiple_items: false,
         prompt: nil,
@@ -71,7 +73,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let (prompt, delegate) = (host.prompt, host.delegate);
     release(env, prompt);
     release(env, delegate);
-    env.objc.dealloc_object(this, &mut env.mem)
+    crate::objc::msg_super![env; this dealloc]
 }
 
 // MARK: - Media types

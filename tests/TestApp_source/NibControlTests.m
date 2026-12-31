@@ -253,3 +253,71 @@ int test_table_touch_and_progress(void) {
   [pool drain];
   return result;
 }
+
+@interface UIView (ArchivedProperties)
+- (BOOL)adjustsFontSizeToFitWidth;
+- (float)minimumFontSize;
+- (float)minimumScaleFactor;
+- (int)baselineAdjustment;
+- (CGSize)shadowOffset;
+- (BOOL)isEnabled;
+- (BOOL)isHighlighted;
+- (BOOL)isSelected;
+- (BOOL)showsTouchWhenHighlighted;
+- (CGSize)contentSize;
+- (BOOL)isPagingEnabled;
+- (BOOL)isScrollEnabled;
+- (BOOL)bounces;
+- (float)maximumZoomScale;
+- (NSString *)placeholder;
+- (BOOL)isSecureTextEntry;
+- (int)returnKeyType;
+- (NSString *)titleForSegmentAtIndex:(unsigned)index;
+- (int)selectedSegmentIndex;
+- (int)numberOfPages;
+- (int)currentPage;
+@end
+
+// The settings made in Interface Builder. The segments of S-Mind have titles,
+// and its labels shrink their text.
+// https://developer.apple.com/documentation/uikit/uilabel/adjustsfontsizetofitwidth
+int test_archived_view_properties(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSArray *views = [[NSBundle mainBundle] loadNibNamed:@"ArchivedProperties"
+                                                 owner:nil
+                                               options:nil];
+  if ([views count] != 6)
+    return -1;
+  UIView *label = [views objectAtIndex:0];
+  if (![label adjustsFontSizeToFitWidth] || [label minimumFontSize] != 10 ||
+      [label minimumScaleFactor] != 0.5 || [label baselineAdjustment] != 1)
+    return -2;
+  CGSize offset = [label shadowOffset];
+  if (offset.width != 2 || offset.height != 3 || ![label isHighlighted] ||
+      [label isEnabled])
+    return -3;
+  UIView *scrollView = [views objectAtIndex:1];
+  CGSize size = [scrollView contentSize];
+  if (size.width != 300 || size.height != 400 ||
+      ![scrollView isPagingEnabled] || [scrollView isScrollEnabled] ||
+      ![scrollView bounces] || [scrollView maximumZoomScale] != 4)
+    return -4;
+  UIView *button = [views objectAtIndex:2];
+  if ([button isEnabled] || ![button isSelected] ||
+      ![button showsTouchWhenHighlighted])
+    return -5;
+  UIView *field = [views objectAtIndex:3];
+  if (![field isEnabled] || ![[field placeholder] isEqualToString:@"Name"] ||
+      ![field isSecureTextEntry] || [field returnKeyType] != 9)
+    return -6;
+  UIView *segments = [views objectAtIndex:4];
+  if (![[segments titleForSegmentAtIndex:0] isEqualToString:@"Easy"] ||
+      ![[segments titleForSegmentAtIndex:1] isEqualToString:@"Hard"] ||
+      [segments selectedSegmentIndex] != 1)
+    return -7;
+  UIView *pages = [views objectAtIndex:5];
+  if ([pages numberOfPages] != 5 || [pages currentPage] != 2)
+    return -8;
+  [pool drain];
+  return 0;
+}

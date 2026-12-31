@@ -9,6 +9,7 @@ use crate::frameworks::core_graphics::cg_image::CGImageRef;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{NSInteger, NSTimeInterval, NSUInteger};
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, release, retain,
     ClassExports, NSZonePtr,
@@ -99,6 +100,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     let image: id = msg![env; coder decodeObjectForKey:key_ns_string];
 
     () = msg![env; this setImage:image];
+
+    set_archived_properties(env, this, coder, &[
+        ("UIHighlightedImage", "setHighlightedImage:", Archived::Object),
+        ("UIHighlighted", "setHighlighted:", Archived::Bool),
+    ]);
 
     // UIImageView defaults `userInteractionEnabled` to `NO` when the archive
     // omits `UIUserInteractionDisabled`, but respects an explicit value when

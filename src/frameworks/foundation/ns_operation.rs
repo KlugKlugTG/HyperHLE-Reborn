@@ -33,7 +33,7 @@ enum OperationState {
 }
 
 #[derive(Debug, Default)]
-struct NSOperationHostObject {
+pub(crate) struct NSOperationHostObject {
     // State tracking
     state: OperationState,
     cancelled: bool,

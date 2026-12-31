@@ -13,6 +13,7 @@ use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_view;
 use crate::frameworks::uikit::ui_view::ui_scroll_view::UIScrollViewHostObject;
 use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
     retain, ClassExports, NSZonePtr, Class,
@@ -847,6 +848,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         let separator_style: NSInteger = msg![env; coder decodeIntegerForKey:separator_style_key];
         env.objc.borrow_mut::<UITableViewHostObject>(this).separator_style = separator_style;
     }
+    set_archived_properties(env, this, coder, &[
+        ("UIAllowsSelection", "setAllowsSelection:", Archived::Bool),
+        ("UIAllowsSelectionDuringEditing", "setAllowsSelectionDuringEditing:", Archived::Bool),
+        ("UISeparatorColor", "setSeparatorColor:", Archived::Object),
+    ]);
     this
 }
 

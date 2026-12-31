@@ -18,7 +18,7 @@ use crate::objc::{
 use crate::Environment;
 
 #[derive(Default)]
-struct UINavigationControllerHostObject {
+pub(crate) struct UINavigationControllerHostObject {
     superclass: super::UIViewControllerHostObject,
     delegate: id,
     navigation_stack: Vec<id>,

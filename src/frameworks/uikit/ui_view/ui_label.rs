@@ -15,12 +15,15 @@ use crate::frameworks::uikit::ui_font::{
     UITextAlignmentLeft, UITextAlignmentRight,
 };
 use crate::frameworks::uikit::ui_graphics::UIGraphicsGetCurrentContext;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
     retain, ClassExports, NSZonePtr,
 };
 
 type UIBaselineAdjustment = NSInteger;
+const UIBaselineAdjustmentAlignCenters: UIBaselineAdjustment = 1;
+const UIBaselineAdjustmentNone: UIBaselineAdjustment = 2;
 
 pub struct UILabelHostObject {
     superclass: super::UIViewHostObject,
@@ -34,6 +37,8 @@ pub struct UILabelHostObject {
     enabled: bool,
     adjusts_font_size_to_fit_width: bool,
     minimum_font_size: CGFloat,
+    minimum_scale_factor: CGFloat,
+    highlighted: bool,
     baseline_adjustment: UIBaselineAdjustment,
     shadow_color: id,
     shadow_offset: CGSize,
@@ -54,6 +59,8 @@ impl Default for UILabelHostObject {
             enabled: true,
             adjusts_font_size_to_fit_width: false,
             minimum_font_size: 0.0,
+            minimum_scale_factor: 0.0,
+            highlighted: false,
             baseline_adjustment: 0,
             // Apple's documented defaults for UILabel:
             // - shadowColor: nil (no shadow drawn)
@@ -74,7 +81,8 @@ fn fitting_font_for_width(
     font: id,
     width: CGFloat,
     adjusts: bool,
-    minimum_font_size: CGFloat,
+    // A size (iOS 2) and a scale (iOS 6)
+    (minimum_font_size, minimum_scale_factor): (CGFloat, CGFloat),
 ) -> id {
     if !adjusts || width <= 0.0 {
         return font;
@@ -87,7 +95,9 @@ fn fitting_font_for_width(
     if point_size <= 0.0 {
         return font;
     }
-    let min_size = if minimum_font_size > 0.0 {
+    let min_size = if minimum_scale_factor > 0.0 {
+        point_size * minimum_scale_factor
+    } else if minimum_font_size > 0.0 {
         minimum_font_size.min(point_size)
     } else {
         point_size
@@ -179,6 +189,18 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this setBackgroundColor:bg_color];
     }
 
+    set_archived_properties(env, this, coder, &[
+        ("UIAdjustsFontSizeToFit", "setAdjustsFontSizeToFitWidth:", Archived::Bool),
+        ("UIMinimumFontSize", "setMinimumFontSize:", Archived::Float),
+        ("UIMinimumScaleFactor", "setMinimumScaleFactor:", Archived::Float),
+        ("UIBaselineAdjustment", "setBaselineAdjustment:", Archived::Integer),
+        ("UIHighlightedColor", "setHighlightedTextColor:", Archived::Object),
+        ("UIHighlighted", "setHighlighted:", Archived::Bool),
+        ("UIShadowColor", "setShadowColor:", Archived::Object),
+        ("UIShadowOffset", "setShadowOffset:", Archived::Size),
+        ("UIDisabled", "setEnabled:", Archived::InvertedBool),
+    ]);
+
     () = msg_super![env; this setOpaque:false];
     this
 }
@@ -269,6 +291,20 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this setNeedsDisplay];
 }
 
+- (CGFloat)minimumScaleFactor {
+    env.objc.borrow::<UILabelHostObject>(this).minimum_scale_factor
+}
+- (())setMinimumScaleFactor:(CGFloat)factor {
+    env.objc.borrow_mut::<UILabelHostObject>(this).minimum_scale_factor = factor.clamp(0.0, 1.0);
+    () = msg![env; this setNeedsDisplay];
+}
+
+- (bool)isHighlighted { env.objc.borrow::<UILabelHostObject>(this).highlighted }
+- (())setHighlighted:(bool)highlighted {
+    env.objc.borrow_mut::<UILabelHostObject>(this).highlighted = highlighted;
+    () = msg![env; this setNeedsDisplay];
+}
+
 - (bool)isEnabled { env.objc.borrow::<UILabelHostObject>(this).enabled }
 - (())setEnabled:(bool)enabled {
     env.objc.borrow_mut::<UILabelHostObject>(this).enabled = enabled;
@@ -336,7 +372,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (CGSize)sizeThatFits:(CGSize)size {
     let &UILabelHostObject {
         text, font, line_break_mode, number_of_lines,
-        adjusts_font_size_to_fit_width, minimum_font_size, ..
+        adjusts_font_size_to_fit_width, minimum_font_size, minimum_scale_factor, ..
     } = env.objc.borrow(this);
 
     if text == nil || font == nil {
@@ -359,7 +395,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             font,
             size.width,
             adjusts_font_size_to_fit_width,
-            minimum_font_size,
+            (minimum_font_size, minimum_scale_factor),
         );
         let text_size: CGSize = msg![env; text sizeWithFont:font];
         text_size
@@ -388,9 +424,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let &mut UILabelHostObject {
         text, font, text_color, text_alignment, line_break_mode, number_of_lines,
-        adjusts_font_size_to_fit_width, minimum_font_size, baseline_adjustment,
-        shadow_color, shadow_offset, ..
+        adjusts_font_size_to_fit_width, minimum_font_size, minimum_scale_factor,
+        baseline_adjustment, shadow_color, shadow_offset, highlighted, highlighted_text_color,
+        ..
     } = env.objc.borrow_mut(this);
+    let text_color = if highlighted && highlighted_text_color != nil {
+        highlighted_text_color
+    } else {
+        text_color
+    };
 
     if text == nil || font == nil { return; }
     let Some((r, g, b, a)) = ui_color::try_get_rgba(&env.objc, text_color) else { return; };
@@ -400,6 +442,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let single_line = number_of_lines == 1;
 
+    let full_size_font = font;
     let font = if single_line {
         fitting_font_for_width(
             env,
@@ -407,7 +450,7 @@ pub const CLASSES: ClassExports = objc_classes! {
             font,
             bounds.size.width,
             adjusts_font_size_to_fit_width,
-            minimum_font_size,
+            (minimum_font_size, minimum_scale_factor),
         )
     } else {
         font
@@ -426,11 +469,21 @@ pub const CLASSES: ClassExports = objc_classes! {
                   lineBreakMode:line_break_mode]
     };
 
-    let y_offset = match baseline_adjustment {
-        0 => (bounds.size.height - calculated_size.height) / 2.0,
-        1 => 0.0,
-        2 => bounds.size.height - calculated_size.height,
-        _ => (bounds.size.height - calculated_size.height) / 2.0,
+    let y_offset = if font == full_size_font || baseline_adjustment == UIBaselineAdjustmentAlignCenters {
+        (bounds.size.height - calculated_size.height) / 2.0
+    } else {
+        // The text is smaller than its font wants, but stays where the top or
+        // the baseline of the full-size text would be.
+        // https://developer.apple.com/documentation/uikit/uibaselineadjustment
+        let full_height: CGFloat = msg![env; full_size_font lineHeight];
+        let top = (bounds.size.height - full_height) / 2.0;
+        if baseline_adjustment == UIBaselineAdjustmentNone {
+            top
+        } else {
+            let full_ascender: CGFloat = msg![env; full_size_font ascender];
+            let ascender: CGFloat = msg![env; font ascender];
+            top + full_ascender - ascender
+        }
     };
     let base_rect = CGRect {
         origin: CGPoint { x: bounds.origin.x, y: bounds.origin.y + y_offset },

@@ -9,11 +9,12 @@ use crate::objc::{id, msg, nil, objc_classes, release, ClassExports, HostObject,
 
 #[derive(Default)]
 pub(crate) struct SFSafariViewControllerHostObject {
+    superclass: crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject,
     /// NSURL that was passed to the initializer (or nil).
     pub(crate) url: id,
     pub(crate) delegate: id,
 }
-impl HostObject for SFSafariViewControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(SFSafariViewControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -22,6 +23,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation SFSafariViewController: UIViewController
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(SFSafariViewControllerHostObject {
+        superclass: Default::default(),
         url: nil,
         delegate: nil,
     });
@@ -42,7 +44,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     release(env, url);
     release(env, delegate);
-    env.objc.dealloc_object(this, &mut env.mem)
+    crate::objc::msg_super![env; this dealloc]
 }
 - (())setDelegate:(id)delegate {
     let old = {

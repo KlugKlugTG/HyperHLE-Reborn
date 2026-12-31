@@ -112,6 +112,90 @@ def generate_launch_windows():
     output.write_bytes(plistlib.dumps(archive, fmt=plistlib.FMT_BINARY, sort_keys=False))
 
 
+def generate_archived_properties():
+    objects = ["$null"]
+
+    def add(value):
+        objects.append(value)
+        return plistlib.UID(len(objects) - 1)
+
+    def make_class(*names):
+        return add({"$classname": names[0], "$classes": [*names, "NSObject"]})
+
+    array_class = make_class("NSArray")
+
+    def array(*items):
+        return add({"$class": array_class, "NS.objects": list(items)})
+
+    frame = add("{{0, 0}, {100, 40}}")
+    label = add({
+        "$class": make_class("UILabel", "UIView"),
+        "UIFrame": frame,
+        "UIText": add("Scores:"),
+        "UIAdjustsFontSizeToFit": True,
+        "UIMinimumFontSize": 10.0,
+        "UIMinimumScaleFactor": 0.5,
+        "UIBaselineAdjustment": 1,
+        "UIShadowOffset": add("{2, 3}"),
+        "UIHighlighted": True,
+        "UIDisabled": True,
+    })
+    scroll_view = add({
+        "$class": make_class("UIScrollView", "UIView"),
+        "UIFrame": frame,
+        "UIContentSize": add("{300, 400}"),
+        "UIContentInset": add("{{1, 2}, {3, 4}}"),
+        "UIPagingEnabled": True,
+        "UIScrollDisabled": True,
+        "UIMaximumZoomScale": 4.0,
+    })
+    button = add({
+        "$class": make_class("UIButton", "UIControl", "UIView"),
+        "UIFrame": frame,
+        "UIDisabled": True,
+        "UISelected": True,
+        "UIShowsTouchWhenHighlighted": True,
+    })
+    field = add({
+        "$class": make_class("UITextField", "UIControl", "UIView"),
+        "UIFrame": frame,
+        "UIPlaceholder": add("Name"),
+        "UISecureTextEntry": True,
+        "UIReturnKeyType": 9,
+    })
+    segment_class = make_class("UISegment", "UIView")
+    segments = array(*(
+        add({"$class": segment_class, "UIFrame": frame, "UISegmentInfo": add(title)})
+        for title in ["Easy", "Hard"]
+    ))
+    segmented_control = add({
+        "$class": make_class("UISegmentedControl", "UIControl", "UIView"),
+        "UIFrame": frame,
+        "UISegments": segments,
+        "UISelectedSegmentIndex": 1,
+    })
+    page_control = add({
+        "$class": make_class("UIPageControl", "UIControl", "UIView"),
+        "UIFrame": frame,
+        "UINumberOfPages": 5,
+        "UICurrentPage": 2,
+    })
+    views = array(label, scroll_view, button, field, segmented_control, page_control)
+    archive = {
+        "$archiver": "NSKeyedArchiver",
+        "$version": 100000,
+        "$objects": objects,
+        "$top": {
+            "UINibObjectsKey": views,
+            "UINibTopLevelObjectsKey": views,
+            "UINibConnectionsKey": array(),
+            "UINibVisibleWindowsKey": array(),
+        },
+    }
+    output = Path(__file__).resolve().parent.parent / "TestApp.app" / "ArchivedProperties.nib"
+    output.write_bytes(plistlib.dumps(archive, fmt=plistlib.FMT_BINARY, sort_keys=False))
+
+
 def generate_lookup_fixtures():
     directory = Path(__file__).resolve().parent.parent / "TestApp.app" / "TestResources.bundle"
     for name in [
@@ -129,3 +213,4 @@ if __name__ == "__main__":
     generate_cell_controls()
     generate_lookup_fixtures()
     generate_launch_windows()
+    generate_archived_properties()

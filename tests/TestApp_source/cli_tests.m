@@ -59,6 +59,7 @@
 
 #import "SyncTester.h"
 
+int test_archived_view_properties(void);
 int test_table_touch_and_progress(void);
 int test_UITableViewCell_nib_controls(void);
 int test_ObjC_exception_catch_rethrow_cleanup(void);
@@ -687,6 +688,155 @@ int test_inflate_window_from_header(void) {
   return end(&stream);
 }
 
+// A string becomes a number for a scalar property, as Foundation asks the
+// value for -floatValue and so on. Games set up objects from XML like that.
+// https://github.com/cjwl/cocotron/blob/master/Foundation/NSKeyValueCoding/NSKeyValueCoding.m
+@interface SetterCoding : NSObject {
+@public
+  float _size;
+  double _exact;
+  int _frames;
+  unsigned short _small;
+  BOOL _open, _closed;
+  NSString *_title;
+}
+@end
+@implementation SetterCoding
+- (void)setSize:(float)value {
+  _size = value * 2;
+}
+- (void)setExact:(double)value {
+  _exact = value * 2;
+}
+- (void)setFrames:(int)value {
+  _frames = value * 2;
+}
+- (void)setSmall:(unsigned short)value {
+  _small = value * 2;
+}
+- (void)setOpen:(BOOL)value {
+  _open = value;
+}
+- (void)setClosed:(BOOL)value {
+  _closed = value;
+}
+- (void)setTitle:(NSString *)value {
+  _title = value;
+}
+@end
+
+int test_KVC_strings_for_scalar_setters(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  SetterCoding *coding = [SetterCoding new];
+  coding->_closed = YES;
+  [coding setValue:@"0.25" forKey:@"size"];
+  [coding setValue:@"-1.5" forKey:@"exact"];
+  [coding setValue:@"29" forKey:@"frames"];
+  [coding setValue:@"7" forKey:@"small"];
+  [coding setValue:@"YES" forKey:@"open"];
+  [coding setValue:@"0" forKey:@"closed"];
+  [coding setValue:@"12" forKey:@"title"];
+  int result = 0;
+  if (coding->_size != 0.5f || coding->_exact != -3)
+    result = -1;
+  else if (coding->_frames != 58 || coding->_small != 14)
+    result = -2;
+  else if (coding->_open != YES || coding->_closed != NO)
+    result = -3;
+  else if (![coding->_title isEqual:@"12"])
+    result = -4;
+  [coding release];
+  [pool drain];
+  return result;
+}
+
+// A signature is checked with the public key of a certificate, as GameSalad
+// games do it with their license. Both made with "openssl".
+// https://developer.apple.com/documentation/security/1618123-seckeyrawverify
+static const char testCertificate[] =
+    "MIICUjCCAbugAwIBAgIUCxsTzLAMb8ppvg5fpsj1XnOtG4EwDQYJKoZIhvcNAQEFBQAw"
+    "OzELMAkGA1UEBhMCVVMxETAPBgNVBAoMCEh5cGVySExFMRkwFwYDVQQDDBBUZXN0IGNl"
+    "cnRpZmljYXRlMB4XDTI2MTIzMTA3MTMxNloXDTM2MTIyODA3MTMxNlowOzELMAkGA1UE"
+    "BhMCVVMxETAPBgNVBAoMCEh5cGVySExFMRkwFwYDVQQDDBBUZXN0IGNlcnRpZmljYXRl"
+    "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCnxb3j+a0rFm7GLhQd4E4TT0Wb7CPc"
+    "OZOv0UwPbAb8jBLPqQ4sMLWS0wh3Tx80ggu/a68vmKIWz4A735zHDq2u1Yf7rvF8Ljte"
+    "eopgcIlQNYvNzmTBBqo+8BkSLuTMFNh+sUREqs0PCevkiRcHTfpj6oqMnIuugv+vz5AF"
+    "jsC6hwIDAQABo1MwUTAdBgNVHQ4EFgQU5TZvRpgQ4vQlHcwcm0gRff1ZxwgwHwYDVR0j"
+    "BBgwFoAU5TZvRpgQ4vQlHcwcm0gRff1ZxwgwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG"
+    "9w0BAQUFAAOBgQAkfpYVjL4fTOOvC3T8kMATS7fgSepKaTWdAbB6suzQ4El3Awfy3+jD"
+    "p50PhiO0HnleBBlGcBrNQYW0M5xcep6/QaKPLIdL7hbouYERr1yM5QdDDdJWdASzQYP5"
+    "Kloc4bx+PnhGZo/jq+nFMyGIRweJfVesuI+ki1m2VV5PSxLOBA==";
+static const char testSignature[] =
+    "bsJELd2MDD0GCaD5PtJusB3qxcpc5jGEpajgUuAdz31AucgPHRhFRkKBn1MyuIyzM8pc"
+    "6xQGbmf/mHsEw8zXhCOoyFrImrigm4uc2VQS7cD/qiqe1+kVaz6/n55EsrMvvJ4yIV3g"
+    "tUxVUHtLuPnkVHUCD/bJLN4p7mx/rrtuxlU=";
+
+@interface NSData (SignatureTest)
+- (id)initWithBase64Encoding:(NSString *)string;
+@end
+
+int test_SecKeyRawVerify(void) {
+  void *security = dlopen("/System/Library/Frameworks/Security.framework/"
+                          "Security",
+                          RTLD_LAZY);
+  void *(*createCertificate)(void *, NSData *) =
+      dlsym(security, "SecCertificateCreateWithData");
+  NSString *(*copySummary)(void *) =
+      dlsym(security, "SecCertificateCopySubjectSummary");
+  int (*createTrust)(void *, void *, void **) =
+      dlsym(security, "SecTrustCreateWithCertificates");
+  int (*evaluate)(void *, unsigned *) = dlsym(security, "SecTrustEvaluate");
+  void *(*copyKey)(void *) = dlsym(security, "SecTrustCopyPublicKey");
+  unsigned long (*blockSize)(void *) = dlsym(security, "SecKeyGetBlockSize");
+  int (*verify)(void *, unsigned, const void *, unsigned long, const void *,
+                unsigned long) = dlsym(security, "SecKeyRawVerify");
+  if (!createCertificate || !copySummary || !createTrust || !evaluate ||
+      !copyKey || !blockSize || !verify)
+    return -1;
+
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSData *data = [[NSData alloc]
+      initWithBase64Encoding:[NSString
+                                 stringWithUTF8String:testCertificate]];
+  NSData *signature = [[NSData alloc]
+      initWithBase64Encoding:[NSString stringWithUTF8String:testSignature]];
+  void *certificate = createCertificate(NULL, data);
+  if (!certificate || createCertificate(NULL, signature))
+    return -2;
+  NSString *summary = copySummary(certificate);
+  if (![summary isEqual:@"Test certificate"])
+    return -3;
+  [summary release];
+  void *trust = NULL;
+  id certificates = [NSArray arrayWithObjects:(id)certificate, nil];
+  if (createTrust(certificates, NULL, &trust) || !trust)
+    return -4;
+  unsigned trustResult;
+  if (evaluate(trust, &trustResult))
+    return -5;
+  void *key = copyKey(trust);
+  if (!key || blockSize(key) != 128)
+    return -6;
+  // SHA-1 of "license", kSecPaddingPKCS1SHA1
+  unsigned char hash[20];
+  unsigned char *(*sha1)(const void *, unsigned, unsigned char *) =
+      dlsym(RTLD_DEFAULT, "CC_SHA1");
+  sha1("license", 7, hash);
+  if (verify(key, 0x8002, hash, 20, [signature bytes], [signature length]))
+    return -7;
+  hash[3] ^= 1;
+  if (verify(key, 0x8002, hash, 20, [signature bytes], [signature length]) !=
+      -9809)
+    return -8;
+  [(id)key release];
+  [(id)trust release];
+  [(id)certificate release];
+  [signature release];
+  [data release];
+  [pool drain];
+  return 0;
+}
+
 int test_KVC_instance_variables(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   IvarCoding *coding = [IvarCoding new];
@@ -954,6 +1104,71 @@ int test_UIViewController_appearance_in_window(void) {
 @interface UIBarButtonItem : NSObject
 - (instancetype)initWithBarButtonSystemItem:(NSInteger)item target:(id)target action:(SEL)action;
 @end
+
+// HyperHLE disables the ad SDKs apps contain. Their objects must exist all the
+// same: a nil banner makes MonoTouch throw, and can't be put in an array.
+@interface GADTestBanner : UIView
+- (id)initWithAdSize:(int)size origin:(CGPoint)origin;
+- (int)loadAd;
+@end
+@implementation GADTestBanner
+- (id)initWithAdSize:(int)size origin:(CGPoint)origin {
+  return nil;
+}
+- (int)loadAd {
+  return 1;
+}
+@end
+// A class of the app itself still works.
+@interface OwnTestBanner : GADTestBanner {
+@public
+  int loaded;
+}
+@end
+@implementation OwnTestBanner
+- (id)init {
+  if ((self = [super initWithAdSize:3 origin:CGPointMake(1, 2)]))
+    loaded = 5;
+  return self;
+}
+- (int)loadAd {
+  return loaded + [super loadAd];
+}
+@end
+@interface GADTestScreen : UIViewController
+@end
+@implementation GADTestScreen
+@end
+
+int test_disabled_ad_classes(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  GADTestBanner *banner =
+      [[GADTestBanner alloc] initWithAdSize:3 origin:CGPointMake(1, 2)];
+  if (banner == nil || [banner loadAd] != 0)
+    return -1;
+  [banner setFrame:CGRectMake(0, 0, 50, 50)];
+  if ([banner frame].size.width != 50)
+    return -2;
+  UIView *parent = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 100, 100)];
+  [parent addSubview:banner];
+  if ([banner superview] != parent)
+    return -3;
+  // Nothing can be seen there, so it isn't in the way of touches.
+  if ([parent hitTest:CGPointMake(10, 10) withEvent:nil] != parent)
+    return -4;
+  // An empty screen could not be left.
+  if ([[GADTestScreen alloc] init] != nil)
+    return -5;
+  OwnTestBanner *own = [[OwnTestBanner alloc] init];
+  if (own == nil || [own loadAd] != 5)
+    return -6;
+  [own release];
+  [banner removeFromSuperview];
+  [banner release];
+  [parent release];
+  [pool drain];
+  return 0;
+}
 
 @interface UIView (AutoresizingTest)
 - (void)setAutoresizingMask:(NSUInteger)mask;
@@ -1803,6 +2018,43 @@ int test_url_loading_delegate_queue(void) {
   return result;
 }
 
+Class NSClassFromString(NSString *);
+@interface UIViewController (StateTests)
+- (NSString *)title;
+- (void)setTitle:(NSString *)title;
+@end
+// Every subclass keeps the state of its superclasses.
+int test_state_of_uikit_superclasses(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSString *controllers[] = {
+      @"UIImagePickerController",
+      @"UISplitViewController",
+      @"ABPeoplePickerNavigationController",
+      @"MFMailComposeViewController",
+      @"MFMessageComposeViewController",
+      @"MPMediaPickerController",
+      @"SKStoreProductViewController",
+  };
+  for (int i = 0; i < sizeof(controllers) / sizeof(controllers[0]); i++) {
+    // Not every iOS version has all of them.
+    UIViewController *controller =
+        [NSClassFromString(controllers[i]) new];
+    if (controller == nil)
+      continue;
+    [controller setTitle:@"Title"];
+    if (![[controller title] isEqualToString:@"Title"])
+      return -(i + 1);
+    [controller release];
+  }
+  UIView *searchBar = [NSClassFromString(@"UISearchBar") new];
+  [searchBar setFrame:CGRectMake(1, 2, 3, 4)];
+  if ([searchBar frame].size.width != 3)
+    return -10;
+  [searchBar release];
+  [pool drain];
+  return 0;
+}
+
 int test_view_backing_layer(void) {
   UIViewController *controller = [[UIViewController alloc] init];
   BOOL portrait = [controller shouldAutorotateToInterfaceOrientation:1];
@@ -1816,6 +2068,10 @@ int test_view_backing_layer(void) {
   [view setContentScaleFactor:2];
   if ([[view layer] contentsScale] != 2)
     return -3;
+  // The view has no value of its own.
+  [[view layer] setContentsScale:3];
+  if ([view contentScaleFactor] != 3)
+    return -4;
   [view release];
   return 0;
 }
@@ -2609,7 +2865,6 @@ int test_Block_lifetime(void) {
   return 0;
 }
 
-Class NSClassFromString(NSString *name);
 int test_Block_autorelease(void) {
   const struct TestBlockDescriptor descriptor = {
       0, sizeof(struct TestBlock), test_block_copy_helper,
@@ -10862,6 +11117,7 @@ int test_NSPropertyListSerialization_write(void);
 int test_NSString_propertyList(void);
 int test_pthread_static_tls(void);
 int test_pthread_dynamic_tls(void);
+int test_pthread_values_in_thread_structure(void);
 int test_UIView_animation_default_delegate_selectors(void);
 int test_UIApplication_headless_orientation_and_idle_timer(void);
 int test_UIDevice_orientation_notifications(void);
@@ -11363,6 +11619,7 @@ struct {
     FUNC_DEF(test_local_socketpair_datagram),
     FUNC_DEF(test_pthread_static_tls),
     FUNC_DEF(test_pthread_dynamic_tls),
+    FUNC_DEF(test_pthread_values_in_thread_structure),
     FUNC_DEF(test_cpp_virtual_inheritance),
     FUNC_DEF(test_cpp_string_this_return),
 #endif
@@ -11415,6 +11672,9 @@ struct {
     FUNC_DEF(test_NSAllocateObject_builtin_superclass),
     FUNC_DEF(test_inflate_window_from_header),
     FUNC_DEF(test_KVC_instance_variables),
+    FUNC_DEF(test_KVC_strings_for_scalar_setters),
+    FUNC_DEF(test_disabled_ad_classes),
+    FUNC_DEF(test_SecKeyRawVerify),
     FUNC_DEF(test_c_locale_codecs_and_collation),
     FUNC_DEF(test_time_format_buffer_limits),
     FUNC_DEF(test_wide_numeric_prefixes),
@@ -11563,6 +11823,7 @@ struct {
     FUNC_DEF(test_libsystem_images),
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),
     FUNC_DEF(test_core_surface_buffer),
+    FUNC_DEF(test_state_of_uikit_superclasses),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
     FUNC_DEF(test_UIImage_failedInitialization),
@@ -11575,6 +11836,7 @@ struct {
     FUNC_DEF(test_UIViewController_appearance_in_window),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
+    FUNC_DEF(test_archived_view_properties),
     FUNC_DEF(test_table_touch_and_progress),
     FUNC_DEF(test_UITableViewCell_nib_controls),
     XFUNC_DEF(test_CFRunLoopTimerCreate_callout),

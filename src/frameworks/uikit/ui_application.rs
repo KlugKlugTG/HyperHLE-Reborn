@@ -16,8 +16,8 @@ use crate::frameworks::foundation::{
 };
 use crate::mem::MutPtr;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
-    NSZonePtr, SEL,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, Class, ClassExports,
+    HostObject, NSZonePtr, SEL,
 };
 use crate::Environment;
 use std::collections::HashMap;
@@ -875,6 +875,21 @@ fn find_app_delegate_class(env: &Environment) -> id {
     nil
 }
 
+/// The first object of a certain class in an array.
+fn find_instance(env: &mut Environment, objects: id, class: Class) -> id {
+    if objects == nil || class == nil {
+        return nil;
+    }
+    let count: NSUInteger = msg![env; objects count];
+    for index in 0..count {
+        let object: id = msg![env; objects objectAtIndex:index];
+        if msg![env; object isKindOfClass:class] {
+            return object;
+        }
+    }
+    nil
+}
+
 /// `UIApplicationMain`, the entry point of the application.
 pub(super) fn UIApplicationMain(
     env: &mut Environment,
@@ -902,6 +917,7 @@ pub(super) fn UIApplicationMain(
         let ui_application: id = msg![env; principal_class new];
 
         let device_family = env.options.device_family;
+        let mut nib_objects: id = nil; // NSArray*
         if let Some(main_nib_filename) = env
             .bundle
             .main_nib_filename(device_family)
@@ -914,8 +930,8 @@ pub(super) fn UIApplicationMain(
             if res != nil {
                 let nib: id = msg_class![env; UINib nibWithNibName:ns_main_nib_filename bundle:nil];
                 release(env, ns_main_nib_filename);
-                let _: id = msg![env; nib instantiateWithOwner:ui_application
-                                               options:nil];
+                nib_objects = msg![env; nib instantiateWithOwner:ui_application
+                                                         options:nil];
             } else {
                 log!("Warning: couldn't load main nib file.");
             }
@@ -950,8 +966,13 @@ pub(super) fn UIApplicationMain(
                         .unwrap_or(nil);
                 }
             }
+            // The nib may contain the delegate with its outlets, and only lack
+            // the connection to the application, as in S-Mind. Another one
+            // would have no window.
+            let mut nib_delegate: id = nil;
             if delegate_class == nil {
                 delegate_class = find_app_delegate_class(env);
+                nib_delegate = find_instance(env, nib_objects, delegate_class);
                 if delegate_class != nil {
                     log!(
                         "UIApplicationMain: no usable delegate class name was \
@@ -968,6 +989,8 @@ pub(super) fn UIApplicationMain(
                     && env.objc.class_is_subclass_of(principal_class, delegate_class)
                 {
                     ui_application
+                } else if nib_delegate != nil {
+                    retain(env, nib_delegate)
                 } else {
                     msg![env; delegate_class new]
                 };

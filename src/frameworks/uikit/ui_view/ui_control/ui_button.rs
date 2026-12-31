@@ -14,6 +14,7 @@ use crate::frameworks::uikit::ui_font::{
     UITextAlignmentCenter, UITextAlignmentLeft, UITextAlignmentRight,
 };
 use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
     autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
     release, retain, ClassExports, HostObject, NSZonePtr,
@@ -459,6 +460,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         let insets: CGRect = msg![env; coder decodeCGRectForKey:key];
         () = msg![env; this setImageEdgeInsets:insets];
     }
+
+    set_archived_properties(env, this, coder, &[
+        ("UIAdjustsImageWhenHighlighted", "setAdjustsImageWhenHighlighted:", Archived::Bool),
+        ("UIAdjustsImageWhenDisabled", "setAdjustsImageWhenDisabled:", Archived::Bool),
+        ("UIShowsTouchWhenHighlighted", "setShowsTouchWhenHighlighted:", Archived::Bool),
+        (
+            "UIReversesTitleShadowWhenHighlighted",
+            "setReversesTitleShadowWhenHighlighted:",
+            Archived::Bool,
+        ),
+    ]);
 
     () = msg![env; this layoutSubviews];
     update(env, this);
