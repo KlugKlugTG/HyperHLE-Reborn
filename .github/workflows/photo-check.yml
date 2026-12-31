@@ -322,7 +322,7 @@ jobs:
           tap 855 40 4 06-write
           tap 300 130 2 07-title
           adb shell input text Phone; sleep 2; shot 08-title
-          adb shell input swipe 480 240 480 200 300; sleep 3; shot 09-scrolled
+          adb shell input swipe 480 175 480 110 300; sleep 3; shot 09-scrolled
           adb shell input swipe 480 200 480 400 300; sleep 2; shot 09a-scrolled
           tap 150 445 3 09b-photo
           tap 480 395 8 10-picker
