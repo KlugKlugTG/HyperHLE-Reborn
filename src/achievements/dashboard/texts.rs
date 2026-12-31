@@ -817,25 +817,6 @@ texts! {
         "Aún no hay publicaciones. ¡Escribe la primera!" "Ancora nessun post. Scrivi il primo!"
         "Ainda sem publicações. Escreve a primeira!" "Nog geen berichten. Schrijf het eerste!"
         "Henüz gönderi yok. İlkini sen yaz!";
-    NoServer:
-        "This build has no achievement server yet. Achievements are kept on this device."
-        "لا يوجد خادم إنجازات في هذا الإصدار بعد. تُحفظ الإنجازات على هذا الجهاز."
-        "В этой сборке ещё нет сервера достижений. Достижения хранятся на этом устройстве."
-        "У цій збірці ще немає сервера досягнень. Досягнення зберігаються на цьому пристрої."
-        "Ta wersja nie ma jeszcze serwera osiągnięć. Osiągnięcia są zapisywane na tym \
-         urządzeniu."
-        "Diese Version hat noch keinen Erfolge-Server. Erfolge bleiben auf diesem Gerät \
-         gespeichert."
-        "Cette version n'a pas encore de serveur de succès. Les succès sont conservés sur cet \
-         appareil."
-        "Esta versión aún no tiene servidor de logros. Los logros se guardan en este \
-         dispositivo."
-        "Questa versione non ha ancora un server per gli obiettivi. Gli obiettivi restano su \
-         questo dispositivo."
-        "Esta versão ainda não tem servidor de conquistas. As conquistas ficam neste \
-         dispositivo."
-        "Deze versie heeft nog geen prestatieserver. Prestaties worden op dit apparaat bewaard."
-        "Bu sürümde henüz başarı sunucusu yok. Başarılar bu cihazda saklanır.";
     NoSocial:
         "No Social Features" "منع الميزات الاجتماعية" "Запрет общения" "Заборона спілкування"
         "Bez funkcji społecznych" "Keine sozialen Funktionen" "Fonctions sociales interdites"
@@ -863,6 +844,22 @@ texts! {
         "Os textos das conquistas deste jogo ainda estão a ser recolhidos."
         "De teksten van de prestaties van dit spel worden nog verzameld."
         "Bu oyunun başarı metinleri hâlâ toplanıyor.";
+    NotOpen:
+        "Signing in isn't open yet. Your achievements are kept on this device."
+        "تسجيل الدخول غير متاح بعد. تُحفظ إنجازاتك على هذا الجهاز."
+        "Вход пока не открыт. Ваши достижения сохраняются на этом устройстве."
+        "Вхід ще не відкрито. Ваші досягнення зберігаються на цьому пристрої."
+        "Logowanie nie jest jeszcze dostępne. Twoje osiągnięcia są zapisywane na tym urządzeniu."
+        "Die Anmeldung ist noch nicht möglich. Deine Erfolge bleiben auf diesem Gerät \
+         gespeichert."
+        "La connexion n'est pas encore ouverte. Vos succès sont conservés sur cet appareil."
+        "El inicio de sesión aún no está disponible. Tus logros se guardan en este dispositivo."
+        "L'accesso non è ancora disponibile. I tuoi obiettivi restano salvati su questo \
+         dispositivo."
+        "O início de sessão ainda não está disponível. As tuas conquistas ficam guardadas neste \
+         dispositivo."
+        "Inloggen kan nog niet. Je prestaties worden op dit apparaat bewaard."
+        "Oturum açma henüz kullanıma açılmadı. Başarıların bu cihazda saklanır.";
     NotRanked:
         "Not in Leaderboards" "خارج لوحات الصدارة" "Без таблиц лидеров" "Без таблиць лідерів"
         "Bez rankingów" "Nicht in Bestenlisten" "Exclu des classements"
@@ -1172,19 +1169,6 @@ texts! {
         "made offline" "دون اتصال" "получено без сети" "отримано без мережі" "zdobyte offline"
         "offline erreicht" "obtenu hors ligne" "logrado sin conexión" "ottenuto offline"
         "obtido offline" "offline behaald" "çevrimdışı kazanıldı";
-    ServerNote:
-        "Only change this if you run your own server. Empty means the usual one."
-        "غيّره فقط إن كنت تشغّل خادمك الخاص. اتركه فارغًا للخادم المعتاد."
-        "Меняйте, только если у вас свой сервер. Пустое поле — обычный сервер."
-        "Змінюйте, лише якщо маєте власний сервер. Порожнє поле — звичайний сервер."
-        "Zmieniaj tylko, jeśli masz własny serwer. Puste pole oznacza zwykły."
-        "Ändere das nur, wenn du einen eigenen Server betreibst. Leer bedeutet den üblichen."
-        "Ne le changez que si vous avez votre propre serveur. Vide : le serveur habituel."
-        "Cámbialo solo si tienes tu propio servidor. Vacío significa el habitual."
-        "Modificalo solo se hai un tuo server. Vuoto significa quello solito."
-        "Altera só se tiveres o teu próprio servidor. Vazio significa o habitual."
-        "Wijzig dit alleen als je een eigen server hebt. Leeg betekent de gewone."
-        "Yalnızca kendi sunucun varsa değiştir. Boş bırakılırsa olağan sunucu kullanılır.";
     ServerStatus:
         "Server Status" "حالة الخادم" "Состояние сервера" "Стан сервера" "Stan serwera"
         "Serverstatus" "État du serveur" "Estado del servidor" "Stato del server"

@@ -37,8 +37,6 @@ const DEVICE: &str = "device";
 const CURSOR: &str = "cursor";
 /// The last notification that was shown.
 const NOTIFICATION: &str = "notification";
-/// What the player chose, for all profiles.
-const CHOSEN_SERVER: &str = "chosen_server";
 
 static REQUESTED: Mutex<bool> = Mutex::new(false);
 static WAKE: Condvar = Condvar::new();
@@ -464,29 +462,15 @@ pub fn normalize_server(address: &str) -> Result<String, Error> {
     }
 }
 
-/// Which server to sign in to, if any is known.
+/// Which server to sign in to, if any is known. Players are never asked for
+/// it: it comes with HyperHLE.
 pub fn server() -> Option<String> {
-    let chosen = with_store(|store| store.meta(CHOSEN_SERVER)).flatten();
-    let option = || SERVER_OPTION.lock().unwrap().clone();
-    chosen
-        .or_else(option)
-        .or_else(|| BUILT_IN_SERVER.and_then(|server| normalize_server(server).ok()))
+    let option = SERVER_OPTION.lock().unwrap().clone();
+    option.or_else(|| BUILT_IN_SERVER.and_then(|server| normalize_server(server).ok()))
 }
 
 pub fn set_server_option(address: &str) -> Result<(), Error> {
     *SERVER_OPTION.lock().unwrap() = Some(normalize_server(address)?);
-    Ok(())
-}
-
-/// Without an address, it's the one that comes with HyperHLE again.
-pub fn choose_server(address: &str) -> Result<(), Error> {
-    if address.trim().is_empty() {
-        with_store(|store| store.remove_meta(CHOSEN_SERVER));
-    } else {
-        let server = normalize_server(address)?;
-        with_store(|store| store.set_meta(CHOSEN_SERVER, &server));
-    }
-    changed();
     Ok(())
 }
 

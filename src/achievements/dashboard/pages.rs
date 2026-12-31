@@ -166,6 +166,13 @@ impl<'a> Context<'a> {
 
     /// What those see who have no account.
     fn invitation(&self) -> Vec<Item> {
+        // A button that leads nowhere would only confuse.
+        if sync::server().is_none() {
+            return vec![
+                Item::Logo("HyperHLE Achievement".to_string()),
+                Item::Note(self.t(T::NotOpen)),
+            ];
+        }
         vec![
             Item::Logo("HyperHLE Achievement".to_string()),
             Item::Note(self.t(T::SignInFirst)),
@@ -547,7 +554,7 @@ fn home_page(context: &Context) -> Vec<Item> {
         ),
         fourth,
     ]));
-    if !context.is_signed_in {
+    if !context.is_signed_in && sync::server().is_some() {
         items.push(context.button(T::GitHub, Style::Blue, Action::GitHub));
     }
     if let Some(game) = game {
@@ -1099,11 +1106,10 @@ fn account_page(context: &Context) -> Vec<Item> {
     if account.is_some() {
         items.push(Item::Note(text(Text::SignInAgain)));
     }
-    let Some(server) = sync::server() else {
-        items.push(Item::Note(context.t(T::NoServer)));
-        items.push(server_row(context, String::new()));
+    if sync::server().is_none() {
+        items.push(Item::Note(context.t(T::NotOpen)));
         return items;
-    };
+    }
     let about = context.maybe(SERVER);
     let is = |name: &str, value: Value| about.is_some_and(|about| about[name] == value);
     if is("maintenance", true.into()) {
@@ -1118,25 +1124,7 @@ fn account_page(context: &Context) -> Vec<Item> {
     items.push(cell(context.t(T::WithPassword), "").does(form(sign_in_form(context))));
     items.push(cell(context.t(T::NewAccount), "").does(form(register_form(context, about))));
     items.push(cell(context.t(T::CantSignIn), "").does(form(recover_form(context))));
-    items.push(Item::Note(String::new()));
-    items.push(server_row(context, short(&server).to_string()));
     items
-}
-
-fn server_row(context: &Context, address: String) -> Item {
-    let label = context.text(Text::ServerAddress);
-    let form = Form {
-        title: label.clone(),
-        note: context.t(T::ServerNote),
-        fields: vec![Field::new("address", label.clone(), Kind::Text)
-            .value(address.clone())
-            .hint("https://")
-            .optional()],
-        button: context.t(T::Save),
-        style: Style::Blue,
-        request: Request::new("GET", "", Value::Null).then(Then::ChooseServer),
-    };
-    cell(label, address).does(Action::Fill(Box::new(form)))
 }
 
 fn invitation_form(context: &Context) -> Form {

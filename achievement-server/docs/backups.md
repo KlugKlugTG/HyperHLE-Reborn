@@ -79,8 +79,7 @@ Nothing depends on data that only Cloudflare could read:
 To stay independent of an address, use a domain of your own from the start
 ("Custom domains" of the Worker; a domain costs money every year). With the
 free `workers.dev` address, a move needs a new build of HyperHLE with the new
-address, or players enter it at "Account", "Server". HyperHLE then sends
-everything that it has to the new server.
+address. HyperHLE then sends everything that it has to the new server.
 
 Every member can also save all of their own data: "Achievements", "More",
 "Account", "Save My Data".

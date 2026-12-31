@@ -278,7 +278,7 @@ impl Dashboard {
                 }
                 return;
             }
-            Then::Invited | Then::ConnectGitHub | Then::ChooseServer => (),
+            Then::Invited | Then::ConnectGitHub => (),
         }
         self.reload();
     }
@@ -341,17 +341,6 @@ impl Dashboard {
         let purpose = match form.request.then {
             Then::Invited => Purpose::SignIn(value("invitation")),
             Then::ConnectGitHub => Purpose::Connect(value("password")),
-            Then::ChooseServer => {
-                let address = value("address").unwrap_or_default();
-                match sync::choose_server(&address) {
-                    Ok(()) => {
-                        self.end_form();
-                        self.memory().answers.clear();
-                    }
-                    Err(error) => self.tell("", error.to_string()),
-                }
-                return;
-            }
             _ => return self.send_form(form),
         };
         self.end_form();

@@ -185,7 +185,6 @@ enum Then {
     /// Sign in with GitHub, with an invitation.
     Invited,
     ConnectGitHub,
-    ChooseServer,
 }
 
 /// Something to do on the server.
@@ -1601,12 +1600,14 @@ mod tests {
 
     const VIEWPORT: (u32, u32, u32, u32) = (0, 0, 640, 960);
 
-    /// Without an account, a page of the server offers to sign in.
+    /// Without an account, a page of the server offers to sign in. If there is
+    /// nothing to sign in to, it says so and has no button for it.
     fn assert_signed_out(dashboard: &Dashboard, page: &Page) {
         if matches!(page, Page::Posts | Page::Rankings | Page::Post(_)) {
             let mut actions = dashboard.rows.iter().flat_map(|row| &row.hits);
             let expected = Action::Open(Page::Account);
-            assert!(actions.any(|(_, action)| *action == expected), "{page:?}");
+            let is_offered = actions.any(|(_, action)| *action == expected);
+            assert_eq!(is_offered, sync::server().is_some(), "{page:?}");
         }
     }
 

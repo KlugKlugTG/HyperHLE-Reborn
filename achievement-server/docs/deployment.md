@@ -114,8 +114,8 @@ repository at GitHub, open "Settings", "Secrets and variables", "Actions",
 "Variables", and make one with the name `HYPERHLE_ACHIEVEMENT_SERVER` and the
 address. The next builds use it. The address isn't secret.
 
-A single player can also use another server: "Achievements", "More", "Account",
-"Server", or the option `--achievement-server=https://…`.
+Players never see or enter it. For tests, the option
+`--achievement-server=https://…` takes another one.
 
 ## 8. The first sign-in
 
