@@ -17,6 +17,9 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Achievements, scores and leaderboards work for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap. Everything is stored on the device, and the buttons of games open HyperHLE's own screens.
+- Classes of games that start with "OpenFeint" are no longer disabled together with that library. Fruit Ninja 1.3 has some, and lost its scores.
+- UNO no longer asks to update the firmware.
 - Many more settings made in Interface Builder are read from nibs: labels that shrink their text to fit, shadows and highlight colors, the titles of segmented controls, content sizes, paging and other settings of scroll views, disabled and selected controls, keyboard types and more. (#687)
 - An app delegate in the main nib is used even if the nib doesn't connect it to the application. S-Mind stayed at its launch picture. (#687)
 - Image pickers, search bars, split views, mail and message forms and other system views keep the title, frame and other properties that all views and view controllers have.
@@ -143,6 +146,9 @@ Compatibility:
 
 Usability:
 
+- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game.
+- With a server of your own, achievements are synchronized between devices, and there is a website with profiles, posts and rankings. It fits into the free plan of Cloudflare: see `achievement-server/README.md`. HyperHLE only connects to a server that you enter.
+- The menus of HyperHLE also appear while a game doesn't draw anything itself, for example because it is paused.
 - Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)
 - The WASD keys use the place of the stick from `--stick-to-touch=`, if it is known for a game and there is no layout from the F6 editor. (#665)
 - Apps in the app picker can be moved to another place or page, and put into folders: hold an icon until all of them jiggle, then drag it. The order, the folders and their names are kept. (#404)

@@ -13,13 +13,19 @@ use super::store::{self, Event, Score, Store};
 use super::{metadata, with_store};
 use serde_json::{json, Value};
 use std::io::Read;
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, Once};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const BATCH: u32 = 200;
 const MAX_RESPONSE: u64 = 16 * 1024 * 1024;
 const FIRST_RETRY: Duration = Duration::from_secs(15);
 const LAST_RETRY: Duration = Duration::from_secs(15 * 60);
+/// How often the server hears that the player is here, at most. Its free plan
+/// has a limited number of requests.
+const POLL: Duration = Duration::from_secs(60);
+/// The server for those who have no other, chosen when HyperHLE is built.
+const BUILT_IN_SERVER: Option<&str> = option_env!("HYPERHLE_ACHIEVEMENT_SERVER");
 
 const SERVER: &str = "server";
 const ACCESS_TOKEN: &str = "access_token";
@@ -29,6 +35,10 @@ const DEVICE: &str = "device";
 /// The last event from the server that this device has. Separate for each
 /// profile, because each belongs to an account of its own.
 const CURSOR: &str = "cursor";
+/// The last notification that was shown.
+const NOTIFICATION: &str = "notification";
+/// What the player chose, for all profiles.
+const CHOSEN_SERVER: &str = "chosen_server";
 
 static REQUESTED: Mutex<bool> = Mutex::new(false);
 static WAKE: Condvar = Condvar::new();
@@ -37,13 +47,18 @@ static WORKER: Once = Once::new();
 /// second use as a sign that it was stolen.
 static EXCHANGE: Mutex<()> = Mutex::new(());
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
+/// From `--achievement-server=`.
+static SERVER_OPTION: Mutex<Option<String>> = Mutex::new(None);
+static UNREAD: AtomicI64 = AtomicI64::new(0);
+/// Changes with everything here that [super::dashboard] shows.
+static REVISION: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, PartialEq)]
 pub enum Error {
     /// There is no account, or its session has ended.
     SignedOut,
-    /// The server wants the code of the second factor.
-    NeedsCode,
+    /// The player hasn't confirmed the code on the website yet.
+    Pending,
     /// The server refused, with this reason.
     Refused(String),
     /// Try again later.
@@ -54,7 +69,7 @@ impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::SignedOut => write!(f, "Not signed in"),
-            Error::NeedsCode => write!(f, "A code is needed"),
+            Error::Pending => write!(f, "Waiting for the website"),
             Error::Refused(reason) | Error::Offline(reason) => write!(f, "{reason}"),
         }
     }
@@ -77,11 +92,32 @@ fn set(name: &str, value: &str) {
     with_store(|store| store.set_meta(&key(store, name)?, value));
 }
 
+/// For when the database is in use already.
+pub(super) fn account_in(store: &Store) -> store::Result<Option<Account>> {
+    let server = store.meta(&key(store, SERVER)?)?;
+    let user_name = store.meta(&key(store, USER_NAME)?)?;
+    Ok(server
+        .zip(user_name)
+        .map(|(server, user_name)| Account { server, user_name }))
+}
 pub fn account() -> Option<Account> {
-    Some(Account {
-        server: get(SERVER)?,
-        user_name: get(USER_NAME)?,
-    })
+    with_store(|store| account_in(store)).flatten()
+}
+
+/// Whether the account can be used, or the player has to sign in again.
+pub fn is_signed_in() -> bool {
+    account().is_some() && get(REFRESH_TOKEN).is_some()
+}
+
+pub fn unread() -> i64 {
+    UNREAD.load(Ordering::Relaxed)
+}
+
+pub fn revision() -> u64 {
+    REVISION.load(Ordering::Relaxed)
+}
+fn changed() {
+    REVISION.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Why the last exchange failed.
@@ -112,35 +148,102 @@ pub fn request() {
 }
 
 fn work() {
-    let mut retry: Option<Duration> = None;
+    // When to try again after a failure, and how long that wait is.
+    let mut retry: Option<(Instant, Duration)> = None;
+    let mut poll = Instant::now();
+    let mut wanted = false;
     loop {
         let mut requested = REQUESTED.lock().unwrap();
-        match retry {
-            Some(delay) => {
+        loop {
+            wanted |= std::mem::take(&mut *requested);
+            let until = match retry {
                 // New events don't make a server reachable.
-                drop(requested);
-                std::thread::sleep(delay);
-                requested = REQUESTED.lock().unwrap();
-            }
-            None => {
-                while !*requested {
-                    requested = WAKE.wait(requested).unwrap();
+                Some((at, _)) => Some(at),
+                None if wanted => break,
+                None if is_signed_in() => Some(poll),
+                None => None,
+            };
+            requested = match until {
+                None => WAKE.wait(requested).unwrap(),
+                Some(until) => {
+                    let left = until.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        break;
+                    }
+                    WAKE.wait_timeout(requested, left).unwrap().0
                 }
-            }
+            };
         }
-        *requested = false;
         drop(requested);
-        // Achievements often come in groups.
-        std::thread::sleep(Duration::from_secs(1));
-        match exchange() {
-            Ok(()) | Err(Error::SignedOut) => retry = None,
-            Err(error) => {
-                let delay = retry.map_or(FIRST_RETRY, |delay| (delay * 2).min(LAST_RETRY));
-                log!("Achievements: synchronization failed, next try in {delay:?}: {error}");
-                retry = Some(delay);
-            }
+        let mut result = Ok(());
+        if wanted {
+            // Achievements often come in groups.
+            std::thread::sleep(Duration::from_secs(1));
+            result = exchange();
+            wanted = matches!(result, Err(Error::Offline(_)));
         }
+        if result.is_ok() && poll <= Instant::now() {
+            result = presence().map(|wait| poll = Instant::now() + wait);
+        }
+        retry = match result {
+            Ok(()) | Err(Error::SignedOut) => None,
+            Err(error) => {
+                let delay = retry.map_or(FIRST_RETRY, |(_, delay)| (delay * 2).min(LAST_RETRY));
+                log!("Achievements: synchronization failed, next try in {delay:?}: {error}");
+                Some((Instant::now() + delay, delay))
+            }
+        };
+        changed();
     }
+}
+
+/// Tells the server that the player is here, and in which game. Returns when
+/// to do it again.
+fn presence() -> Result<Duration, Error> {
+    let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
+    let account = account().ok_or(Error::SignedOut)?;
+    let mut body = json!({});
+    let game = super::current_game();
+    if !game.is_empty() {
+        body["game"] = game.into();
+    }
+    if let Some(known) = get(NOTIFICATION).and_then(|id| id.parse::<i64>().ok()) {
+        body["notification"] = known.into();
+    }
+    let answer = authorized(&account, "POST", "/v1/presence", Some(&body))?;
+    if let Some(latest) = answer["notification"].as_i64() {
+        set(NOTIFICATION, &latest.to_string());
+    }
+    UNREAD.store(
+        answer["unread"]["notifications"].as_i64().unwrap_or(0),
+        Ordering::Relaxed,
+    );
+    for notification in answer["notifications"].as_array().into_iter().flatten() {
+        let data = &notification["data"];
+        let kind = notification["kind"].as_str().unwrap_or_default();
+        let who = data["player"]["username"].as_str().unwrap_or_default();
+        let what = ["title", "text", "reason", "answer"]
+            .iter()
+            .find_map(|name| data[*name].as_str())
+            .filter(|text| !text.is_empty());
+        super::banner::show_notification(kind, who, what.unwrap_or_default());
+    }
+    let wait = answer["poll"].as_u64().unwrap_or(0).min(3600);
+    Ok(POLL.max(Duration::from_secs(wait)))
+}
+
+/// Asks the server something for the dashboard. `then` runs on another thread.
+pub fn fetch(path: String, then: impl FnOnce(Result<Value, Error>) + Send + 'static) {
+    std::thread::spawn(move || {
+        let result = {
+            let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
+            account()
+                .ok_or(Error::SignedOut)
+                .and_then(|account| authorized(&account, "GET", &path, None))
+        };
+        then(result);
+        changed();
+    });
 }
 
 /// Sends what the server doesn't have and gets what it has from other devices.
@@ -307,45 +410,151 @@ pub fn normalize_server(address: &str) -> Result<String, Error> {
     }
 }
 
-/// Signs the active profile in, or makes a new account for it. What the
-/// profile has earned so far is added to the account.
-pub fn sign_in(
-    server: &str,
-    user_name: &str,
-    password: &str,
-    code: Option<&str>,
-    new_account: bool,
-) -> Result<(), Error> {
-    let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
-    let server = normalize_server(server)?;
-    let device = device_id();
-    let mut body = json!({
-        "username": user_name,
-        "password": password,
-        "device": {"id": device, "name": std::env::consts::OS},
-    });
-    if let Some(code) = code {
-        body["code"] = code.into();
+/// Which server to sign in to, if any is known.
+pub fn server() -> Option<String> {
+    let chosen = with_store(|store| store.meta(CHOSEN_SERVER)).flatten();
+    let option = || SERVER_OPTION.lock().unwrap().clone();
+    chosen
+        .or_else(option)
+        .or_else(|| BUILT_IN_SERVER.and_then(|server| normalize_server(server).ok()))
+}
+
+pub fn set_server_option(address: &str) -> Result<(), Error> {
+    *SERVER_OPTION.lock().unwrap() = Some(normalize_server(address)?);
+    Ok(())
+}
+
+pub fn choose_server(address: &str) -> Result<(), Error> {
+    let server = normalize_server(address)?;
+    with_store(|store| store.set_meta(CHOSEN_SERVER, &server));
+    changed();
+    Ok(())
+}
+
+/// How far signing in is. The player never types a password here: they confirm
+/// a code on the website of the server.
+/// <https://www.rfc-editor.org/rfc/rfc8628>
+#[derive(Clone, Debug, PartialEq)]
+pub enum SignIn {
+    Idle,
+    Starting,
+    Code { code: String, url: String },
+    Failed(String),
+}
+static SIGN_IN: Mutex<(u64, SignIn)> = Mutex::new((0, SignIn::Idle));
+
+pub fn sign_in_state() -> SignIn {
+    SIGN_IN.lock().unwrap().1.clone()
+}
+
+/// Begins something new and returns its number. What runs for the previous one
+/// notices this and ends.
+fn next_sign_in(state: SignIn) -> u64 {
+    let mut current = SIGN_IN.lock().unwrap();
+    *current = (current.0 + 1, state);
+    changed();
+    current.0
+}
+fn update_sign_in(number: u64, state: SignIn) -> bool {
+    let mut current = SIGN_IN.lock().unwrap();
+    if current.0 != number {
+        return false;
     }
-    let path = if new_account {
-        "/v1/auth/register"
-    } else {
-        "/v1/auth/login"
+    current.1 = state;
+    changed();
+    true
+}
+fn is_current_sign_in(number: u64) -> bool {
+    SIGN_IN.lock().unwrap().0 == number
+}
+
+pub fn cancel_sign_in() {
+    next_sign_in(SignIn::Idle);
+}
+
+/// Signs the active profile in to [server], on a thread of its own.
+pub fn begin_sign_in() {
+    let Some(server) = server() else {
+        return;
     };
-    let answer = send(&server, "POST", path, None, Some(&body))?;
-    let is_other = account().is_some_and(|old| old.server != server || old.user_name != user_name);
-    save_tokens(&answer)?;
-    set(SERVER, &server);
-    set(
-        USER_NAME,
-        answer["user"]["username"].as_str().unwrap_or(user_name),
-    );
-    if is_other || get(CURSOR).is_none() {
+    let number = next_sign_in(SignIn::Starting);
+    std::thread::spawn(move || {
+        let state = match sign_in(&server, number) {
+            Ok(()) => SignIn::Idle,
+            Err(error) => {
+                log!("Achievements: signing in failed: {error}");
+                SignIn::Failed(error.to_string())
+            }
+        };
+        update_sign_in(number, state);
+    });
+}
+
+fn sign_in(server: &str, number: u64) -> Result<(), Error> {
+    let malformed = || Error::Offline("The server's answer is malformed".to_string());
+    let profile = with_store(|store| store.profile()).map(|profile| profile.uuid);
+    let device = json!({
+        "id": device_id(),
+        "name": format!("HyperHLE ({})", std::env::consts::OS),
+    });
+    let answer = send(server, "POST", "/v1/auth/device", None, Some(&device))?;
+    let text = |name: &str| answer[name].as_str().map(ToString::to_string);
+    let device_code = text("device_code").ok_or_else(malformed)?;
+    let code = text("user_code").ok_or_else(malformed)?;
+    let url = text("verification_uri").ok_or_else(malformed)?;
+    // The browser must not be sent to anywhere else.
+    if !url.starts_with(&format!("{server}/")) {
+        return Err(malformed());
+    }
+    let interval = Duration::from_secs(answer["interval"].as_u64().unwrap_or(5).clamp(1, 60));
+    let lifetime = Duration::from_secs(answer["expires_in"].as_u64().unwrap_or(900));
+    let end = Instant::now() + lifetime;
+    if !update_sign_in(number, SignIn::Code { code, url }) {
+        return Ok(());
+    }
+    let body = json!({"device_code": device_code});
+    let answer = loop {
+        std::thread::sleep(interval);
+        if !is_current_sign_in(number) {
+            return Ok(());
+        }
+        match send(server, "POST", "/v1/auth/device/token", None, Some(&body)) {
+            Ok(answer) => break answer,
+            // The network may come back.
+            Err(Error::Pending | Error::Offline(_)) if Instant::now() < end => (),
+            Err(Error::Pending) => return Err(Error::Refused("The code has expired".to_string())),
+            Err(error) => return Err(error),
+        }
+    };
+    let user_name = answer["user"]["username"].as_str().ok_or_else(malformed)?;
+    let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
+    // It's for the profile that was active then, and for nobody else.
+    let is_same = with_store(|store| store.profile()).map(|profile| profile.uuid) == profile;
+    if !is_same || !is_current_sign_in(number) {
+        let token = json!({"refresh_token": answer["refresh_token"]});
+        let _ = send(server, "POST", "/v1/auth/logout", None, Some(&token));
+        return Ok(());
+    }
+    accept(server, user_name, &answer)
+}
+
+/// Adds the account to the active profile. What the profile has earned so far
+/// is added to the account.
+fn accept(server: &str, user_name: &str, answer: &Value) -> Result<(), Error> {
+    save_tokens(answer)?;
+    let old = account();
+    let is_other = !old.is_some_and(|old| old.server == server && old.user_name == user_name);
+    set(SERVER, server);
+    set(USER_NAME, user_name);
+    if is_other {
         set(CURSOR, "0");
-        with_store(|store| store.forget_confirmations());
+        with_store(|store| {
+            store.remove_meta(&key(store, NOTIFICATION)?)?;
+            store.rename_profile(user_name)?;
+            store.forget_confirmations()
+        });
     }
     *LAST_ERROR.lock().unwrap() = None;
-    drop(_guard);
     start();
     Ok(())
 }
@@ -356,13 +565,28 @@ pub fn sign_out() {
     if let (Some(account), Some(token)) = (account(), get(REFRESH_TOKEN)) {
         // Without a connection, the session ends when it expires.
         let body = json!({"refresh_token": token});
-        let _ = send(&account.server, "POST", "/v1/auth/logout", None, Some(&body));
+        let _ = send(
+            &account.server,
+            "POST",
+            "/v1/auth/logout",
+            None,
+            Some(&body),
+        );
     }
     forget_account();
+    UNREAD.store(0, Ordering::Relaxed);
+    changed();
 }
 
 fn forget_account() {
-    for name in [SERVER, USER_NAME, ACCESS_TOKEN, REFRESH_TOKEN, CURSOR] {
+    for name in [
+        SERVER,
+        USER_NAME,
+        ACCESS_TOKEN,
+        REFRESH_TOKEN,
+        CURSOR,
+        NOTIFICATION,
+    ] {
         with_store(|store| store.remove_meta(&key(store, name)?));
     }
 }
@@ -381,7 +605,9 @@ fn save_tokens(answer: &Value) -> Result<(), Error> {
         answer["access_token"].as_str(),
         answer["refresh_token"].as_str(),
     ) else {
-        return Err(Error::Offline("The server's answer is malformed".to_string()));
+        return Err(Error::Offline(
+            "The server's answer is malformed".to_string(),
+        ));
     };
     set(ACCESS_TOKEN, access);
     set(REFRESH_TOKEN, refresh);
@@ -403,7 +629,13 @@ fn authorized(
     }
     let refresh = get(REFRESH_TOKEN).ok_or(Error::SignedOut)?;
     let request = json!({"refresh_token": refresh});
-    match send(&account.server, "POST", "/v1/auth/refresh", None, Some(&request)) {
+    match send(
+        &account.server,
+        "POST",
+        "/v1/auth/refresh",
+        None,
+        Some(&request),
+    ) {
         Ok(answer) => save_tokens(&answer)?,
         Err(Error::SignedOut) => {
             log!("Achievements: the session has ended, please sign in again.");
@@ -467,8 +699,7 @@ fn send(
                 None => format!("Status {status}"),
             };
             Err(match (status, reason) {
-                (_, "code_required") => Error::NeedsCode,
-                (_, "bad_credentials") => Error::Refused(text),
+                (_, "authorization_pending" | "slow_down") => Error::Pending,
                 (401, _) => Error::SignedOut,
                 (408 | 429 | 500..=599, _) => Error::Offline(text),
                 _ => Error::Refused(text),

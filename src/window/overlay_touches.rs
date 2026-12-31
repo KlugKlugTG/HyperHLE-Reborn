@@ -8,11 +8,13 @@
 
 use super::{Coords, FingerId};
 use crate::button_bind::MarkerAction as Action;
+use crate::achievements::dashboard;
 use crate::{button_bind, quick_menu, trainer_ui};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Overlay {
+    Dashboard,
     QuickMenu,
     Bindings,
     Trainer,
@@ -59,7 +61,10 @@ impl OverlayTouches {
         viewport: (u32, u32, u32, u32),
     ) -> bool {
         let Some(owner) = self.route(finger, action, || {
-            if quick_menu::touch_down(point, viewport) {
+            // It covers all others.
+            if dashboard::touch_down(point, viewport) {
+                Some(Overlay::Dashboard)
+            } else if quick_menu::touch_down(point, viewport) {
                 Some(Overlay::QuickMenu)
             } else if button_bind::touch_down(point, viewport) {
                 Some(Overlay::Bindings)
@@ -74,6 +79,12 @@ impl OverlayTouches {
         // Even if the overlay closed mid-press, UIKit never saw this down.
         match (action, owner) {
             (Action::Down, _) | (_, Overlay::Superseded) => {}
+            (Action::Move, Overlay::Dashboard) => {
+                dashboard::touch_motion(point, viewport);
+            }
+            (Action::Up, Overlay::Dashboard) => {
+                dashboard::touch_up(point, viewport);
+            }
             (Action::Move, Overlay::QuickMenu) => {
                 quick_menu::touch_motion(point, viewport);
             }

@@ -2453,6 +2453,11 @@ impl Window {
                     win_event: sdl2::event::WindowEvent::Close,
                     ..
                 } => Event::CloseWindow,
+                // AcBack is the back button of Android.
+                E::KeyDown {
+                    keycode: Some(sdl2::keyboard::Keycode::Escape | sdl2::keyboard::Keycode::AcBack),
+                    ..
+                } if crate::achievements::dashboard::back() => continue,
                 E::MouseButtonDown {
                     x,
                     y,
@@ -2915,6 +2920,7 @@ impl Window {
                     repeat: false,
                     ..
                 } => Event::ArrowKey(1),
+                E::MouseWheel { y, .. } if crate::achievements::dashboard::wheel(y) => continue,
                 E::MouseWheel { y, .. } => Event::MouseWheel(y),
                 E::KeyDown {
                     keycode: Some(sdl2::keyboard::Keycode::Return),

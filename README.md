@@ -22,6 +22,7 @@ In the app picker, hold an icon until the icons jiggle. Then:
 - [Keyboard and mouse controls](#desktop-controls) with an in-game editor on Windows, Linux, and macOS.
 - SharpEmu-style performance display: full counters with a 128-frame graph, minimal panel, or title-bar summary. **F1** toggles it; **F2** cycles panel corners. Mobile builds expose Full/Minimal modes in the app picker; `titlebar` falls back to Minimal where the OS has no title bar.
 - The GLES backend reports `Q DIRECT` and tracked `GLALLOC` storage instead of inventing Vulkan queue/allocation counts. Android GPU load uses readable vendor counters; kernels that hide them can still show `GPU N/A`. `GC 0/0/0` is expected because HyperHLE is written in Rust and has no garbage collector.
+- Achievements, leaderboards and play time for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap, although most of these services are gone. They are stored on your device; open them with **Achievements** in the settings of the launcher, in the in-game quick menu, or with the game's own buttons. A server for a group of players is optional: see [`achievement-server`](achievement-server/README.md) and [what works](achievement-server/docs/status.md).
 - Ongoing GLES, EAGL, Core Animation, audio, and iOS framework compatibility work.
 - Download build artifacts from the [HyperHLE GitHub Actions workflow](https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/workflows/HyperHLE_release.yml).
 
@@ -59,6 +60,9 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Standoff 2 (Playable, also offline mod)
 - Drive Ahead! 1.19 (Playable, not tested)
 - Shadow Fight 2 (Playable, not tested)
+- Fruit Ninja 1.3 (Playable)
+- Rip Off 1.0.4 (Playable)
+- Castle Frenzy 1.0.8 (Playable)
 - And more more games
 
 ## Desktop controls

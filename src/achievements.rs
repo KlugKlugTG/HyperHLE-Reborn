@@ -10,17 +10,23 @@
 //! - [sdk] listens to the services' libraries inside the games.
 //! - `crate::frameworks::game_kit` is Game Center.
 //! - [banner] shows what was unlocked, on top of the game.
+//! - [dashboard] shows everything, in place of the services' own screens.
 //! - [sync] exchanges data with a server, if the player has an account.
 //!
 //! Achievements are only unlocked by what a game reports. Nothing here
 //! decides that a player has earned something.
 
 pub mod banner;
+mod canvas;
+pub mod dashboard;
+pub mod gameloft;
 pub mod metadata;
 pub mod sdk;
 pub mod store;
 pub mod sync;
 
+use crate::environment::app_picker::localization::Language;
+use crate::frameworks::game_kit::gk_leaderboard_view_controller;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -61,6 +67,10 @@ static STATE: Mutex<State> = Mutex::new(State {
     session: None,
     last_score: None,
 });
+
+/// `Context::game` of the state. It has its own lock, so that it can also be
+/// asked for while the database is in use.
+static GAME: Mutex<String> = Mutex::new(String::new());
 
 /// Whether a cheat was used since the game was started.
 static ASSISTED: AtomicBool = AtomicBool::new(false);
@@ -109,13 +119,63 @@ pub fn with_store<R>(f: impl FnOnce(&mut Store) -> store::Result<R>) -> Option<R
     state().with_store(f)
 }
 
+static LANGUAGE: Mutex<Language> = Mutex::new(Language::English);
+const UI_LANGUAGE: &str = "ui_language";
+
+/// The language of HyperHLE itself.
+fn language() -> Language {
+    *LANGUAGE.lock().unwrap()
+}
+
+/// Remembers the launcher's language, for games that are started without it.
+pub(crate) fn set_language(language: Language) {
+    *LANGUAGE.lock().unwrap() = language;
+    with_store(|store| store.set_meta(UI_LANGUAGE, language.code()));
+}
+
+/// Whether the screen has to be redrawn although the app doesn't do it.
+pub fn is_drawing() -> bool {
+    banner::is_active() || dashboard::is_active()
+}
+
+/// Reads what is kept in the database again.
+fn settings_changed() {
+    let mut state = state();
+    let saved = state.with_store(|store| store.meta(UI_LANGUAGE)).flatten();
+    if let Some(code) = saved {
+        *LANGUAGE.lock().unwrap() = Language::from_code(&code);
+    }
+    banner::configure(&mut state);
+}
+
+fn set_server_option(env: &crate::Environment) {
+    if let Some(address) = &env.options.achievement_server {
+        if let Err(error) = sync::set_server_option(address) {
+            log!("Achievements: --achievement-server= can't be used: {error}");
+        }
+    }
+}
+
+/// Called when the launcher starts, where the dashboard can be opened too.
+pub fn start_launcher(env: &mut crate::Environment) {
+    dashboard::reset();
+    set_server_option(env);
+    state().context = Context::default();
+    GAME.lock().unwrap().clear();
+    settings_changed();
+    sync::start();
+}
+
 /// Called when a game starts.
 pub fn start(env: &mut crate::Environment) {
     let bundle = &env.bundle;
     let game = bundle.bundle_identifier().to_string();
     let version = bundle.short_version().to_string();
     let name = bundle.display_name().to_string();
-    ASSISTED.store(env.options.a8_money, Ordering::Relaxed);
+    let is_changed = env.options.game_speed != Default::default();
+    ASSISTED.store(env.options.a8_money || is_changed, Ordering::Relaxed);
+    dashboard::reset();
+    set_server_option(env);
 
     let bundled = metadata::from_bundle(env);
     let language = env
@@ -130,6 +190,7 @@ pub fn start(env: &mut crate::Environment) {
         version,
         assisted: false,
     };
+    GAME.lock().unwrap().clone_from(&game);
     state.last_score = None;
     let context = state.context.clone();
     let session = state.with_store(|store| {
@@ -154,8 +215,8 @@ pub fn start(env: &mut crate::Environment) {
         started: now,
         saved: now,
     });
-    banner::configure(&mut state);
     drop(state);
+    settings_changed();
     sync::start();
 }
 
@@ -163,6 +224,15 @@ pub fn start(env: &mut crate::Environment) {
 pub fn tick(env: &mut crate::Environment) {
     if banner::take_sound_request() {
         crate::frameworks::audio_toolbox::audio_services::play_achievement_sound(env);
+    }
+    dashboard::tick(env);
+    for owner in dashboard::take_finished() {
+        match owner {
+            dashboard::Owner::ViewController(controller) => {
+                gk_leaderboard_view_controller::dashboard_closed(env, controller);
+            }
+            owner => sdk::dashboard_closed(env, owner),
+        }
     }
     save_play_time(SAVE_INTERVAL);
 }
@@ -207,7 +277,7 @@ fn current_context(state: &State) -> Context {
 
 /// The bundle identifier of the running game.
 pub fn current_game() -> String {
-    state().context.game.clone()
+    GAME.lock().unwrap().clone()
 }
 
 /// A game reported progress on an achievement.

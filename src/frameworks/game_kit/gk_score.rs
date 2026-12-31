@@ -210,6 +210,11 @@ withCompletionHandler:(id)handler { // NSError*
     if error == nil {
         error = callbacks::authentication_error(env);
     }
+    let host = env.objc.borrow::<GKScoreHostObject>(this);
+    if error == nil && host.should_set_default_leaderboard {
+        let category = host.category;
+        super::gk_leaderboard::set_default_leaderboard(env, category, nil);
+    }
     call_later(env, handler, [error, nil, nil]);
 }
 

@@ -122,6 +122,7 @@ const W_RAM: u16 = 12;
 const W_TRAINER: u16 = 13;
 const W_RESUME: u16 = 14;
 const W_EXIT: u16 = 15;
+const W_ACHIEVEMENTS: u16 = 16;
 
 struct QuickMenuUi {
     enabled: bool,
@@ -193,6 +194,11 @@ static APPLIED_PENDING: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 static EXIT_REQUESTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+
+/// Whether its panel is on the screen.
+pub fn is_open() -> bool {
+    UI.lock().is_ok_and(|ui| ui.enabled && ui.open)
+}
 
 /// Publishes the settings the app was launched with, so the panel starts from
 /// what is actually in effect, and remembers whether `--quick-menu` is on.
@@ -301,6 +307,7 @@ fn compute_layout(ui: &QuickMenuUi, viewport: (u32, u32, u32, u32)) -> Layout {
             W_FPS,
             W_RAM,
             W_TRAINER,
+            W_ACHIEVEMENTS,
             W_RESUME,
             W_EXIT,
         ];
@@ -397,6 +404,7 @@ unsafe fn build_scene(
             W_FPS => ("FPS limit", fps.as_str()),
             W_RAM => ("RAM limit", ram.as_str()),
             W_TRAINER => ("Cheat Engine", if ui.trainer { "ON" } else { "OFF" }),
+            W_ACHIEVEMENTS => ("Achievements", ""),
             W_RESUME => ("Resume", ""),
             _ => ("Exit Emulator", ""),
         };
@@ -542,6 +550,16 @@ pub fn touch_up(abs: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
         W_TRAINER => {
             if hit(W_TRAINER) {
                 ui.trainer = !ui.trainer;
+            }
+        }
+        W_ACHIEVEMENTS => {
+            if hit(W_ACHIEVEMENTS) {
+                ui.open = false;
+                queue_applied(ui.applied());
+                crate::achievements::dashboard::open(
+                    crate::achievements::dashboard::Page::Home,
+                    None,
+                );
             }
         }
         W_RESUME => {

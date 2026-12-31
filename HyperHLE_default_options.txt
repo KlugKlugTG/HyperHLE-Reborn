@@ -92,6 +92,9 @@ com.gameloft.Earthworm: --landscape-left --dpad-to-touch=30,194,80,84 --button-t
 
 # TV Show King
 com.gameloft.TVSK: --landscape-right
+# UNO compares the version of iOS as text, so to it 10.0 is older than 3.0 and
+# it asks to update the firmware.
+com.gameloft.uno: --ios-version=3.1.3
 
 # CSI: Miami
 com.gameloft.csimiami: --landscape-left

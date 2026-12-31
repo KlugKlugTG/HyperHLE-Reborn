@@ -9,9 +9,10 @@
 //! It's drawn on top of the finished frame, like the performance display. The
 //! game doesn't know of it, isn't paused by it and still gets all touches.
 
+use super::canvas::{font_for, mix, rounded_rect, star, Canvas, Color, Picture};
 use super::store::Store;
 use super::{Achievement, State};
-use crate::font::{Font, TextAlignment};
+use crate::environment::app_picker::localization::Text;
 use crate::gles::GLES;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,6 +35,8 @@ pub struct Settings {
     pub sound: bool,
     pub at_bottom: bool,
     pub seconds: u64,
+    /// Also show who wrote something on the server, and the like.
+    pub posts: bool,
 }
 
 impl Default for Settings {
@@ -43,6 +46,7 @@ impl Default for Settings {
             sound: true,
             at_bottom: false,
             seconds: 4,
+            posts: true,
         }
     }
 }
@@ -58,6 +62,7 @@ impl Settings {
             enabled: flag("enabled", default.enabled)?,
             sound: flag("sound", default.sound)?,
             at_bottom: flag("at_bottom", default.at_bottom)?,
+            posts: flag("posts", default.posts)?,
             seconds: get("seconds")?
                 .and_then(|value| value.parse().ok())
                 .map_or(default.seconds, |seconds: u64| seconds.clamp(1, 30)),
@@ -70,6 +75,7 @@ impl Settings {
             ("sound", u64::from(self.sound)),
             ("at_bottom", u64::from(self.at_bottom)),
             ("seconds", self.seconds),
+            ("posts", u64::from(self.posts)),
         ] {
             store.set_meta(&format!("banner_{name}"), &value.to_string())?;
         }
@@ -90,15 +96,8 @@ struct Current {
     textures: Vec<(usize, u32)>,
 }
 
-struct Picture {
-    width: u32,
-    height: u32,
-    pixels: Vec<u8>,
-}
-
 struct Banners {
     settings: Settings,
-    heading: String,
     waiting: VecDeque<Banner>,
     current: Option<Current>,
 }
@@ -109,8 +108,8 @@ static BANNERS: Mutex<Banners> = Mutex::new(Banners {
         sound: true,
         at_bottom: false,
         seconds: 4,
+        posts: true,
     },
-    heading: String::new(),
     waiting: VecDeque::new(),
     current: None,
 });
@@ -119,32 +118,50 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static SOUND: AtomicBool = AtomicBool::new(false);
 
 fn banners() -> std::sync::MutexGuard<'static, Banners> {
-    BANNERS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    BANNERS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Loads the settings, when a game starts.
 pub(super) fn configure(state: &mut State) {
-    let loaded = state.with_store(|store| {
-        let heading = store.meta("banner_heading")?;
-        Ok((Settings::load(store)?, heading))
-    });
-    let (settings, heading) = loaded.unwrap_or_default();
+    let settings = state.with_store(|store| Settings::load(store));
     let mut banners = banners();
-    banners.settings = settings;
-    banners.heading = heading.unwrap_or_else(|| "Achievement unlocked".to_string());
+    banners.settings = settings.unwrap_or_default();
     banners.waiting.clear();
     banners.current = None;
     ACTIVE.store(false, Ordering::Relaxed);
 }
 
+/// Uses other settings from now on.
+pub(super) fn change(settings: Settings) {
+    banners().settings = settings;
+}
+
+/// Something new on the server. See its `src/social.ts` for the kinds.
+pub(super) fn show_notification(kind: &str, who: &str, what: &str) {
+    if !banners().settings.posts {
+        return;
+    }
+    let language = super::language();
+    let (heading, title) = match kind {
+        "follower" => (language.text(Text::NewFollower).to_string(), who),
+        "post" => (language.format(Text::NewPostFrom, &[who]), what),
+        "comment" | "answer" => (language.format(Text::NewCommentFrom, &[who]), what),
+        _ if what.is_empty() => return,
+        _ => (language.text(Text::PlayerNotifications).to_string(), what),
+    };
+    show(&heading, title, 0);
+}
+
 pub fn show_achievement(achievement: &Achievement) {
-    let heading = banners().heading.clone();
+    let heading = super::language().text(Text::AchievementUnlocked);
     let definition = &achievement.definition;
     let title = match definition.title.as_str() {
         "" => &definition.id,
         title => title,
     };
-    show(&heading, title, definition.points);
+    show(heading, title, definition.points);
 }
 
 /// Shows a banner after those that are waiting.
@@ -179,7 +196,9 @@ fn position(elapsed: Duration, visible: Duration) -> Option<f32> {
     if elapsed >= end {
         return None;
     }
-    let linear = (elapsed / slide).min((end - elapsed) / slide).clamp(0.0, 1.0);
+    let linear = (elapsed / slide)
+        .min((end - elapsed) / slide)
+        .clamp(0.0, 1.0);
     // UIViewAnimationCurveEaseInOut
     Some(linear * linear * (3.0 - 2.0 * linear))
 }
@@ -261,22 +280,14 @@ unsafe fn with_quad(
 }
 
 /// Draws the banner on a fixed-function (GLES 1.x) present path.
-pub unsafe fn draw(
-    gles: &mut dyn GLES,
-    viewport: (u32, u32, u32, u32),
-    context_token: usize,
-) {
+pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_token: usize) {
     with_quad(gles, viewport, context_token, |gles, texture, frame| {
         crate::trainer_ui::draw_texture(gles, viewport, texture, frame)
     });
 }
 
 /// Draws the banner on a native OpenGL ES 2.0 present path.
-pub unsafe fn draw_es2(
-    gles: &mut dyn GLES,
-    viewport: (u32, u32, u32, u32),
-    context_token: usize,
-) {
+pub unsafe fn draw_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_token: usize) {
     with_quad(gles, viewport, context_token, |gles, texture, frame| {
         crate::trainer_ui::draw_texture_es2(
             gles,
@@ -291,140 +302,8 @@ pub unsafe fn draw_es2(
 
 // Drawing
 
-type Color = [f32; 3];
-
-struct Canvas {
-    width: u32,
-    height: u32,
-    scale: f32,
-    /// Straight alpha, from 0 to 1.
-    pixels: Vec<[f32; 4]>,
-}
-
-impl Canvas {
-    fn new(size: (f32, f32), scale: f32) -> Self {
-        let width = (size.0 * scale).round() as u32;
-        let height = (size.1 * scale).round() as u32;
-        Canvas {
-            width,
-            height,
-            scale,
-            pixels: vec![[0.0; 4]; (width * height) as usize],
-        }
-    }
-
-    fn blend(&mut self, x: u32, y: u32, color: Color, alpha: f32) {
-        let pixel = &mut self.pixels[(y * self.width + x) as usize];
-        let result = alpha + pixel[3] * (1.0 - alpha);
-        if result <= 0.0 {
-            return;
-        }
-        for (channel, value) in color.iter().enumerate() {
-            let below = pixel[channel] * pixel[3] * (1.0 - alpha);
-            pixel[channel] = (value * alpha + below) / result;
-        }
-        pixel[3] = result;
-    }
-
-    /// Fills a shape. `distance` is how far a point is outside of it, and
-    /// `color` gives a color and the opacity. All are in points.
-    fn fill(
-        &mut self,
-        distance: impl Fn(f32, f32) -> f32,
-        color: impl Fn(f32, f32) -> (Color, f32),
-    ) {
-        for y in 0..self.height {
-            for x in 0..self.width {
-                let at = (
-                    (x as f32 + 0.5) / self.scale,
-                    (y as f32 + 0.5) / self.scale,
-                );
-                let coverage = (0.5 - distance(at.0, at.1) * self.scale).clamp(0.0, 1.0);
-                if coverage > 0.0 {
-                    let (color, opacity) = color(at.0, at.1);
-                    self.blend(x, y, color, coverage * opacity);
-                }
-            }
-        }
-    }
-
-    /// Draws a line of text, shortened to fit into `width`.
-    fn text(&mut self, text: &str, at: (f32, f32), size: f32, width: f32, color: Color) {
-        let font = font_for(text);
-        let (size, width) = (size * self.scale, width * self.scale);
-        let mut text = text.to_string();
-        let measure = |text: &str| font.calculate_text_size(size, text, None).0;
-        if measure(&text) > width {
-            while !text.is_empty() && measure(&format!("{text}…")) > width {
-                text.pop();
-            }
-            text = format!("{}…", text.trim_end());
-        }
-        let (left, top) = (at.0 * self.scale, at.1 * self.scale);
-        let mut covered = Vec::new();
-        font.draw(
-            size,
-            &text,
-            (left, top),
-            None,
-            TextAlignment::Left,
-            |glyph| {
-                let (origin, (columns, rows)) = (glyph.origin(), glyph.dimensions());
-                for row in 0..rows {
-                    for column in 0..columns {
-                        let x = origin.0.round() as i32 + column;
-                        let y = origin.1.round() as i32 + row;
-                        covered.push((x, y, glyph.pixel_at((column, row))));
-                    }
-                }
-            },
-        );
-        for (x, y, coverage) in covered {
-            if (0..self.width as i32).contains(&x) && (0..self.height as i32).contains(&y) {
-                self.blend(x as u32, y as u32, color, coverage.clamp(0.0, 1.0));
-            }
-        }
-    }
-}
-
-fn font_for(text: &str) -> Font {
-    use crate::frameworks::uikit::ui_font::{is_arabic_char, is_cjk_char};
-    if text.chars().any(|c| is_cjk_char(c as u32)) {
-        Font::sans_bold_zh()
-    } else if text.chars().any(|c| is_arabic_char(c as u32)) {
-        Font::sans_bold_ar()
-    } else {
-        Font::sans_bold()
-    }
-}
-
-fn mix(a: Color, b: Color, t: f32) -> Color {
-    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t.clamp(0.0, 1.0))
-}
-
-fn rounded_rect(x: f32, y: f32, inset: f32, radius: f32) -> f32 {
-    let half = (WIDTH / 2.0 - inset, HEIGHT / 2.0 - inset);
-    let radius = radius - inset;
-    let dx = (x - WIDTH / 2.0).abs() - half.0 + radius;
-    let dy = (y - HEIGHT / 2.0).abs() - half.1 + radius;
-    dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - radius
-}
-
-fn star(x: f32, y: f32, center: (f32, f32), outer: f32) -> f32 {
-    let (dx, dy) = (x - center.0, y - center.1);
-    let sector = std::f32::consts::PI / 5.0;
-    let angle = dx.atan2(-dy).rem_euclid(2.0 * sector);
-    let angle = angle.min(2.0 * sector - angle);
-    let length = dx.hypot(dy);
-    let (px, py) = (length * angle.cos(), length * angle.sin());
-    // The edge from a tip to the corner between two tips.
-    let inner = outer * 0.42;
-    let (ex, ey) = (inner * sector.cos() - outer, inner * sector.sin());
-    ((px - outer) * -ey + py * ex) / -ex.hypot(ey)
-}
-
 /// A medal with a star: golden, or gray for what isn't unlocked.
-fn draw_medal(canvas: &mut Canvas, center: (f32, f32), radius: f32, golden: bool) {
+pub(super) fn draw_medal(canvas: &mut Canvas, center: (f32, f32), radius: f32, golden: bool) {
     let tint = |color: Color| {
         if golden {
             return color;
@@ -433,9 +312,8 @@ fn draw_medal(canvas: &mut Canvas, center: (f32, f32), radius: f32, golden: bool
         [gray * 0.8, gray * 0.82, gray * 0.86]
     };
     let unit = radius / 17.5;
-    let circle = |radius: f32| {
-        move |x: f32, y: f32| (x - center.0).hypot(y - center.1) - radius * unit
-    };
+    let circle =
+        |radius: f32| move |x: f32, y: f32| (x - center.0).hypot(y - center.1) - radius * unit;
     // From the top to the bottom of the medal.
     let shade = |from: Color, to: Color| {
         move |_x: f32, y: f32| {
@@ -473,15 +351,20 @@ fn render(banner: &Banner, scale: f32) -> Picture {
     let white = [1.0, 1.0, 1.0];
     // A glossy dark plate with a light rim.
     canvas.fill(
-        |x, y| rounded_rect(x, y, 0.0, RADIUS),
+        |x, y| rounded_rect((x, y), (WIDTH, HEIGHT), 0.0, RADIUS),
         |_, _| ([0.0, 0.0, 0.0], 0.65),
     );
     canvas.fill(
-        |x, y| rounded_rect(x, y, 1.0, RADIUS),
-        |_, y| (mix([0.62, 0.66, 0.72], [0.28, 0.31, 0.36], y / HEIGHT), 0.95),
+        |x, y| rounded_rect((x, y), (WIDTH, HEIGHT), 1.0, RADIUS),
+        |_, y| {
+            (
+                mix([0.62, 0.66, 0.72], [0.28, 0.31, 0.36], y / HEIGHT),
+                0.95,
+            )
+        },
     );
     canvas.fill(
-        |x, y| rounded_rect(x, y, 2.0, RADIUS),
+        |x, y| rounded_rect((x, y), (WIDTH, HEIGHT), 2.0, RADIUS),
         |_, y| {
             let half = HEIGHT / 2.0;
             let color = if y < half {
@@ -498,7 +381,7 @@ fn render(banner: &Banner, scale: f32) -> Picture {
     if banner.points > 0 {
         let points = banner.points.to_string();
         let size = 17.0;
-        let measured = font_for(&points).calculate_text_size(size * scale, &points, None);
+        let measured = font_for(&points, true).calculate_text_size(size * scale, &points, None);
         let points_width = measured.0 / scale;
         width -= points_width + 10.0;
         let at = (WIDTH - 12.0 - points_width, 17.0);
@@ -509,15 +392,7 @@ fn render(banner: &Banner, scale: f32) -> Picture {
     let shadow = [0.0, 0.0, 0.0];
     canvas.text(&banner.title, (54.0, 23.0), 16.0, width, shadow);
     canvas.text(&banner.title, (54.0, 24.0), 16.0, width, white);
-    Picture {
-        width: canvas.width,
-        height: canvas.height,
-        pixels: canvas
-            .pixels
-            .iter()
-            .flat_map(|pixel| pixel.map(|value| (value * 255.0).round() as u8))
-            .collect(),
-    }
+    canvas.picture()
 }
 
 #[cfg(test)]
@@ -544,6 +419,7 @@ mod tests {
             sound: false,
             at_bottom: true,
             seconds: 8,
+            posts: false,
         };
         changed.save(&store).unwrap();
         assert_eq!(Settings::load(&store).unwrap(), changed);

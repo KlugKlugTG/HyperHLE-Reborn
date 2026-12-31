@@ -21,6 +21,7 @@
 //!   <https://github.com/wiz-r/numbers>
 //! - Heyzap: `HeyzapSDK.h` <https://github.com/Trifectgaming/EdgeOnlineChallenge>
 
+use super::dashboard::{self, Owner, Page, Period};
 use super::{Definition, LeaderboardDefinition, Provider, Score, Source};
 use crate::abi::{CallFromGuest, GuestFunction};
 use crate::cpu::Cpu;
@@ -29,10 +30,18 @@ use crate::mem::{ConstPtr, Mem, Ptr};
 use crate::objc::{id, msg, nil, HostIMP, ObjC, IMP};
 use crate::Environment;
 use std::any::TypeId;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// What a method that is listened to means.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Report {
+    /// Opens the library's own screens. The original method isn't called,
+    /// because those need a server that is gone. [super::dashboard] is there
+    /// instead.
+    CrystalDashboard,
+    /// The library gets its delegate, which wants to know when its screens
+    /// are closed.
+    CrystalStart,
     /// The first argument is the identifier of an achievement, and the
     /// selector may have a part for the percentage.
     OpenFeintAchievement,
@@ -71,6 +80,18 @@ const fn rule(
 }
 
 const RULES: &[Rule] = &[
+    rule(
+        "CrystalSession",
+        true,
+        "initWithAppID:delegate:*",
+        Report::CrystalStart,
+    ),
+    rule(
+        "CrystalSession",
+        true,
+        "activateCrystalUI*",
+        Report::CrystalDashboard,
+    ),
     // OFAchievement calls these too.
     rule(
         "OFAchievementService",
@@ -164,6 +185,10 @@ impl CallFromGuest for Listener {
         listen(env, self.report, &self.selector);
         // Reading the arguments may have run guest code.
         env.cpu.regs_mut().copy_from_slice(&regs);
+        if self.report == Report::CrystalDashboard {
+            // It returns nothing.
+            return;
+        }
         if env.is_direct_guest_call() {
             // The same as for other guest methods, see `objc_msgSend_inner`.
             env.cpu.branch(self.original);
@@ -191,9 +216,14 @@ impl HostIMP for Listener {
 /// the game are registered.
 pub fn install(objc: &mut ObjC, mem: &Mem) {
     let mut count = 0;
-    for class_name in ["OFAchievementService", "OFHighScoreService", "CrystalSession",
-        "GreeAchievement", "GreeScore", "HeyzapSDK"]
-    {
+    for class_name in [
+        "OFAchievementService",
+        "OFHighScoreService",
+        "CrystalSession",
+        "GreeAchievement",
+        "GreeScore",
+        "HeyzapSDK",
+    ] {
         for is_class_method in [true, false] {
             count += objc.replace_guest_methods(
                 class_name,
@@ -289,9 +319,138 @@ fn described(id: &str, description: Option<String>) -> Option<Definition> {
     })
 }
 
+/// Like in the libraries themselves, delegates aren't retained.
+static CRYSTAL_DELEGATE: AtomicU32 = AtomicU32::new(0);
+static OPENFEINT_DELEGATE: AtomicU32 = AtomicU32::new(0);
+static IS_OPENFEINT_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// The names of the methods tell which page they open.
+fn page_for(selector: &str) -> Page {
+    if selector.contains("Leaderboard") {
+        Page::Leaderboards
+    } else if selector.contains("Achievements") {
+        Page::Achievements
+    } else {
+        Page::Game(super::current_game())
+    }
+}
+
+fn board_page(provider: Provider, id: String) -> Page {
+    Page::Board {
+        game: super::current_game(),
+        provider,
+        id,
+        period: Period::AllTime,
+    }
+}
+
+fn open_or_finish(env: &mut Environment, page: Page, owner: Owner) {
+    // Nobody could close it.
+    if env.options.headless {
+        dashboard_closed(env, owner);
+    } else {
+        dashboard::open(page, Some(owner));
+    }
+}
+
+/// Calls a method without arguments that is optional for a delegate.
+fn tell(env: &mut Environment, delegate: id, method: &str) {
+    let _: id = ask(env, delegate, method);
+}
+fn ask(env: &mut Environment, delegate: id, method: &str) -> id {
+    if delegate == nil {
+        return nil;
+    }
+    let selector = env
+        .objc
+        .register_host_selector(method.to_string(), &mut env.mem);
+    if msg![env; delegate respondsToSelector:selector] {
+        crate::objc::msg_send(env, (delegate, selector))
+    } else {
+        nil
+    }
+}
+
+/// What a game asks of OpenFeint's main class, which HyperHLE disables (see
+/// `substitute_classes`): it would only wait for its server.
+/// `OpenFeint.h`, `OpenFeint+Dashboard.h`, `OFDelegatesContainer.h`:
+/// <https://github.com/stuartcarnie/c64iphone>
+fn openfeint_message(env: &mut Environment, selector: &str) {
+    let mut arguments = Arguments::new(env);
+    if selector.starts_with("initializeWithProductKey:") && selector.ends_with("andDelegates:") {
+        // The parts between differ between the versions of the library.
+        let count = selector.matches(':').count();
+        let container = (0..count).map(|_| arguments.word(&env.mem)).last();
+        let container: id = Ptr::from_bits(container.unwrap_or(0));
+        let delegate = ask(env, container, "openFeintDelegate");
+        OPENFEINT_DELEGATE.store(delegate.to_bits(), Ordering::Relaxed);
+    } else if selector == "dismissDashboard" {
+        dashboard::close_for(Owner::OpenFeint);
+        dashboard_closed(env, Owner::OpenFeint);
+    } else if selector.starts_with("launchDashboard") {
+        let argument: id = if selector.contains(':') {
+            Ptr::from_bits(arguments.word(&env.mem))
+        } else {
+            nil
+        };
+        if selector == "launchDashboardWithDelegate:" {
+            OPENFEINT_DELEGATE.store(argument.to_bits(), Ordering::Relaxed);
+        }
+        let page = if selector == "launchDashboardWithHighscorePage:" {
+            match to_string(env, argument) {
+                Some(id) => board_page(Provider::OpenFeint, id),
+                None => Page::Leaderboards,
+            }
+        } else {
+            page_for(selector)
+        };
+        // Games pause in these. <https://github.com/stuartcarnie/c64iphone>
+        let delegate = Ptr::from_bits(OPENFEINT_DELEGATE.load(Ordering::Relaxed));
+        tell(env, delegate, "dashboardWillAppear");
+        tell(env, delegate, "dashboardDidAppear");
+        IS_OPENFEINT_OPEN.store(true, Ordering::Relaxed);
+        open_or_finish(env, page, Owner::OpenFeint);
+    }
+}
+
+/// The player has closed the dashboard that was opened for a library.
+pub(super) fn dashboard_closed(env: &mut Environment, owner: Owner) {
+    match owner {
+        Owner::OpenFeint => {
+            if !IS_OPENFEINT_OPEN.swap(false, Ordering::Relaxed) {
+                return;
+            }
+            let delegate = Ptr::from_bits(OPENFEINT_DELEGATE.load(Ordering::Relaxed));
+            tell(env, delegate, "dashboardWillDisappear");
+            tell(env, delegate, "dashboardDidDisappear");
+        }
+        Owner::Crystal => {
+            let delegate = Ptr::from_bits(CRYSTAL_DELEGATE.load(Ordering::Relaxed));
+            tell(env, delegate, "crystalUiDeactivated");
+        }
+        Owner::ViewController(_) => (),
+    }
+}
+
 fn listen(env: &mut Environment, report: Report, selector: &str) {
     let mut arguments = Arguments::new(env);
     match report {
+        Report::CrystalStart => {
+            let _app = arguments.word(&env.mem);
+            let delegate = arguments.word(&env.mem);
+            CRYSTAL_DELEGATE.store(delegate, Ordering::Relaxed);
+        }
+        Report::CrystalDashboard => {
+            let page = if selector.ends_with("WithId:") {
+                match arguments.string(env) {
+                    Some(id) => board_page(Provider::Crystal, id),
+                    None => Page::Leaderboards,
+                }
+            } else {
+                page_for(selector)
+            };
+            open_or_finish(env, page, Owner::Crystal);
+        }
         Report::OpenFeintAchievement => {
             let Some(id) = arguments.string(env) else {
                 return;
@@ -405,17 +564,25 @@ fn listen(env: &mut Environment, report: Report, selector: &str) {
     }
 }
 
-/// Counts events that a game sends to the analytics library Flurry, which
-/// HyperHLE disables (see `substitute_classes`).
-/// <https://github.com/flurry/flurry-ios-sdk>
-pub fn note_disabled_class_message(env: &mut Environment, class: &str, selector: &str) {
+/// Hears of the messages to libraries that HyperHLE disables (see
+/// `substitute_classes`).
+pub fn note_disabled_class_message(
+    env: &mut Environment,
+    class: &str,
+    is_class_method: bool,
+    selector: &str,
+) {
+    let regs = *env.cpu.regs();
     if class.starts_with("Flurry") && selector.starts_with("logEvent:") {
-        let regs = *env.cpu.regs();
+        // The events of the analytics library are statistics of the player.
+        // <https://github.com/flurry/flurry-ios-sdk>
         if let Some(name) = Arguments::new(env).string(env) {
             super::count_custom_event(&name);
         }
-        env.cpu.regs_mut().copy_from_slice(&regs);
+    } else if class == "OpenFeint" && is_class_method {
+        openfeint_message(env, selector);
     }
+    env.cpu.regs_mut().copy_from_slice(&regs);
 }
 
 #[cfg(test)]
@@ -427,6 +594,32 @@ mod tests {
             .iter()
             .find(|rule| rule.class == class && rule.matches(selector))
             .map(|rule| rule.report)
+    }
+
+    #[test]
+    fn screens_of_libraries_open_the_same_page() {
+        for (selector, page) in [
+            ("activateCrystalUI", None),
+            ("activateCrystalUIAtAchievements", Some(Page::Achievements)),
+            ("activateCrystalUIAtLeaderboards", Some(Page::Leaderboards)),
+            ("launchDashboard", None),
+            (
+                "launchDashboardWithListLeaderboardsPage",
+                Some(Page::Leaderboards),
+            ),
+            (
+                "launchDashboardWithAchievementsPage",
+                Some(Page::Achievements),
+            ),
+        ] {
+            if selector.contains("Crystal") {
+                let report = find("CrystalSession", selector);
+                assert_eq!(report, Some(Report::CrystalDashboard));
+            }
+            let expected = page.unwrap_or(Page::Game(super::super::current_game()));
+            assert_eq!(page_for(selector), expected);
+        }
+        assert_eq!(find("CrystalSession", "deactivateCrystalUI"), None);
     }
 
     #[test]
@@ -451,7 +644,10 @@ mod tests {
             None
         );
         assert_eq!(
-            find("OFAchievementService", "alreadyUnlockedAchievement:forUser:"),
+            find(
+                "OFAchievementService",
+                "alreadyUnlockedAchievement:forUser:"
+            ),
             None
         );
         assert_eq!(

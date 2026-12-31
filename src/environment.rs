@@ -1383,6 +1383,7 @@ impl Environment {
         // The quick menu and the "Bind buttons" overlay belong to games, not
         // to the picker's own screen.
         if !env.options.headless {
+            crate::achievements::start_launcher(&mut env);
             crate::quick_menu::disable();
             crate::button_bind::disable();
         }
@@ -2204,6 +2205,9 @@ impl Environment {
             }
             if let Some(speed) = crate::trainer_ui::take_speed_request() {
                 self.guest_clock.set_speed(speed);
+                if speed != Default::default() {
+                    crate::achievements::note_cheat();
+                }
                 crate::trainer_ui::publish_status(format!("GAME SPEED {}", speed.label()));
             }
             let mut kill_current_thread = false;

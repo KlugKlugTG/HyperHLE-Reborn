@@ -23,6 +23,28 @@ pub fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let package_root = Path::new(env!("CARGO_MANIFEST_DIR"));
 
+    // The achievement database works without a server too, see
+    // src/achievements/metadata.rs
+    let database = package_root.join("achievement-database/games");
+    rerun_if_changed(&database);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&database)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .collect();
+    files.sort();
+    let mut list = String::from("&[\n");
+    for path in files {
+        rerun_if_changed(&path);
+        let game = path.file_stem().unwrap().to_str().unwrap();
+        writeln!(&mut list, "    ({game:?}, include_str!({path:?})),").unwrap();
+    }
+    list.push(']');
+    std::fs::write(out_dir.join("achievement_database.rs"), list).unwrap();
+
     // Generate a list of dependencies with license and author information.
     // This is used in license.rs
 

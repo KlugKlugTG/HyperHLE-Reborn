@@ -6,7 +6,7 @@ mod archive_store;
 mod arrangement;
 mod classic;
 mod home_screen;
-mod localization;
+pub(crate) mod localization;
 mod shortcut;
 mod software_update;
 
@@ -1440,6 +1440,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())settingsHide {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_hide = true;
 }
+- (())achievementsShow {
+    use crate::achievements::dashboard;
+    dashboard::open(dashboard::Page::Home, None);
+}
 - (())softwareUpdateShow {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_show = true;
 }
@@ -1811,6 +1815,7 @@ fn app_picker_inner(
         }
     };
     let mut ui_language = resolve_language(picker_settings.ui_language);
+    crate::achievements::set_language(ui_language);
     let mut localized = LocalizedViews::default();
     let apps_dir = paths::user_data_base_path().join(paths::APPS_DIR);
     // Note that objects are generally not released in this code, because they
@@ -3085,6 +3090,7 @@ fn app_picker_inner(
         let language = resolve_language(picker_settings.ui_language);
         if language != ui_language {
             ui_language = language;
+            crate::achievements::set_language(language);
             localized.update(env, language);
             if let (Some(grid), Ok(apps)) = (&mut icon_grid_stuff, &apps) {
                 grid.set_language(env, language, apps);
@@ -6289,6 +6295,14 @@ fn setup_settings(
                 true,
             ),
         ],
+    ));
+    sections.push((
+        Text::Achievements,
+        vec![SettingsRow::Navigation(
+            Text::Achievements,
+            Text::OpenAchievements,
+            "achievementsShow",
+        )],
     ));
     if cfg!(target_os = "android") {
         sections.push((

@@ -7,7 +7,8 @@
 //!
 //! They were mostly on the servers of the services. There are two sources:
 //! games with OpenFeint contain a copy, and the community's database (see
-//! `achievement-database/` in the repository) has files that a server sends.
+//! `achievement-database/` in the repository). That one is built in, and a
+//! server can send newer files.
 
 use super::store::{self, Store};
 use super::{Definition, LeaderboardDefinition, Provider, Source};
@@ -69,7 +70,9 @@ fn parse_openfeint(xml: &str) -> Definitions {
                 if let Ok(Some(character)) = entity.resolve_char_ref() {
                     text.push(character);
                 } else if let Ok(name) = entity.decode() {
-                    text.push_str(quick_xml::escape::resolve_predefined_entity(&name).unwrap_or(""));
+                    text.push_str(
+                        quick_xml::escape::resolve_predefined_entity(&name).unwrap_or(""),
+                    );
                 }
             }
             Ok(Event::End(end)) => {
@@ -124,7 +127,11 @@ fn add_openfeint(result: &mut Definitions, kind: &str, fields: &HashMap<String, 
     }
 }
 
-/// Where files from the community's database are kept.
+/// The community's database at the time of the build: bundle identifiers and
+/// files.
+const BUILT_IN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/achievement_database.rs"));
+
+/// Where newer files from the community's database are kept.
 fn file(game: &str) -> Option<PathBuf> {
     // It's a part of a path, and comes from the game.
     let is_safe = game
@@ -140,17 +147,22 @@ fn file(game: &str) -> Option<PathBuf> {
 /// Adds the definitions from the community's database, if there is a file for
 /// the game.
 pub fn install(store: &mut Store, game: &str) -> store::Result<()> {
-    let Some(text) = file(game).and_then(|path| std::fs::read_to_string(path).ok()) else {
-        return Ok(());
-    };
-    match parse(game, &text) {
-        Ok(providers) => {
-            for (provider, (achievements, leaderboards)) in providers {
-                store.define(game, provider, &achievements)?;
-                store.define_leaderboards(game, provider, &leaderboards)?;
+    let built_in = BUILT_IN.iter().find(|(name, _)| *name == game);
+    let saved = file(game).and_then(|path| std::fs::read_to_string(path).ok());
+    for text in built_in
+        .map(|(_, text)| *text)
+        .into_iter()
+        .chain(saved.as_deref())
+    {
+        match parse(game, text) {
+            Ok(providers) => {
+                for (provider, (achievements, leaderboards)) in providers {
+                    store.define(game, provider, &achievements)?;
+                    store.define_leaderboards(game, provider, &leaderboards)?;
+                }
             }
+            Err(error) => log!("Achievements: the metadata of {game} can't be used: {error}"),
         }
-        Err(error) => log!("Achievements: the metadata of {game} can't be used: {error}"),
     }
     Ok(())
 }
@@ -258,5 +270,15 @@ mod tests {
         assert!(parse("another.game", text).is_err());
         assert!(file("../x").is_none());
         assert!(file("a/b").is_none());
+    }
+
+    #[test]
+    fn the_built_in_database_is_valid() {
+        assert!(BUILT_IN
+            .iter()
+            .any(|(game, _)| *game == "com.yourcompany.TestApp"));
+        for (game, text) in BUILT_IN {
+            assert!(!parse(game, text).unwrap().is_empty(), "{game}");
+        }
     }
 }

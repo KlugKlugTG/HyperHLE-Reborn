@@ -284,6 +284,9 @@ pub struct Options {
     /// is off by default; opt in with `--trainer`.
     pub trainer_disabled: bool,
     pub a8_money: bool,
+    /// `--achievement-server=`: which server the "Account" page of the
+    /// achievements signs in to, unless the player chose another one there.
+    pub achievement_server: Option<String>,
     /// `--quick-menu`: show a pause button in the top-left corner of the
     /// emulated screen while an app runs. It opens a menu with the settings
     /// that are worth changing mid-game (scale hack, trainer, network access,
@@ -591,6 +594,7 @@ impl Default for Options {
             preserve_aspect_ratio: true,
             trainer_disabled: true,
             a8_money: false,
+            achievement_server: None,
             quick_menu: false,
             bind_buttons: false,
             device_family: None,
@@ -1123,6 +1127,8 @@ impl Options {
             self.zero_stack_after_guest_to_host_call = Some(value.parse().map_err(|_| {
                 "Invalid value for --zero-stack-after-guest-to-host-call=".to_string()
             })?);
+        } else if let Some(value) = arg.strip_prefix("--achievement-server=") {
+            self.achievement_server = Some(value.to_string());
         } else if arg == "--a8-money" {
             self.a8_money = true;
         } else if arg == "--no-trainer" {

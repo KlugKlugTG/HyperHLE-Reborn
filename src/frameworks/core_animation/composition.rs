@@ -17,6 +17,7 @@ use crate::frameworks::core_graphics::cg_color::CGColorHostObject;
 use crate::frameworks::core_graphics::cg_geometry::{rect_intersection, CGRectNull};
 use crate::frameworks::core_graphics::{cg_bitmap_context, cg_image, CGFloat, CGRect, CGSize};
 use crate::frameworks::core_surface;
+use crate::frameworks::opengles::eagl;
 use crate::gles::gles11_raw as gles11; // constants only
 use crate::gles::gles11_raw::types::*;
 use crate::gles::present::{present_frame, FpsCounter};
@@ -36,6 +37,8 @@ pub(super) struct State {
     /// makes the compositor sample undefined texels (often a black screen).
     texture_framebuffer: Option<(GLuint, GLuint, u32, u32)>,
     recomposite_next: Option<Instant>,
+    /// Whether an own menu of HyperHLE was drawn on top of the last frame.
+    had_overlay: bool,
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
@@ -417,13 +420,30 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     // Advance any UIImageView frame animations before compositing.
     crate::frameworks::uikit::ui_view::ui_image_view::update_animations(env);
 
+    let has_overlay = crate::achievements::is_drawing()
+        || crate::achievements::dashboard::is_visible()
+        || crate::quick_menu::is_open()
+        || crate::trainer_ui::is_open();
+    let composition = &mut env.framework_state.core_animation.composition;
+    let had_overlay = std::mem::replace(&mut composition.had_overlay, has_overlay);
+
     let fullscreen_eagl_layer = find_fullscreen_eagl_layer(env);
     if fullscreen_eagl_layer != nil {
         let has_presented = {
             let host_obj = env.objc.borrow::<CALayerHostObject>(fullscreen_eagl_layer);
             host_obj.presented_pixels.is_some() || host_obj.presented_directly
         };
-        if has_presented && !force && !crate::frameworks::media_player::has_active_video(env) {
+        // Once more when it was closed, without it.
+        let needs_overlay = has_overlay || had_overlay;
+        let is_direct = env
+            .objc
+            .borrow::<CALayerHostObject>(fullscreen_eagl_layer)
+            .presented_directly;
+        if has_presented
+            && !force
+            && !crate::frameworks::media_player::has_active_video(env)
+            && (is_direct || !needs_overlay || !eagl::is_idle(env))
+        {
             // EAGLContext normally presents the fullscreen drawable directly.
             // Native ES1 readback and movie overlays are the exceptions that
             // need the Core Animation compositor.
@@ -442,6 +462,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             // layer) in between every GPU-presented game frame, which shows
             // up as constant black flicker.
             log_dbg!("Using CAEAGLLayer fast path, skipping composition");
+            if needs_overlay && eagl::is_idle(env) {
+                eagl::present_last_frame_again(env);
+            }
             // Recheck UIKit overlays at the display rate instead of walking
             // the entire layer tree on every run-loop poll during gameplay.
             let next = Instant::now() + Duration::from_secs_f64(1.0 / 60.0);
@@ -453,8 +476,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         }
     }
 
-    // The banner moves although nothing in the app changes.
-    if !force && !crate::achievements::banner::is_active() {
+    // HyperHLE's own menus change although nothing in the app does.
+    if !force && !has_overlay && !had_overlay {
         if let Some(scene) = snapshot_scene(env) {
             if env
                 .framework_state

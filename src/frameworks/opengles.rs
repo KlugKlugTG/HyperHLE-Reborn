@@ -10,7 +10,7 @@
 //! topic.
 
 mod buffer_mapping;
-mod eagl;
+pub(super) mod eagl;
 mod gles_guest;
 mod paletted_texture;
 mod software_vao;
@@ -70,6 +70,8 @@ pub struct State {
     /// cannot be decided when `glViewport` is called — we remember the request
     /// and re-apply it with the right scaling whenever the binding changes.
     guest_viewports: std::collections::HashMap<crate::ThreadId, (GLint, GLint, GLsizei, GLsizei)>,
+    last_direct_present: Option<eagl::DirectPresent>,
+    last_present_by_app: Option<std::time::Instant>,
 }
 impl State {
     fn current_ctx_for_thread(&mut self, thread: crate::ThreadId) -> &mut Option<crate::objc::id> {

@@ -138,6 +138,7 @@ pub enum Provider {
     Crystal,
     Gree,
     Heyzap,
+    GameloftLive,
 }
 
 impl Provider {
@@ -147,6 +148,7 @@ impl Provider {
         Provider::Crystal,
         Provider::Gree,
         Provider::Heyzap,
+        Provider::GameloftLive,
     ];
 
     pub fn key(self) -> &'static str {
@@ -156,6 +158,7 @@ impl Provider {
             Provider::Crystal => "crystal",
             Provider::Gree => "gree",
             Provider::Heyzap => "heyzap",
+            Provider::GameloftLive => "gameloft_live",
         }
     }
 
@@ -166,6 +169,7 @@ impl Provider {
             Provider::Crystal => "Crystal",
             Provider::Gree => "GREE",
             Provider::Heyzap => "Heyzap",
+            Provider::GameloftLive => "Gameloft LIVE",
         }
     }
 
@@ -463,6 +467,7 @@ impl Store {
         }
     }
 
+    #[cfg(test)]
     pub fn in_memory() -> Result<Self> {
         Self::prepare(Connection::open_in_memory()?, None)
     }
@@ -739,7 +744,13 @@ impl Store {
             "DELETE FROM progress WHERE profile = ?1 AND game = ?2 AND provider = ?3",
             key,
         )?;
-        note_reset(&transaction, self.profile, &context.game, provider.key(), at)?;
+        note_reset(
+            &transaction,
+            self.profile,
+            &context.game,
+            provider.key(),
+            at,
+        )?;
         add_event(
             &transaction,
             self.profile,
@@ -863,11 +874,7 @@ impl Store {
 
     /// The achievements of a game, for the active profile: the ones that are
     /// defined, in the order of their definitions.
-    pub fn achievements(
-        &self,
-        game: &str,
-        provider: Option<Provider>,
-    ) -> Result<Vec<Achievement>> {
+    pub fn achievements(&self, game: &str, provider: Option<Provider>) -> Result<Vec<Achievement>> {
         let mut statement = self.db.prepare_cached(
             "SELECT d.provider, d.achievement, d.title, d.locked_text, d.unlocked_text,
                     d.points, d.hidden, d.category, d.stages, d.position,
@@ -1083,8 +1090,10 @@ impl Store {
     /// Sends everything again, e.g. to another server. Servers know events by
     /// their UUID, so nothing counts twice.
     pub fn forget_confirmations(&self) -> Result<()> {
-        self.db
-            .execute("UPDATE events SET synced = 0 WHERE profile = ?1", [self.profile])?;
+        self.db.execute(
+            "UPDATE events SET synced = 0 WHERE profile = ?1",
+            [self.profile],
+        )?;
         Ok(())
     }
 
@@ -1099,12 +1108,17 @@ impl Store {
             assisted: event.assisted,
         };
         let known: Option<i64> = transaction
-            .query_row("SELECT seq FROM events WHERE uuid = ?1", [&event.uuid], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT seq FROM events WHERE uuid = ?1",
+                [&event.uuid],
+                |row| row.get(0),
+            )
             .optional()?;
         if known.is_some() {
-            transaction.execute("UPDATE events SET synced = 1 WHERE uuid = ?1", [&event.uuid])?;
+            transaction.execute(
+                "UPDATE events SET synced = 1 WHERE uuid = ?1",
+                [&event.uuid],
+            )?;
             return transaction.commit();
         }
         match (event.kind.as_str(), event.value) {
@@ -1125,7 +1139,7 @@ impl Store {
                         |row| row.get(0),
                     )
                     .optional()?;
-                if reset_at.map_or(true, |reset_at| event.at > reset_at) {
+                if reset_at.is_none_or(|reset_at| event.at > reset_at) {
                     if let Some(provider) = Provider::from_key(&event.provider) {
                         let unknown = Definition::new(&event.subject, "", Source::Reported);
                         define_one(&transaction, &event.game, provider, &unknown)?;
@@ -1246,7 +1260,10 @@ impl Store {
             event.value,
             event.at,
         )?;
-        transaction.execute("UPDATE events SET synced = 1 WHERE uuid = ?1", [&event.uuid])?;
+        transaction.execute(
+            "UPDATE events SET synced = 1 WHERE uuid = ?1",
+            [&event.uuid],
+        )?;
         transaction.commit()
     }
 
@@ -1321,13 +1338,7 @@ pub fn backup_path(path: &Path) -> PathBuf {
     with_suffix(path, ".backup")
 }
 
-fn note_reset(
-    db: &Connection,
-    profile: i64,
-    game: &str,
-    provider: &str,
-    at: i64,
-) -> Result<()> {
+fn note_reset(db: &Connection, profile: i64, game: &str, provider: &str, at: i64) -> Result<()> {
     db.execute(
         "INSERT INTO resets VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT DO UPDATE SET at = max(at, excluded.at)",
@@ -1552,7 +1563,14 @@ mod tests {
         let big = (1 << 53) + 1;
         for value in [5, big, 7] {
             store
-                .report_score(&context(), provider, &board("high", false), Score::Int(value), "", 0)
+                .report_score(
+                    &context(),
+                    provider,
+                    &board("high", false),
+                    Score::Int(value),
+                    "",
+                    0,
+                )
                 .unwrap();
         }
         for value in [61.5, 59.25] {
@@ -1648,7 +1666,11 @@ mod tests {
         let uuid = store.profile().unwrap().uuid;
         drop(store);
 
-        std::fs::write(&path, b"this is not a database, but it is long enough".repeat(99)).unwrap();
+        std::fs::write(
+            &path,
+            b"this is not a database, but it is long enough".repeat(99),
+        )
+        .unwrap();
         let mut store = Store::open(&path).unwrap();
         assert_eq!(store.profile().unwrap().uuid, uuid);
         assert!(store.achievements(&context().game, None).unwrap()[0].is_unlocked());

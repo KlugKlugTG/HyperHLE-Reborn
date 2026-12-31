@@ -64,6 +64,9 @@ extern NSString *const NSDefaultRunLoopMode;
 @end
 @interface GKLocalPlayer : GKPlayer
 + (GKLocalPlayer *)localPlayer;
+- (void)loadDefaultLeaderboardIdentifierWithCompletionHandler:(id)handler;
+- (void)setDefaultLeaderboardIdentifier:(NSString *)identifier
+                      completionHandler:(id)handler;
 @end
 
 // A block without captured variables, as clang would make it.
@@ -212,6 +215,15 @@ int test_GKScore_and_GKLeaderboard(void) {
   if (!handler_was_called() || [handler_arguments[0] count] != 1 ||
       [handler_arguments[0] lastObject] != player)
     return -9;
+
+  [player setDefaultLeaderboardIdentifier:category
+                        completionHandler:new_handler()];
+  if (!handler_was_called() || handler_arguments[0])
+    return -10;
+  [player loadDefaultLeaderboardIdentifierWithCompletionHandler:new_handler()];
+  if (!handler_was_called() || handler_arguments[1] ||
+      ![handler_arguments[0] isEqual:category])
+    return -11;
   return 0;
 }
 
@@ -286,6 +298,118 @@ static BOOL sdk_ok;
 }
 @end
 
+// The libraries' own screens are replaced. Nobody can close them in a test, so
+// their delegates hear at once that they were.
+static int openfeint_calls;
+static int crystal_calls;
+static BOOL original_was_called;
+
+@interface LibraryDelegate : NSObject
+@end
+@implementation LibraryDelegate
+- (void)dashboardWillAppear {
+  openfeint_calls = openfeint_calls * 10 + 1;
+}
+- (void)dashboardDidAppear {
+  openfeint_calls = openfeint_calls * 10 + 2;
+}
+- (void)dashboardWillDisappear {
+  openfeint_calls = openfeint_calls * 10 + 3;
+}
+- (void)dashboardDidDisappear {
+  openfeint_calls = openfeint_calls * 10 + 4;
+}
+- (void)crystalUiDeactivated {
+  crystal_calls++;
+}
+@end
+
+static LibraryDelegate *library_delegate;
+
+// HyperHLE disables this class, so these methods are never called.
+@interface OpenFeint : NSObject
+@end
+@implementation OpenFeint
++ (void)initializeWithProductKey:(NSString *)key
+                       andSecret:(NSString *)secret
+                  andDisplayName:(NSString *)name
+                     andSettings:(id)settings
+                    andDelegates:(id)container {
+  original_was_called = YES;
+}
++ (void)launchDashboard {
+  original_was_called = YES;
+}
++ (void)launchDashboardWithDelegate:(id)delegate {
+  original_was_called = YES;
+}
++ (void)launchDashboardWithHighscorePage:(NSString *)leaderboard {
+  original_was_called = YES;
+}
+@end
+
+@interface OFDelegatesContainer : NSObject
+@end
+@implementation OFDelegatesContainer
+- (id)openFeintDelegate {
+  return library_delegate;
+}
+@end
+
+@interface CrystalSession (Screens)
++ (void)initWithAppID:(NSString *)app
+             delegate:(id)delegate
+              version:(float)version
+                theme:(NSString *)theme
+            secretKey:(NSString *)key;
++ (void)activateCrystalUIAtAchievements;
+@end
+@implementation CrystalSession (Screens)
++ (void)initWithAppID:(NSString *)app
+             delegate:(id)delegate
+              version:(float)version
+                theme:(NSString *)theme
+            secretKey:(NSString *)key {
+}
++ (void)activateCrystalUIAtAchievements {
+  original_was_called = YES;
+}
+@end
+
+int test_achievement_library_screens(void) {
+  [OpenFeint launchDashboard];
+  if (openfeint_calls)
+    return -1;
+  library_delegate = [LibraryDelegate new];
+  LibraryDelegate *other = library_delegate;
+  id container = [OFDelegatesContainer new];
+  [OpenFeint initializeWithProductKey:@"key"
+                            andSecret:@"secret"
+                       andDisplayName:@"TestApp"
+                          andSettings:nil
+                         andDelegates:container];
+  [container release];
+  [OpenFeint launchDashboard];
+  if (openfeint_calls != 1234)
+    return -2;
+  openfeint_calls = 0;
+  [OpenFeint launchDashboardWithHighscorePage:@"2001"];
+  if (openfeint_calls != 1234)
+    return -3;
+  openfeint_calls = 0;
+  [OpenFeint launchDashboardWithDelegate:other];
+  if (openfeint_calls != 1234)
+    return -4;
+  [CrystalSession initWithAppID:@"1"
+                       delegate:other
+                        version:1
+                          theme:nil
+                      secretKey:nil];
+  [CrystalSession activateCrystalUIAtAchievements];
+  [other release];
+  return crystal_calls == 1 && !original_was_called ? 0 : -5;
+}
+
 int test_achievement_libraries(void) {
   sdk_calls = 0;
   sdk_ok = NO;
@@ -329,4 +453,73 @@ int test_achievement_libraries(void) {
                        forLeaderboardId:@"3001"
                          lowestValFirst:YES];
   return sdk_ok ? 0 : -6;
+}
+
+// The screens of Game Center. Nobody can close them in a test, so they close
+// themselves at once, and the delegate must hear of it, once and later.
+
+@interface NSObject (GKViewControllers)
+- (void)setLeaderboardDelegate:(id)delegate;
+- (void)setAchievementDelegate:(id)delegate;
+- (void)setGameCenterDelegate:(id)delegate;
+- (id)gameCenterDelegate;
+- (void)setLeaderboardIdentifier:(NSString *)identifier;
+- (NSString *)leaderboardCategory;
+- (int)viewState;
+- (void)viewWillAppear:(BOOL)animated;
+- (void)viewWillDisappear:(BOOL)animated;
+@end
+
+static id finished_controllers[4];
+static int finished_count;
+
+@interface GameCenterDelegate : NSObject
+@end
+@implementation GameCenterDelegate
+- (void)leaderboardViewControllerDidFinish:(id)controller {
+  finished_controllers[finished_count++ & 3] = controller;
+}
+- (void)achievementViewControllerDidFinish:(id)controller {
+  finished_controllers[finished_count++ & 3] = controller;
+}
+- (void)gameCenterViewControllerDidFinish:(id)controller {
+  finished_controllers[finished_count++ & 3] = controller;
+}
+@end
+
+int test_GKViewControllers(void) {
+  id delegate = [GameCenterDelegate new];
+  id controllers[3] = {
+      [NSClassFromString(@"GKLeaderboardViewController") new],
+      [NSClassFromString(@"GKAchievementViewController") new],
+      [NSClassFromString(@"GKGameCenterViewController") new],
+  };
+  if (!controllers[0] || !controllers[1] || !controllers[2])
+    return -1;
+  [controllers[0] setLeaderboardDelegate:delegate];
+  [controllers[1] setAchievementDelegate:delegate];
+  [controllers[2] setGameCenterDelegate:delegate];
+  // GKGameCenterViewControllerStateDefault
+  if ([controllers[2] viewState] != -1 ||
+      [controllers[2] gameCenterDelegate] != delegate)
+    return -2;
+  [controllers[2] setLeaderboardIdentifier:@"board"];
+  if (![[controllers[2] leaderboardCategory] isEqual:@"board"])
+    return -3;
+  for (int i = 0; i < 3; i++) {
+    finished_count = 0;
+    [controllers[i] viewWillAppear:NO];
+    if (finished_count)
+      return -4;
+    for (int j = 0; j < 50 && !finished_count; j++)
+      [[NSRunLoop mainRunLoop]
+             runMode:NSDefaultRunLoopMode
+          beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    if (finished_count != 1 || finished_controllers[0] != controllers[i])
+      return -5 - i;
+    [controllers[i] viewWillDisappear:NO];
+    [controllers[i] release];
+  }
+  [delegate release];
+  return 0;
 }

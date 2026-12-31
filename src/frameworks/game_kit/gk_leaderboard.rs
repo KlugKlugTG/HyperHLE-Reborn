@@ -18,6 +18,7 @@ use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
+use crate::Environment;
 
 pub type GKLeaderboardTimeScope = NSInteger;
 pub const GKLeaderboardTimeScopeToday: GKLeaderboardTimeScope = 0;
@@ -55,6 +56,38 @@ impl Default for GKLeaderboardHostObject {
             local_player_score: nil,
         }
     }
+}
+
+fn default_leaderboard_key() -> String {
+    format!("default_leaderboard:{}", achievements::current_game())
+}
+
+/// The one that the game has chosen, or else the first one.
+pub fn default_leaderboard() -> Option<String> {
+    let chosen = achievements::with_store(|store| store.meta(&default_leaderboard_key()));
+    chosen
+        .flatten()
+        .or_else(|| definitions().into_iter().next().map(|board| board.id))
+}
+
+pub fn set_default_leaderboard(
+    env: &mut Environment,
+    category: id, // NSString*
+    handler: id,  // NSError*
+) {
+    let mut error = callbacks::authentication_error(env);
+    if category == nil {
+        error = callbacks::error(
+            env,
+            callbacks::GKErrorInvalidParameter,
+            "There is no leaderboard without a name.",
+        );
+    }
+    if error == nil {
+        let category = ns_string::to_rust_string(env, category);
+        achievements::with_store(|store| store.set_meta(&default_leaderboard_key(), &category));
+    }
+    call_later(env, handler, [error, nil, nil]);
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -108,10 +141,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     call_later(env, handler, [boards, nil, nil]);
 }
 
-+ (())setDefaultLeaderboard:(id)_category // NSString*
++ (())setDefaultLeaderboard:(id)category // NSString*
       withCompletionHandler:(id)handler { // NSError*
-    let error = callbacks::authentication_error(env);
-    call_later(env, handler, [error, nil, nil]);
+    set_default_leaderboard(env, category, handler);
 }
 
 - (id)init {

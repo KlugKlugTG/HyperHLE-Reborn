@@ -441,6 +441,47 @@ impl ClassHostObject {
     }
 }
 
+/// Whether a class seems to be from one of various third-party advertising or
+/// social network SDKs, and is replaced by a [FakeClass].
+fn is_third_party_sdk_class(name: &str) -> bool {
+    name.starts_with("AdMob")
+    || name.starts_with("AltAds")
+    || name.starts_with("Mobclix")
+    // Note: the Facebook SDK namespace ("FB…") is deliberately *not*
+    // substituted here. Classes handled by this function come from the
+    // app's own binary, so a bundled Facebook SDK (e.g. the 3.x SDK inside
+    // Subway Surfers 1.11.0) has real, working code. Faking it turns
+    // `+[FBSession activeSession]` into nil, the app's `FacebookSession`
+    // wrapper then dereferences it, Unity throws, and mono ends up in its
+    // internal `g_assert_not_reached` trap. Classes that are only *looked
+    // up* and never shipped with the app are still faked by `link_class`.
+    || name.starts_with("Flurry")
+    // Only the classes of the library itself. Games have classes of their
+    // own, like `OpenFeintLeaderboardDelegate`, that call it.
+    // <https://github.com/marmalade/openfeint>
+    || matches!(name, "OpenFeint" | "OpenFeintGameCenter")
+    || name.starts_with("Tapjoy")
+    || name.starts_with("UA")
+    || name.starts_with("GAD")
+    || name.starts_with("RevMob")
+    || name.starts_with("iSimulate")
+    || name.starts_with("ALSdk") // AppLovin SDK
+    || name.starts_with("ALAd")  // AppLovin ads
+    || name.starts_with("ALEvent") // AppLovin events
+    || name.starts_with("ALIncentivized") // AppLovin incentivized ads
+    || name.starts_with("ALTargeting") // AppLovin targeting
+    || name.starts_with("ALPrivacy")
+    // AppLovin privacy settings
+    || name.starts_with("Everyplay")
+    // Everyplay gameplay video-recording SDK. Its capture proxy hooks the
+    // GL context and installs a CCGLView frame-completion handler that
+    // re-renders every frame through APPLE fence sync objects. Under
+    // touchHLE that handler spins forever inside -[CCGLView presentFrame],
+    // so the game never gets past its first frame. Recording is optional,
+    // so faking the whole Everyplay class namespace (messages behave as if
+    // sent to nil) disables capture and lets the game run.
+}
+
 /// Decide whether a certain class/metaclass pair from the guest app should use
 /// fake class host objects and return the substitutions if so.
 fn substitute_classes(
@@ -459,43 +500,7 @@ fn substitute_classes(
     let Ok(name) = mem.cstr_at_utf8(name) else {
         return None;
     };
-    // Substitute classes that seem to be from various third-party advertising
-    // or social network SDKs.
-    if !(
-        name.starts_with("AdMob")
-        || name.starts_with("AltAds")
-        || name.starts_with("Mobclix")
-        // Note: the Facebook SDK namespace ("FB…") is deliberately *not*
-        // substituted here. Classes handled by this function come from the
-        // app's own binary, so a bundled Facebook SDK (e.g. the 3.x SDK inside
-        // Subway Surfers 1.11.0) has real, working code. Faking it turns
-        // `+[FBSession activeSession]` into nil, the app's `FacebookSession`
-        // wrapper then dereferences it, Unity throws, and mono ends up in its
-        // internal `g_assert_not_reached` trap. Classes that are only *looked
-        // up* and never shipped with the app are still faked by `link_class`.
-        || name.starts_with("Flurry")
-        || name.starts_with("OpenFeint")
-        || name.starts_with("Tapjoy")
-        || name.starts_with("UA")
-        || name.starts_with("GAD")
-        || name.starts_with("RevMob")
-        || name.starts_with("iSimulate")
-        || name.starts_with("ALSdk") // AppLovin SDK
-        || name.starts_with("ALAd")  // AppLovin ads
-        || name.starts_with("ALEvent") // AppLovin events
-        || name.starts_with("ALIncentivized") // AppLovin incentivized ads
-        || name.starts_with("ALTargeting") // AppLovin targeting
-        || name.starts_with("ALPrivacy")
-        // AppLovin privacy settings
-        || name.starts_with("Everyplay")
-        // Everyplay gameplay video-recording SDK. Its capture proxy hooks the
-        // GL context and installs a CCGLView frame-completion handler that
-        // re-renders every frame through APPLE fence sync objects. Under
-        // touchHLE that handler spins forever inside -[CCGLView presentFrame],
-        // so the game never gets past its first frame. Recording is optional,
-        // so faking the whole Everyplay class namespace (messages behave as if
-        // sent to nil) disables capture and lets the game run.
-    )
+    if !is_third_party_sdk_class(name)
     // <-- ДОБАВЛЕНО ЗДЕСЬ
     {
         // TODO : try to remove when sqlite3 is supported.
@@ -4104,5 +4109,15 @@ mod class_registration_tests {
         assert_eq!(mem.read(buffer + 2), nil);
         assert!(copy_list_to_guest::<_, true>(&mut mem, &classes[..0], out_count).is_null());
         assert_eq!(mem.read(out_count), 0);
+    }
+
+    #[test]
+    fn classes_of_games_that_use_openfeint_are_kept() {
+        assert!(is_third_party_sdk_class("OpenFeint"));
+        assert!(is_third_party_sdk_class("OpenFeintGameCenter"));
+        // In Fruit Ninja, it passes the scores on.
+        assert!(!is_third_party_sdk_class("OpenFeintLeaderboardDelegate"));
+        assert!(!is_third_party_sdk_class("OFHighScoreService"));
+        assert!(is_third_party_sdk_class("FlurryAPI"));
     }
 }

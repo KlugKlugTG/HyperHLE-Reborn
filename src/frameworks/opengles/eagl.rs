@@ -40,6 +40,61 @@ pub fn presented_frames() -> u64 {
     FRAME_COUNTER.load(Ordering::Relaxed)
 }
 
+/// A frame that was presented without composition.
+pub(super) struct DirectPresent {
+    context: id,
+    renderbuffer: GLuint,
+    drawable: id,
+    options: EaglPresentOptions,
+    context_token: usize,
+}
+
+/// Whether the app hasn't presented a frame for so long that HyperHLE has to
+/// draw its own menus on top of the last one. Games that wait for a menu would
+/// otherwise not show it: e.g. Fruit Ninja stops rendering in
+/// `-dashboardWillAppear`.
+pub fn is_idle(env: &Environment) -> bool {
+    let last = env.framework_state.opengles.last_present_by_app;
+    last.is_some_and(|last| last.elapsed() >= Duration::from_millis(100))
+}
+
+/// Presents the app's last frame again.
+pub fn present_last_frame_again(env: &mut Environment) {
+    let Some(last) = &env.framework_state.opengles.last_direct_present else {
+        return;
+    };
+    let &DirectPresent {
+        context,
+        renderbuffer,
+        drawable,
+        options,
+        context_token,
+        ..
+    } = last;
+    let is_bound = env
+        .objc
+        .borrow::<EAGLContextHostObject>(context)
+        .renderbuffer_drawable_bindings
+        .borrow()
+        .get(&renderbuffer)
+        == Some(&drawable);
+    if !is_bound {
+        env.framework_state.opengles.last_direct_present = None;
+        return;
+    }
+    // It may have been presented by another thread.
+    let thread = env.current_thread;
+    let opengles = &mut env.framework_state.opengles;
+    let old = opengles
+        .current_ctx_for_thread(thread)
+        .replace(context);
+    unsafe {
+        present_renderbuffer(env, renderbuffer, drawable, options, context_token);
+    }
+    let opengles = &mut env.framework_state.opengles;
+    *opengles.current_ctx_for_thread(thread) = old;
+}
+
 #[derive(Copy, Clone)]
 struct EaglPresentOptions {
     trace_gl_errors: bool,
@@ -1006,6 +1061,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
+    let last = &mut env.framework_state.opengles.last_direct_present;
+    if last.as_ref().is_some_and(|last| last.context == this) {
+        *last = None;
+    }
     let group = detach_sharegroup(&mut env.objc, this);
     let (resource_group_token, drawables) = {
         let host_obj = env.objc.borrow_mut::<EAGLContextHostObject>(this);
@@ -1655,6 +1714,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if bypass_composition {
+        env.framework_state.opengles.last_present_by_app = Some(Instant::now());
         // Decide between presenting on the GPU (copy the renderbuffer into a
         // texture and draw it into the window — cheap) and reading the frame
         // back to RAM and pushing it through the compositor (a full pipeline
@@ -1745,6 +1805,13 @@ pub const CLASSES: ClassExports = objc_classes! {
             unsafe {
                 let context_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token.get();
                 present_renderbuffer(env, renderbuffer, drawable, options, context_token);
+                env.framework_state.opengles.last_direct_present = Some(DirectPresent {
+                    context: this,
+                    renderbuffer,
+                    drawable,
+                    options,
+                    context_token,
+                });
             }
         }
     } else {
@@ -2999,6 +3066,7 @@ unsafe fn present_renderbuffer_es2(
     crate::trainer_ui::draw_es2(gles, viewport, context_token);
     crate::quick_menu::draw_es2(gles, viewport, context_token);
     crate::button_bind::draw_es2(gles, viewport, context_token);
+    crate::achievements::dashboard::draw_es2(gles, viewport, context_token);
     crate::achievements::banner::draw_es2(gles, viewport, context_token);
 
     // Optional: virtual cursor.

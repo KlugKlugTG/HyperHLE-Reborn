@@ -1241,7 +1241,12 @@ fn send_to_disabled_class(
     is_metaclass: bool,
 ) {
     let sel_name = selector.as_str(&env.mem).to_owned();
-    crate::achievements::sdk::note_disabled_class_message(env, &class_name, &sel_name);
+    crate::achievements::sdk::note_disabled_class_message(
+        env,
+        &class_name,
+        is_metaclass,
+        &sel_name,
+    );
     if let Some(result) =
         fake_openfeint_should_autorotate(env, &class_name, is_metaclass, &sel_name)
     {

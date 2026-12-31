@@ -187,6 +187,11 @@ impl TrainerUi {
 static UI: Mutex<TrainerUi> = Mutex::new(TrainerUi::new());
 static HARDWARE_ENABLED: AtomicBool = AtomicBool::new(true);
 
+/// Whether its panel is on the screen.
+pub fn is_open() -> bool {
+    UI.lock().is_ok_and(|ui| ui.enabled && ui.open)
+}
+
 /// Master switch. The trainer is disabled by default; `--trainer` opts in
 /// and `--no-trainer` forces it off again.
 pub fn set_hardware_enabled(enabled: bool) {

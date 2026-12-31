@@ -5,6 +5,7 @@
  */
 //! `GKLocalPlayer`.
 
+use super::{callbacks, gk_leaderboard};
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::foundation::ns_string;
@@ -207,40 +208,32 @@ pub const CLASSES: ClassExports = objc_classes! {
     player
 }
 
-// MARK: - Score / achievement convenience (class-level)
+// MARK: - Default leaderboard
 
-// Apple reference (iOS 7+):
-// <https://developer.apple.com/documentation/gamekit/gklocalplayer/1521031-setdefaultleaderboardidentifier>
-// "The completion handler is called with a nil error if the
-//  identifier was set, or an NSError if the request failed."
-//
-// touchHLE has no Game Center connectivity, so the request always
-// fails with `GKErrorNotAuthenticated`. We still invoke the
-// completion handler so the caller can proceed.
-+ (())setDefaultLeaderboardIdentifier:(id)_identifier
-               withCompletionHandler:(id)handler {
-    let error = make_not_authenticated_error(env);
-    invoke_error_block(env, handler, error);
-}
-
-// Apple reference (iOS 7+):
-// <https://developer.apple.com/documentation/gamekit/gklocalplayer/1521090-loaddefaultleaderboardidentifier>
-// "If the default leaderboard identifier was loaded successfully,
-//  this block receives a string. […] Otherwise the error parameter
-//  contains an NSError describing the failure."
-//
-// The completion block signature is
-//   void (^)(NSString *leaderboardIdentifier, NSError *error)
-// which is the same ABI as `void (^)(id, id)`.
-+ (())loadDefaultLeaderboardIdentifierWithCompletionHandler:(id)handler {
-    let Some(invoke) = block_invoke(env, handler) else {
-        return;
+// The names since iOS 6 and since iOS 7. `GKLocalPlayer.h` of the OS X SDKs:
+// https://github.com/phracker/MacOSX-SDKs
+- (())loadDefaultLeaderboardCategoryIDWithCompletionHandler:(id)handler {
+    // NSString*, NSError*
+    let error = callbacks::authentication_error(env);
+    let identifier = match gk_leaderboard::default_leaderboard() {
+        Some(identifier) if error == nil => {
+            let identifier = ns_string::from_rust_string(env, identifier);
+            autorelease(env, identifier)
+        }
+        _ => nil,
     };
-    let block_arg: ConstVoidPtr = Ptr::from_bits(handler.to_bits()).cast_const();
-    let error = make_not_authenticated_error(env);
-    <GuestFunction as CallFromHost<(), (ConstVoidPtr, id, id)>>::call_from_host(
-        &invoke, env, (block_arg, nil, error),
-    );
+    callbacks::call_later(env, handler, [identifier, error, nil]);
+}
+- (())setDefaultLeaderboardCategoryID:(id)identifier // NSString*
+                    completionHandler:(id)handler { // NSError*
+    gk_leaderboard::set_default_leaderboard(env, identifier, handler);
+}
+- (())loadDefaultLeaderboardIdentifierWithCompletionHandler:(id)handler {
+    msg![env; this loadDefaultLeaderboardCategoryIDWithCompletionHandler:handler]
+}
+- (())setDefaultLeaderboardIdentifier:(id)identifier // NSString*
+                    completionHandler:(id)handler { // NSError*
+    gk_leaderboard::set_default_leaderboard(env, identifier, handler);
 }
 
 // MARK: - Init / dealloc

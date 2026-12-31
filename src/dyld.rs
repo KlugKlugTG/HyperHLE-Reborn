@@ -696,6 +696,7 @@ impl Dyld {
         assert!(self.return_to_host_routine.is_none());
         assert!(self.thread_exit_routine.is_none());
         self.register_guest_cxxabi_exports(bins);
+        crate::achievements::gameloft::install(self, bins, mem);
         for dep in bins.iter().flat_map(|bin| &bin.dynamic_libraries) {
             if let Some(lib) = HostDylib::for_path(dep) {
                 if !bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
@@ -1859,6 +1860,14 @@ impl Dyld {
         self.leaf_calls.push(leaf_calls::classify(symbol));
     }
 
+    /// Links a host function without creating a guest function that calls it.
+    /// Returns the number for an `svc` that does.
+    pub(crate) fn register_host_function(&mut self, symbol: &'static str, f: HostFunction) -> u32 {
+        let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+        self.push_host_function(symbol, f);
+        idx + Self::SVC_LINKED_FUNCTIONS_BASE
+    }
+
     /// If `svc` calls a host function that can run without leaving the JIT,
     /// return the function, its symbol and the conditions for doing so.
     #[inline]
@@ -2356,10 +2365,7 @@ impl Dyld {
         f: HostFunction,
         slot: Option<u32>,
     ) -> GuestFunction {
-        // Allocate an SVC ID for this host function
-        let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
-        let svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
-        self.push_host_function(symbol, f);
+        let svc = self.register_host_function(symbol, f);
 
         // Create guest function to call this host function
         let prefix = self.guest_function_prefix(mem, symbol);

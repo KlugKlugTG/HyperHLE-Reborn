@@ -604,6 +604,13 @@ Other options:
         Enable or disable the in-game memory trainer overlay. The trainer
         is disabled by default; --trainer opts in.
 
+    --achievement-server=https://...
+        The server that the "Account" page of the achievements signs in to
+        ("Achievements" in the graphical settings screen or in the quick
+        menu). An address that was pasted there comes first. Without an
+        account, nothing is ever sent anywhere and everything stays on this
+        device.
+
     --a8-money
         Make cars and upgrades free in Asphalt 8 1.0.0 (ARMv7). Race
         rewards still earn credits. This option is off by default.
