@@ -32,7 +32,7 @@
     // Account numbers at GitHub, from https://api.github.com/users/NAME
     "OWNER_GITHUB_ID": "",
     "ADMIN_GITHUB_IDS": "236117407,132895841",
-    "GITHUB_CLIENT_ID": "",
+    "GITHUB_CLIENT_ID": "Ov23li1EPdT6gLFoWCSt",
     // "name/repository", a private one.
     "BACKUP_REPOSITORY": ""
   }
