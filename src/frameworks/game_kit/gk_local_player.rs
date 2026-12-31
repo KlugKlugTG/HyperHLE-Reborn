@@ -163,7 +163,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
-@implementation GKLocalPlayer: NSObject
+@implementation GKLocalPlayer: GKPlayer
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<GKLocalPlayerHostObject>::default();
@@ -188,8 +188,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         env,
         "GKLocalPlayer:touchHLE".to_string(),
     );
-    let alias   = ns_string::from_rust_string(env, "Player".to_string());
-    let display = ns_string::from_rust_string(env, "Player".to_string());
+    let name = crate::achievements::with_store(|store| store.profile())
+        .map_or_else(|| "Player".to_string(), |profile| profile.name);
+    let alias   = ns_string::from_rust_string(env, name.clone());
+    let display = ns_string::from_rust_string(env, name);
     let friends = msg_class![env; NSArray new];
 
     {

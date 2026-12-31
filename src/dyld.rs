@@ -730,6 +730,7 @@ impl Dyld {
             objc.register_bin_categories(bin, mem);
             ns_string::register_constant_strings(bin, mem, objc);
         }
+        crate::achievements::sdk::install(objc, mem);
 
         // The `std::__throw_*` helpers in the bundled libstdc++ dylib are
         // `noreturn` — they construct and throw a C++ exception. touchHLE

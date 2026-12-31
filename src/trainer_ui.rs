@@ -1014,7 +1014,7 @@ unsafe fn build_atlas(gles: &mut dyn GLES) -> Option<Atlas> {
         cell.draw_w = dims.0 as f32;
         cell.draw_h = dims.1 as f32;
     }
-    let tex = upload_atlas_texture(gles, &bitmap, atlas_w, atlas_h);
+    let tex = upload_texture(gles, &bitmap, atlas_w, atlas_h);
     Some(Atlas {
         tex,
         height: cell_h,
@@ -1038,13 +1038,14 @@ unsafe fn atlas_for_context<'a>(
     // A name can refer to an unrelated texture in a different context.
     // Only check its validity after looking up the owning context.
     if gles.IsTexture(atlas.tex) == gles11::FALSE {
-        atlas.tex = upload_atlas_texture(gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h);
+        atlas.tex = upload_texture(gles, &atlas.bitmap, atlas.atlas_w, atlas.atlas_h);
     }
     Some(atlas)
 }
 
 /// Create and fill a texture from raw RGBA atlas pixels.
-unsafe fn upload_atlas_texture(
+/// Makes a texture with the given RGBA pixels (straight alpha).
+pub unsafe fn upload_texture(
     gles: &mut dyn GLES,
     bitmap: &[u8],
     atlas_w: usize,
@@ -1216,6 +1217,28 @@ pub unsafe fn draw_es2(
         return;
     };
     render_es2(gles, viewport, &quads);
+}
+
+/// Draws a whole texture into `rect` on a fixed-function present path.
+pub unsafe fn draw_texture(
+    gles: &mut dyn GLES,
+    viewport: (u32, u32, u32, u32),
+    texture: GLuint,
+    rect: (f32, f32, f32, f32),
+) {
+    let quad = Quad {
+        tex: texture,
+        x: rect.0,
+        y: rect.1,
+        w: rect.2,
+        h: rect.3,
+        u0: 0.0,
+        v0: 0.0,
+        u1: 1.0,
+        v1: 1.0,
+        col: (1.0, 1.0, 1.0, 1.0),
+    };
+    render_gles1(gles, viewport, &[quad]);
 }
 
 pub unsafe fn draw_texture_es2(

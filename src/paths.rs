@@ -198,6 +198,13 @@ pub const SANDBOX_DIR: &str = "HyperHLE_sandbox";
 /// Name of the directory where redirected/exported SQLite databases live.
 pub const SQLITE_DIR: &str = "HyperHLE_sqlite";
 
+/// The player's achievements, scores and statistics (see
+/// `crate::achievements`).
+pub const ACHIEVEMENTS_FILE: &str = "HyperHLE_achievements.sqlite3";
+
+/// Titles of achievements, from the community's database.
+pub const ACHIEVEMENT_DATA_DIR: &str = "HyperHLE_achievement_data";
+
 /// Name of the directory where HyperHLE will store IMG_####.PNG files saved to
 /// the Photo Album.
 pub const PHOTO_ALBUM_DIR: &str = "DCIM/100APPLE";

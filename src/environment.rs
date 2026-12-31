@@ -1133,6 +1133,7 @@ impl Environment {
         env.guest_clock.set_speed(env.options.game_speed);
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
         env.set_tpidruro_for_current_thread();
+        crate::achievements::start(&mut env);
         // Seed the in-game quick menu with what the app was actually launched
         // with, so its panel starts from the real state rather than defaults.
         crate::quick_menu::init(

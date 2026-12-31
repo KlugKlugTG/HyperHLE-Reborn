@@ -661,7 +661,7 @@ fn convert_line_break_mode(ui_mode: UILineBreakMode) -> WrapMode {
 /// Returns `true` if the codepoint belongs to one of the CJK (Chinese,
 /// Japanese, Korean) Unicode blocks that the bundled Latin/serif fonts can't
 /// render and which require the Noto Sans CJK fallback.
-fn is_cjk_char(c: u32) -> bool {
+pub(crate) fn is_cjk_char(c: u32) -> bool {
     (0x2E80..=0x2FFF).contains(&c)
         || (0x3000..=0x30FF).contains(&c)
         || (0x3100..=0x312F).contains(&c)

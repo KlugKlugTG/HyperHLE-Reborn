@@ -899,7 +899,9 @@ fn objc_msgSend_inner(
                         // rather than Rust types, and should probably
                         // warn rather than panicking,
                         // because apps might rely on type punning.
-                        if let Some((sent_type_id, sent_type_desc)) = message_type_info {
+                        if let Some((sent_type_id, sent_type_desc)) =
+                            message_type_info.filter(|_| !host_imp.replaces_guest_method())
+                        {
                             let (expected_type_id, expected_type_desc) = host_imp.type_info();
                             if sent_type_id != expected_type_id {
                                 let msg = format!(
@@ -1239,6 +1241,7 @@ fn send_to_disabled_class(
     is_metaclass: bool,
 ) {
     let sel_name = selector.as_str(&env.mem).to_owned();
+    crate::achievements::sdk::note_disabled_class_message(env, &class_name, &sel_name);
     if let Some(result) =
         fake_openfeint_should_autorotate(env, &class_name, is_metaclass, &sel_name)
     {

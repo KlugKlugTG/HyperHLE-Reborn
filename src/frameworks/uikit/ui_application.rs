@@ -1272,6 +1272,7 @@ pub(crate) fn prepare_for_termination(env: &mut Environment) {
         // Last, because apps save their state in the callbacks above.
         ns_user_defaults::synchronize_all(env);
     };
+    crate::achievements::stop();
 }
 
 pub(super) fn exit(env: &mut Environment) {

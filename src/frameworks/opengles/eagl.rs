@@ -2999,6 +2999,7 @@ unsafe fn present_renderbuffer_es2(
     crate::trainer_ui::draw_es2(gles, viewport, context_token);
     crate::quick_menu::draw_es2(gles, viewport, context_token);
     crate::button_bind::draw_es2(gles, viewport, context_token);
+    crate::achievements::banner::draw_es2(gles, viewport, context_token);
 
     // Optional: virtual cursor.
     if let Some((cx, cy, pressed)) = virtual_cursor_visible_at {

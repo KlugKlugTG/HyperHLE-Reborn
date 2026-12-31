@@ -453,7 +453,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         }
     }
 
-    if !force {
+    // The banner moves although nothing in the app changes.
+    if !force && !crate::achievements::banner::is_active() {
         if let Some(scene) = snapshot_scene(env) {
             if env
                 .framework_state

@@ -46,6 +46,11 @@ pub trait HostIMP: CallFromGuest {
     /// Objective-C type encoding of the method. Variable arguments don't have
     /// one.
     fn type_encoding(&self) -> String;
+    /// Whether this continues with a method of the app, whose Rust type isn't
+    /// known. See `crate::achievements::sdk`.
+    fn replaces_guest_method(&self) -> bool {
+        false
+    }
 }
 
 macro_rules! impl_HostIMP {
@@ -227,6 +232,46 @@ impl ClassHostObject {
 }
 
 impl ObjC {
+    /// Replaces methods that a class from the app implements itself. `replace`
+    /// gets the selector and the implementation. Returns how many methods it
+    /// replaced.
+    pub fn replace_guest_methods(
+        &mut self,
+        class_name: &str,
+        is_class_method: bool,
+        mem: &Mem,
+        mut replace: impl FnMut(&str, GuestIMP) -> Option<IMP>,
+    ) -> usize {
+        let Some(&class) = self.classes.get(class_name) else {
+            return 0;
+        };
+        let class = if is_class_method {
+            Self::read_isa(class, mem)
+        } else {
+            class
+        };
+        let is_real = self
+            .get_host_object(class)
+            .is_some_and(|host| host.as_any().is::<ClassHostObject>());
+        if !is_real {
+            return 0;
+        }
+        let host = self.borrow_mut::<ClassHostObject>(class);
+        if host.is_inert {
+            return 0;
+        }
+        let mut count = 0;
+        for (selector, imp) in &mut host.methods {
+            if let IMP::Guest(original) = *imp {
+                if let Some(new) = replace(selector.as_str(mem), original) {
+                    *imp = new;
+                    count += 1;
+                }
+            }
+        }
+        count
+    }
+
     /// Checks if the provided class has a method in its class chain
     /// (that is to say, objects of the given class respond to a
     /// selector).
@@ -292,8 +337,8 @@ impl ObjC {
     /// The Rust signature of the method that actually handles this selector.
     pub(crate) fn class_get_host_method_type(&self, class: Class, sel: SEL) -> Option<TypeId> {
         match self.class_get_method_implementation(class, sel)? {
-            IMP::Host(imp) => Some(imp.type_info().0),
-            IMP::Guest(_) => None,
+            IMP::Host(imp) if !imp.replaces_guest_method() => Some(imp.type_info().0),
+            _ => None,
         }
     }
 

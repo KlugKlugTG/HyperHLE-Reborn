@@ -2749,6 +2749,9 @@ static int test_UIColor_equality(void) {
 int test_AutoreleasePool(void);    // AutoReleasePoolTest.m
 int test_CGAffineTransform(void);  // CGAffineTransform.c
 int test_RespondsToSelector(void); // RespondsToSelector.m
+int test_GKAchievement(void);             // AchievementTests.m
+int test_GKScore_and_GKLeaderboard(void); // AchievementTests.m
+int test_achievement_libraries(void);     // AchievementTests.m
 int test_message_forwarding(void);        // MessageForwarding.m
 int test_NSProxy_grabs_invocations(void); // MessageForwarding.m
 int test_dynamic_method_resolution(void); // MessageForwarding.m
@@ -11824,6 +11827,9 @@ struct {
     FUNC_DEF(test_dlopen_handle_lifetime_and_constants),
     FUNC_DEF(test_core_surface_buffer),
     FUNC_DEF(test_state_of_uikit_superclasses),
+    FUNC_DEF(test_GKAchievement),
+    FUNC_DEF(test_GKScore_and_GKLeaderboard),
+    FUNC_DEF(test_achievement_libraries),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
     FUNC_DEF(test_UIImage_failedInitialization),

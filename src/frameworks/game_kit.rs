@@ -6,13 +6,15 @@
  */
 //! GameKit framework.
 //!
+//! Game Center's achievements and leaderboards are stored on this device, by
+//! [crate::achievements]. Apple's servers aren't used.
+//!
 //! Some features of this framework are only in iOS 4.1+, but some games (like
 //! "Cut the Rope") may use it to check for game center availability with
 //! a `respondsToSelector:` call to some objects of this framework.
-//!
-//! Thus, we need to provide some stubs in order to not crash on that call.
 
 pub mod ad_banner_view;
+pub mod callbacks;
 pub mod fb_session;
 pub mod gk_achievement;
 pub mod gk_challenge_event_handler;
@@ -25,7 +27,6 @@ mod gk_session;
 mod gk_turn_based_event_handler;
 
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::mem::ConstVoidPtr;
 
 /// Apple GameKit framework — `GKError.h`. `GKErrorDomain` is the
 /// `NSError.domain` value used for every error reported by GameKit
@@ -46,6 +47,7 @@ pub const CONSTANTS: ConstantExports = &[
 /// Per-process state for the GameKit framework.
 #[derive(Default)]
 pub struct State {
+    callbacks: std::collections::VecDeque<callbacks::Pending>,
     pub local_player: gk_local_player::State,
     pub matchmaker: gk_matchmaker::State,
     pub challenge_event_handler: gk_challenge_event_handler::State,
@@ -57,6 +59,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     aliases: &[],
     class_exports: &[
         ad_banner_view::CLASSES,
+        callbacks::CLASSES,
         fb_session::CLASSES,
         gk_achievement::CLASSES,
         gk_challenge_event_handler::CLASSES,

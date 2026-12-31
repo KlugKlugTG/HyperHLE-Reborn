@@ -206,6 +206,36 @@ fn key_click() -> Vec<u8> {
         .collect()
 }
 
+/// Not a sound of iOS: the chime for [play_achievement_sound].
+const ACHIEVEMENT_CHIME: SystemSoundID = 0x4841_4348;
+
+/// Three rising notes of a small bell, synthesized for HyperHLE.
+fn achievement_chime() -> Vec<u8> {
+    let notes = [(0.0, 1046.5f32), (0.09, 1318.5), (0.18, 1568.0)];
+    (0..CLICK_RATE * 9 / 10)
+        .flat_map(|i| {
+            let t = i as f32 / CLICK_RATE as f32;
+            let level: f32 = notes
+                .iter()
+                .filter(|(start, _)| t >= *start)
+                .map(|(start, frequency)| {
+                    let t = t - start;
+                    let phase = 2.0 * std::f32::consts::PI * frequency * t;
+                    let attack = (t * 400.0).min(1.0);
+                    let bell = phase.sin() + 0.3 * (phase * 2.76).sin() * (-9.0 * t).exp();
+                    attack * bell * (-6.0 * t).exp()
+                })
+                .sum();
+            ((level * 5000.0) as i16).to_ne_bytes()
+        })
+        .collect()
+}
+
+/// Plays the sound of the banner for an unlocked achievement.
+pub fn play_achievement_sound(env: &mut Environment) {
+    AudioServicesPlaySystemSound(env, ACHIEVEMENT_CHIME);
+}
+
 fn AudioServicesCreateSystemSoundID(
     env: &mut Environment,
     in_file_url: CFURLRef,
@@ -341,6 +371,17 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
                 CLICK_RATE,
                 &key_click(),
                 &"Tock",
+            )
+        });
+    }
+    if in_system_sound_id == ACHIEVEMENT_CHIME {
+        state.system_sounds.entry(ACHIEVEMENT_CHIME).or_insert_with(|| {
+            upload_sound(
+                &context,
+                al::AL_FORMAT_MONO16,
+                CLICK_RATE,
+                &achievement_chime(),
+                &"achievement",
             )
         });
     }

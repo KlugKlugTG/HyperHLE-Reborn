@@ -220,6 +220,8 @@ pub unsafe fn present_frame(
     crate::quick_menu::draw(gles, viewport, context_token);
     // "Bind buttons" overlay (gamepad-to-touch markers and their menu).
     crate::button_bind::draw(gles, viewport, context_token);
+    // The banner for an unlocked achievement.
+    crate::achievements::banner::draw(gles, viewport, context_token);
 
     gles.ColorMask(gles11::TRUE, gles11::TRUE, gles11::TRUE, gles11::TRUE);
 }
