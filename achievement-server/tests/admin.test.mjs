@@ -292,7 +292,9 @@ test("what doesn't exist, and errors", async () => {
     await server.call("GET", "/players/%ff", undefined, { status: 404 });
     await server.call("GET", "/players/a%00b", undefined, { status: 404 });
     const alice = await server.person();
-    await alice.post("/posts", { text: "x".repeat(700_000) }, { status: 413 });
+    const headers = { "content-type": "application/json" };
+    await alice.tooLarge("POST", "/posts", { declared: 700_000, headers });
+    await alice.tooLarge("POST", "/posts", { size: 700_000, headers });
     const answer = await server.raw("GET", "/v1/server");
     assert.equal(answer.headers.get("cache-control"), "no-store");
     assert.equal(answer.headers.get("x-content-type-options"), "nosniff");

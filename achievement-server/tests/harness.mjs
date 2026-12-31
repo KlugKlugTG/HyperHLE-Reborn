@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
+import { request } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -110,6 +111,35 @@ class Server {
         }
         return answer;
     }
+    /** The server refuses what is too large without reading the rest, and the
+     * runtime closes the connection then. The others must not use it any more,
+     * so this has one of its own. `declared` is the size that it promises,
+     * otherwise `size` bytes are sent without saying how many there will be. */
+    async tooLarge(method, path, { declared, size = 0, headers = {} }) {
+        const url = new URL(`/v1${path}`, await this.mf.ready);
+        const { status, text } = await new Promise((resolve, reject) => {
+            const length = declared === undefined ? {} : { "content-length": declared };
+            const sent = request(url, { method, agent: false, headers: { ...headers, ...length } });
+            sent.setTimeout(20_000, () => sent.destroy(new Error("no answer")));
+            sent.on("error", reject);
+            sent.on("response", async (answer) => {
+                try {
+                    let text = "";
+                    for await (const part of answer) text += part;
+                    resolve({ status: answer.statusCode, text });
+                } catch (error) {
+                    reject(error);
+                } finally {
+                    sent.destroy();
+                }
+            });
+            // It never ends: the server has to answer before.
+            if (size) sent.write(Buffer.alloc(size, 32));
+            else sent.flushHeaders();
+        });
+        assert.equal(status, 413, text);
+        assert.equal(JSON.parse(text).error, "too_large");
+    }
     async call(method, path, body, options = {}) {
         const answer = await this.raw(method, `/v1${path}`, { body, ...options });
         return answer.status === 204 ? undefined : answer.json();
@@ -163,6 +193,11 @@ export class Person {
     post = (path, body = {}, options = {}) => this.request("POST", path, body, options);
     put = (path, body = {}, options = {}) => this.request("PUT", path, body, options);
     patch = (path, body = {}, options = {}) => this.request("PATCH", path, body, options);
+
+    tooLarge(method, path, options) {
+        const headers = { authorization: `Bearer ${this.token}`, ...options.headers };
+        return this.server.tooLarge(method, path, { ...options, headers });
+    }
 
     get key() {
         return keyOf(this.password, this.salt);

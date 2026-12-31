@@ -312,7 +312,10 @@ test("pictures", async () => {
     ]) {
         await send(bad, 400);
     }
-    await send(webp(8, 8, 300 * 1024), 413);
+    const type = { "content-type": "image/webp" };
+    const maximum = 300 * 1024;
+    await alice.tooLarge("PUT", "/account/avatar", { declared: maximum + 1, headers: type });
+    await alice.tooLarge("PUT", "/account/avatar", { size: maximum + 1, headers: type });
     await alice.delete("/account/avatar");
     assert.equal((await alice.get("/account")).avatar, null);
 });
