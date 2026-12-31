@@ -2016,9 +2016,7 @@ fn pump_input_callback(env: &mut Environment, audio_unit: AudioUnit) {
     }
     let format = unit.mic_stream_format.unwrap_or(unit.global_stream_format);
     let sample_rate = audio_unit_render_sample_rate(&format, hardware_rate);
-    // The app sized its buffers from this limit.
-    let frames =
-        ((io_duration * sample_rate) as u32).clamp(64, unit.maximum_frames_per_slice.max(64));
+    let frames = frames_per_slice(io_duration, sample_rate, unit.maximum_frames_per_slice);
     let last = *unit.last_input_time.get_or_insert(now);
     let (slices, covered) = due_input_slices(now.duration_since(last), frames, sample_rate);
     if slices == 0 {
@@ -2160,13 +2158,12 @@ fn render_audio_unit_buses(
     };
 
     // Готовим план: список
-    // (bus_id, callback, al_source, last_render_time, fmt, sr, has_in_fmt,
+    // (bus_id, callback, al_source, fmt, sr, has_in_fmt,
     //  sample_time).
     let plan: Vec<(
         u32,
         AURenderCallbackStruct,
         ALuint,
-        Instant,
         AudioStreamBasicDescription,
         f64,
         bool,
@@ -2206,7 +2203,7 @@ fn render_audio_unit_buses(
         };
         let mut v = Vec::new();
         for (bus_id, bus) in obj.mixer_buses.iter() {
-            let (Some(cb), Some(src), Some(last)) =
+            let (Some(cb), Some(src), Some(_)) =
                 (bus.render_callback, bus.al_source, bus.last_render_time)
             else {
                 continue;
@@ -2224,10 +2221,14 @@ fn render_audio_unit_buses(
                     }
                 });
             let bus_sr = audio_unit_render_sample_rate(&fmt, hardware_sr);
-            v.push((*bus_id, cb, src, last, fmt, bus_sr, has_in_fmt, bus.sample_time));
+            v.push((*bus_id, cb, src, fmt, bus_sr, has_in_fmt, bus.sample_time));
         }
         v
     };
+    let maximum_frames = audio_components::State::get(&mut env.framework_state)
+        .audio_component_instances
+        .get(&audio_unit)
+        .map_or(0, |unit| unit.maximum_frames_per_slice);
     if plan.is_empty() {
         return;
     }
@@ -2242,7 +2243,6 @@ fn render_audio_unit_buses(
         bus_id,
         callback,
         al_source,
-        last_render_time,
         fmt,
         bus_sr,
         has_in_fmt,
@@ -2270,17 +2270,12 @@ fn render_audio_unit_buses(
                 context.GetSourcei(al_source, AL_BUFFERS_PROCESSED, &mut processed);
             }
         }
-        let elapsed = now.duration_since(last_render_time);
-        let nominal_frames = ((env
+        let io_duration = env
             .framework_state
             .audio_toolbox
             .audio_session
-            .current_hardware_io_buffer_duration as f64)
-            * bus_sr) as u32;
-        let mut frames = ((elapsed.as_secs_f64() * bus_sr) as u32).clamp(64, 4096);
-        if !matches!(schedule, RenderSchedule::RunLoop) {
-            frames = nominal_frames.clamp(64, 4096);
-        }
+            .current_hardware_io_buffer_duration;
+        let frames = frames_per_slice(io_duration.into(), bus_sr, maximum_frames);
         let remaining = (queued - processed).max(0);
         let render_passes = schedule.refill_count(remaining, frames, bus_sr);
         if render_passes == 0 {
@@ -2323,7 +2318,7 @@ fn render_audio_unit_buses(
         } else {
             fmt.channels_per_frame.max(1) * bytes_per_sample
         };
-        let mut buffer_size = frames * bytes_per_frame;
+        let buffer_size = frames * bytes_per_frame;
         if buffer_size == 0 {
             continue;
         }
@@ -2361,13 +2356,6 @@ fn render_audio_unit_buses(
                     .get(&audio_unit)
                     .and_then(|unit| unit.mixer_buses.get(&bus_id)?.al_source);
                 if source != Some(al_source) {
-                    break;
-                }
-            }
-            if audio_pass > 0 {
-                frames = nominal_frames.clamp(64, 4096);
-                buffer_size = frames * bytes_per_frame;
-                if buffer_size == 0 {
                     break;
                 }
             }
@@ -2575,6 +2563,15 @@ fn render_audio_unit_buses(
     }
 }
 
+/// How many frames a callback is asked for: one I/O buffer, also if it comes
+/// late, and never more than `kAudioUnitProperty_MaximumFramesPerSlice`. Apps
+/// size their own buffers from these. Tetris overwrote its memory when it was
+/// asked for more.
+/// <https://developer.apple.com/library/archive/documentation/MusicAudio/Conceptual/AudioUnitHostingGuide_iOS/ConstructingAudioUnitApps/ConstructingAudioUnitApps.html>
+fn frames_per_slice(io_duration: f64, sample_rate: f64, maximum: u32) -> u32 {
+    ((io_duration * sample_rate).round() as u32).clamp(64, maximum.max(64))
+}
+
 #[derive(Clone, Copy)]
 enum RenderSchedule {
     RunLoop,
@@ -2639,25 +2636,27 @@ fn pump_render_notifies(
     last_render_time: Instant,
     sample_time: f64,
 ) {
-    let has_notifies = audio_components::State::get(&mut env.framework_state)
+    let maximum_frames = match audio_components::State::get(&mut env.framework_state)
         .audio_component_instances
         .get(&audio_unit)
-        .is_some_and(|obj| !obj.render_notifies.is_empty());
-    if !has_notifies {
-        return;
-    }
+    {
+        Some(unit) if !unit.render_notifies.is_empty() => unit.maximum_frames_per_slice,
+        _ => return,
+    };
     let io_buffer_duration = env
         .framework_state
         .audio_toolbox
         .audio_session
         .current_hardware_io_buffer_duration as f64;
-    let nominal_frames = ((io_buffer_duration * sample_rate) as u32).clamp(64, 4096);
+    let frames = frames_per_slice(io_buffer_duration, sample_rate, maximum_frames);
     let now = Instant::now();
-    let elapsed_frames = (now.duration_since(last_render_time).as_secs_f64() * sample_rate) as u32;
-    if elapsed_frames < nominal_frames {
+    let slice = Duration::from_secs_f64(f64::from(frames) / sample_rate);
+    let elapsed = now.duration_since(last_render_time);
+    if elapsed < slice {
         return;
     }
-    let frames = elapsed_frames.min(4096);
+    // Catch up with a short delay, but not with a long pause.
+    let covered = if elapsed < slice * 4 { slice } else { elapsed };
 
     // Hand over silence in the unit's format: one buffer, or one per channel
     // for non-interleaved formats.
@@ -2728,7 +2727,7 @@ fn pump_render_notifies(
         .audio_component_instances
         .get_mut(&audio_unit)
     {
-        obj.last_render_time = Some(now);
+        obj.last_render_time = Some(last_render_time + covered);
         obj.sample_time = sample_time + f64::from(frames);
     }
 }
@@ -2753,6 +2752,7 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
         last_render_time,
         callback,
         start_sample_time,
+        maximum_frames,
     ) = {
         let at = &mut env.framework_state.audio_toolbox;
         let Some(obj) = at
@@ -2779,6 +2779,7 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
             obj.last_render_time,
             obj.render_callback,
             obj.sample_time,
+            obj.maximum_frames_per_slice,
         )
     };
 
@@ -2879,14 +2880,12 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
         }
     }
 
-    let target_frames = (sample_rate
-        * env
-            .framework_state
-            .audio_toolbox
-            .audio_session
-            .current_hardware_io_buffer_duration as f64)
-        .round() as u32;
-    let frames = target_frames.clamp(64, 2048);
+    let io_duration = env
+        .framework_state
+        .audio_toolbox
+        .audio_session
+        .current_hardware_io_buffer_duration;
+    let frames = frames_per_slice(io_duration.into(), sample_rate, maximum_frames);
     let remaining_buffers = (queued_buffers - processed_buffers).max(0);
     let render_passes = schedule.refill_count(remaining_buffers, frames, sample_rate);
     if render_passes == 0 {
@@ -3288,6 +3287,19 @@ mod tests {
         assert_eq!(due(25), (2, Duration::from_millis(20)));
         // A stall doesn't cause a burst of stale callbacks.
         assert_eq!(due(500), (1, Duration::from_millis(500)));
+    }
+
+    #[test]
+    fn callbacks_get_one_io_buffer_within_the_limit() {
+        // The duration that the audio session reports without a preference.
+        let default = f64::from(0.023_220_f32);
+        assert_eq!(super::frames_per_slice(default, 44_100.0, 1024), 1024);
+        assert_eq!(super::frames_per_slice(default, 22_050.0, 1024), 512);
+        assert_eq!(super::frames_per_slice(default, 48_000.0, 1024), 1024);
+        assert_eq!(super::frames_per_slice(0.093, 44_100.0, 1024), 1024);
+        assert_eq!(super::frames_per_slice(0.093, 44_100.0, 4096), 4096);
+        assert_eq!(super::frames_per_slice(0.005, 44_100.0, 4096), 221);
+        assert_eq!(super::frames_per_slice(0.0, 44_100.0, 0), 64);
     }
 
     #[test]
