@@ -125,3 +125,59 @@ int test_NSData_base64_data(void) {
   [pool drain];
   return result;
 }
+
+@interface NSSortDescriptor : NSObject
+- (id)initWithKey:(NSString *)key ascending:(BOOL)ascending;
+@end
+@interface NSMutableArray (SortDescriptorTest)
+- (void)sortUsingDescriptors:(NSArray *)descriptors;
+@end
+
+static int ranked_deallocs;
+@interface RankedObject : NSObject {
+@public
+  int _rank;
+}
+- (int)rank;
+@end
+@implementation RankedObject
+- (int)rank {
+  return _rank;
+}
+- (void)dealloc {
+  ranked_deallocs++;
+  [super dealloc];
+}
+@end
+
+// Sorting must not release what only the array owns.
+int test_NSMutableArray_sortUsingDescriptors(void) {
+  static const int ranks[] = {3, 1, 4, 2};
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  NSMutableArray *array = [[NSMutableArray alloc] init];
+  NSMutableArray *descriptors = [[NSMutableArray alloc] init];
+  int i, result = 0;
+  ranked_deallocs = 0;
+  for (i = 0; i < 4; i++) {
+    RankedObject *object = [[RankedObject alloc] init];
+    object->_rank = ranks[i];
+    [array addObject:object];
+    [object release];
+  }
+  NSSortDescriptor *descriptor = [[NSSortDescriptor alloc] initWithKey:@"rank"
+                                                             ascending:YES];
+  [descriptors addObject:descriptor];
+  [descriptor release];
+  [array sortUsingDescriptors:descriptors];
+  if (ranked_deallocs != 0 || [array count] != 4)
+    result = -1;
+  for (i = 0; !result && i < 4; i++)
+    if ([(RankedObject *)[array objectAtIndex:i] rank] != i + 1)
+      result = -2;
+  [descriptors release];
+  [array release];
+  [pool drain];
+  if (!result && ranked_deallocs != 4)
+    result = -3;
+  return result;
+}

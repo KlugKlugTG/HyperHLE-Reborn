@@ -2821,6 +2821,10 @@ int test_message_forwarding(void);        // MessageForwarding.m
 int test_NSProxy_grabs_invocations(void); // MessageForwarding.m
 int test_dynamic_method_resolution(void); // MessageForwarding.m
 int test_NSUndoManager(void);             // MessageForwarding.m
+// FoundationCopyTests.m
+int test_NSHashTable_copy_is_independent(void);
+int test_NSData_base64_data(void);
+int test_NSMutableArray_sortUsingDescriptors(void);
 int test_Initialize(void);         // Initialize.m
 int test_runtime_import_helpers(void);
 int test_binary_heap_callbacks(void);
@@ -12257,6 +12261,9 @@ struct {
     FUNC_DEF(test_NSProxy_grabs_invocations),
     FUNC_DEF(test_dynamic_method_resolution),
     FUNC_DEF(test_NSUndoManager),
+    FUNC_DEF(test_NSHashTable_copy_is_independent),
+    FUNC_DEF(test_NSData_base64_data),
+    FUNC_DEF(test_NSMutableArray_sortUsingDescriptors),
 #ifndef DEFINE_ME_WHEN_BUILDING_ON_MACOS
     FUNC_DEF(test_OpenAL_source_bank_and_stream),
 #endif

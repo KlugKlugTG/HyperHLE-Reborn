@@ -277,9 +277,13 @@ pub fn sort_with_descriptors(
         return;
     }
 
-    // Collect into a Rust vec, sort, write back.
+    // Collect into a Rust vec, sort, write back. Often only the array owns the
+    // objects, and it releases one with every replacement.
     let mut items: Vec<crate::objc::id> = (0..count)
-        .map(|i| msg![env; objects objectAtIndex:i])
+        .map(|i| {
+            let object = msg![env; objects objectAtIndex:i];
+            crate::objc::retain(env, object)
+        })
         .collect();
 
     // Insertion sort — stable and avoids complex borrow patterns.
@@ -309,5 +313,8 @@ pub fn sort_with_descriptors(
 
     for (i, val) in items.iter().enumerate() {
         () = msg![env; objects replaceObjectAtIndex:(i as u32) withObject:(*val)];
+    }
+    for object in items {
+        crate::objc::release(env, object);
     }
 }

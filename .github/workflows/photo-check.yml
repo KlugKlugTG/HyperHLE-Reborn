@@ -279,6 +279,10 @@ jobs:
           adb push photo.jpg /sdcard/Pictures/photo.jpg
           adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
             -d file:///sdcard/Pictures/photo.jpg
+          # Android puts its own screenshots into the gallery for certain.
+          adb shell input keyevent 120; sleep 8
+          adb shell content query --uri content://media/external/images/media \
+            --projection _data > "$RESULT_DIR/gallery.txt" || true
           echo fruit.ipa > auto-launch.txt
           adb push auto-launch.txt "$files"/HyperHLE_auto_launch.txt
           shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }

@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- `-[NSMutableArray sortUsingDescriptors:]` and `-[NSArray sortedArrayUsingDescriptors:]` no longer release objects that only the array owns. Tetris stored a damaged file because of that. (#702)
+- Apps start if the name of an added library is longer than its load command says, as on a device. (#702)
 - Web pages in games work with the game on Android. The game is asked about every page a web view goes to, so it notices the end of a login, such as the one with Facebook in Subway Surfers. Web views report when a page really starts, ends or fails, run JavaScript without a pause of five seconds, open `http://` pages, send forms, open links to other apps, and present themselves as those of an iPhone. The log no longer has the keys that such addresses contain. On some devices, web pages, links, the camera and the microphone failed depending on where Android put a game's memory.
 - Android: buttons in front of a web page, such as the one that closes it, can be seen and tapped.
 - `glMapBufferOES` works with graphics drivers that don't have it. Subway Surfers crashed at the end of loading on them.
