@@ -286,6 +286,7 @@ jobs:
           sleep 60; shot subway-1
           tap() { adb shell input tap "$1" "$2"; sleep "$3"; shot "$4"; }
           tap 270 535 6 subway-2
+          tap 270 750 6 subway-2b
           tap 135 820 8 subway-3
           tap 270 298 25 subway-4
           tap 270 430 4 subway-5
