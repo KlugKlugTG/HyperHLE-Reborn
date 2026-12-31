@@ -58,8 +58,8 @@ pub(super) fn ago(context: &Context, at: i64) -> String {
     let with = |key, number: i64| context.with(key, &[&number.to_string()]);
     match passed {
         ..60 => context.t(T::Now),
-        ..3600 => with(T::Minutes, passed / 60),
-        ..DAY => with(T::Hours, passed / 3600),
+        60..3600 => with(T::Minutes, passed / 60),
+        3600..DAY => with(T::Hours, passed / 3600),
         _ if passed < 7 * DAY => with(T::Days, passed / DAY),
         _ => date(at),
     }

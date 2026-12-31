@@ -190,7 +190,10 @@ pub(super) fn explain(language: Language, error: &Error) -> String {
         Error::Mismatch => text(T::Mismatch),
         Error::TooShort => text(T::TooShort),
         Error::SignedOut => language.text(Text::SignInAgain).to_string(),
-        Error::Offline(reason) => format!("{}\n{reason}", text(T::Unreachable)),
+        Error::Offline(reason) => {
+            log!("The achievement server can't be reached: {reason}");
+            text(T::Unreachable)
+        }
         Error::Refused { code, text: reason } => match code.as_str() {
             "bad_credentials" => text(T::WrongPassword),
             "bad_code" => text(T::WrongCode),
@@ -459,11 +462,10 @@ fn home_page(context: &Context) -> Vec<Item> {
         return Vec::new();
     };
     let me = context.maybe("/v1/account");
-    let mut lines = Vec::new();
-    lines.push(match (&account, context.is_signed_in) {
+    let lines = vec![match (&account, context.is_signed_in) {
         (Some(_), true) => context.t(T::Welcome),
         _ => context.t(T::NotSignedIn),
-    });
+    }];
     let plate = Plate {
         face: Face {
             name: account.map_or(name, |account| account.user_name),
@@ -607,7 +609,7 @@ pub(super) fn grouped(number: i64) -> String {
     let digits = number.unsigned_abs().to_string();
     let mut text = String::new();
     for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index) % 3 == 0 {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
             text.push(',');
         }
         text.push(digit);

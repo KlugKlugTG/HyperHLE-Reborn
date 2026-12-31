@@ -39,7 +39,6 @@ use icons::Icon;
 use items::{Area, Edges, Item, Layout, Style, BLACK, WHITE};
 use pages::Context;
 use serde_json::{json, Value};
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -725,7 +724,10 @@ pub unsafe fn capture(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32)) {
         .flatten()
         .copied()
         .collect();
-    rows.chunks_exact_mut(4).for_each(|pixel| pixel[3] = 255);
+    rows.as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .for_each(|pixel| pixel[3] = 255);
     dashboard().set_photo(Picture {
         width,
         height,
@@ -1382,7 +1384,7 @@ fn render(look: &Look, size: (f32, f32), scale: f32, pressed: Option<usize>) -> 
                 let leather = [
                     [0.647, 0.475, 0.306],
                     [0.522, 0.357, 0.204],
-                    [0.478, 0.318, 0.173],
+                    [0.478, 0.317, 0.173],
                     [0.373, 0.235, 0.114],
                 ];
                 let [a, b, c, d] = if *is_felt { leather } else { blue };

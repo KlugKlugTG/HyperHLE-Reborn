@@ -189,7 +189,13 @@ pub(super) fn open(bytes: &[u8]) -> Option<Picture> {
     Some(Picture {
         width,
         height,
-        pixels: image.pixels().chunks_exact(4).flat_map(straight).collect(),
+        pixels: image
+            .pixels()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|pixel| straight(pixel))
+            .collect(),
     })
 }
 

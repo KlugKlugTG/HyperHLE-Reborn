@@ -257,11 +257,6 @@ pub(super) struct Layout {
 }
 
 impl Layout {
-    pub(super) fn hit(&self, point: (f32, f32)) -> Option<usize> {
-        self.hits
-            .iter()
-            .rposition(|(area, _)| contains(*area, point))
-    }
     /// Whether it shows this photo.
     pub(super) fn needs(&self, id: &str) -> bool {
         self.marks.iter().any(|mark| match mark {
@@ -1276,7 +1271,7 @@ fn lay_field(layout: &mut Layout, field: &Field, index: usize, cursor: Option<us
             let area = (0.0, 0.0, width, layout.height);
             layout.hits.push((area, Action::Edit(index)));
         }
-        Kind::Text | Kind::Password | Kind::Number => {
+        Kind::Text | Kind::Password => {
             layout.height = 44.0;
             layout.bold(&field.label, (PADDING, 12.0), 16.0, left - PADDING, BLACK);
             // The part around the cursor, if it's too long.
@@ -1307,7 +1302,7 @@ fn lay_field(layout: &mut Layout, field: &Field, index: usize, cursor: Option<us
             let cell = Cell {
                 title: field.label.clone(),
                 value,
-                switch: (field.kind == Kind::Switch).then(|| !field.value.is_empty()),
+                switch: (field.kind == Kind::Switch).then_some(!field.value.is_empty()),
                 action: Some(action),
                 ..Cell::default()
             };

@@ -14,7 +14,6 @@ use serde_json::{json, Value};
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Kind {
     Text,
-    Number,
     Password,
     /// Several lines.
     Area,
@@ -237,7 +236,7 @@ pub(super) fn send(form: &Form) -> Result<Value, Error> {
             continue;
         }
         let text = field.value.as_str();
-        if text.trim().is_empty() && matches!(field.kind, Kind::Text | Kind::Number) {
+        if text.trim().is_empty() && field.kind == Kind::Text {
             return Err(Error::missing(&field.label));
         }
         match field.name {

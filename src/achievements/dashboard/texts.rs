@@ -1319,12 +1319,19 @@ texts! {
         "Nicht mehr folgen" "Ne plus suivre" "Dejar de seguir" "Non seguire più"
         "Deixar de seguir" "Niet meer volgen" "Takibi Bırak";
     Unreachable:
-        "The server can't be reached." "تعذّر الوصول إلى الخادم." "Сервер недоступен."
-        "Сервер недоступний." "Nie można połączyć się z serwerem."
-        "Der Server ist nicht erreichbar." "Le serveur est injoignable."
-        "No se puede contactar con el servidor." "Il server non è raggiungibile."
-        "Não é possível contactar o servidor." "De server is niet bereikbaar."
-        "Sunucuya ulaşılamıyor.";
+        "The server can't be reached. Your achievements are kept on this device."
+        "تعذّر الوصول إلى الخادم. تُحفظ إنجازاتك على هذا الجهاز."
+        "Сервер недоступен. Ваши достижения сохраняются на этом устройстве."
+        "Сервер недоступний. Ваші досягнення зберігаються на цьому пристрої."
+        "Nie można połączyć się z serwerem. Twoje osiągnięcia są zapisywane na tym urządzeniu."
+        "Der Server ist nicht erreichbar. Deine Erfolge bleiben auf diesem Gerät gespeichert."
+        "Le serveur est injoignable. Vos succès sont conservés sur cet appareil."
+        "No se puede contactar con el servidor. Tus logros se guardan en este dispositivo."
+        "Il server non è raggiungibile. I tuoi obiettivi restano salvati su questo dispositivo."
+        "Não é possível contactar o servidor. As tuas conquistas ficam guardadas neste \
+         dispositivo."
+        "De server is niet bereikbaar. Je prestaties worden op dit apparaat bewaard."
+        "Sunucuya ulaşılamıyor. Başarıların bu cihazda saklanır.";
     Until:
         "Until {}" "حتى {}" "До {}" "До {}" "Do {}" "Bis {}" "Jusqu'au {}" "Hasta {}"
         "Fino al {}" "Até {}" "Tot {}" "Bitiş: {}";
