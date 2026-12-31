@@ -235,6 +235,7 @@ jobs:
           done
           adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
           adb shell wm size 540x960
+          adb shell wm density 240
           adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
 
           adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
@@ -266,6 +267,7 @@ jobs:
             adb logcat -c || true
             adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
           }
+          adb shell settings put global window_animation_scale 0
           shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }
           log() {
             adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/$1-log.txt" || true
@@ -281,7 +283,7 @@ jobs:
           sleep 15; shot probe-4
           log probe
           run subway
-          sleep 45; shot subway-1
+          sleep 60; shot subway-1
           adb shell input tap 135 820; sleep 8; shot subway-2
           adb shell input tap 270 298; sleep 12; shot subway-3
           sleep 12; shot subway-4
