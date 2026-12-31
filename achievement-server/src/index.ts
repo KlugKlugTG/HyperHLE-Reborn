@@ -21,7 +21,7 @@ import { record, tellAdministrators, warn } from "./usage";
 /** What anybody may know before signing in. */
 route("GET", "/v1/server", async (c) => ({
     name: "HyperHLE Achievement",
-    registration: await c.setting("registration", "invitation"),
+    registration: await c.setting("registration", "open"),
     github: !!c.env.GITHUB_CLIENT_ID,
     maintenance: await c.setting("maintenance", false),
     rules: await c.setting("rules", ""),
@@ -52,11 +52,6 @@ async function failure(c: Context, error: unknown): Promise<Response> {
     if (error instanceof Refused) {
         const { error: code, message, more, status } = error;
         const headers = new Headers(c.answerHeaders);
-        // For people who come from GitHub, and not for a program.
-        if (c.url.pathname.startsWith("/v1/auth/github")) {
-            headers.set("Location", `/#/error/${encodeURIComponent(message)}`);
-            return new Response(null, { status: 303, headers });
-        }
         return Response.json({ error: code, message, ...more }, { status, headers });
     }
     const problem = error as Error;
@@ -94,8 +89,7 @@ async function clean(env: Env): Promise<void> {
     const day = 24 * 3600;
     await db.batch([
         db.query("DELETE FROM rate_limits WHERE expires < ?", time),
-        db.query("DELETE FROM device_codes WHERE expires < ?", time),
-        db.query("DELETE FROM oauth_states WHERE expires < ?", time),
+        db.query("DELETE FROM github_codes WHERE expires < ?", time),
         db.query("DELETE FROM recovery_codes WHERE expires < ?", time),
         db.query("DELETE FROM sessions WHERE refresh_expires < ?", time),
         db.query("DELETE FROM used_refresh_tokens WHERE used_at < ?", time - 30 * day),

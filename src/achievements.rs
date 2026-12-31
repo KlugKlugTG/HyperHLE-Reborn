@@ -21,6 +21,7 @@ mod canvas;
 pub mod dashboard;
 pub mod gameloft;
 pub mod metadata;
+mod password;
 pub mod sdk;
 pub mod store;
 pub mod sync;

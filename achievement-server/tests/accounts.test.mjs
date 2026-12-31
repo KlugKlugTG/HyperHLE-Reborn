@@ -2,18 +2,23 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { DAY, Person, hash, keyOf, now, start, totp, webp } from "./harness.mjs";
 
-const githubUsers = new Map();
-let githubAsked;
+// What GitHub says about each code: an account, or an error.
+const github = new Map();
+let codes = 0;
 const outside = async (request) => {
     const url = new URL(request.url);
-    if (url.hostname === "github.com") {
-        githubAsked = Object.fromEntries(new URLSearchParams(await request.text()));
-        return Response.json(
-            githubUsers.has(githubAsked.code) ? { access_token: githubAsked.code } : { error: "bad" },
-        );
+    if (url.hostname === "api.github.com") {
+        return Response.json(github.get(request.headers.get("authorization").split(" ")[1]));
     }
-    const token = request.headers.get("authorization").split(" ")[1];
-    return Response.json(githubUsers.get(token));
+    const asked = Object.fromEntries(new URLSearchParams(await request.text()));
+    assert.equal(asked.client_id, "client");
+    if (url.pathname === "/login/device/code") {
+        const device_code = `code${++codes}`;
+        github.set(device_code, "authorization_pending");
+        return Response.json({ device_code, user_code: `AB-${codes}`, expires_in: 900, interval: 5 });
+    }
+    const answer = github.get(asked.device_code);
+    return Response.json(typeof answer === "string" ? { error: answer } : { access_token: asked.device_code });
 };
 let server;
 before(async () => {
@@ -21,7 +26,6 @@ before(async () => {
         outside,
         vars: {
             GITHUB_CLIENT_ID: "client",
-            GITHUB_CLIENT_SECRET: "secret",
             OWNER_GITHUB_ID: "1000",
             ADMIN_GITHUB_IDS: "2000,3000",
         },
@@ -89,8 +93,7 @@ test("invitations", async () => {
             await server.sql("UPDATE settings SET value = '\"invitation\"' WHERE key = 'registration'");
             return staff;
         })();
-        const { code, link } = await admin.post("/admin/invitations", { note: "Bob", days: 7 });
-        assert.equal(link, `https://example.test/#/register/${code}`);
+        const { code } = await admin.post("/admin/invitations", { note: "Bob", days: 7 });
         const register = (username, status) => {
             const body = { username, salt: "0".repeat(32), key: hash("x"), device, invitation: code };
             return server.call("POST", "/auth/register", body, { status });
@@ -134,24 +137,6 @@ test("access ends", async () => {
     const fresh = await server.call("POST", "/auth/refresh", { refresh_token: alice.refresh });
     alice.token = fresh.access_token;
     await alice.get("/account");
-});
-
-test("the website keeps the refresh token in a cookie", async () => {
-    const alice = await server.person();
-    const body = { username: alice.name, key: alice.key, device, cookie: true };
-    const answer = await server.raw("POST", "/v1/auth/login", { body });
-    assert.equal((await answer.json()).refresh_token, undefined);
-    const cookie = answer.headers.get("set-cookie");
-    assert.match(cookie, /^__Host-hyperhle=\S+; .*HttpOnly; Secure; SameSite=Strict/);
-    const headers = { cookie: cookie.split(";")[0] };
-    // Not without the header, which other sites can't send.
-    await server.call("POST", "/auth/refresh", {}, { headers, status: 401 });
-    headers["x-hyperhle"] = "1";
-    const next = await server.raw("POST", "/v1/auth/refresh", { body: {}, headers });
-    headers.cookie = next.headers.get("set-cookie").split(";")[0];
-    const out = await server.raw("POST", "/v1/auth/logout", { body: {}, headers });
-    assert.match(out.headers.get("set-cookie"), /Max-Age=0/);
-    await server.call("POST", "/auth/refresh", {}, { headers, status: 401 });
 });
 
 test("guessing is limited", async () => {
@@ -224,35 +209,17 @@ test("an administrator helps someone who lost everything", async () => {
     await server.call("POST", "/auth/recover", body);
 });
 
-test("signing in on a device", async () => {
+test("the devices of an account", async () => {
     const alice = await server.person();
-    const begin = () => server.call("POST", "/auth/device", { id: "phone", name: "My phone" });
-    const token = (code, status) =>
-        server.call("POST", "/auth/device/token", { device_code: code }, { status });
-    const one = await begin();
-    assert.equal(one.verification_uri, "https://example.test/#/link");
-    assert.equal((await token(one.device_code, 400)).error, "authorization_pending");
-    await alice.post("/account/device", { user_code: "XXXX-XXXX" }, { status: 404 });
-    const user_code = one.user_code.toLowerCase().replace("-", "");
-    const asked = await alice.post("/account/device", { user_code });
-    assert.equal(asked.device_name, "My phone");
-    assert.equal((await token(one.device_code, 400)).error, "authorization_pending");
-    await alice.post("/account/device", { user_code, allow: true });
-    const answer = await token(one.device_code);
-    assert.equal(answer.user.id, alice.id);
-    assert.equal((await token(one.device_code, 400)).error, "expired_token");
-    const two = await begin();
-    await alice.post("/account/device", { user_code: two.user_code, allow: false });
-    assert.equal((await token(two.device_code, 400)).error, "access_denied");
-    // It is one of the devices now.
+    const phone = await login(alice, { device: { id: "phone", name: "My phone" } });
     const sessions = await alice.get("/account/sessions");
     assert.deepEqual(sessions.map((row) => row.device_name).sort(), ["My phone", "Test"]);
-    const phone = sessions.find((row) => !row.current);
+    const { id } = sessions.find((row) => !row.current);
     const bob = await server.person();
-    await bob.delete(`/account/sessions/${phone.id}`);
-    await new Person(server, answer).get("/account");
-    await alice.delete(`/account/sessions/${phone.id}`);
-    await new Person(server, answer).get("/account", { status: 401 });
+    await bob.delete(`/account/sessions/${id}`);
+    await new Person(server, phone).get("/account");
+    await alice.delete(`/account/sessions/${id}`);
+    await new Person(server, phone).get("/account", { status: 401 });
 });
 
 test("changes", async () => {
@@ -341,29 +308,15 @@ test("export and leaving", async () => {
 });
 
 /** Returns the answer to the browser at the end. */
-async function throughGithub(id, name, { state, cookie, begin } = {}) {
-    githubUsers.set(`code${id}`, { id, login: name });
-    const first = begin ?? (await server.raw("GET", "/v1/auth/github", { status: 303 }));
-    const url = new URL(first.headers.get("location"));
-    assert.equal(url.origin, "https://github.com");
-    const query = new URLSearchParams({ code: `code${id}`, state: state ?? url.searchParams.get("state") });
-    const answer = await server.raw("GET", `/v1/auth/github/callback?${query}`, {
-        status: 303,
-        headers: { cookie: cookie ?? first.headers.get("set-cookie").split(";")[0] },
-    });
-    // The proof that the one who began it also ends it.
-    if (githubAsked?.code === `code${id}`) {
-        const challenge = Buffer.from(hash(githubAsked.code_verifier), "hex").toString("base64url");
-        assert.equal(challenge, url.searchParams.get("code_challenge"));
-    }
-    return answer;
-}
-async function githubPerson(id, name) {
-    const answer = await throughGithub(id, name);
-    assert.equal(answer.headers.get("location"), "/");
-    const cookie = answer.headers.getSetCookie().find((c) => c.startsWith("__Host-hyperhle="));
-    const headers = { cookie: cookie.split(";")[0], "x-hyperhle": "1" };
-    return new Person(server, await server.call("POST", "/auth/refresh", {}, { headers }));
+const beginGithub = (options) => server.call("POST", "/auth/github", { device }, options);
+const askGithub = (device_code, status) =>
+    server.call("POST", "/auth/github/token", { device_code }, { status });
+/** The player enters the code at github.com. */
+const enter = (begin, answer) => github.set(begin.user_code.replace("AB-", "code"), answer);
+async function githubPerson(id, login) {
+    const begin = await beginGithub();
+    enter(begin, { id, login });
+    return new Person(server, await askGithub(begin.device_code));
 }
 
 test("GitHub", async () => {
@@ -373,27 +326,68 @@ test("GitHub", async () => {
     // Another one takes the free name.
     const other = await githubPerson(6, "octocat");
     assert.equal(other.name, "octocat-2");
-    // Someone else's state, or none.
-    for (const wrong of [{ cookie: "x=1" }, { state: "x" }]) {
-        const answer = await throughGithub(7, "eve", wrong);
-        assert.match(answer.headers.get("location"), /^\/#\/error\//);
-    }
     // Without a password, the connection must stay.
     await octo.delete("/account/github", { status: 409 });
     const salt = "aa".repeat(16);
     await octo.post("/account/password", { new_salt: salt, new_key: keyOf("p", salt) });
     await octo.delete("/account/github");
     const alice = await server.person();
-    await alice.post("/account/github", {}, { status: 403 });
-    const begin = await server.raw("POST", "/v1/account/github", {
-        body: { key: alice.key },
-        headers: { authorization: `Bearer ${alice.token}` },
-    });
-    const { location } = await begin.json();
-    const headers = new Headers({ location, "set-cookie": begin.headers.get("set-cookie") });
-    const answer = await throughGithub(5, "octocat", { begin: { headers } });
-    assert.equal(answer.headers.get("location"), "/#/settings");
+    await alice.post("/account/github", { device }, { status: 403 });
+    const connect = async (person, id) => {
+        const begin = await person.post("/account/github", { key: person.key, device });
+        enter(begin, { id, login: "octocat" });
+        return askGithub(begin.device_code, id === 6 ? 409 : 200);
+    };
+    assert.equal((await connect(alice, 6)).error, "github_taken");
+    assert.equal((await connect(alice, 5)).user.id, alice.id);
     assert.equal((await alice.get("/account")).github_login, "octocat");
+});
+
+test("codes for GitHub", async () => {
+    const begin = await beginGithub();
+    assert.equal(begin.verification_uri, "https://github.com/login/device");
+    // GitHub's own code stays on the server, and encrypted.
+    assert.ok(!JSON.stringify(begin).includes("code" + begin.user_code.slice(3)));
+    const rows = await server.sql("SELECT * FROM github_codes");
+    assert.ok(!JSON.stringify(rows).includes(begin.device_code));
+    assert.ok(!JSON.stringify(rows).includes(begin.user_code.replace("AB-", "code")));
+    assert.equal((await askGithub(begin.device_code, 400)).error, "authorization_pending");
+    for (const error of ["slow_down", "access_denied", "expired_token"]) {
+        enter(begin, error);
+        assert.equal((await askGithub(begin.device_code, 400)).error, error);
+    }
+    enter(begin, "incorrect_client_credentials");
+    assert.equal((await askGithub(begin.device_code, 502)).error, "github_failed");
+    // It works once, and only for the one who has it.
+    enter(begin, { id: 77, login: "once" });
+    assert.equal((await askGithub("x", 400)).error, "expired_token");
+    await askGithub(begin.device_code);
+    assert.equal((await askGithub(begin.device_code, 400)).error, "expired_token");
+    const late = await beginGithub();
+    enter(late, { id: 78, login: "late" });
+    await server.sql("UPDATE github_codes SET expires = 1");
+    assert.equal((await askGithub(late.device_code, 400)).error, "expired_token");
+});
+
+test("an invitation also counts for GitHub", async () => {
+    await server.sql("UPDATE settings SET value = '\"invitation\"' WHERE key = 'registration'");
+    try {
+        const begin = await beginGithub();
+        enter(begin, { id: 90, login: "guest" });
+        assert.equal((await askGithub(begin.device_code, 403)).error, "invitation_required");
+        await server.sql(
+            "INSERT INTO invitations (hash, note, created_at, expires) VALUES (?, '', 0, ?)",
+            hash("ABCD-EFGH"),
+            now() + DAY,
+        );
+        const invited = await server.call("POST", "/auth/github", { device, invitation: "abcd efgh" });
+        enter(invited, { id: 90, login: "guest" });
+        await askGithub(invited.device_code);
+        // The account exists now.
+        await githubPerson(90, "guest");
+    } finally {
+        await server.open();
+    }
 });
 
 test("roles come from the number that GitHub confirms", async () => {

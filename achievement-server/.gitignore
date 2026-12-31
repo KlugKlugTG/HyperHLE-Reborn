@@ -3,4 +3,3 @@ node_modules/
 .dev.vars
 .env
 /restored*/
-/web/public/vendor/

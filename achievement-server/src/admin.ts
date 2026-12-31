@@ -304,7 +304,7 @@ route("POST", "/v1/admin/invitations", async (c) => {
         ),
         audit(c, me, "invite", `invitation:${hash.slice(0, 8)}`, "", { note: body.note }),
     ]);
-    return { code, link: `${c.env.PUBLIC_URL}/#/register/${code}` };
+    return { code };
 });
 route("DELETE", "/v1/admin/invitations/:", async (c, hash) => {
     const me = await c.require("administrator");
@@ -613,7 +613,7 @@ route("GET", "/v1/admin/settings", async (c) => {
     const set = rows
         .filter((row) => Object.hasOwn(SETTINGS, row.key))
         .map((row) => [row.key, JSON.parse(row.value)]);
-    return { ...defaults, registration: "invitation", ...Object.fromEntries(set) };
+    return { ...defaults, registration: "open", ...Object.fromEntries(set) };
 });
 route("PUT", "/v1/admin/settings/:", async (c, key) => {
     const me = await c.require("administrator");

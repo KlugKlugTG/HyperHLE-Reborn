@@ -3,11 +3,11 @@
 ```
 game ─► GameKit, OpenFeint, …  ─► engine ─► SQLite on the device
         (src/frameworks/game_kit,   │
-         src/achievements/)         ├─► banner, achievements screen
+         src/achievements/)         ├─► banner
                                     └─► a thread of its own ─► POST /v1/sync
                                                                    │
-browser ─► website (Cloudflare Pages) ─► Worker ─► D1, and R2 if switched on
-                                           └─► GitHub: weekly backup
+the pages in HyperHLE (dashboard) ─► /v1/… ─► Worker ─► D1, or R2 for photos
+                                                 └─► GitHub: weekly backup
 ```
 
 ## In the emulator
@@ -23,7 +23,10 @@ Everything is in [`src/achievements/`](../../src/achievements.rs):
   achievement database.
 - `sync.rs`: sends events and gets those of the player's other devices, on a
   thread of its own. The emulated game never waits for it.
-- `banner.rs`, `dashboard.rs`: what is drawn over a game.
+- `banner.rs`: what slides in over a game.
+- `dashboard.rs` and `dashboard/`: all of the pages. They are drawn over a game
+  or over the app picker, by HyperHLE itself. `pages.rs` has those that also
+  work without a server, `online.rs` and `admin.rs` have the others.
 
 ## Synchronizing
 
@@ -35,9 +38,8 @@ and there are no conflicts to solve.
 
 ## The server
 
-One Worker answers everything under `/v1/`; [the API](api.md) has the list. The
-website only has files, and passes `/v1/` on to the Worker, so that cookies
-work and no other website can use the API.
+One Worker answers everything under `/v1/`; [the API](api.md) has the list.
+Websites can't use it: it allows no other origin.
 
 Every ten minutes a scheduled task removes what has expired, takes over changes
 of the achievement database, looks at the limits of the free plan, and makes a
@@ -76,12 +78,13 @@ that an achievement is authentic. It shows how it came there:
 - A password never reaches the server. The device derives a key from it
   (Argon2id), and the server stores a keyed hash of that key. Somebody with the
   whole database can't even try out passwords without `SECRET_KEY`.
-- Tokens are random and only stored as hashes. In a browser, the one that lasts
-  is in a cookie that scripts can't read. An access token is valid for a short
-  time.
-- An emulator is linked with a code that the player enters on the website, so
-  it never sees the password.
+- Tokens are random and only stored as hashes. An access token is valid for a
+  short time, and each refresh token once.
+- With GitHub, the player enters a code on github.com ([device
+  flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow)).
+  HyperHLE never sees a password or a token of GitHub, and only opens that page
+  of github.com, whatever a server says.
 - Every request is checked on the server: who it is, the role, sanctions, who
   blocked whom, and what is private.
-- All queries have parameters, all input is checked for its type and size, the
-  website has a strict Content Security Policy and never inserts text as HTML.
+- All queries have parameters, and all input is checked for its type and
+  size.

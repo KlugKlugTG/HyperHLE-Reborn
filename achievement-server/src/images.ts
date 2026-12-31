@@ -187,7 +187,7 @@ route("GET", "/v1/images/:", async (c, id) => {
     return new Response(data as BodyInit, {
         headers: {
             "Content-Type": "image/webp",
-            // It never changes: a new picture has a new address. Each browser
+            // It never changes: a new picture has a new address. Each device
             // asks only once.
             "Cache-Control": "private, max-age=31536000, immutable",
         },

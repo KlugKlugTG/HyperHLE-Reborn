@@ -89,6 +89,10 @@ public class MainActivity extends SDLActivity {
     // .ipa file picker. Must match window.rs ADD_IPA_COMMAND.
     private static final int MSG_ADD_IPA = 0x8000;
 
+    // The same for a photo in the dashboard, see src/achievements/dashboard/
+    // dialog.rs. 0x8001 is reserved, see onUnhandledMessage.
+    private static final int MSG_CHOOSE_PHOTO = 0x8002;
+
     // Message ID sent from the Rust WebView bridge (see android_web_view.rs)
     // to notify the emulated app that a page finished loading in a real
     // WebView overlay. Payload packs (overlay id, action) into one long.
@@ -97,6 +101,10 @@ public class MainActivity extends SDLActivity {
     private static final int REQUEST_ADD_IPA = 1;
     private static final int REQUEST_OPEN_APPS_FOLDER = 2;
     private static final int REQUEST_INSTALL_UNKNOWN_APPS = 3;
+    private static final int REQUEST_CHOOSE_PHOTO = 4;
+
+    // More than any camera makes; it has to fit into memory.
+    private static final int MAXIMUM_PHOTO = 64 * 1024 * 1024;
 
     // APK queued for installation while the user grants the "Install unknown
     // apps" permission on Android 8.0+.
@@ -512,6 +520,9 @@ public class MainActivity extends SDLActivity {
 
     private static native void setSystemUiLanguage(int code);
 
+    // The bytes of the chosen picture, or null.
+    private static native void photoChosen(byte[] bytes);
+
     private static int systemLanguageCode() {
         try {
             Configuration config = Resources.getSystem().getConfiguration();
@@ -672,6 +683,14 @@ public class MainActivity extends SDLActivity {
             });
             return true;
         }
+        if (message == MSG_CHOOSE_PHOTO) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    openPhotoPicker();
+                }
+            });
+            return true;
+        }
         // MSG_WEB_OVERLAY (0x8001) is reserved: native code notifies the
         // emulated app about page loads itself (via NSTimer), so there is
         // nothing to handle here yet.
@@ -694,6 +713,42 @@ public class MainActivity extends SDLActivity {
         }
     }
 
+    private void openPhotoPicker() {
+        // https://developer.android.com/guide/components/intents-common#GetFile
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        try {
+            startActivityForResult(intent, REQUEST_CHOOSE_PHOTO);
+        } catch (Exception e) {
+            Log.e(TAG, "Couldn't open photo picker", e);
+        }
+    }
+
+    private void readPhoto(final Uri uri) {
+        // It may come from the network.
+        new Thread(new Runnable() {
+            public void run() {
+                byte[] bytes = null;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] buffer = new byte[65536];
+                    int read;
+                    while (in != null && (read = in.read(buffer)) >= 0
+                            && out.size() <= MAXIMUM_PHOTO) {
+                        out.write(buffer, 0, read);
+                    }
+                    if (out.size() <= MAXIMUM_PHOTO) {
+                        bytes = out.toByteArray();
+                    }
+                } catch (IOException | SecurityException e) {
+                    Log.e(TAG, "Couldn't read photo", e);
+                }
+                photoChosen(bytes);
+            }
+        }).start();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -704,6 +759,12 @@ public class MainActivity extends SDLActivity {
                     && (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O
                         || getPackageManager().canRequestPackageInstalls())) {
                 launchApkInstaller(this, pending);
+            }
+            return;
+        }
+        if (requestCode == REQUEST_CHOOSE_PHOTO) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                readPhoto(data.getData());
             }
             return;
         }

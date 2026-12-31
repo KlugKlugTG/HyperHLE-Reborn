@@ -10,11 +10,11 @@
 //! See `achievement-server/docs/api.md` for the interface of the server.
 
 use super::store::{self, Event, Score, Store};
-use super::{metadata, with_store};
+use super::{metadata, password, with_store};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex, Once};
+use std::sync::{Condvar, Mutex, Once, OnceLock};
 use std::time::{Duration, Instant};
 
 const BATCH: u32 = 200;
@@ -43,9 +43,11 @@ const CHOSEN_SERVER: &str = "chosen_server";
 static REQUESTED: Mutex<bool> = Mutex::new(false);
 static WAKE: Condvar = Condvar::new();
 static WORKER: Once = Once::new();
+/// Only one at a time sends events, or changes the account.
+static EXCHANGE: Mutex<()> = Mutex::new(());
 /// Only one request at a time may use the refresh token: a server takes a
 /// second use as a sign that it was stolen.
-static EXCHANGE: Mutex<()> = Mutex::new(());
+static REFRESH: Mutex<()> = Mutex::new(());
 static LAST_ERROR: Mutex<Option<String>> = Mutex::new(None);
 /// From `--achievement-server=`.
 static SERVER_OPTION: Mutex<Option<String>> = Mutex::new(None);
@@ -53,26 +55,55 @@ static UNREAD: AtomicI64 = AtomicI64::new(0);
 /// Changes with everything here that [super::dashboard] shows.
 static REVISION: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Error {
     /// There is no account, or its session has ended.
     SignedOut,
-    /// The player hasn't confirmed the code on the website yet.
-    Pending,
-    /// The server refused, with this reason.
-    Refused(String),
+    /// The server refused. It has a name for the reason, and a text.
+    Refused { code: String, text: String },
     /// Try again later.
     Offline(String),
+    /// Something has to be typed for this.
+    Missing(String),
+    /// The new password was typed in two ways.
+    Mismatch,
+    /// The new password isn't long enough.
+    TooShort,
+}
+
+impl Error {
+    pub fn refused(text: &str) -> Self {
+        Error::Refused {
+            code: String::new(),
+            text: text.to_string(),
+        }
+    }
+    pub fn missing(what: &str) -> Self {
+        Error::Missing(what.to_string())
+    }
+    /// The server's name for the reason.
+    pub fn code(&self) -> &str {
+        match self {
+            Error::Refused { code, .. } => code,
+            _ => "",
+        }
+    }
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Error::SignedOut => write!(f, "Not signed in"),
-            Error::Pending => write!(f, "Waiting for the website"),
-            Error::Refused(reason) | Error::Offline(reason) => write!(f, "{reason}"),
+            Error::Refused { text, .. } | Error::Offline(text) => write!(f, "{text}"),
+            Error::Missing(what) => write!(f, "{what}?"),
+            Error::Mismatch => write!(f, "The passwords aren't the same"),
+            Error::TooShort => write!(f, "The password needs 10 characters"),
         }
     }
+}
+
+fn malformed() -> Error {
+    Error::Offline("The server's answer is malformed".to_string())
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -112,11 +143,15 @@ pub fn is_signed_in() -> bool {
 pub fn unread() -> i64 {
     UNREAD.load(Ordering::Relaxed)
 }
+/// After the player has read some.
+pub(super) fn set_unread(count: i64) {
+    UNREAD.store(count, Ordering::Relaxed);
+}
 
 pub fn revision() -> u64 {
     REVISION.load(Ordering::Relaxed)
 }
-fn changed() {
+pub(super) fn changed() {
     REVISION.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -201,7 +236,6 @@ fn work() {
 /// to do it again.
 fn presence() -> Result<Duration, Error> {
     let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
-    let account = account().ok_or(Error::SignedOut)?;
     let mut body = json!({});
     let game = super::current_game();
     if !game.is_empty() {
@@ -210,7 +244,7 @@ fn presence() -> Result<Duration, Error> {
     if let Some(known) = get(NOTIFICATION).and_then(|id| id.parse::<i64>().ok()) {
         body["notification"] = known.into();
     }
-    let answer = authorized(&account, "POST", "/v1/presence", Some(&body))?;
+    let answer = ask("POST", "/v1/presence", Some(body))?;
     if let Some(latest) = answer["notification"].as_i64() {
         set(NOTIFICATION, &latest.to_string());
     }
@@ -232,18 +266,38 @@ fn presence() -> Result<Duration, Error> {
     Ok(POLL.max(Duration::from_secs(wait)))
 }
 
-/// Asks the server something for the dashboard. `then` runs on another thread.
-pub fn fetch(path: String, then: impl FnOnce(Result<Value, Error>) + Send + 'static) {
-    std::thread::spawn(move || {
-        let result = {
-            let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
-            account()
-                .ok_or(Error::SignedOut)
-                .and_then(|account| authorized(&account, "GET", &path, None))
-        };
-        then(result);
-        changed();
-    });
+/// Asks the server something for the account of the active profile. It takes
+/// a while, so this isn't for the thread of the game.
+pub(super) fn ask(method: &str, path: &str, body: Option<Value>) -> Result<Value, Error> {
+    let body = body.map_or(Body::Nothing, Body::Json);
+    parse(authorized(method, path, &body)?)
+}
+/// Sends a photo.
+pub(super) fn upload(method: &str, path: &str, bytes: Vec<u8>) -> Result<Value, Error> {
+    parse(authorized(method, path, &Body::Photo(bytes))?)
+}
+/// Gets a photo.
+pub(super) fn download(path: &str) -> Result<Vec<u8>, Error> {
+    authorized("GET", path, &Body::Nothing)
+}
+
+/// Asks something that is possible without an account. If the server begins a
+/// session with this, the active profile gets the account.
+pub(super) fn ask_openly(method: &str, path: &str, mut body: Value) -> Result<Value, Error> {
+    let server = server().ok_or_else(|| Error::refused("There is no server"))?;
+    let profile = active_profile();
+    if ["/v1/auth/login", "/v1/auth/register"].contains(&path) {
+        body["device"] = device();
+    }
+    let body = match method {
+        "GET" => Body::Nothing,
+        _ => Body::Json(body),
+    };
+    let answer = send(&server, method, path, None, &body)?;
+    if answer["access_token"].is_string() {
+        begin_session(&server, &answer, profile.as_deref(), None)?;
+    }
+    Ok(answer)
 }
 
 /// Sends what the server doesn't have and gets what it has from other devices.
@@ -259,7 +313,6 @@ pub fn exchange() -> Result<(), Error> {
 
 fn exchange_all() -> Result<(), Error> {
     let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
-    let account = account().ok_or(Error::SignedOut)?;
     loop {
         let (pending, cursor, profile) = with_store(|store| {
             let cursor = store.meta(&key(store, CURSOR)?)?;
@@ -273,8 +326,7 @@ fn exchange_all() -> Result<(), Error> {
             "cursor": cursor,
             "events": pending.iter().map(event_to_json).collect::<Vec<_>>(),
         });
-        let answer = authorized(&account, "POST", "/v1/sync", Some(&body))?;
-        let malformed = || Error::Offline("The server's answer is malformed".to_string());
+        let answer = ask("POST", "/v1/sync", Some(body))?;
         let new_cursor = answer["cursor"].as_i64().ok_or_else(malformed)?;
         // Events that the server refuses can't become valid by sending them
         // again. They stay in the local database.
@@ -309,12 +361,12 @@ fn exchange_all() -> Result<(), Error> {
             break;
         }
     }
-    update_metadata(&account);
+    update_metadata();
     Ok(())
 }
 
 /// Gets the titles for games whose achievements only have identifiers.
-fn update_metadata(account: &Account) {
+fn update_metadata() {
     let games = with_store(|store| {
         let mut games = Vec::new();
         for summary in store.games()? {
@@ -329,9 +381,11 @@ fn update_metadata(account: &Account) {
         Ok(games)
     });
     for game in games.unwrap_or_default() {
-        let result = authorized(account, "GET", &format!("/v1/metadata/{game}"), None);
+        let result = ask("GET", &format!("/v1/metadata/{game}"), None);
         let checked = match result {
-            Ok(data) => metadata::save(&game, &data.to_string()).map_err(Error::Refused),
+            Ok(data) => {
+                metadata::save(&game, &data.to_string()).map_err(|text| Error::refused(&text))
+            }
             Err(error) => Err(error),
         };
         if matches!(checked, Err(Error::Offline(_) | Error::SignedOut)) {
@@ -388,7 +442,7 @@ pub fn normalize_server(address: &str) -> Result<String, Error> {
     let address = address.trim();
     let (scheme, rest) = address.split_once("://").unwrap_or(("https", address));
     let rest = rest.trim_end_matches('/');
-    let refuse = |reason: &str| Err(Error::Refused(reason.to_string()));
+    let refuse = |reason: &str| Err(Error::refused(reason));
     let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
     if host.is_empty() || host.contains(['@', ' ']) {
         return refuse("This isn't the address of a server");
@@ -424,22 +478,31 @@ pub fn set_server_option(address: &str) -> Result<(), Error> {
     Ok(())
 }
 
+/// Without an address, it's the one that comes with HyperHLE again.
 pub fn choose_server(address: &str) -> Result<(), Error> {
-    let server = normalize_server(address)?;
-    with_store(|store| store.set_meta(CHOSEN_SERVER, &server));
+    if address.trim().is_empty() {
+        with_store(|store| store.remove_meta(CHOSEN_SERVER));
+    } else {
+        let server = normalize_server(address)?;
+        with_store(|store| store.set_meta(CHOSEN_SERVER, &server));
+    }
     changed();
     Ok(())
 }
 
-/// How far signing in is. The player never types a password here: they confirm
-/// a code on the website of the server.
-/// <https://www.rfc-editor.org/rfc/rfc8628>
+/// Where a code is entered, and nowhere else: a server can't send the player
+/// to a page that only looks like it.
+const GITHUB_PAGE: &str = "https://github.com/login/device";
+
+/// How far signing in with GitHub is. HyperHLE never sees a password or a
+/// token of GitHub: the player confirms a code there.
+/// <https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow>
 #[derive(Clone, Debug, PartialEq)]
 pub enum SignIn {
     Idle,
     Starting,
-    Code { code: String, url: String },
-    Failed(String),
+    Code { code: String, url: &'static str },
+    Failed(Error),
 }
 static SIGN_IN: Mutex<(u64, SignIn)> = Mutex::new((0, SignIn::Idle));
 
@@ -472,76 +535,136 @@ pub fn cancel_sign_in() {
     next_sign_in(SignIn::Idle);
 }
 
-/// Signs the active profile in to [server], on a thread of its own.
-pub fn begin_sign_in() {
-    let Some(server) = server() else {
-        return;
-    };
+/// What the player signs in to GitHub for.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Purpose {
+    /// A new session. A server may want an invitation for new accounts.
+    SignIn(Option<String>),
+    /// To connect it to the account that the profile has, which has a
+    /// password.
+    Connect(Option<String>),
+}
+
+/// Signs the active profile in to [server] with GitHub, on a thread of its
+/// own.
+pub(super) fn begin_sign_in(purpose: Purpose) {
     let number = next_sign_in(SignIn::Starting);
     std::thread::spawn(move || {
-        let state = match sign_in(&server, number) {
+        let state = match sign_in(purpose, number) {
             Ok(()) => SignIn::Idle,
             Err(error) => {
                 log!("Achievements: signing in failed: {error}");
-                SignIn::Failed(error.to_string())
+                SignIn::Failed(error)
             }
         };
         update_sign_in(number, state);
     });
 }
 
-fn sign_in(server: &str, number: u64) -> Result<(), Error> {
-    let malformed = || Error::Offline("The server's answer is malformed".to_string());
-    let profile = with_store(|store| store.profile()).map(|profile| profile.uuid);
-    let device = json!({
+fn active_profile() -> Option<String> {
+    with_store(|store| store.profile()).map(|profile| profile.uuid)
+}
+fn device() -> Value {
+    json!({
         "id": device_id(),
         "name": format!("HyperHLE ({})", std::env::consts::OS),
-    });
-    let answer = send(server, "POST", "/v1/auth/device", None, Some(&device))?;
+    })
+}
+
+fn sign_in(purpose: Purpose, number: u64) -> Result<(), Error> {
+    let profile = active_profile();
+    let mut body = json!({ "device": device() });
+    let (server, answer) = match purpose {
+        Purpose::SignIn(invitation) => {
+            if let Some(invitation) = invitation {
+                body["invitation"] = invitation.into();
+            }
+            let server = server().ok_or_else(|| Error::refused("There is no server"))?;
+            let body = Body::Json(body);
+            let answer = send(&server, "POST", "/v1/auth/github", None, &body)?;
+            (server, answer)
+        }
+        Purpose::Connect(password) => {
+            let account = account().ok_or(Error::SignedOut)?;
+            if let Some(password) = password {
+                body["key"] = password::key_for(&account.user_name, &password)?.into();
+            }
+            let answer = ask("POST", "/v1/account/github", Some(body))?;
+            (account.server, answer)
+        }
+    };
     let text = |name: &str| answer[name].as_str().map(ToString::to_string);
     let device_code = text("device_code").ok_or_else(malformed)?;
     let code = text("user_code").ok_or_else(malformed)?;
-    let url = text("verification_uri").ok_or_else(malformed)?;
-    // The browser must not be sent to anywhere else.
-    if !url.starts_with(&format!("{server}/")) {
+    if text("verification_uri").as_deref() != Some(GITHUB_PAGE) {
         return Err(malformed());
     }
-    let interval = Duration::from_secs(answer["interval"].as_u64().unwrap_or(5).clamp(1, 60));
+    let mut interval = Duration::from_secs(answer["interval"].as_u64().unwrap_or(5).clamp(1, 60));
     let lifetime = Duration::from_secs(answer["expires_in"].as_u64().unwrap_or(900));
     let end = Instant::now() + lifetime;
+    let url = GITHUB_PAGE;
     if !update_sign_in(number, SignIn::Code { code, url }) {
         return Ok(());
     }
-    let body = json!({"device_code": device_code});
+    let body = Body::Json(json!({ "device_code": device_code }));
     let answer = loop {
         std::thread::sleep(interval);
         if !is_current_sign_in(number) {
             return Ok(());
         }
-        match send(server, "POST", "/v1/auth/device/token", None, Some(&body)) {
+        let error = match send(&server, "POST", "/v1/auth/github/token", None, &body) {
             Ok(answer) => break answer,
+            Err(error) => error,
+        };
+        match error.code() {
+            "slow_down" => interval += Duration::from_secs(5),
+            "authorization_pending" => (),
             // The network may come back.
-            Err(Error::Pending | Error::Offline(_)) if Instant::now() < end => (),
-            Err(Error::Pending) => return Err(Error::Refused("The code has expired".to_string())),
-            Err(error) => return Err(error),
+            _ if matches!(error, Error::Offline(_)) => (),
+            _ => return Err(error),
+        }
+        if Instant::now() > end {
+            return Err(Error::refused("The code has expired"));
         }
     };
+    begin_session(&server, &answer, profile.as_deref(), Some(number))
+}
+
+/// Uses the tokens from the server.
+fn begin_session(
+    server: &str,
+    answer: &Value,
+    profile: Option<&str>,
+    number: Option<u64>,
+) -> Result<(), Error> {
     let user_name = answer["user"]["username"].as_str().ok_or_else(malformed)?;
     let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
     // It's for the profile that was active then, and for nobody else.
-    let is_same = with_store(|store| store.profile()).map(|profile| profile.uuid) == profile;
-    if !is_same || !is_current_sign_in(number) {
-        let token = json!({"refresh_token": answer["refresh_token"]});
-        let _ = send(server, "POST", "/v1/auth/logout", None, Some(&token));
+    let is_same = active_profile().as_deref() == profile;
+    if !is_same || number.is_some_and(|number| !is_current_sign_in(number)) {
+        end_session(server, answer["refresh_token"].as_str());
         return Ok(());
     }
-    accept(server, user_name, &answer)
+    // The device has one session for a profile.
+    if let Some(account) = account() {
+        end_session(&account.server, get(REFRESH_TOKEN).as_deref());
+    }
+    accept(server, user_name, answer)
+}
+
+/// Without a connection, the session ends when it expires.
+fn end_session(server: &str, token: Option<&str>) {
+    if let Some(token) = token {
+        let body = Body::Json(json!({ "refresh_token": token }));
+        let _ = send(server, "POST", "/v1/auth/logout", None, &body);
+    }
 }
 
 /// Adds the account to the active profile. What the profile has earned so far
 /// is added to the account.
 fn accept(server: &str, user_name: &str, answer: &Value) -> Result<(), Error> {
-    save_tokens(answer)?;
+    let profile = active_profile().unwrap_or_default();
+    save_tokens(&profile, answer)?;
     let old = account();
     let is_other = !old.is_some_and(|old| old.server == server && old.user_name == user_name);
     set(SERVER, server);
@@ -559,19 +682,17 @@ fn accept(server: &str, user_name: &str, answer: &Value) -> Result<(), Error> {
     Ok(())
 }
 
+/// For an account whose name was changed.
+pub(super) fn rename_account(user_name: &str) {
+    set(USER_NAME, user_name);
+    with_store(|store| store.rename_profile(user_name));
+}
+
 /// Signs out. The data of the profile stays on this device.
 pub fn sign_out() {
     let _guard = EXCHANGE.lock().unwrap_or_else(|e| e.into_inner());
-    if let (Some(account), Some(token)) = (account(), get(REFRESH_TOKEN)) {
-        // Without a connection, the session ends when it expires.
-        let body = json!({"refresh_token": token});
-        let _ = send(
-            &account.server,
-            "POST",
-            "/v1/auth/logout",
-            None,
-            Some(&body),
-        );
+    if let Some(account) = account() {
+        end_session(&account.server, get(REFRESH_TOKEN).as_deref());
     }
     forget_account();
     UNREAD.store(0, Ordering::Relaxed);
@@ -600,55 +721,92 @@ fn device_id() -> String {
     })
 }
 
-fn save_tokens(answer: &Value) -> Result<(), Error> {
+fn save_tokens(profile: &str, answer: &Value) -> Result<(), Error> {
     let (Some(access), Some(refresh)) = (
         answer["access_token"].as_str(),
         answer["refresh_token"].as_str(),
     ) else {
-        return Err(Error::Offline(
-            "The server's answer is malformed".to_string(),
-        ));
+        return Err(malformed());
     };
-    set(ACCESS_TOKEN, access);
-    set(REFRESH_TOKEN, refresh);
+    with_store(|store| {
+        store.set_meta(&format!("{ACCESS_TOKEN}:{profile}"), access)?;
+        store.set_meta(&format!("{REFRESH_TOKEN}:{profile}"), refresh)
+    });
     Ok(())
 }
 
+/// The session of the active profile. All of it is read at once, so that no
+/// server gets the token of another profile.
+struct Session {
+    profile: String,
+    server: String,
+    access: String,
+    refresh: String,
+}
+fn session() -> Option<Session> {
+    with_store(|store| {
+        let profile = store.profile()?.uuid;
+        let read = |name: &str| store.meta(&format!("{name}:{profile}"));
+        let (server, access, refresh) = (read(SERVER)?, read(ACCESS_TOKEN)?, read(REFRESH_TOKEN)?);
+        Ok(server
+            .zip(access)
+            .zip(refresh)
+            .map(|((server, access), refresh)| Session {
+                profile,
+                server,
+                access,
+                refresh,
+            }))
+    })
+    .flatten()
+}
+
+enum Body {
+    Nothing,
+    Json(Value),
+    /// WebP
+    Photo(Vec<u8>),
+}
+
 /// Sends a request for an account, and gets a new access token when the old
-/// one has expired. The caller holds [EXCHANGE].
-fn authorized(
-    account: &Account,
-    method: &str,
-    path: &str,
-    body: Option<&Value>,
-) -> Result<Value, Error> {
-    let token = get(ACCESS_TOKEN).ok_or(Error::SignedOut)?;
-    match send(&account.server, method, path, Some(&token), body) {
+/// one has expired.
+fn authorized(method: &str, path: &str, body: &Body) -> Result<Vec<u8>, Error> {
+    let session = session().ok_or(Error::SignedOut)?;
+    match transfer(&session.server, method, path, Some(&session.access), body) {
         Err(Error::SignedOut) => (),
         result => return result,
     }
-    let refresh = get(REFRESH_TOKEN).ok_or(Error::SignedOut)?;
-    let request = json!({"refresh_token": refresh});
-    match send(
-        &account.server,
-        "POST",
-        "/v1/auth/refresh",
-        None,
-        Some(&request),
-    ) {
-        Ok(answer) => save_tokens(&answer)?,
+    let access = refresh(&session)?;
+    transfer(&session.server, method, path, Some(&access), body)
+}
+
+fn refresh(old: &Session) -> Result<String, Error> {
+    let _guard = REFRESH.lock().unwrap_or_else(|e| e.into_inner());
+    let current = session().ok_or(Error::SignedOut)?;
+    if current.profile != old.profile {
+        return Err(Error::SignedOut);
+    }
+    // Another request has done it already.
+    if current.access != old.access {
+        return Ok(current.access);
+    }
+    let body = Body::Json(json!({ "refresh_token": current.refresh }));
+    match send(&current.server, "POST", "/v1/auth/refresh", None, &body) {
+        Ok(answer) => {
+            save_tokens(&current.profile, &answer)?;
+            let access = answer["access_token"].as_str().unwrap_or_default();
+            Ok(access.to_string())
+        }
         Err(Error::SignedOut) => {
             log!("Achievements: the session has ended, please sign in again.");
             with_store(|store| {
-                store.remove_meta(&key(store, ACCESS_TOKEN)?)?;
-                store.remove_meta(&key(store, REFRESH_TOKEN)?)
+                store.remove_meta(&format!("{ACCESS_TOKEN}:{}", current.profile))?;
+                store.remove_meta(&format!("{REFRESH_TOKEN}:{}", current.profile))
             });
-            return Err(Error::SignedOut);
+            Err(Error::SignedOut)
         }
-        Err(error) => return Err(error),
+        Err(error) => Err(error),
     }
-    let token = get(ACCESS_TOKEN).ok_or(Error::SignedOut)?;
-    send(&account.server, method, path, Some(&token), body)
 }
 
 fn send(
@@ -656,53 +814,74 @@ fn send(
     method: &str,
     path: &str,
     token: Option<&str>,
-    body: Option<&Value>,
+    body: &Body,
 ) -> Result<Value, Error> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(10))
-        .timeout(Duration::from_secs(40))
-        // A redirect could send the token elsewhere.
-        .redirects(0)
-        .user_agent(concat!("HyperHLE/", env!("CARGO_PKG_VERSION")))
-        .build();
+    parse(transfer(server, method, path, token, body)?)
+}
+fn parse(bytes: Vec<u8>) -> Result<Value, Error> {
+    if bytes.is_empty() {
+        return Ok(Value::Null);
+    }
+    serde_json::from_slice(&bytes)
+        .map_err(|_| Error::Offline("This isn't an achievement server".to_string()))
+}
+
+fn transfer(
+    server: &str,
+    method: &str,
+    path: &str,
+    token: Option<&str>,
+    body: &Body,
+) -> Result<Vec<u8>, Error> {
+    /// It keeps connections open, which makes the next request faster.
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    let agent = AGENT.get_or_init(|| {
+        ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(10))
+            .timeout(Duration::from_secs(40))
+            // A redirect could send the token elsewhere.
+            .redirects(0)
+            .user_agent(concat!("HyperHLE/", env!("CARGO_PKG_VERSION")))
+            .build()
+    });
     let mut request = agent.request(method, &format!("{server}{path}"));
     if let Some(token) = token {
         request = request.set("Authorization", &format!("Bearer {token}"));
     }
     let result = match body {
-        Some(body) => request
+        Body::Json(body) => request
             .set("Content-Type", "application/json")
             .send_string(&body.to_string()),
-        None => request.call(),
+        Body::Photo(bytes) => request.set("Content-Type", "image/webp").send_bytes(bytes),
+        Body::Nothing => request.call(),
     };
-    let read = |response: ureq::Response| -> Result<Value, Error> {
-        let mut text = String::new();
+    let read = |response: ureq::Response| -> Result<Vec<u8>, Error> {
+        let mut bytes = Vec::new();
         response
             .into_reader()
             .take(MAX_RESPONSE)
-            .read_to_string(&mut text)
+            .read_to_end(&mut bytes)
             .map_err(|error| Error::Offline(error.to_string()))?;
-        if text.is_empty() {
-            return Ok(Value::Null);
-        }
-        serde_json::from_str(&text)
-            .map_err(|_| Error::Offline("This isn't an achievement server".to_string()))
+        Ok(bytes)
     };
     match result {
         Ok(response) if response.status() < 300 => read(response),
         Ok(response) => Err(Error::Offline(format!("Status {}", response.status()))),
         Err(ureq::Error::Status(status, response)) => {
-            let answer = read(response).unwrap_or(Value::Null);
-            let reason = answer["error"].as_str().unwrap_or_default();
+            let answer = read(response).and_then(parse).unwrap_or(Value::Null);
+            let code = answer["error"].as_str().unwrap_or_default().to_string();
             let text = match answer["message"].as_str() {
                 Some(message) => message.to_string(),
                 None => format!("Status {status}"),
             };
-            Err(match (status, reason) {
-                (_, "authorization_pending" | "slow_down") => Error::Pending,
+            Err(match (status, code.as_str()) {
+                // Something that was typed is wrong, not the session.
+                (401, "bad_credentials" | "bad_code" | "code_required") => {
+                    Error::Refused { code, text }
+                }
                 (401, _) => Error::SignedOut,
                 (408 | 429 | 500..=599, _) => Error::Offline(text),
-                _ => Error::Refused(text),
+                _ => Error::Refused { code, text },
             })
         }
         Err(ureq::Error::Transport(error)) => Err(Error::Offline(error.to_string())),

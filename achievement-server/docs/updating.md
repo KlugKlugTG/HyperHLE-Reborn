@@ -10,7 +10,7 @@ members keep everything:
    also undoes everything that members did after it.
 3. It applies the new files in `migrations/`. Each is applied once, completely
    or not at all.
-4. It publishes the server, then the website.
+4. It publishes the server.
 
 Data isn't part of a release: publishing never replaces the databases.
 

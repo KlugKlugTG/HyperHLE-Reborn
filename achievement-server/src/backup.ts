@@ -21,7 +21,7 @@ const MAX_BYTES = 400_000;
 const PAGE_ROWS = 1000;
 const PAGE_BYTES = 1_000_000;
 /** What is only needed for a moment, and what is about the backup itself. */
-const SKIPPED = `sessions used_refresh_tokens device_codes oauth_states rate_limits errors usage
+const SKIPPED = `sessions used_refresh_tokens github_codes rate_limits errors usage
     owner_change backups backup_files backup_images d1_migrations`.split(/\s+/);
 
 export const isConfigured = (env: Env) =>

@@ -202,6 +202,10 @@ pub const SQLITE_DIR: &str = "HyperHLE_sqlite";
 /// `crate::achievements`).
 pub const ACHIEVEMENTS_FILE: &str = "HyperHLE_achievements.sqlite3";
 
+/// Photos from the achievement server, so that they aren't asked for again.
+/// Everything in it can be deleted.
+pub const ACHIEVEMENT_PHOTOS_DIR: &str = "HyperHLE_achievement_photos";
+
 /// Titles of achievements, from the community's database.
 pub const ACHIEVEMENT_DATA_DIR: &str = "HyperHLE_achievement_data";
 

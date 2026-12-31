@@ -1,7 +1,7 @@
 name: Publish HyperHLE Achievement
 
-# Publishes the achievement server and its website at Cloudflare. Only when
-# somebody starts it by hand: "Actions", this workflow, "Run workflow".
+# Publishes the achievement server at Cloudflare. Only when somebody starts
+# it by hand: "Actions", this workflow, "Run workflow".
 # It needs the environment "achievement" with two secrets. See "Publishing
 # from GitHub" in achievement-server/docs/deployment.md.
 

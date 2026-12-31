@@ -2388,6 +2388,11 @@ impl Window {
                 self.presentation_revision = self.presentation_revision.wrapping_add(1);
             }
 
+            // Before the key bindings, which would take letters.
+            if crate::achievements::dashboard::take_event(&event) {
+                continue;
+            }
+
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if self.desktop.is_some() && matches!(&event,
                 E::KeyDown { .. } | E::KeyUp { .. } | E::TextInput { .. }

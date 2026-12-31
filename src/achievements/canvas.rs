@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Picture {
     pub(super) width: u32,
     pub(super) height: u32,
@@ -69,14 +70,159 @@ impl Canvas {
         distance: impl Fn(f32, f32) -> f32,
         color: impl Fn(f32, f32) -> (Color, f32),
     ) {
-        for y in 0..self.height {
-            for x in 0..self.width {
+        let whole = (0.0, 0.0, f32::INFINITY, f32::INFINITY);
+        self.fill_in(whole, distance, color);
+    }
+
+    /// The same for a shape that is known to be inside of a rectangle, given
+    /// by its corner and its size, which is faster for a small one.
+    pub(super) fn fill_in(
+        &mut self,
+        (left, top, width, height): (f32, f32, f32, f32),
+        distance: impl Fn(f32, f32) -> f32,
+        color: impl Fn(f32, f32) -> (Color, f32),
+    ) {
+        // One pixel more, because edges are soft.
+        let range = |from: f32, length: f32, end: u32| {
+            let from = (from * self.scale - 1.0).max(0.0);
+            let to = from + length * self.scale + 3.0;
+            (from as u32).min(end)..(to as u32).min(end)
+        };
+        let (columns, rows) = (
+            range(left, width, self.width),
+            range(top, height, self.height),
+        );
+        for y in rows {
+            for x in columns.clone() {
                 let at = ((x as f32 + 0.5) / self.scale, (y as f32 + 0.5) / self.scale);
                 let coverage = (0.5 - distance(at.0, at.1) * self.scale).clamp(0.0, 1.0);
                 if coverage > 0.0 {
                     let (color, opacity) = color(at.0, at.1);
                     self.blend(x, y, color, coverage * opacity);
                 }
+            }
+        }
+    }
+
+    /// Fills what closed lines have inside, except where they turn back: the
+    /// rule "nonzero" of SVG. Points and colors are as in [Self::fill].
+    pub(super) fn fill_outlines(
+        &mut self,
+        outlines: &[Vec<(f32, f32)>],
+        color: impl Fn(f32, f32) -> (Color, f32),
+    ) {
+        const ROWS: u32 = 5;
+        let mut covered = vec![0.0f32; self.width as usize];
+        let heights = || outlines.iter().flatten().map(|point| point.1 * self.scale);
+        let first = heights().fold(f32::INFINITY, f32::min).max(0.0) as u32;
+        let last = (heights().fold(0.0, f32::max) as u32 + 1).min(self.height);
+        for y in first..last {
+            covered.fill(0.0);
+            let mut is_empty = true;
+            for row in 0..ROWS {
+                let at = (y as f32 + (row as f32 + 0.5) / ROWS as f32) / self.scale;
+                // Where the lines cross this height, and in which direction.
+                let mut crossings: Vec<(f32, i32)> = Vec::new();
+                for line in outlines {
+                    let ends = line.iter().skip(1).chain(line.first());
+                    for (from, to) in line.iter().zip(ends) {
+                        if (from.1 <= at) != (to.1 <= at) {
+                            let t = (at - from.1) / (to.1 - from.1);
+                            let x = (from.0 + (to.0 - from.0) * t) * self.scale;
+                            crossings.push((x, if from.1 < to.1 { 1 } else { -1 }));
+                        }
+                    }
+                }
+                crossings.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let mut winding = 0;
+                for pair in crossings.windows(2) {
+                    winding += pair[0].1;
+                    if winding == 0 {
+                        continue;
+                    }
+                    let (from, to) = (pair[0].0.max(0.0), pair[1].0.min(self.width as f32));
+                    let mut x = from;
+                    while x < to {
+                        let next = (x.floor() + 1.0).min(to);
+                        covered[x as usize] += (next - x) / ROWS as f32;
+                        is_empty = false;
+                        x = next;
+                    }
+                }
+            }
+            if is_empty {
+                continue;
+            }
+            for (x, coverage) in covered.iter().enumerate() {
+                if *coverage > 0.0 {
+                    let at = ((x as f32 + 0.5) / self.scale, (y as f32 + 0.5) / self.scale);
+                    let (color, opacity) = color(at.0, at.1);
+                    self.blend(x as u32, y, color, coverage.min(1.0) * opacity);
+                }
+            }
+        }
+    }
+
+    /// Draws a picture so that it fills a rectangle with round corners. What
+    /// doesn't fit is cut off.
+    pub(super) fn image(
+        &mut self,
+        picture: &Picture,
+        at: (f32, f32),
+        size: (f32, f32),
+        radius: f32,
+    ) {
+        if picture.width == 0 || picture.height == 0 {
+            return;
+        }
+        let zoom = (picture.width as f32 / size.0).min(picture.height as f32 / size.1);
+        let corner = (
+            (picture.width as f32 - size.0 * zoom) / 2.0,
+            (picture.height as f32 - size.1 * zoom) / 2.0,
+        );
+        // How many pixels of the picture are in one here.
+        let span = (zoom / self.scale).max(1.0);
+        let sample = |x: f32, y: f32| {
+            let (left, top) = (corner.0 + (x - at.0) * zoom, corner.1 + (y - at.1) * zoom);
+            let range = |middle: f32, end: u32| {
+                let from = (middle - span / 2.0).round().clamp(0.0, end as f32 - 1.0) as u32;
+                let to = (middle + span / 2.0).round() as u32;
+                from..to.clamp(from + 1, end.max(from + 1))
+            };
+            let mut sum = [0.0; 4];
+            for row in range(top, picture.height) {
+                for column in range(left, picture.width) {
+                    let index = ((row * picture.width + column) * 4) as usize;
+                    let alpha = f32::from(picture.pixels[index + 3]);
+                    for (channel, sum) in sum[..3].iter_mut().enumerate() {
+                        *sum += f32::from(picture.pixels[index + channel]) * alpha;
+                    }
+                    sum[3] += alpha;
+                }
+            }
+            let count =
+                (range(top, picture.height).len() * range(left, picture.width).len()) as f32;
+            let color = std::array::from_fn(|channel| sum[channel] / sum[3].max(1.0) / 255.0);
+            (color, sum[3] / count / 255.0)
+        };
+        self.fill_in(
+            (at.0, at.1, size.0, size.1),
+            |x, y| rounded_rect((x - at.0, y - at.1), size, 0.0, radius),
+            sample,
+        );
+    }
+
+    /// Makes a part of the picture darker, for something that is pressed.
+    pub(super) fn darken(&mut self, area: (f32, f32, f32, f32), factor: f32) {
+        let range = |from: f32, length: f32, end: u32| {
+            let from = (from * self.scale).max(0.0);
+            (from as u32).min(end)..((from + length * self.scale) as u32).min(end)
+        };
+        let columns = range(area.0, area.2, self.width);
+        for y in range(area.1, area.3, self.height) {
+            for x in columns.clone() {
+                let pixel = &mut self.pixels[(y * self.width + x) as usize];
+                pixel[..3].iter_mut().for_each(|value| *value *= factor);
             }
         }
     }
@@ -200,6 +346,20 @@ pub(super) fn wrap(text: &str, size: f32, width: f32, maximum: usize) -> Vec<Str
     for paragraph in text.lines() {
         let mut line = String::new();
         for word in paragraph.split_whitespace() {
+            // Addresses can be longer than a line.
+            let mut word = word;
+            while text_width(word, size, false) > width {
+                let fits = |end: &usize| text_width(&word[..*end], size, false) <= width;
+                let ends: Vec<usize> = word.char_indices().map(|(at, _)| at).skip(1).collect();
+                let Some(end) = ends.into_iter().rev().find(|end| fits(end)) else {
+                    break;
+                };
+                if !line.is_empty() {
+                    lines.push(std::mem::take(&mut line));
+                }
+                lines.push(word[..end].to_string());
+                word = &word[end..];
+            }
             let longer = match line.as_str() {
                 "" => word.to_string(),
                 line => format!("{line} {word}"),

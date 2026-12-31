@@ -10,15 +10,12 @@ export interface Env {
     IMAGES_DB?: D1Database;
     /** Photos, with R2. Needs a payment method at Cloudflare. */
     IMAGES?: R2Bucket;
-    /** Where members open the website: https://…, without "/" at the end. */
-    PUBLIC_URL: string;
     OWNER_GITHUB_ID?: string;
     ADMIN_GITHUB_IDS?: string;
     GITHUB_CLIENT_ID?: string;
     BACKUP_REPOSITORY?: string;
     // Secrets: "wrangler secret put", never in a file.
     SECRET_KEY: string;
-    GITHUB_CLIENT_SECRET?: string;
     BACKUP_KEY?: string;
     BACKUP_TOKEN?: string;
 }

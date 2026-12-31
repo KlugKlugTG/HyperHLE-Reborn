@@ -3,57 +3,227 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! What is on the pages of the dashboard, and how rows look.
+//! What is on the pages, as far as it comes from this device. The pages of the
+//! server are in [super::online].
 
-use super::super::banner::{draw_medal, Settings};
-use super::super::canvas::{mix, rounded_rect, text_width, wrap, Canvas, Color};
+use super::super::banner::Settings;
 use super::super::store::{self, backup_path, Achievement, Event, Provider, Score, Store};
 use super::super::{current_game, database_path, sync, with_store};
+use super::form::{Field, Form, Kind};
+use super::icons::Icon;
+use super::items::{Cell, Count, Face, Item, Left, Plate, Style};
+use super::sync::{Error, SignIn};
+use super::texts::{self, T};
 use super::{
-    button_colors, Action, Edges, Page, Period, Switch, BLACK, GRAY, HEADER, PADDING, RADIUS,
-    VALUE, WHITE,
+    admin, online, Action, Answer, Filters, Memory, Page, Period, Request, Sheet, Switch, Then,
 };
 use crate::environment::app_picker::localization::{Language, Text};
-use serde_json::Value;
+use serde_json::{json, Value};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 const HISTORY: u32 = 60;
 const SCORES: u32 = 10;
 const DAY: i64 = 24 * 60 * 60;
+/// What anybody may know about the server.
+pub(super) const SERVER: &str = "/v1/server";
+/// How many rows the server sends at once.
+const PART: usize = 30;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(in super::super) enum Style {
-    Plain,
-    Blue,
-    Red,
-}
+/// A page. What it shows instead when something is missing isn't an error, but
+/// it ends the building in the same way.
+pub(super) type Items = Result<Vec<Item>, Vec<Item>>;
 
-#[derive(Clone, Debug, PartialEq)]
-pub(super) enum Item {
-    Header(String),
-    /// Gray text between groups.
-    Note(String),
-    Cell(Cell),
-    /// Large text, for a code.
-    Code(String),
-    Button(String, Style, Action),
-    /// Labels, and which one is selected.
-    Segments(Vec<(String, Action)>, usize),
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Cell {
+pub(super) struct Built {
     pub title: String,
-    pub detail: String,
-    pub value: String,
-    pub medal: Option<bool>,
-    pub switch: Option<bool>,
-    /// From 0 to 1.
-    pub progress: Option<f32>,
-    pub is_checked: bool,
-    pub action: Option<Action>,
+    pub is_felt: bool,
+    /// On the right of the bar.
+    pub button: Option<(String, Option<Icon>, Action)>,
+    pub items: Vec<Item>,
 }
 
-fn cell(title: impl Into<String>, value: impl ToString) -> Cell {
+/// What pages are built from.
+pub(super) struct Context<'a> {
+    pub language: Language,
+    pub filters: Filters,
+    pub folded: &'a HashSet<i64>,
+    pub form: Option<&'a Form>,
+    pub editing: Option<(usize, usize)>,
+    pub search: &'a str,
+    pub searched: &'a str,
+    pub comment: &'a str,
+    pub is_signed_in: bool,
+    answers: &'a HashMap<String, Answer>,
+    parts: &'a HashMap<String, usize>,
+    /// What to ask the server for.
+    pub wanted: RefCell<Vec<String>>,
+}
+
+impl<'a> Context<'a> {
+    pub(super) fn new(language: Language, memory: &'a Memory) -> Self {
+        Context {
+            language,
+            filters: memory.filters,
+            folded: &memory.folded,
+            form: memory.form.as_ref(),
+            editing: memory.editing,
+            search: &memory.search,
+            searched: &memory.searched,
+            comment: &memory.comment,
+            is_signed_in: sync::is_signed_in(),
+            answers: &memory.answers,
+            parts: &memory.parts,
+            wanted: RefCell::new(Vec::new()),
+        }
+    }
+
+    pub(super) fn t(&self, key: T) -> String {
+        texts::text(self.language, key).to_string()
+    }
+    pub(super) fn with(&self, key: T, values: &[&str]) -> String {
+        texts::format(self.language, key, values)
+    }
+    pub(super) fn text(&self, key: Text) -> String {
+        self.language.text(key).to_string()
+    }
+    pub(super) fn button(&self, key: T, style: Style, action: Action) -> Item {
+        Item::Button(self.t(key), style, action)
+    }
+    /// Where the cursor is, if it's in this field.
+    pub(super) fn cursor(&self, field: usize) -> Option<usize> {
+        self.editing
+            .filter(|(index, _)| *index == field)
+            .map(|(_, at)| at)
+    }
+
+    fn answer(&self, path: &str) -> Option<&'a Answer> {
+        self.wanted.borrow_mut().push(path.to_string());
+        self.answers.get(path)
+    }
+    /// What the server says, or what to show until it does. The path is asked
+    /// for if that is necessary.
+    pub(super) fn get(&self, path: &str) -> Result<&'a Value, Vec<Item>> {
+        if !self.is_signed_in && path != SERVER {
+            return Err(self.invitation());
+        }
+        let answer = self.answer(path);
+        if let Some(value) = answer.and_then(|answer| answer.value.as_ref()) {
+            return Ok(value);
+        }
+        let Some(error) = answer.and_then(|answer| answer.error.as_ref()) else {
+            return Err(vec![Item::Note(self.text(Text::LoadingScores))]);
+        };
+        let mut items = vec![Item::Note(explain(self.language, error))];
+        match error.code() {
+            "mfa_required" => {
+                let request = Request::new("GET", "", Value::Null);
+                let form = Box::new(code_form(self.language, request));
+                items.push(self.button(T::Code, Style::Blue, Action::Fill(form)));
+            }
+            "mfa_setup" => {
+                items = vec![Item::Note(self.t(T::NeedsTwoFactors))];
+                items.push(self.button(T::Security, Style::Blue, Action::Open(Page::Security)));
+            }
+            _ if *error == Error::SignedOut => return Err(self.invitation()),
+            _ => items.push(self.button(T::TryAgain, Style::Plain, Action::Reload)),
+        }
+        Err(items)
+    }
+    /// The same for something that a page can do without.
+    pub(super) fn maybe(&self, path: &str) -> Option<&'a Value> {
+        if !self.is_signed_in && path != SERVER {
+            return None;
+        }
+        self.answer(path)?.value.as_ref()
+    }
+    /// A list that comes in parts, and the button for the next one.
+    pub(super) fn list(&self, path: &str) -> Result<(Vec<&'a Value>, Option<Item>), Vec<Item>> {
+        let count = self.parts.get(path).copied().unwrap_or(1);
+        let sign = if path.contains('?') { '&' } else { '?' };
+        let mut rows = Vec::new();
+        for part in 0..count {
+            let path = match part {
+                0 => path.to_string(),
+                part => format!("{path}{sign}page={part}"),
+            };
+            let answer = match self.get(&path) {
+                Ok(answer) => rows_of(answer),
+                Err(items) if part == 0 => return Err(items),
+                Err(items) => return Ok((rows, items.into_iter().last())),
+            };
+            rows.extend(answer);
+            if answer.len() < PART {
+                return Ok((rows, None));
+            }
+        }
+        let more = self.button(T::ShowMore, Style::Plain, Action::Extend(path.to_string()));
+        Ok((rows, Some(more)))
+    }
+    /// The number of the player's account.
+    pub(super) fn me(&self) -> Option<&'a str> {
+        self.maybe("/v1/account")?["id"].as_str()
+    }
+
+    /// What those see who have no account.
+    fn invitation(&self) -> Vec<Item> {
+        vec![
+            Item::Logo("HyperHLE Achievement".to_string()),
+            Item::Note(self.t(T::SignInFirst)),
+            Item::Button(
+                self.text(Text::SignIn),
+                Style::Blue,
+                Action::Open(Page::Account),
+            ),
+        ]
+    }
+}
+
+pub(super) fn rows_of(value: &Value) -> &[Value] {
+    value.as_array().map_or(&[], Vec::as_slice)
+}
+
+/// Why something didn't work.
+pub(super) fn explain(language: Language, error: &Error) -> String {
+    let text = |key| texts::text(language, key).to_string();
+    match error {
+        Error::Missing(what) => texts::format(language, T::Missing, &[what]),
+        Error::Mismatch => text(T::Mismatch),
+        Error::TooShort => text(T::TooShort),
+        Error::SignedOut => language.text(Text::SignInAgain).to_string(),
+        Error::Offline(reason) => format!("{}\n{reason}", text(T::Unreachable)),
+        Error::Refused { code, text: reason } => match code.as_str() {
+            "bad_credentials" => text(T::WrongPassword),
+            "bad_code" => text(T::WrongCode),
+            "name_taken" => text(T::NameTaken),
+            "invitation_required" => text(T::NeedsInvitation),
+            "expired_token" => text(T::CodeExpired),
+            "github_taken" => text(T::GitHubTaken),
+            _ => reason.clone(),
+        },
+    }
+}
+
+pub(super) const TAB_ICONS: [Icon; 5] = [
+    Icon::Home,
+    Icon::Posts,
+    Icon::Games,
+    Icon::Trophy,
+    Icon::More,
+];
+pub(super) fn tabs(language: Language) -> Vec<(String, Page)> {
+    vec![
+        (texts::text(language, T::Home).to_string(), Page::Home),
+        (language.text(Text::PlayerPosts).to_string(), Page::Posts),
+        (language.text(Text::PlayedGames).to_string(), Page::Games),
+        (
+            language.text(Text::Achievements).to_string(),
+            Page::Collection,
+        ),
+        (texts::text(language, T::More).to_string(), Page::More),
+    ]
+}
+
+pub(super) fn cell(title: impl Into<String>, value: impl ToString) -> Cell {
     Cell {
         title: title.into(),
         value: value.to_string(),
@@ -62,70 +232,80 @@ fn cell(title: impl Into<String>, value: impl ToString) -> Cell {
 }
 
 impl Cell {
-    fn opens(mut self, page: Page) -> Item {
+    pub(super) fn opens(mut self, page: Page) -> Item {
         self.action = Some(Action::Open(page));
         Item::Cell(self)
     }
-    fn does(mut self, action: Action) -> Item {
+    pub(super) fn does(mut self, action: Action) -> Item {
         self.action = Some(action);
         Item::Cell(self)
     }
+    pub(super) fn left(mut self, left: Left) -> Self {
+        self.left = left;
+        self
+    }
+    pub(super) fn icon(self, icon: Icon) -> Self {
+        self.left(Left::Icon(icon))
+    }
+    pub(super) fn detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = detail.into();
+        self
+    }
+    pub(super) fn badge(mut self, badge: i64) -> Self {
+        self.badge = badge;
+        self
+    }
+    pub(super) fn red(mut self) -> Self {
+        self.is_red = true;
+        self
+    }
 }
 
-/// What to ask the server for this page.
-pub(super) fn remote_path(page: &Page) -> Option<String> {
-    let Page::Board {
-        game,
-        provider,
-        id,
-        period,
-    } = page
-    else {
-        return None;
-    };
-    let period = match period {
-        Period::Today => "day",
-        Period::Week => "week",
-        Period::AllTime => "all",
-    };
-    let id: String = id
-        .bytes()
+/// Makes a text a part of a path.
+pub(super) fn escape(text: &str) -> String {
+    text.bytes()
         .map(|byte| match byte {
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' => {
                 char::from(byte).to_string()
             }
             _ => format!("%{byte:02X}"),
         })
-        .collect();
-    Some(format!(
-        "/v1/games/{game}/leaderboards/{}/{id}?period={period}",
-        provider.key()
-    ))
+        .collect()
 }
 
-/// The title and the rows. `remote` is there if the server was asked, and has
-/// its answer when that has arrived.
-pub(super) fn build(
-    page: &Page,
-    language: Language,
-    remote: Option<Option<&Value>>,
-) -> (String, Vec<Item>) {
-    let title = match page {
-        Page::Home => Text::Achievements,
-        Page::Games => Text::PlayedGames,
-        Page::Leaderboards => Text::Leaderboards,
-        Page::Achievements => Text::Achievements,
-        Page::History => Text::PlayHistory,
-        Page::Profiles => Text::PlayerProfiles,
-        Page::Account => Text::PlayerAccount,
-        Page::Settings => Text::Settings,
-        Page::Restore => Text::RestoreBackup,
+pub(super) fn build(page: &Page, context: &Context) -> Built {
+    let text = |key| context.text(key);
+    let t = |key| context.t(key);
+    let mut button = None;
+    let edit = |label: T, action: Action| Some((t(label), None, action));
+    let (title, items): (String, Items) = match page {
+        Page::Home => {
+            button = Some((t(T::Search), Some(Icon::Search), Action::Open(Page::Search)));
+            ("HyperHLE".to_string(), Ok(home_page(context)))
+        }
+        Page::Games => {
+            button = Some((t(T::Search), Some(Icon::Search), Action::Open(Page::Search)));
+            (text(Text::PlayedGames), games_page(context))
+        }
+        Page::Collection => (text(Text::Achievements), Ok(collection_page(context))),
+        Page::Leaderboards => (
+            text(Text::Leaderboards),
+            Ok(game_page(&current_game(), context, true, false)),
+        ),
+        Page::Achievements => (
+            text(Text::Achievements),
+            Ok(game_page(&current_game(), context, false, true)),
+        ),
         Page::Game(game) => {
-            let name = with_store(|store| name_of(store, game));
-            return (
-                name.unwrap_or_default(),
-                game_page(game, language, true, true),
-            );
+            let known = with_store(|store| name_of(store, game)).flatten();
+            let name = known.or_else(|| {
+                let data = context.maybe(&online::game_path(game))?;
+                Some(data["name"].as_str()?.to_string())
+            });
+            (
+                name.unwrap_or_else(|| game.clone()),
+                Ok(game_page(game, context, true, true)),
+            )
         }
         Page::Board {
             game, provider, id, ..
@@ -135,60 +315,115 @@ pub(super) fn build(
                 let board = boards.into_iter().find(|(_, board)| board.id == *id);
                 Ok(board.map(|(_, board)| board.title).unwrap_or_default())
             });
-            let title = name
-                .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| id.clone());
-            return (title, board_page(page, language, remote));
+            let name = name.filter(|name| !name.is_empty()).or_else(|| {
+                let data = context.maybe(&board_path(page, &context.filters))?;
+                let title = data["title"].as_str()?;
+                (!title.is_empty()).then(|| title.to_string())
+            });
+            (
+                name.unwrap_or_else(|| id.clone()),
+                Ok(board_page(page, context)),
+            )
         }
+        Page::History => (
+            text(Text::PlayHistory),
+            Ok(with_store(|store| history_page(store, context)).unwrap_or_default()),
+        ),
+        Page::Profiles => (
+            text(Text::PlayerProfiles),
+            Ok(with_store(|store| profiles_page(store, context)).unwrap_or_default()),
+        ),
+        Page::Account => (text(Text::PlayerAccount), Ok(account_page(context))),
+        Page::Settings => (text(Text::Settings), Ok(settings_page(context))),
+        Page::Restore => (
+            text(Text::RestoreBackup),
+            Ok(vec![
+                Item::Note(text(Text::RestoreQuestion)),
+                Item::Button(text(Text::RestoreBackup), Style::Red, Action::Restore),
+                Item::Button(text(Text::Cancel), Style::Plain, Action::Back),
+            ]),
+        ),
+        Page::More => (t(T::More), Ok(more_page(context))),
+        Page::Codes(codes) => (t(T::Codes), Ok(codes_page(codes, context))),
+        Page::Form => {
+            let title = context.form.map(|form| form.title.clone());
+            if let Some(form) = context.form {
+                button = Some((form.button.clone(), None, Action::Submit));
+            }
+            (title.unwrap_or_default(), Ok(form_page(context)))
+        }
+        Page::Choose(index) => {
+            let field = context.form.and_then(|form| form.fields.get(*index));
+            let options = match field.map(|field| &field.kind) {
+                Some(Kind::Choice(options)) => options.as_slice(),
+                _ => &[],
+            };
+            let rows = options.iter().map(|(value, shown)| {
+                let mut row = cell(shown.clone(), "");
+                row.is_checked = field.is_some_and(|field| field.value == *value);
+                row.does(Action::Pick(*index, value.clone()))
+            });
+            (
+                field.map(|field| field.label.clone()).unwrap_or_default(),
+                Ok(rows.collect()),
+            )
+        }
+        Page::Posts => {
+            if context.is_signed_in {
+                button = edit(T::Write, online::write_action(context, None));
+            }
+            (text(Text::PlayerPosts), online::posts(context))
+        }
+        Page::Player(who) => {
+            let (more, title, items) = online::player(context, who.as_deref());
+            button = more;
+            (title, items)
+        }
+        Page::Admin(page) => {
+            let (more, title, items) = admin::page(context, page);
+            button = more;
+            (title, items)
+        }
+        page => online::page(context, page),
     };
-    let items = match page {
-        Page::Home => with_store(|store| home_page(store, language)).unwrap_or_default(),
-        Page::Games => with_store(games_page).unwrap_or_default(),
-        Page::Leaderboards => game_page(&current_game(), language, true, false),
-        Page::Achievements => game_page(&current_game(), language, false, true),
-        Page::History => with_store(history_page).unwrap_or_default(),
-        Page::Profiles => with_store(|store| profiles_page(store, language)).unwrap_or_default(),
-        Page::Account => account_page(language),
-        Page::Settings => settings_page(language),
-        _ => vec![
-            Item::Note(language.text(Text::RestoreQuestion).to_string()),
-            button(language, Text::RestoreBackup, Style::Red, Action::Restore),
-            button(language, Text::Cancel, Style::Plain, Action::Back),
-        ],
-    };
-    let items = if items.is_empty() {
-        vec![Item::Note(language.text(Text::NothingYet).to_string())]
-    } else {
-        items
-    };
-    (language.text(title).to_string(), items)
+    let is_felt = matches!(
+        page,
+        Page::Home
+            | Page::Collection
+            | Page::Player(_)
+            | Page::Board { .. }
+            | Page::Rankings
+            | Page::Challenges
+            | Page::Challenge(_)
+            | Page::Following
+            | Page::Account
+            | Page::Codes(_)
+    );
+    let mut items = items.unwrap_or_else(|instead| instead);
+    if items.is_empty() {
+        items.push(Item::Note(text(Text::NothingYet)));
+    }
+    Built {
+        title,
+        is_felt,
+        button,
+        items,
+    }
 }
 
-fn button(language: Language, key: Text, style: Style, action: Action) -> Item {
-    Item::Button(language.text(key).to_string(), style, action)
-}
-fn header(language: Language, key: Text) -> Item {
-    Item::Header(language.text(key).to_string())
-}
-fn note(language: Language, key: Text) -> Item {
-    Item::Note(language.text(key).to_string())
-}
-
-fn name_of(store: &Store, game: &str) -> store::Result<String> {
-    let found = store
-        .games()?
-        .into_iter()
-        .find(|summary| summary.game == game);
-    Ok(found.map_or_else(|| game.to_string(), |summary| summary.name))
+fn name_of(store: &Store, game: &str) -> store::Result<Option<String>> {
+    let mut games = store.games()?.into_iter();
+    let found = games.find(|summary| summary.game == game);
+    Ok(found.map(|summary| summary.name))
 }
 
 /// As hours and minutes.
-fn duration(seconds: i64) -> String {
+pub(super) fn duration(seconds: i64) -> String {
     format!("{}:{:02}", seconds / 3600, seconds / 60 % 60)
 }
 
 /// The date where the player is.
-fn date(at: i64) -> String {
+pub(super) fn date(at: i64) -> String {
     let local = at + crate::libc::time::host_utc_offset();
     // https://howardhinnant.github.io/date_algorithms.html#civil_from_days
     let days = local.div_euclid(DAY) + 719_468;
@@ -204,78 +439,241 @@ fn date(at: i64) -> String {
     format!("{year}-{month:02}-{day:02}")
 }
 
+/// The time of day, too.
+pub(super) fn date_time(at: i64) -> String {
+    let local = at + crate::libc::time::host_utc_offset();
+    let minutes = local.rem_euclid(DAY) / 60;
+    format!("{} {:02}:{:02}", date(at), minutes / 60, minutes % 60)
+}
+
 fn score_text(value: Score) -> String {
     value.to_json().to_string()
 }
 
-fn home_page(store: &mut Store, language: Language) -> store::Result<Vec<Item>> {
-    let text = |key| language.text(key);
-    let games = store.games()?;
+fn home_page(context: &Context) -> Vec<Item> {
+    let data = with_store(|store| {
+        let account = sync::account_in(store)?;
+        Ok((store.games()?, store.profile()?.name, account))
+    });
+    let Some((games, name, account)) = data else {
+        return Vec::new();
+    };
+    let me = context.maybe("/v1/account");
+    let mut lines = Vec::new();
+    lines.push(match (&account, context.is_signed_in) {
+        (Some(_), true) => context.t(T::Welcome),
+        _ => context.t(T::NotSignedIn),
+    });
+    let plate = Plate {
+        face: Face {
+            name: account.map_or(name, |account| account.user_name),
+            picture: me.and_then(|me| me["avatar"].as_str().map(ToString::to_string)),
+            online: false,
+        },
+        verified: false,
+        lines,
+        text: me
+            .and_then(|me| me["bio"].as_str())
+            .unwrap_or_default()
+            .to_string(),
+        action: Some(Action::Open(if context.is_signed_in {
+            Page::Player(None)
+        } else {
+            Page::Account
+        })),
+    };
+    let mut items = vec![Item::Plate(plate)];
+
+    // What was played last is what most people look for.
+    let running = current_game();
+    let game = games
+        .iter()
+        .find(|game| game.game == running)
+        .or(games.first());
     let points: i64 = games.iter().map(|game| game.points).sum();
     let unlocked: i64 = games.iter().map(|game| game.unlocked).sum();
-    let mut items = Vec::new();
-    let running = current_game();
-    if let Some(game) = games.iter().find(|game| game.game == running) {
-        let mut row = cell(
-            game.name.clone(),
-            format!("{} / {}", game.unlocked, game.achievements),
-        );
-        if game.achievements > 0 {
-            row.progress = Some(game.unlocked as f32 / game.achievements as f32);
-        }
-        items.push(row.opens(Page::Game(running)));
-        items.push(Item::Note(String::new()));
-    }
-    items.extend([
-        cell(store.profile()?.name, "").opens(Page::Profiles),
-        Item::Cell(cell(text(Text::Achievements), unlocked)),
-        Item::Cell(cell(text(Text::AchievementPoints), points)),
-        cell(text(Text::PlayedGames), games.len()).opens(Page::Games),
-        cell(text(Text::PlayHistory), "").opens(Page::History),
-        Item::Note(String::new()),
-    ]);
-    // The database is in use here, so ask it instead of `sync`.
-    let account = sync::account_in(store)?;
-    if let Some(account) = &account {
-        let unread = match sync::unread() {
-            0 => String::new(),
-            unread => unread.to_string(),
-        };
-        items.extend([
-            cell(text(Text::PlayerPosts), "").does(Action::Website("posts")),
-            cell(text(Text::PlayerNotifications), unread).does(Action::Website("notifications")),
-            cell(text(Text::PlayerAccount), &account.user_name).opens(Page::Account),
-        ]);
+    let seconds: i64 = games.iter().map(|game| game.seconds).sum();
+    let count = |icon, number: String, label: String, page| Count {
+        icon,
+        number,
+        label,
+        action: Some(Action::Open(page)),
+    };
+    let tab = |mut count: Count, page| {
+        count.action = Some(Action::Tab(page));
+        count
+    };
+    let fourth = if context.is_signed_in {
+        count(
+            Icon::Bell,
+            sync::unread().to_string(),
+            context.text(Text::PlayerNotifications),
+            Page::Notifications,
+        )
     } else {
-        items.push(cell(text(Text::PlayerAccount), text(Text::SignIn)).opens(Page::Account));
+        count(
+            Icon::Statistics,
+            duration(seconds),
+            context.text(Text::PlayTime),
+            Page::History,
+        )
+    };
+    items.push(Item::Counts(vec![
+        tab(
+            count(
+                Icon::Trophy,
+                grouped(unlocked),
+                context.text(Text::Achievements),
+                Page::Collection,
+            ),
+            Page::Collection,
+        ),
+        count(
+            Icon::Ranking,
+            grouped(points),
+            context.text(Text::AchievementPoints),
+            Page::Rankings,
+        ),
+        tab(
+            count(
+                Icon::Games,
+                grouped(games.len() as i64),
+                context.text(Text::PlayedGames),
+                Page::Games,
+            ),
+            Page::Games,
+        ),
+        fourth,
+    ]));
+    if !context.is_signed_in {
+        items.push(context.button(T::GitHub, Style::Blue, Action::GitHub));
     }
-    items.push(cell(text(Text::Settings), "").opens(Page::Settings));
+    if let Some(game) = game {
+        items.push(Item::Header(context.t(T::PlayedLast)));
+        items.push(game_row(game));
+    }
+    if context.is_signed_in {
+        online::home(context, &mut items);
+    }
+    items
+}
+
+fn more_page(context: &Context) -> Vec<Item> {
+    let mut items = Vec::new();
+    let mut add = |title: String, icon, page| {
+        items.push(cell(title, "").icon(icon).opens(page));
+    };
+    if context.is_signed_in {
+        add(context.t(T::MyProfile), Icon::Person, Page::Player(None));
+    }
+    add(
+        context.text(Text::Leaderboards),
+        Icon::Ranking,
+        Page::Rankings,
+    );
+    add(context.t(T::Challenges), Icon::Trophy, Page::Challenges);
+    add(context.t(T::Following), Icon::Friends, Page::Following);
+    add(context.t(T::Statistics), Icon::Statistics, Page::Statistics);
+    add(context.t(T::Search), Icon::Search, Page::Search);
+    let bell = cell(context.text(Text::PlayerNotifications), "")
+        .icon(Icon::Bell)
+        .badge(sync::unread());
+    items.push(bell.opens(Page::Notifications));
+    items.push(Item::Note(String::new()));
+    let mut add = |title: String, icon, page| {
+        items.push(cell(title, "").icon(icon).opens(page));
+    };
+    add(context.text(Text::PlayHistory), Icon::List, Page::History);
+    add(
+        context.text(Text::PlayerProfiles),
+        Icon::Friends,
+        Page::Profiles,
+    );
+    add(
+        context.text(Text::PlayerAccount),
+        Icon::Person,
+        Page::Account,
+    );
+    add(context.text(Text::Settings), Icon::Settings, Page::Settings);
+    if admin::is_for(context) {
+        let title = "Administration".to_string();
+        add(title, Icon::Admin, Page::Admin(admin::AdminPage::Overview));
+    }
+    items
+}
+
+/// Digits in groups, as in 12,345.
+pub(super) fn grouped(number: i64) -> String {
+    let digits = number.unsigned_abs().to_string();
+    let mut text = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index) % 3 == 0 {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    if number < 0 {
+        text.insert(0, '-');
+    }
+    text
+}
+
+fn game_row(game: &store::GameSummary) -> Item {
+    let mut row = cell(game.name.clone(), "").icon(Icon::Games);
+    row.detail = format!("{}  ·  {}", date(game.last_played), duration(game.seconds));
+    if game.achievements > 0 {
+        row.value = format!("{} / {}", game.unlocked, game.achievements);
+        row.progress = Some(game.unlocked as f32 / game.achievements as f32);
+    }
+    row.opens(Page::Game(game.game.clone()))
+}
+
+fn games_page(context: &Context) -> Items {
+    let filters = context.filters;
+    let part = |all_games| {
+        Action::Filter(Box::new(Filters {
+            all_games,
+            ..filters
+        }))
+    };
+    let mut items = vec![Item::Segments(
+        vec![
+            (context.t(T::Mine), part(false)),
+            (context.t(T::All), part(true)),
+        ],
+        usize::from(filters.all_games),
+    )];
+    if filters.all_games {
+        match online::all_games(context) {
+            Ok(rows) | Err(rows) => items.extend(rows),
+        }
+        return Ok(items);
+    }
+    let games = with_store(|store| store.games()).unwrap_or_default();
+    if games.is_empty() {
+        items.push(Item::Note(context.text(Text::NothingYet)));
+    }
+    items.extend(games.iter().map(game_row));
     Ok(items)
 }
 
-fn games_page(store: &mut Store) -> store::Result<Vec<Item>> {
-    let games = store.games()?;
-    Ok(games
-        .into_iter()
-        .map(|game| {
-            let mut row = cell(game.name, "");
-            row.detail = format!("{}  ·  {}", date(game.last_played), duration(game.seconds));
-            if game.achievements > 0 {
-                row.value = format!("{} / {}", game.unlocked, game.achievements);
-                row.progress = Some(game.unlocked as f32 / game.achievements as f32);
-            }
-            row.opens(Page::Game(game.game))
-        })
-        .collect())
+/// The games that have achievements.
+fn collection_page(context: &Context) -> Vec<Item> {
+    let games = with_store(|store| store.games()).unwrap_or_default();
+    let having: Vec<_> = games.iter().filter(|game| game.achievements > 0).collect();
+    if having.is_empty() {
+        return vec![Item::Note(context.t(T::NoCollection))];
+    }
+    having.into_iter().map(game_row).collect()
 }
 
 fn game_page(
     game: &str,
-    language: Language,
+    context: &Context,
     with_leaderboards: bool,
     with_achievements: bool,
 ) -> Vec<Item> {
-    let text = |key| language.text(key);
+    let text = |key| context.text(key);
     let data = with_store(|store| {
         let summary = store
             .games()?
@@ -291,59 +689,113 @@ fn game_page(
     let Some((summary, boards, achievements)) = data else {
         return Vec::new();
     };
+    let is_whole = with_leaderboards && with_achievements;
+    let shared = if game.is_empty() {
+        None
+    } else {
+        context.maybe(&online::game_path(game))
+    };
     let mut items = Vec::new();
-    if with_leaderboards && with_achievements {
-        if let Some(game) = summary {
+    if is_whole {
+        if let Some(game) = &summary {
+            let mut row = cell(
+                text(Text::Achievements),
+                format!("{} / {}", game.unlocked, game.achievements),
+            );
+            if game.achievements > 0 {
+                row.progress = Some(game.unlocked as f32 / game.achievements as f32);
+            }
+            items.push(Item::Cell(row));
+            // Many games have none.
+            if game.total_points > 0 {
+                let points = format!("{} / {}", game.points, game.total_points);
+                items.push(Item::Cell(cell(text(Text::AchievementPoints), points)));
+            }
             items.extend([
-                Item::Cell(cell(
-                    text(Text::Achievements),
-                    format!("{} / {}", game.unlocked, game.achievements),
-                )),
-                Item::Cell(cell(
-                    text(Text::AchievementPoints),
-                    format!("{} / {}", game.points, game.total_points),
-                )),
                 Item::Cell(cell(text(Text::PlayTime), duration(game.seconds))),
                 Item::Cell(cell(text(Text::TimesPlayed), game.launches)),
             ]);
         }
-    }
-    if boards.is_empty() && achievements.is_empty() {
-        items.push(note(language, Text::NoAchievements));
-        return items;
-    }
-    if with_leaderboards && !boards.is_empty() {
-        items.push(header(language, Text::Leaderboards));
-        for (provider, board, best) in boards {
-            let title = if board.title.is_empty() {
-                board.id.clone()
-            } else {
-                board.title
-            };
-            let value = best.map_or(String::new(), |best| best_text(best.value, &best.display));
-            let mut row = cell(title, value);
-            row.detail = provider.title().to_string();
-            items.push(row.opens(Page::Board {
-                game: game.to_string(),
-                provider,
-                id: board.id,
-                period: Period::AllTime,
-            }));
+        if let Some(shared) = shared {
+            items.push(Item::Header(text(Text::AllPlayers)));
+            items.extend(online::game_facts(context, game, shared));
         }
     }
-    if with_achievements {
+    let board_row = |title: &str, provider: Provider, id: &str, value: String| {
+        let title = if title.is_empty() { id } else { title };
+        cell(title, value)
+            .icon(Icon::Ranking)
+            .detail(provider.title())
+            .opens(Page::Board {
+                game: game.to_string(),
+                provider,
+                id: id.to_string(),
+                period: Period::AllTime,
+            })
+    };
+    let mut rows: Vec<Item> = Vec::new();
+    if with_leaderboards {
+        for (provider, board, best) in &boards {
+            let value = best
+                .as_ref()
+                .map_or(String::new(), |best| best_text(best.value, &best.display));
+            rows.push(board_row(&board.title, *provider, &board.id, value));
+        }
+        // Those that others have found.
+        for board in shared.map_or(&[][..], |shared| rows_of(&shared["leaderboards"])) {
+            let provider = board["provider"].as_str().and_then(Provider::from_key);
+            let (Some(provider), Some(id)) = (provider, board["id"].as_str()) else {
+                continue;
+            };
+            let is_known = boards
+                .iter()
+                .any(|(known, board, _)| *known == provider && board.id == id);
+            if !is_known {
+                let title = board["title"].as_str().unwrap_or_default();
+                rows.push(board_row(title, provider, id, String::new()));
+            }
+        }
+        if !rows.is_empty() {
+            items.push(Item::Header(text(Text::Leaderboards)));
+            items.append(&mut rows);
+        }
+    }
+    if with_achievements && !achievements.is_empty() {
         let (unlocked, locked): (Vec<_>, Vec<_>) = achievements
             .iter()
             .partition(|achievement| achievement.is_unlocked());
+        let shared = shared.map_or(&[][..], |shared| rows_of(&shared["achievements"]));
         for (key, list) in [
             (Text::UnlockedAchievements, unlocked),
             (Text::LockedAchievements, locked),
         ] {
             if !list.is_empty() {
-                items.push(header(language, key));
-                items.extend(list.into_iter().map(|one| achievement_row(one, language)));
+                items.push(Item::Header(text(key)));
+                items.extend(list.into_iter().map(|one| {
+                    let same = shared.iter().find(|other| {
+                        other["id"] == one.definition.id.as_str()
+                            && other["provider"] == one.provider.key()
+                    });
+                    achievement_row(one, same, context)
+                }));
             }
         }
+    } else if with_achievements {
+        if let Some(shared) = shared {
+            items.extend(online::achievements(
+                context,
+                rows_of(&shared["achievements"]),
+            ));
+        }
+    }
+    let is_empty = items
+        .iter()
+        .all(|item| !matches!(item, Item::Cell(cell) if cell.left != Left::Nothing));
+    if is_empty {
+        items.push(Item::Note(text(Text::NoAchievements)));
+    }
+    if let (true, Some(shared)) = (is_whole, shared) {
+        items.extend(online::game_posts(context, game, shared));
     }
     items
 }
@@ -355,18 +807,18 @@ fn best_text(value: Score, display: &str) -> String {
     }
 }
 
-fn achievement_row(achievement: &Achievement, language: Language) -> Item {
+fn achievement_row(achievement: &Achievement, shared: Option<&Value>, context: &Context) -> Item {
     let definition = &achievement.definition;
     let is_unlocked = achievement.is_unlocked();
     let mut row = Cell {
-        medal: Some(is_unlocked),
+        left: Left::Medal(is_unlocked),
         ..Cell::default()
     };
     if definition.points > 0 {
         row.value = definition.points.to_string();
     }
     if definition.hidden && !is_unlocked {
-        row.title = language.text(Text::HiddenAchievement).to_string();
+        row.title = context.text(Text::HiddenAchievement);
         return Item::Cell(row);
     }
     row.title = match definition.title.as_str() {
@@ -378,18 +830,63 @@ fn achievement_row(achievement: &Achievement, language: Language) -> Item {
     } else {
         definition.locked_text.clone()
     };
+    let mut facts = Vec::new();
     if let Some(at) = achievement.unlocked_at {
+        facts.push(date(at));
+    } else if achievement.percent > 0.0 {
+        row.progress = Some((achievement.percent / 100.0) as f32);
+    }
+    if let Some(rarity) = shared.and_then(|shared| shared["rarity"].as_f64()) {
+        facts.push(context.with(T::HaveIt, &[&percent(rarity)]));
+    }
+    if !facts.is_empty() {
         if !row.detail.is_empty() {
             row.detail.push('\n');
         }
-        row.detail.push_str(&date(at));
-    } else if achievement.percent > 0.0 {
-        row.progress = Some((achievement.percent / 100.0) as f32);
+        row.detail.push_str(&facts.join("  ·  "));
     }
     Item::Cell(row)
 }
 
-fn board_page(page: &Page, language: Language, remote: Option<Option<&Value>>) -> Vec<Item> {
+/// From a part of one.
+pub(super) fn percent(part: f64) -> String {
+    let digits = usize::from(part < 0.1);
+    format!("{:.digits$}%", part * 100.0)
+}
+
+fn board_path(page: &Page, filters: &Filters) -> String {
+    let Page::Board {
+        game,
+        provider,
+        id,
+        period,
+    } = page
+    else {
+        return String::new();
+    };
+    let period = match period {
+        Period::Today => "day",
+        Period::Week => "week",
+        Period::Month => "month",
+        Period::Season => "season",
+        Period::AllTime => "all",
+    };
+    let mut path = format!(
+        "/v1/games/{}/leaderboards/{}/{}?period={period}",
+        escape(game),
+        provider.key(),
+        escape(id)
+    );
+    if filters.board_followed {
+        path.push_str("&following=1");
+    }
+    if filters.board_verified {
+        path.push_str("&verified=1");
+    }
+    path
+}
+
+fn board_page(page: &Page, context: &Context) -> Vec<Item> {
     let Page::Board {
         game,
         provider,
@@ -399,75 +896,50 @@ fn board_page(page: &Page, language: Language, remote: Option<Option<&Value>>) -
     else {
         return Vec::new();
     };
+    let now = store::now();
     let periods = [
-        (Period::Today, Text::PeriodToday, store::now() - DAY),
-        (Period::Week, Text::PeriodWeek, store::now() - 7 * DAY),
-        (Period::AllTime, Text::PeriodAll, 0),
+        (Period::AllTime, context.text(Text::PeriodAll), 0),
+        (Period::Season, context.t(T::Season), now - 90 * DAY),
+        (Period::Month, context.t(T::Month), now - 30 * DAY),
+        (Period::Week, context.text(Text::PeriodWeek), now - 7 * DAY),
+        (Period::Today, context.text(Text::PeriodToday), now - DAY),
     ];
-    let selected = periods
-        .iter()
-        .position(|(one, ..)| one == period)
-        .unwrap_or(2);
-    let segments = periods.iter().map(|(period, key, _)| {
+    let selected = periods.iter().position(|(one, ..)| one == period);
+    let selected = selected.unwrap_or(0);
+    let segments = periods.iter().map(|(period, label, _)| {
         let page = Page::Board {
             game: game.clone(),
             provider: *provider,
             id: id.clone(),
             period: *period,
         };
-        (language.text(*key).to_string(), Action::Replace(page))
+        (label.clone(), Action::Replace(page))
     });
     let mut items = vec![Item::Segments(segments.collect(), selected)];
 
-    items.push(header(language, Text::MyScores));
+    match online::board(context, &board_path(page, &context.filters)) {
+        Ok(rows) => items.extend(rows),
+        Err(rows) if context.is_signed_in => items.extend(rows),
+        // The own scores are here in any case.
+        Err(_) => items.push(Item::Note(context.text(Text::AllPlayersNote))),
+    }
+
+    items.push(Item::Header(context.text(Text::MyScores)));
     let since = periods[selected].2;
     let scores = with_store(|store| store.scores(game, *provider, id, since, SCORES));
     let scores = scores.unwrap_or_default();
     if scores.is_empty() {
-        items.push(note(language, Text::NothingYet));
+        items.push(Item::Note(context.text(Text::NothingYet)));
     }
     for (index, score) in scores.into_iter().enumerate() {
         let value = best_text(score.value, &score.display);
-        items.push(Item::Cell(cell(
-            format!("{}.  {}", index + 1, date(score.at)),
-            value,
-        )));
-    }
-
-    items.push(header(language, Text::AllPlayers));
-    let Some(answer) = remote else {
-        items.push(note(language, Text::AllPlayersNote));
-        return items;
-    };
-    let Some(answer) = answer else {
-        items.push(note(language, Text::LoadingScores));
-        return items;
-    };
-    if let Some(error) = answer["error"].as_str() {
-        items.push(Item::Note(error.to_string()));
-        return items;
-    }
-    let rows = answer["scores"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
-    if rows.is_empty() {
-        items.push(note(language, Text::NothingYet));
-    }
-    for row in rows {
-        let name = row["player"]["username"].as_str().unwrap_or("?");
-        let value = match &row["value"] {
-            Value::String(value) => value.clone(),
-            value => value.to_string(),
-        };
-        let mut shown = cell(format!("{}.  {name}", row["rank"]), value);
-        shown.is_checked = row["player"]["is_me"] == true;
-        items.push(Item::Cell(shown));
+        let title = format!("{}.  {}", index + 1, date(score.at));
+        items.push(Item::Cell(cell(title, value)));
     }
     items
 }
 
-fn history_page(store: &mut Store) -> store::Result<Vec<Item>> {
+fn history_page(store: &mut Store, context: &Context) -> store::Result<Vec<Item>> {
     let events = store.history(None, HISTORY)?;
     let games = store.games()?;
     let mut titles = std::collections::HashMap::new();
@@ -515,11 +987,13 @@ fn history_page(store: &mut Store) -> store::Result<Vec<Item>> {
                 if !is_unlocked {
                     row.value = format!("{percent:.0} %");
                 }
-                row.medal = Some(is_unlocked);
+                row.left = Left::Medal(is_unlocked);
                 row
             }
-            ("score", Some(value)) => cell(name, score_text(value)),
-            ("session", Some(Score::Int(seconds))) => cell("▶", duration(seconds)),
+            ("score", Some(value)) => cell(name, score_text(value)).icon(Icon::Ranking),
+            ("session", Some(Score::Int(seconds))) => {
+                cell(context.text(Text::PlayTime), duration(seconds)).icon(Icon::Games)
+            }
             _ => continue,
         };
         let title = games.iter().find(|one| one.game == game);
@@ -534,7 +1008,7 @@ fn history_page(store: &mut Store) -> store::Result<Vec<Item>> {
     Ok(items)
 }
 
-fn profiles_page(store: &mut Store, language: Language) -> store::Result<Vec<Item>> {
+fn profiles_page(store: &mut Store, context: &Context) -> store::Result<Vec<Item>> {
     let active = store.profile()?.id;
     let mut items: Vec<Item> = store
         .profiles()?
@@ -546,84 +1020,316 @@ fn profiles_page(store: &mut Store, language: Language) -> store::Result<Vec<Ite
             row.does(Action::SelectProfile(profile.id))
         })
         .collect();
-    items.push(note(language, Text::ProfilesNote));
-    items.push(button(
-        language,
-        Text::NewProfile,
+    items.push(Item::Note(context.text(Text::ProfilesNote)));
+    items.push(Item::Button(
+        context.text(Text::NewProfile),
         Style::Plain,
         Action::NewProfile,
     ));
     Ok(items)
 }
 
-fn account_page(language: Language) -> Vec<Item> {
-    let text = |key| language.text(key);
-    let account = sync::account();
+fn account_page(context: &Context) -> Vec<Item> {
+    let text = |key| context.text(key);
+    let state = sync::sign_in_state();
+    match state {
+        SignIn::Starting => return vec![Item::Note(text(Text::LoadingScores))],
+        SignIn::Code { code, url } => {
+            return vec![
+                Item::Header(context.t(T::GitHub)),
+                Item::Note(context.t(T::GitHubSteps)),
+                Item::Code(code.clone()),
+                context.button(T::OpenGitHub, Style::Blue, Action::Url(url.to_string())),
+                context.button(T::Copy, Style::Plain, Action::Copy(code)),
+                Item::Button(text(Text::Cancel), Style::Plain, Action::CancelSignIn),
+                Item::Note(context.t(T::GitHubWaiting)),
+            ]
+        }
+        SignIn::Failed(_) | SignIn::Idle => (),
+    }
     let mut items = Vec::new();
-    if let (Some(account), true) = (&account, sync::is_signed_in()) {
+    if let SignIn::Failed(error) = &state {
+        items.push(Item::Note(explain(context.language, error)));
+        if error.code() == "invitation_required" {
+            let form = Box::new(invitation_form(context));
+            items.push(context.button(T::Invitation, Style::Blue, Action::Fill(form)));
+        }
+    }
+    let account = sync::account();
+    if let (Some(account), true) = (&account, context.is_signed_in) {
         let status = match with_store(|store| store.pending_count()) {
-            Some(0) => text(Text::SyncDone).to_string(),
-            Some(waiting) => language.format(Text::SyncWaiting, &[&waiting.to_string()]),
+            Some(0) => text(Text::SyncDone),
+            Some(waiting) => context
+                .language
+                .format(Text::SyncWaiting, &[&waiting.to_string()]),
             None => String::new(),
         };
-        items.extend([
-            Item::Cell(cell(text(Text::PlayerAccount), &account.user_name)),
-            Item::Cell(cell(text(Text::ServerAddress), short(&account.server))),
-            Item::Cell(cell(text(Text::SyncStatus), status)),
-        ]);
+        let me = context.maybe("/v1/account");
+        let face = Face {
+            name: account.user_name.clone(),
+            picture: me.and_then(|me| me["avatar"].as_str().map(ToString::to_string)),
+            online: false,
+        };
+        items.push(
+            cell(account.user_name.clone(), "")
+                .left(Left::Face(face))
+                .detail(context.t(T::MyProfile))
+                .opens(Page::Player(None)),
+        );
+        items.push(Item::Cell(cell(text(Text::SyncStatus), status)));
         if let Some(error) = sync::last_error() {
             items.push(Item::Note(error));
         }
-        items.push(button(
-            language,
-            Text::SyncNow,
+        items.push(Item::Button(
+            text(Text::SyncNow),
             Style::Plain,
             Action::Synchronize,
         ));
-        items.push(button(
-            language,
-            Text::OpenWebsite,
-            Style::Plain,
-            Action::Website(""),
+        online::account(context, &mut items);
+        items.push(Item::Button(
+            text(Text::SignOut),
+            Style::Red,
+            Action::SignOut,
         ));
-        items.push(button(language, Text::SignOut, Style::Red, Action::SignOut));
         return items;
     }
-    match sync::sign_in_state() {
-        sync::SignIn::Starting => return vec![note(language, Text::LoadingScores)],
-        sync::SignIn::Code { code, url } => {
-            return vec![
-                note(language, Text::SignInCode),
-                Item::Code(code),
-                Item::Note(url.clone()),
-                button(language, Text::OpenWebsite, Style::Blue, Action::Url(url)),
-                button(language, Text::Cancel, Style::Plain, Action::CancelSignIn),
-            ]
-        }
-        sync::SignIn::Failed(error) => items.push(Item::Note(error)),
-        sync::SignIn::Idle if account.is_some() => items.push(note(language, Text::SignInAgain)),
-        sync::SignIn::Idle => (),
+    items.insert(0, Item::Logo("HyperHLE Achievement".to_string()));
+    if account.is_some() {
+        items.push(Item::Note(text(Text::SignInAgain)));
     }
-    if let Some(server) = sync::server() {
-        items.push(Item::Cell(cell(text(Text::ServerAddress), short(&server))));
-        items.push(note(language, Text::SignInNote));
-        items.push(button(language, Text::SignIn, Style::Blue, Action::SignIn));
+    let Some(server) = sync::server() else {
+        items.push(Item::Note(context.t(T::NoServer)));
+        items.push(server_row(context, String::new()));
+        return items;
+    };
+    let about = context.maybe(SERVER);
+    let is = |name: &str, value: Value| about.is_some_and(|about| about[name] == value);
+    if is("maintenance", true.into()) {
+        items.push(Item::Note(context.t(T::Maintenance)));
     }
-    items.push(button(
-        language,
-        Text::PasteServer,
-        Style::Plain,
-        Action::PasteServer,
-    ));
-    items.push(note(language, Text::PasteServerNote));
+    // Until the server has answered, it's assumed to be there.
+    if !is("github", false.into()) {
+        items.push(context.button(T::GitHub, Style::Blue, Action::GitHub));
+    }
+    items.push(Item::Note(text(Text::SignInNote)));
+    let form = |form: Form| Action::Fill(Box::new(form));
+    items.push(cell(context.t(T::WithPassword), "").does(form(sign_in_form(context))));
+    items.push(cell(context.t(T::NewAccount), "").does(form(register_form(context, about))));
+    items.push(cell(context.t(T::CantSignIn), "").does(form(recover_form(context))));
+    items.push(Item::Note(String::new()));
+    items.push(server_row(context, short(&server).to_string()));
     items
+}
+
+fn server_row(context: &Context, address: String) -> Item {
+    let label = context.text(Text::ServerAddress);
+    let form = Form {
+        title: label.clone(),
+        note: context.t(T::ServerNote),
+        fields: vec![Field::new("address", label.clone(), Kind::Text)
+            .value(address.clone())
+            .hint("https://")
+            .optional()],
+        button: context.t(T::Save),
+        style: Style::Blue,
+        request: Request::new("GET", "", Value::Null).then(Then::ChooseServer),
+    };
+    cell(label, address).does(Action::Fill(Box::new(form)))
+}
+
+fn invitation_form(context: &Context) -> Form {
+    Form {
+        title: context.t(T::Invitation),
+        note: context.t(T::NeedsInvitation),
+        fields: vec![invitation_field(context)],
+        button: context.text(Text::SignIn),
+        style: Style::Blue,
+        request: Request::new("POST", "", Value::Null).then(Then::Invited),
+    }
+}
+fn invitation_field(context: &Context) -> Field {
+    Field::new("invitation", context.t(T::Invitation), Kind::Text)
+        .hint("XXXX-XXXX-XXXX-XXXX")
+        .most(40)
+}
+pub(super) fn password_field(context: &Context, name: &'static str, label: T) -> Field {
+    Field::new(name, context.t(label), Kind::Password)
+}
+fn name_field(context: &Context) -> Field {
+    Field::new("username", context.t(T::Name), Kind::Text).most(24)
+}
+
+fn sign_in_form(context: &Context) -> Form {
+    Form {
+        title: context.text(Text::SignIn),
+        note: String::new(),
+        fields: vec![
+            name_field(context),
+            password_field(context, "password", T::Password),
+        ],
+        button: context.text(Text::SignIn),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/auth/login", json!({}))
+            .openly()
+            .then(Then::SignedIn),
+    }
+}
+
+fn register_form(context: &Context, about: Option<&Value>) -> Form {
+    let mut fields = vec![
+        name_field(context),
+        password_field(context, "new_password", T::Password),
+        password_field(context, "again", T::Again),
+    ];
+    if about.is_some_and(|about| about["registration"] == "invitation") {
+        fields.insert(0, invitation_field(context));
+    }
+    let rules = about
+        .and_then(|about| about["rules"].as_str())
+        .filter(|rules| !rules.is_empty())
+        .map_or(String::new(), |rules| {
+            format!("\n\n{}:\n{rules}", context.t(T::Rules))
+        });
+    Form {
+        title: context.t(T::NewAccount),
+        note: format!(
+            "{}\n{}: {}{rules}",
+            context.t(T::ProfileNote),
+            context.t(T::Password),
+            context.t(T::PasswordNote)
+        ),
+        fields,
+        button: context.t(T::Create),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/auth/register", json!({}))
+            .openly()
+            .then(Then::SignedIn),
+    }
+}
+
+fn recover_form(context: &Context) -> Form {
+    Form {
+        title: context.t(T::NewPassword),
+        note: context.t(T::RecoverNote),
+        fields: vec![
+            name_field(context),
+            Field::new("code", context.t(T::Code), Kind::Text)
+                .hint("XXXX-XXXX-XXXX-XXXX")
+                .most(40),
+            password_field(context, "new_password", T::NewPassword),
+            password_field(context, "again", T::Again),
+        ],
+        button: context.t(T::Save),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/auth/recover", json!({}))
+            .openly()
+            .then(Then::Tell(String::new(), context.t(T::PasswordChanged))),
+    }
+}
+
+/// Asks for the second factor, and does something after that.
+pub(super) fn code_form(language: Language, next: Request) -> Form {
+    let text = |key| texts::text(language, key).to_string();
+    Form {
+        title: text(T::TwoFactors),
+        note: text(T::EnterCode),
+        fields: vec![Field::new("code", text(T::Code), Kind::Text).most(40)],
+        button: "OK".to_string(),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/auth/mfa", json!({})).then(Then::Repeat(Box::new(next))),
+    }
+}
+/// Tries the new key for the second factor.
+pub(super) fn key_form(language: Language, key: &str) -> Form {
+    let text = |key| texts::text(language, key).to_string();
+    let parts: Vec<_> = key
+        .as_bytes()
+        .chunks(4)
+        .map(String::from_utf8_lossy)
+        .collect();
+    Form {
+        title: text(T::TwoFactors),
+        note: texts::format(language, T::KeyNote, &[&parts.join(" ")]),
+        fields: vec![Field::new("code", text(T::Code), Kind::Text).most(40)],
+        button: text(T::TurnOn),
+        style: Style::Blue,
+        request: Request::new("POST", "/v1/account/totp/enable", json!({})).then(Then::ShowCodes),
+    }
+}
+
+fn codes_page(codes: &[String], context: &Context) -> Vec<Item> {
+    let mut items = vec![Item::Note(context.t(T::CodesNote))];
+    items.extend(codes.iter().map(|code| Item::Cell(cell(code.clone(), ""))));
+    let copy = Action::Copy(codes.join("\n"));
+    items.push(context.button(T::Copy, Style::Blue, copy));
+    items
+}
+
+fn form_page(context: &Context) -> Vec<Item> {
+    let Some(form) = context.form else {
+        return Vec::new();
+    };
+    let mut items = Vec::new();
+    for (index, field) in form.fields.iter().enumerate() {
+        let cursor = context.cursor(index);
+        items.push(Item::Field(field.clone(), index, cursor));
+    }
+    if let Some(photo) = super::pictures::chosen() {
+        let id = super::pictures::CHOSEN.to_string();
+        items.push(Item::Photo(id, photo.width as f32, photo.height as f32));
+    }
+    if !form.note.is_empty() {
+        items.push(Item::Note(form.note.clone()));
+    }
+    items.push(Item::Button(
+        form.button.clone(),
+        form.style,
+        Action::Submit,
+    ));
+    items
+}
+
+/// The fields that are on a page without a form.
+pub(super) fn inline_field(language: Language, index: usize, value: &str) -> Field {
+    if index == super::SEARCH {
+        let label = texts::text(language, T::Search);
+        return Field::new("search", "", Kind::Text)
+            .hint(label)
+            .value(value)
+            .most(60);
+    }
+    let label = texts::text(language, T::Comment);
+    Field::new("text", "", Kind::Area)
+        .hint(label)
+        .value(value)
+        .most(5000)
+}
+
+/// Asks before something is done.
+pub(super) fn confirm(
+    context: &Context,
+    title: String,
+    text: String,
+    label: String,
+    action: Action,
+) -> Action {
+    Action::Ask(Box::new(Sheet {
+        title,
+        text,
+        buttons: vec![
+            (label, Style::Red, action),
+            (context.text(Text::Cancel), Style::Dark, Action::Dismiss),
+        ],
+    }))
 }
 
 fn short(server: &str) -> &str {
     server.strip_prefix("https://").unwrap_or(server)
 }
 
-fn settings_page(language: Language) -> Vec<Item> {
+fn settings_page(context: &Context) -> Vec<Item> {
+    let language = context.language;
+    let header = |key| Item::Header(context.text(key));
     let settings = with_store(|store| Settings::load(store)).unwrap_or_default();
     let toggle = |key, value, switch| {
         let mut row = cell(language.text(key), "");
@@ -637,13 +1343,13 @@ fn settings_page(language: Language) -> Vec<Item> {
         .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|time| date(time.as_secs() as i64));
     let mut items = vec![
-        header(language, Text::AchievementBanners),
+        header(Text::AchievementBanners),
         toggle(Text::ShowBanners, settings.enabled, Switch::Banners),
         toggle(Text::BannerSound, settings.sound, Switch::Sound),
         toggle(Text::BannerBottom, settings.at_bottom, Switch::Bottom),
         toggle(Text::BannerPosts, settings.posts, Switch::Posts),
         cell(language.text(Text::BannerSeconds), settings.seconds).does(Action::Seconds),
-        header(language, Text::BackupTitle),
+        header(Text::BackupTitle),
         cell(
             language.text(Text::BackUpNow),
             made.as_deref().unwrap_or(""),
@@ -656,322 +1362,6 @@ fn settings_page(language: Language) -> Vec<Item> {
     let path = backup.display().to_string();
     items.push(Item::Note(language.format(Text::BackupNote, &[&path])));
     items
-}
-
-// How they look
-
-/// Where the text of a cell begins.
-fn left(cell: &Cell) -> f32 {
-    if cell.medal.is_some() {
-        48.0
-    } else {
-        PADDING
-    }
-}
-/// The space on the right, for what isn't text.
-fn right(cell: &Cell) -> f32 {
-    if cell.switch.is_some() {
-        87.0
-    } else if cell.is_checked || opens_something(cell) {
-        28.0
-    } else {
-        PADDING
-    }
-}
-fn opens_something(cell: &Cell) -> bool {
-    matches!(cell.action, Some(Action::Open(_) | Action::Website(_)))
-}
-fn value_width(cell: &Cell, width: f32) -> f32 {
-    if cell.value.is_empty() {
-        return 0.0;
-    }
-    let space = width - left(cell) - right(cell);
-    (text_width(&cell.value, 16.0, false) + 8.0).min(space * 0.6)
-}
-fn detail_lines(cell: &Cell, width: f32) -> Vec<String> {
-    if cell.detail.is_empty() {
-        return Vec::new();
-    }
-    let space = width - left(cell) - right(cell) - value_width(cell, width);
-    wrap(&cell.detail, 13.0, space, 6)
-}
-
-pub(super) fn height(item: &Item, width: f32) -> f32 {
-    match item {
-        Item::Header(_) => 26.0,
-        Item::Note(text) if text.is_empty() => 2.0,
-        Item::Note(text) => wrap(text, 14.0, width - 20.0, 12).len() as f32 * 18.0 + 2.0,
-        Item::Cell(cell) => {
-            let lines = detail_lines(cell, width).len() as f32;
-            let progress = if cell.progress.is_some() { 12.0 } else { 0.0 };
-            44.0 + if lines > 0.0 { lines * 16.0 - 2.0 } else { 0.0 } + progress
-        }
-        Item::Code(_) => 64.0,
-        Item::Button(..) => 44.0,
-        Item::Segments(..) => 32.0,
-    }
-}
-
-pub(super) fn render(
-    canvas: &mut Canvas,
-    item: &Item,
-    size: (f32, f32),
-    edges: Edges,
-    pressed: bool,
-) {
-    let (width, height) = size;
-    match item {
-        Item::Header(text) => {
-            canvas.text(text, (9.0, 5.0), 17.0, width - 18.0, WHITE);
-            canvas.text(text, (9.0, 4.0), 17.0, width - 18.0, HEADER);
-        }
-        Item::Note(text) => {
-            for (index, line) in wrap(text, 14.0, width - 20.0, 12).iter().enumerate() {
-                let y = index as f32 * 18.0;
-                let x = ((width - text_width(line, 14.0, false)) / 2.0).max(0.0);
-                canvas.plain_text(line, (x, y + 1.0), 14.0, width, WHITE);
-                canvas.plain_text(line, (x, y), 14.0, width, HEADER);
-            }
-        }
-        Item::Code(code) => {
-            let whole = Edges {
-                first: true,
-                last: true,
-            };
-            draw_group(canvas, size, whole, |_| WHITE);
-            let x = ((width - text_width(code, 34.0, true)) / 2.0).max(0.0);
-            canvas.text(code, (x, 13.0), 34.0, width, VALUE);
-        }
-        Item::Button(label, style, _) => {
-            let (from, to, ink) = button_colors(*style);
-            canvas.fill(
-                |x, y| rounded_rect((x, y), size, 0.0, RADIUS),
-                |_, _| ([0.45, 0.48, 0.53], 1.0),
-            );
-            canvas.fill(
-                |x, y| rounded_rect((x, y), size, 1.0, RADIUS),
-                |_, y| {
-                    let mut color = mix(from, to, y / height);
-                    if *style != Style::Plain && y < height / 2.0 {
-                        color = mix(color, WHITE, 0.18);
-                    }
-                    (
-                        if pressed {
-                            mix(color, BLACK, 0.3)
-                        } else {
-                            color
-                        },
-                        1.0,
-                    )
-                },
-            );
-            let x = ((width - text_width(label, 17.0, true)) / 2.0).max(8.0);
-            canvas.text(label, (x, 13.0), 17.0, width - 16.0, ink);
-        }
-        Item::Segments(parts, selected) => {
-            let part = width / parts.len() as f32;
-            canvas.fill(
-                |x, y| rounded_rect((x, y), size, 0.0, 6.0),
-                |_, _| ([0.45, 0.48, 0.53], 1.0),
-            );
-            canvas.fill(
-                |x, y| rounded_rect((x, y), size, 1.0, 6.0),
-                |x, y| {
-                    let (from, to, _) = if (x / part) as usize == *selected {
-                        button_colors(Style::Blue)
-                    } else {
-                        button_colors(Style::Plain)
-                    };
-                    let is_line = x % part < 1.0 && x > 2.0;
-                    let color = mix(from, to, y / height);
-                    (
-                        if is_line {
-                            mix(color, BLACK, 0.3)
-                        } else {
-                            color
-                        },
-                        1.0,
-                    )
-                },
-            );
-            for (index, (label, _)) in parts.iter().enumerate() {
-                let ink = if index == *selected { WHITE } else { HEADER };
-                let wide = text_width(label, 13.0, true).min(part - 6.0);
-                let x = part * index as f32 + (part - wide) / 2.0;
-                canvas.text(label, (x, 9.0), 13.0, part - 6.0, ink);
-            }
-        }
-        Item::Cell(cell) => draw_cell(canvas, cell, size, edges, pressed),
-    }
-}
-
-/// The white area of a group of cells, or the part of it that this one has.
-fn draw_group(
-    canvas: &mut Canvas,
-    (width, height): (f32, f32),
-    edges: Edges,
-    color: impl Fn(f32) -> Color,
-) {
-    // The part that isn't round goes on above and below.
-    let above = if edges.first { 0.0 } else { 20.0 };
-    let below = if edges.last { 0.0 } else { 20.0 };
-    let whole = (width, height + above + below);
-    canvas.fill(
-        |x, y| rounded_rect((x, y + above), whole, 0.0, RADIUS),
-        |_, _| ([0.67, 0.68, 0.7], 1.0),
-    );
-    canvas.fill(
-        |x, y| rounded_rect((x, y + above), whole, 1.0, RADIUS),
-        |_, y| {
-            let is_line = !edges.last && y >= height - 1.0;
-            (
-                if is_line {
-                    [0.8, 0.81, 0.82]
-                } else {
-                    color(y / height)
-                },
-                1.0,
-            )
-        },
-    );
-}
-
-fn draw_cell(canvas: &mut Canvas, cell: &Cell, size: (f32, f32), edges: Edges, pressed: bool) {
-    let (width, height) = size;
-    draw_group(canvas, size, edges, |t| {
-        if pressed {
-            mix([0.02, 0.55, 0.96], [0.0, 0.36, 0.9], t)
-        } else {
-            [0.97, 0.97, 0.97]
-        }
-    });
-    let ink = |color| if pressed { WHITE } else { color };
-    if let Some(golden) = cell.medal {
-        draw_medal(canvas, (26.0, height / 2.0), 15.0, golden);
-    }
-    let (left, right) = (left(cell), right(cell));
-    let value = value_width(cell, width);
-    let space = width - left - right - value;
-    let lines = detail_lines(cell, width);
-    let top = if lines.is_empty() { 13.0 } else { 8.0 };
-    canvas.text(&cell.title, (left, top), 17.0, space, ink(BLACK));
-    for (index, line) in lines.iter().enumerate() {
-        let y = 29.0 + index as f32 * 16.0;
-        canvas.plain_text(line, (left, y), 13.0, space, ink(GRAY));
-    }
-    if value > 0.0 {
-        let wide = text_width(&cell.value, 16.0, false).min(value);
-        let y = if lines.is_empty() {
-            14.0
-        } else {
-            (height - 18.0) / 2.0
-        };
-        canvas.plain_text(
-            &cell.value,
-            (width - right - wide, y),
-            16.0,
-            value,
-            ink(VALUE),
-        );
-    }
-    if let Some(progress) = cell.progress {
-        draw_progress(
-            canvas,
-            (left, height - 16.0),
-            width - left - right,
-            progress,
-        );
-    }
-    if let Some(is_on) = cell.switch {
-        draw_switch(canvas, (width - 87.0, (height - 27.0) / 2.0), is_on);
-    } else if cell.is_checked || opens_something(cell) {
-        let middle = (width - 15.0, height / 2.0);
-        // A chevron, or a check mark: two lines each.
-        let lines: [[f32; 4]; 2] = if cell.is_checked {
-            [[-6.0, 0.0, -2.0, 4.5], [-2.0, 4.5, 6.0, -5.5]]
-        } else {
-            [[-2.5, -5.0, 2.5, 0.0], [2.5, 0.0, -2.5, 5.0]]
-        };
-        let color = if cell.is_checked {
-            VALUE
-        } else {
-            [0.5, 0.5, 0.52]
-        };
-        canvas.fill(
-            |x, y| {
-                let (x, y) = (x - middle.0, y - middle.1);
-                let distance = |[ax, ay, bx, by]: [f32; 4]| {
-                    let (dx, dy) = (bx - ax, by - ay);
-                    let t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
-                    let t = t.clamp(0.0, 1.0);
-                    (x - ax - t * dx).hypot(y - ay - t * dy)
-                };
-                distance(lines[0]).min(distance(lines[1])) - 1.4
-            },
-            |_, _| (ink(color), 1.0),
-        );
-    }
-}
-
-/// `UIProgressView`
-fn draw_progress(canvas: &mut Canvas, at: (f32, f32), width: f32, progress: f32) {
-    let size = (width, 9.0);
-    let done = width * progress.clamp(0.0, 1.0);
-    canvas.fill(
-        |x, y| rounded_rect((x - at.0, y - at.1), size, 0.0, 4.5),
-        |_, _| ([0.55, 0.57, 0.6], 1.0),
-    );
-    canvas.fill(
-        |x, y| rounded_rect((x - at.0, y - at.1), size, 1.0, 4.5),
-        |x, y| {
-            let t = (y - at.1) / 9.0;
-            let color = if x - at.0 < done {
-                mix([0.5, 0.68, 0.95], [0.16, 0.4, 0.82], t)
-            } else {
-                mix([0.82, 0.83, 0.85], [0.98, 0.98, 0.98], t)
-            };
-            (color, 1.0)
-        },
-    );
-}
-
-/// `UISwitch` as it was in iOS 5 and 6.
-fn draw_switch(canvas: &mut Canvas, at: (f32, f32), is_on: bool) {
-    let size = (77.0, 27.0);
-    let shape =
-        |inset: f32| move |x: f32, y: f32| rounded_rect((x - at.0, y - at.1), size, inset, 13.5);
-    canvas.fill(shape(0.0), |_, _| ([0.5, 0.52, 0.55], 1.0));
-    canvas.fill(shape(1.0), |_, y| {
-        let t = (y - at.1) / size.1;
-        let color = if is_on {
-            mix([0.0, 0.32, 0.78], [0.35, 0.62, 0.95], t)
-        } else {
-            mix([0.8, 0.8, 0.81], [0.98, 0.98, 0.98], t)
-        };
-        (color, 1.0)
-    });
-    let knob = (at.0 + if is_on { size.0 - 13.5 } else { 13.5 }, at.1 + 13.5);
-    // The signs that switches have for people who want labels.
-    let sign = (at.0 + if is_on { 24.0 } else { 53.0 }, knob.1);
-    canvas.fill(
-        |x, y| {
-            let (x, y) = (x - sign.0, y - sign.1);
-            if is_on {
-                (x.abs() - 1.0).max(y.abs() - 6.0)
-            } else {
-                (x.hypot(y) - 5.0).abs() - 1.0
-            }
-        },
-        |_, _| (if is_on { WHITE } else { [0.45, 0.45, 0.47] }, 1.0),
-    );
-    let circle = |radius: f32| move |x: f32, y: f32| (x - knob.0).hypot(y - knob.1) - radius;
-    canvas.fill(circle(13.5), |_, _| ([0.52, 0.54, 0.57], 1.0));
-    canvas.fill(circle(12.5), |_, y| {
-        (
-            mix([0.85, 0.85, 0.86], [1.0, 1.0, 1.0], (y - at.1) / size.1),
-            1.0,
-        )
-    });
 }
 
 #[cfg(test)]
@@ -1006,10 +1396,12 @@ mod tests {
             updated_at: None,
             assisted: false,
         };
-        let row = format!("{:?}", achievement_row(&achievement, Language::English));
+        let memory = Memory::default();
+        let context = Context::new(Language::English, &memory);
+        let row = format!("{:?}", achievement_row(&achievement, None, &context));
         assert!(row.contains("Hidden achievement") && !row.contains("utler"));
         achievement.unlocked_at = Some(5);
-        let row = format!("{:?}", achievement_row(&achievement, Language::English));
+        let row = format!("{:?}", achievement_row(&achievement, None, &context));
         assert!(row.contains("The Butler Did It"));
     }
 
@@ -1023,16 +1415,6 @@ mod tests {
         };
         let expected =
             "/v1/games/org.example/leaderboards/game_center/best%2F50%25%3F%C3%A9?period=week";
-        assert_eq!(remote_path(&page).unwrap(), expected);
-    }
-
-    #[test]
-    fn long_texts_get_more_lines() {
-        let mut row = cell("Title", "");
-        assert_eq!(height(&Item::Cell(row.clone()), 300.0), 44.0);
-        row.detail = "Collect all of the coins ".repeat(6);
-        let narrow = height(&Item::Cell(row.clone()), 300.0);
-        let wide = height(&Item::Cell(row), 900.0);
-        assert!(narrow > wide && wide > 44.0);
+        assert_eq!(board_path(&page, &Filters::default()), expected);
     }
 }

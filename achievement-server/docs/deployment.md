@@ -32,27 +32,19 @@ Each command prints a `database_id`. Enter both in `wrangler.jsonc`, in place
 of the ones that begin with `00000000`: the first at `DB`, the second at
 `IMAGES_DB`. They aren't secret.
 
-## 3. The website's address
+## 3. Signing in with GitHub
 
-```
-npx wrangler pages project create hyperhle-achievement --production-branch main
-```
-
-This prints an address such as `https://hyperhle-achievement.pages.dev`. If the
-name was taken, it has a few more letters. Enter it as `PUBLIC_URL` in
-`wrangler.jsonc`, without a `/` at the end.
-
-## 4. Signing in with GitHub
-
-It's needed for the owner and the administrators, because the server recognizes
-them by the number of their GitHub account.
+Players press one button in HyperHLE, enter a short code on github.com, and are
+signed in. This needs an "OAuth app", which is only a name that GitHub shows
+them.
 
 1. Open <https://github.com/settings/applications/new>.
-2. Homepage URL: the address of the website. Authorization callback URL: the
-   same address with `/v1/auth/github/callback` at the end.
-3. Leave "Enable Device Flow" off, and register it.
-4. Enter the **Client ID** as `GITHUB_CLIENT_ID` in `wrangler.jsonc`.
-5. Press "Generate a new client secret" and keep the page open for step 6.
+2. Application name: `HyperHLE Achievement`. Homepage URL and authorization
+   callback URL: `https://github.com/KlugKlugTG/HyperHLE-Reborn`. The callback
+   isn't used.
+3. **Switch on "Enable Device Flow"**, and register it.
+4. Enter the **Client ID** as `GITHUB_CLIENT_ID` in `wrangler.jsonc`. It isn't
+   secret. A client secret isn't needed: don't make one.
 
 Who has which role is in `wrangler.jsonc`, too:
 
@@ -66,7 +58,7 @@ Who has which role is in `wrangler.jsonc`, too:
 Only the number counts, never a name: names at GitHub can be changed and taken
 by somebody else.
 
-## 5. The repository for backups
+## 4. The repository for backups
 
 1. Make a new **private** repository at GitHub, for example
    `hyperhle-backups`, with a README so that it isn't empty. It must not be
@@ -82,7 +74,7 @@ An organization can forbid tokens without an expiration. Then use a repository
 in your personal account, or the backups stop when it ends. The administrators
 get a notification if that happens.
 
-## 6. The secrets
+## 5. The secrets
 
 ```
 npm run new-key
@@ -90,7 +82,6 @@ npx wrangler secret put SECRET_KEY
 npm run new-key
 npx wrangler secret put BACKUP_KEY
 npx wrangler secret put BACKUP_TOKEN
-npx wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
 Each `new-key` prints a random key for the command after it. The first time,
@@ -104,7 +95,7 @@ wrangler asks whether it should create the Worker: say yes.
 
 Never put them into a file in this repository, into an issue or into a chat.
 
-## 7. Publish
+## 6. Publish
 
 ```
 npm run check-config
@@ -112,29 +103,30 @@ npm run deploy
 ```
 
 The first command says what is missing. The second makes the tables, and
-publishes the server and the website.
+publishes the server. It prints the address, such as
+`https://hyperhle-achievement.your-name.workers.dev`. The first time, it may
+ask you to choose `your-name`.
+
+## 7. Tell HyperHLE
+
+Build HyperHLE with the address, so that nobody has to enter it: in this
+repository at GitHub, open "Settings", "Secrets and variables", "Actions",
+"Variables", and make one with the name `HYPERHLE_ACHIEVEMENT_SERVER` and the
+address. The next builds use it. The address isn't secret.
+
+A single player can also use another server: "Achievements", "More", "Account",
+"Server", or the option `--achievement-server=https://…`.
 
 ## 8. The first sign-in
 
-1. Open the website and choose "Sign in with GitHub". You get the role of the
-   owner because of the number in step 4.
-2. In "Settings", set up two-factor authentication. "Administration" needs it.
-   Keep the recovery codes.
-3. In "Administration", make an invitation for each of your friends. New
-   accounts need one. In the settings there, you can also allow everybody.
+1. In HyperHLE, open "Achievements" and press "Sign In with GitHub". You get
+   the role of the owner because of the number in step 3.
+2. Open "More", "Account", "Security", and turn on two-factor authentication.
+   "Administration" needs it. Keep the recovery codes.
+3. Everybody can join at first. In "Administration", "Settings", the owner can
+   allow only those with an invitation, or nobody.
 4. "Administration" shows the last backup. The first one begins by itself
    within half an hour after publishing. Look there the next day, too.
-
-## 9. Tell HyperHLE
-
-Players open the settings of HyperHLE, then "Achievements", "Account" and
-"Sign in". HyperHLE needs to know the address of your server for that:
-
-- Every player can copy it and press "Paste server address" there, or use the
-  option `--achievement-server=https://…`.
-- Or HyperHLE is built with it: add the environment variable
-  `HYPERHLE_ACHIEVEMENT_SERVER` with the address to the build in
-  `.github/workflows/HyperHLE_release.yml`. The address isn't secret.
 
 Commit your changes of `wrangler.jsonc` to the repository, so that later
 updates use them.
@@ -146,8 +138,7 @@ publishing: nothing runs there afterwards.
 
 1. At Cloudflare, open "Manage account", "Account API tokens", "Create Token".
    Take the template "Edit Cloudflare Workers", and add the permissions
-   "Account, D1, Edit" and "Account, Cloudflare Pages, Edit". Restrict it to
-   your account.
+   "Account, D1, Edit". Restrict it to your account.
 2. In this repository at GitHub, open "Settings", "Environments", and make one
    with the name `achievement`. Add yourself as a required reviewer, and add
    the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the long

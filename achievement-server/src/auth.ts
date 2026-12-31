@@ -44,9 +44,6 @@ const ACCESS_TIME = 30 * 60;
 const REFRESH_TIME = 180 * 24 * 3600;
 /** A client that didn't get the answer may use the old token again. */
 const GRACE = 60;
-const COOKIE = "__Host-hyperhle";
-/** A page of another site can't add this without permission. */
-const COOKIE_HEADER = "x-hyperhle";
 /** https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html */
 export const KDF = { name: "argon2id", memory: 19456, passes: 2, lanes: 1, length: 32 };
 
@@ -58,7 +55,7 @@ export const DEFAULT_PRIVACY: Record<string, string> = {
     statistics: "public",
 };
 
-const device = shape({ id: text(1, 64), name: text(1, 100) });
+export const device = shape({ id: text(1, 64), name: text(1, 100) });
 const salt = matching(/^[0-9a-f]{32}$/, "must be 32 hexadecimal digits");
 const key = matching(/^[0-9a-f]{64}$/, "must be 64 hexadecimal digits");
 const code = text(1, 40);
@@ -83,9 +80,9 @@ async function refuseTaken(c: Context, username: string): Promise<void> {
 const passwordCheck = (c: Context, saltHex: string, keyHex: string) =>
     c.secret.mac("password", `${saltHex}:${keyHex}`);
 
-/** Until the owner decides otherwise, new members need an invitation. */
+/** Anybody can become a member until the owner decides otherwise. */
 export async function checkInvitation(c: Context, invitation?: string): Promise<string | null> {
-    const mode = await c.setting("registration", "invitation");
+    const mode = await c.setting("registration", "open");
     if (mode === "open") return null;
     if (mode === "closed") throw new Refused(403, "closed", "This server doesn't accept new accounts");
     const hash = invitation ? await digest(cleanCode(invitation)) : "";
@@ -147,7 +144,6 @@ export async function startSession(
     deviceId: string,
     deviceName: string,
     mfa: boolean,
-    cookie: boolean,
 ): Promise<Row> {
     const [access, refresh] = [newToken(), newToken()];
     const time = now();
@@ -166,27 +162,12 @@ export async function startSession(
         mfa,
         time,
     );
-    return deliver(c, user, access, refresh, cookie);
+    return deliver(c, user, access, refresh);
 }
 
-async function deliver(c: Context, user: string, access: string, refresh: string, cookie: boolean) {
+async function deliver(c: Context, user: string, access: string, refresh: string) {
     const row = await c.db.one("SELECT id, username, role FROM users WHERE id = ?", user);
-    const tokens: Row = { access_token: access, expires_in: ACCESS_TIME, user: row };
-    if (cookie) setCookie(c, refresh, REFRESH_TIME);
-    else tokens.refresh_token = refresh;
-    return tokens;
-}
-
-/** For the website: its scripts can't read the token. */
-function setCookie(c: Context, value: string, seconds: number): void {
-    c.answerHeaders.append(
-        "Set-Cookie",
-        `${COOKIE}=${value}; Max-Age=${seconds}; Path=/; HttpOnly; Secure; SameSite=Strict`,
-    );
-}
-export function getCookie(c: Context, name: string): string | undefined {
-    const cookies = (c.request.headers.get("cookie") ?? "").split(/;\s*/);
-    return cookies.find((cookie) => cookie.startsWith(`${name}=`))?.slice(name.length + 1);
+    return { access_token: access, refresh_token: refresh, expires_in: ACCESS_TIME, user: row };
 }
 
 /** Whether the second factor was proven. Accounts without one don't need it.
@@ -249,7 +230,6 @@ route("POST", "/v1/auth/register", async (c) => {
         key,
         invitation: maybe(text(1, 40)),
         device,
-        cookie: maybe(flag),
     });
     await c.limit("register", c.address, 10, 3600);
     const invitation = await checkInvitation(c, body.invitation);
@@ -257,14 +237,7 @@ route("POST", "/v1/auth/register", async (c) => {
     await refuseTaken(c, body.username);
     const check = await passwordCheck(c, body.salt, body.key);
     const user = await createUser(c, { username: body.username, salt: body.salt, check }, invitation);
-    const tokens = await startSession(
-        c,
-        user,
-        body.device.id,
-        body.device.name,
-        false,
-        !!body.cookie,
-    );
+    const tokens = await startSession(c, user, body.device.id, body.device.name, false);
     // There is no mail server, so these are the way back in.
     return { ...tokens, recovery_codes: await newRecoveryCodes(c, user) };
 });
@@ -275,7 +248,6 @@ route("POST", "/v1/auth/login", async (c) => {
         key,
         code: maybe(code),
         device,
-        cookie: maybe(flag),
     });
     await c.limit("login", c.address, 30, 900);
     // Also for one account from many addresses.
@@ -287,22 +259,13 @@ route("POST", "/v1/auth/login", async (c) => {
         throw new Refused(401, "bad_credentials", "The name or the password is wrong");
     }
     const mfa = await checkSecondFactor(c, user, body.code);
-    return startSession(c, user.id, body.device.id, body.device.name, mfa, !!body.cookie);
+    return startSession(c, user.id, body.device.id, body.device.name, mfa);
 });
 
-async function refreshToken(c: Context): Promise<[string, boolean]> {
-    const body = await c.body({ refresh_token: maybe(text(1, 100)) });
-    if (body.refresh_token) return [body.refresh_token, false];
-    const token = getCookie(c, COOKIE);
-    if (!token || c.request.headers.get(COOKIE_HEADER) !== "1") {
-        throw new Refused(401, "signed_out", "Please sign in");
-    }
-    return [token, true];
-}
+const refreshToken = { refresh_token: text(1, 100) };
 
 route("POST", "/v1/auth/refresh", async (c) => {
-    const [token, cookie] = await refreshToken(c);
-    const hash = await digest(token);
+    const hash = await digest((await c.body(refreshToken)).refresh_token);
     const ended = new Refused(401, "signed_out", "The session has ended");
     const time = now();
     let session = await c.db.one(
@@ -347,13 +310,12 @@ route("POST", "/v1/auth/refresh", async (c) => {
     ]);
     // Another request was faster. The client tries again with its old token.
     if (!results[1]!.meta.changes) throw new Refused(409, "busy", "Please try again");
-    return deliver(c, session.user_id, access, refresh, cookie);
+    return deliver(c, session.user_id, access, refresh);
 });
 
 route("POST", "/v1/auth/logout", async (c) => {
-    const [token, cookie] = await refreshToken(c);
-    await c.db.run("DELETE FROM sessions WHERE refresh_hash = ?", await digest(token));
-    if (cookie) setCookie(c, "", 0);
+    const { refresh_token } = await c.body(refreshToken);
+    await c.db.run("DELETE FROM sessions WHERE refresh_hash = ?", await digest(refresh_token));
 });
 
 /** Adds the second factor to a session that began without it. */
@@ -364,78 +326,6 @@ route("POST", "/v1/auth/mfa", async (c) => {
         throw new Refused(400, "mfa_setup", "Set up two-factor authentication first");
     }
     await c.db.run("UPDATE sessions SET mfa = 1 WHERE id = ?", me.session);
-});
-
-// Signing in on a device through the website: the emulator does it like this,
-// so nobody types a password there.
-
-route("POST", "/v1/auth/device", async (c) => {
-    const body = await c.body({ id: text(1, 64), name: text(1, 100) });
-    await c.limit("device", c.address, 20, 900);
-    const [deviceCode, userCode] = [newToken(), newCode(2)];
-    await c.db.run(
-        `INSERT INTO device_codes (device_hash, user_code, device_id, device_name, expires)
-         VALUES (?, ?, ?, ?, ?)`,
-        await digest(deviceCode),
-        userCode,
-        body.id,
-        body.name,
-        now() + 900,
-    );
-    return {
-        device_code: deviceCode,
-        user_code: userCode,
-        verification_uri: `${c.env.PUBLIC_URL}/#/link`,
-        expires_in: 900,
-        interval: 5,
-    };
-});
-
-route("POST", "/v1/auth/device/token", async (c) => {
-    const body = await c.body({ device_code: text(1, 100) });
-    await c.limit("device-token", c.address, 400, 900);
-    const hash = await digest(body.device_code);
-    const row = await c.db.one(
-        "SELECT * FROM device_codes WHERE device_hash = ? AND expires > ?",
-        hash,
-        now(),
-    );
-    if (!row) throw new Refused(400, "expired_token", "The code has expired");
-    if (row.denied) throw new Refused(400, "access_denied", "The request was refused");
-    if (!row.user_id) {
-        throw new Refused(400, "authorization_pending", "Waiting for the code to be entered");
-    }
-    if (!(await c.db.run("DELETE FROM device_codes WHERE device_hash = ?", hash))) {
-        throw new Refused(400, "expired_token", "The code has expired");
-    }
-    // The one who approved it proved the second factor, not this device.
-    return startSession(c, row.user_id, row.device_id, row.device_name, false, false);
-});
-
-/** Without an answer, this tells which device asks. */
-route("POST", "/v1/account/device", async (c) => {
-    const me = await c.me();
-    const body = await c.body({ user_code: code, allow: maybe(flag) });
-    await c.limit("device-code", me.id, 20, 900);
-    const userCode = cleanCode(body.user_code);
-    const row = await c.db.one(
-        `SELECT * FROM device_codes
-         WHERE user_code = ? AND expires > ? AND user_id IS NULL AND NOT denied`,
-        userCode,
-        now(),
-    );
-    if (!row) throw new Refused(404, "not_found", "This code is wrong or has expired");
-    if (body.allow) {
-        await c.db.run(
-            "UPDATE device_codes SET user_id = ? WHERE user_code = ? AND user_id IS NULL",
-            me.id,
-            userCode,
-        );
-        await c.securityEvent("device_added", me.id, { device: row.device_name });
-    } else if (body.allow === false) {
-        await c.db.run("UPDATE device_codes SET denied = 1 WHERE user_code = ?", userCode);
-    }
-    return { device_name: row.device_name };
 });
 
 /** Sets a new password with a recovery code: an own one, or one that an

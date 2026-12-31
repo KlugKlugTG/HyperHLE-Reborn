@@ -36,7 +36,6 @@ export async function start({ vars = {}, outside, migrate = true } = {}) {
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: ["DB", "IMAGES_DB"],
         bindings: {
-            PUBLIC_URL: "https://example.test",
             SECRET_KEY: randomBytes(32).toString("base64"),
             ...vars,
         },

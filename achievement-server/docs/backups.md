@@ -70,7 +70,6 @@ For a mistake from the last 7 days, Time Travel is quicker: see
 Nothing depends on data that only Cloudflare could read:
 
 - The data is a usual SQLite file and a directory with pictures.
-- The website is a directory with usual files, `web/public/`.
 - The server is a program for the open-source runtime
   [workerd](https://github.com/cloudflare/workerd), which runs on any Linux
   computer. The tests here use it that way. It needs a proxy in front of it
@@ -78,9 +77,10 @@ Nothing depends on data that only Cloudflare could read:
   one that clients send.
 
 To stay independent of an address, use a domain of your own from the start
-("Custom domains" at Cloudflare Pages; a domain costs money every year). With
-the free `pages.dev` address, players have to paste the new address into
-HyperHLE after a move. HyperHLE then sends everything that it has to the new
-server.
+("Custom domains" of the Worker; a domain costs money every year). With the
+free `workers.dev` address, a move needs a new build of HyperHLE with the new
+address, or players enter it at "Account", "Server". HyperHLE then sends
+everything that it has to the new server.
 
-Every member can also download all of their own data: "Settings" on the website.
+Every member can also save all of their own data: "Achievements", "More",
+"Account", "Save My Data".

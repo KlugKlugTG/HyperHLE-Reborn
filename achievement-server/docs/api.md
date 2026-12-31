@@ -1,6 +1,6 @@
 # The API
 
-Requests and answers are JSON, under the address of the website. Everything
+Requests and answers are JSON, under the address of the Worker. Everything
 except `GET /v1/server`, `/v1/auth/…` and public images needs the header
 `Authorization: Bearer <access token>`.
 
@@ -21,15 +21,13 @@ exact: scores need that, so use a parser that keeps them.
 | `POST /v1/auth/refresh` | a new access token |
 | `POST /v1/auth/mfa` | the code of the second factor |
 | `POST /v1/auth/recover` | with a recovery code, sets a new password |
-| `GET /v1/auth/github`, `GET /v1/auth/github/callback` | with GitHub |
-| `POST /v1/auth/device`, `POST /v1/auth/device/token` | links an emulator, like [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628) |
+| `POST /v1/auth/github`, `POST /v1/auth/github/token` | with GitHub, like [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628) |
 
 ## Your account
 
 | | |
 |---|---|
 | `GET /v1/account`, `PATCH /v1/account` | profile and privacy |
-| `POST /v1/account/device` | allows or refuses the device with a code |
 | `POST /v1/account/password` | |
 | `GET /v1/account/sessions`, `DELETE /v1/account/sessions`, `DELETE /v1/account/sessions/:` | devices that are signed in |
 | `POST /v1/account/totp`, `POST /v1/account/totp/enable`, `POST /v1/account/totp/disable`, `POST /v1/account/recovery-codes` | the second factor |

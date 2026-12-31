@@ -5,8 +5,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Only the website reaches it: it passes on what begins with /v1/.
-  "workers_dev": false,
+  // HyperHLE reaches it at https://hyperhle-achievement.….workers.dev
+  "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true },
   "triggers": { "crons": ["*/10 * * * *"] },
@@ -29,8 +29,6 @@
   // charges for what goes beyond the free part: see docs/costs.md first.
   // "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyperhle-images" }],
   "vars": {
-    // The address of the website, without "/" at the end.
-    "PUBLIC_URL": "https://hyperhle-achievement.pages.dev",
     // Account numbers at GitHub, from https://api.github.com/users/NAME
     "OWNER_GITHUB_ID": "",
     "ADMIN_GITHUB_IDS": "236117407,132895841",

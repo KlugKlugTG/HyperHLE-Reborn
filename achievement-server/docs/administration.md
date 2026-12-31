@@ -5,7 +5,7 @@
 | Role | Can do |
 |---|---|
 | member | play, post, comment, vote, follow, report |
-| contributor | also: propose changes to the achievement database on the website |
+| contributor | also: propose changes to the achievement database in HyperHLE |
 | moderator | also: handle reports and appeals, remove and restore posts and comments, warn, restrict and suspend members, judge suspicious scores, read the audit log |
 | administrator | also: invitations, make contributors, badges, announcements, settings, the achievement database, deleting accounts, backups, errors |
 | owner | also: make moderators and administrators, reset a second factor, decide who can register |
@@ -43,13 +43,11 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
 
 - Passwords are hashed on the device with Argon2id and a random salt, and once
   more on the server with the `SECRET_KEY`. The server never sees them.
-- The website's session is in a cookie that scripts can't read (`HttpOnly`,
-  `Secure`, `SameSite=Strict`). A stolen refresh token that is used twice ends
-  the session.
+- A stolen refresh token that is used twice ends the session.
 - Second factors are encrypted in the database.
 - Private things never go into this public repository. There is a check for it
   in `scripts/check-config.mjs`.
-- If a secret became known: `BACKUP_TOKEN` and `GITHUB_CLIENT_SECRET` can be
+- If a secret became known: `BACKUP_TOKEN` can be
   replaced at any time (make a new one, `npx wrangler secret put …`, delete the
   old one). With a new `BACKUP_KEY`, older backups still need the old one. A
   new `SECRET_KEY` makes all passwords and second factors invalid.
@@ -65,8 +63,8 @@ a public issue.
 |---|---|
 | "The server has reached its limit for today" | It continues at 0:00 UTC. "Administration" shows which limit it was. |
 | "Something went wrong here (1a2b3c4d)" | "Administration", "Errors" has the details under this number. |
-| Signing in with GitHub fails | The callback URL at GitHub must be exactly `PUBLIC_URL` and `/v1/auth/github/callback`. |
+| Signing in with GitHub fails | "Enable Device Flow" must be on in the OAuth app at GitHub, and `GITHUB_CLIENT_ID` must be the one of this app. |
 | A backup failed | The reason is in "Administration". `401` or `403`: the token is wrong or has ended. `404`: the name of the repository is wrong, or the token isn't for it. |
 | Everything answers with an error after publishing | `npx wrangler tail` shows what happens. `npx wrangler rollback` returns to the version before. |
-| HyperHLE says that it can't reach the server | Open the address in a browser. In HyperHLE, "Achievements", "Account" shows the address that it uses. |
+| HyperHLE says that it can't reach the server | Open the address with `/v1/server` at the end in a browser. In HyperHLE, "Achievements", "More", "Account" shows the address that it uses. |
 | A new game from the database is missing | The server looks once an hour. Files with a mistake are in "Errors". |

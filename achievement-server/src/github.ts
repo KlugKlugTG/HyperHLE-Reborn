@@ -1,68 +1,77 @@
-/** Signing in with GitHub. The account number that GitHub itself tells this
- * server decides about configured roles, never a name.
- * https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps */
+/** Signing in with GitHub. HyperHLE shows a code, which the player enters at
+ * github.com, so there is no website of our own and no secret for it.
+ *
+ * The account number that GitHub itself tells this server decides about
+ * configured roles, never a name.
+ * https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow */
 
 import { audit } from "./audit";
-import {
-    checkInvitation,
-    confirmPassword,
-    createUser,
-    getCookie,
-    startSession,
-} from "./auth";
+import { checkInvitation, confirmPassword, createUser, device, startSession } from "./auth";
 import { type Context, type Env, RANKS } from "./context";
 import { digest, newToken } from "./crypto";
 import { type Row, now } from "./db";
-import { Refused, matching, maybe, route } from "./http";
+import { Refused, matching, maybe, route, text } from "./http";
 
-const STATE_COOKIE = "__Host-hyperhle-github";
-const REDIRECT = "/v1/auth/github/callback";
+const failed = () => new Refused(502, "github_failed", "GitHub doesn't answer. Please try again.");
 
-async function begin(c: Context, user: string | null, invitation: string | null): Promise<string> {
+async function askGithub(path: string, values: Record<string, string>): Promise<Row> {
+    const answer = await fetch(`https://github.com/login/${path}`, {
+        method: "POST",
+        headers: { Accept: "application/json", "User-Agent": "hyperhle-achievement" },
+        body: new URLSearchParams(values),
+    });
+    if (!answer.ok) throw failed();
+    return answer.json<Row>();
+}
+
+/** `user` is set to connect an account that exists. */
+async function begin(
+    c: Context,
+    user: string | null,
+    { id, name }: { id: string; name: string },
+    invitation: string | null,
+) {
     if (!c.env.GITHUB_CLIENT_ID) {
         throw new Refused(503, "no_github", "This server doesn't offer GitHub");
     }
-    const [state, verifier] = [newToken(), newToken()];
+    await c.limit("github", c.address, 20, 900);
+    const asked = await askGithub("device/code", { client_id: c.env.GITHUB_CLIENT_ID });
+    if (typeof asked.device_code !== "string" || typeof asked.user_code !== "string") throw failed();
+    const code = newToken();
+    const interval = Math.min(Math.max(Number(asked.interval) || 5, 5), 60);
+    const lifetime = Math.min(Number(asked.expires_in) || 900, 900);
+    // GitHub's code stays here: whoever has it can finish the sign-in.
+    const secret = await c.secret.encrypt(new TextEncoder().encode(asked.device_code));
     await c.db.run(
-        "INSERT INTO oauth_states VALUES (?, ?, ?, ?, ?)",
-        await digest(state),
-        verifier,
+        "INSERT INTO github_codes VALUES (?, ?, ?, ?, ?, ?, ?)",
+        await digest(code),
+        secret,
+        id,
+        name,
         user,
         invitation,
-        now() + 600,
+        now() + lifetime,
     );
-    // The state must come back in the browser that it began in.
-    c.answerHeaders.append(
-        "Set-Cookie",
-        `${STATE_COOKIE}=${state}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`,
-    );
-    const challenge = Buffer.from(await digest(verifier), "hex").toString("base64url");
-    return `https://github.com/login/oauth/authorize?${new URLSearchParams({
-        client_id: c.env.GITHUB_CLIENT_ID,
-        redirect_uri: c.env.PUBLIC_URL + REDIRECT,
-        state,
-        code_challenge: challenge,
-        code_challenge_method: "S256",
-    })}`;
+    return {
+        device_code: code,
+        user_code: asked.user_code,
+        verification_uri: "https://github.com/login/device",
+        expires_in: lifetime,
+        interval,
+    };
 }
 
-function go(c: Context, location: string): Response {
-    const headers = new Headers(c.answerHeaders);
-    headers.set("Location", location);
-    return new Response(null, { status: 303, headers });
-}
-
-route("GET", "/v1/auth/github", async (c) => {
-    await c.limit("github", c.address, 30, 900);
-    return go(c, await begin(c, null, c.parameter("invitation", 40) || null));
+route("POST", "/v1/auth/github", async (c) => {
+    const body = await c.body({ device, invitation: maybe(text(1, 40)) });
+    return begin(c, null, body.device, body.invitation ?? null);
 });
 
-/** Connects GitHub to the account. The browser continues at the address. */
+/** Connects GitHub to the account. */
 route("POST", "/v1/account/github", async (c) => {
     const me = await c.me();
-    const body = await c.body({ key: maybe(matching(/^[0-9a-f]{64}$/, "is wrong")) });
+    const body = await c.body({ key: maybe(matching(/^[0-9a-f]{64}$/, "is wrong")), device });
     await confirmPassword(c, me, body.key);
-    return { location: await begin(c, me.id, null) };
+    return begin(c, me.id, body.device, null);
 });
 route("DELETE", "/v1/account/github", async (c) => {
     const me = await c.me();
@@ -76,28 +85,33 @@ route("DELETE", "/v1/account/github", async (c) => {
 });
 
 /** Returns the number and the name of the account. */
-async function askGithub(env: Env, code: string, verifier: string) {
-    const failed = new Refused(502, "github_failed", "GitHub doesn't answer. Please try again.");
-    const answer = await fetch("https://github.com/login/oauth/access_token", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: new URLSearchParams({
-            client_id: env.GITHUB_CLIENT_ID!,
-            client_secret: env.GITHUB_CLIENT_SECRET ?? "",
-            code,
-            code_verifier: verifier,
-            redirect_uri: env.PUBLIC_URL + REDIRECT,
-        }),
+async function whoIs(env: Env, code: string) {
+    const answer = await askGithub("oauth/access_token", {
+        client_id: env.GITHUB_CLIENT_ID!,
+        device_code: code,
+        grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     });
-    if (!answer.ok) throw failed;
-    const token = (await answer.json<Row>()).access_token;
-    if (!token) throw new Refused(401, "github_refused", "GitHub refused the sign-in");
+    if (!answer.access_token) {
+        if (["authorization_pending", "slow_down"].includes(answer.error)) {
+            throw new Refused(400, answer.error, "Waiting for the code to be entered");
+        }
+        if (answer.error === "access_denied") {
+            throw new Refused(400, "access_denied", "The request was refused");
+        }
+        if (["expired_token", "token_expired"].includes(answer.error)) {
+            throw new Refused(400, "expired_token", "The code has expired");
+        }
+        throw failed();
+    }
     const user = await fetch("https://api.github.com/user", {
-        headers: { Authorization: `Bearer ${token}`, "User-Agent": "hyperhle-achievement" },
+        headers: {
+            Authorization: `Bearer ${answer.access_token}`,
+            "User-Agent": "hyperhle-achievement",
+        },
     });
-    if (!user.ok) throw failed;
+    if (!user.ok) throw failed();
     const data = await user.json<Row>();
-    if (!Number.isSafeInteger(data.id) || typeof data.login !== "string") throw failed;
+    if (!Number.isSafeInteger(data.id) || typeof data.login !== "string") throw failed();
     // The token isn't kept: nothing else is needed from GitHub.
     return { id: data.id as number, login: data.login };
 }
@@ -109,37 +123,23 @@ function configuredRole(env: Env, github: number): string | null {
     return admins.includes(String(github)) ? "administrator" : null;
 }
 
-route("GET", REDIRECT, async (c) => {
-    await c.limit("github", c.address, 30, 900);
-    const state = c.parameter("state");
-    const hash = await digest(state);
-    const row = await c.db.one("SELECT * FROM oauth_states WHERE hash = ? AND expires > ?", hash, now());
-    if (
-        !row ||
-        getCookie(c, STATE_COOKIE) !== state ||
-        !(await c.db.run("DELETE FROM oauth_states WHERE hash = ?", hash))
-    ) {
-        throw new Refused(400, "bad_state", "Please begin the sign-in again");
-    }
-    const code = c.parameter("code");
-    if (!code) return go(c, "/#/");
-    const github = await askGithub(c.env, code, row.verifier);
+/** HyperHLE asks this until the player has entered the code. */
+route("POST", "/v1/auth/github/token", async (c) => {
+    const body = await c.body({ device_code: text(1, 100) });
+    await c.limit("github-token", c.address, 400, 900);
+    const hash = await digest(body.device_code);
+    const expired = new Refused(400, "expired_token", "The code has expired");
+    const query = "SELECT * FROM github_codes WHERE hash = ? AND expires > ?";
+    const row = await c.db.one(query, hash, now());
+    if (!row) throw expired;
+    const code = new TextDecoder().decode(await c.secret.decrypt(row.code));
+    const github = await whoIs(c.env, code);
+    if (!(await c.db.run("DELETE FROM github_codes WHERE hash = ?", hash))) throw expired;
     const owner = await c.db.value("SELECT id FROM users WHERE github_id = ?", github.id);
-    if (row.user_id) {
-        if (owner && owner !== row.user_id) {
-            throw new Refused(409, "github_taken", "Another account has this GitHub account");
-        }
-        await c.db.run(
-            "UPDATE users SET github_id = ?, github_login = ? WHERE id = ?",
-            github.id,
-            github.login,
-            row.user_id,
-        );
-        await c.securityEvent("github_linked", row.user_id, { github: github.id });
-        await applyRole(c, row.user_id);
-        return go(c, "/#/settings");
+    if (row.user_id && owner && owner !== row.user_id) {
+        throw new Refused(409, "github_taken", "Another account has this GitHub account");
     }
-    let user = owner;
+    let user = row.user_id ?? owner;
     if (!user) {
         // Those that the configuration names don't need an invitation: who
         // else could invite the first one?
@@ -152,11 +152,16 @@ route("GET", REDIRECT, async (c) => {
             invitation,
         );
     }
-    await c.db.run("UPDATE users SET github_login = ? WHERE id = ?", github.login, user);
+    await c.db.run(
+        "UPDATE users SET github_id = ?, github_login = ? WHERE id = ?",
+        github.id,
+        github.login,
+        user,
+    );
+    if (row.user_id) await c.securityEvent("github_linked", user, { github: github.id });
     await applyRole(c, user);
     // An account with a second factor needs it here, too: /v1/auth/mfa.
-    await startSession(c, user, "web", "Website (GitHub)", false, true);
-    return go(c, "/");
+    return startSession(c, user, row.device_id, row.device_name, false);
 });
 
 async function freeName(c: Context, login: string): Promise<string> {

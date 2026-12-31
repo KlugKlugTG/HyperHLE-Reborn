@@ -1334,6 +1334,10 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     name.into()
 }
 
+/// Where the player's data from the server is saved.
+pub fn export_path(path: &Path) -> PathBuf {
+    with_suffix(path, ".export.json")
+}
 pub fn backup_path(path: &Path) -> PathBuf {
     with_suffix(path, ".backup")
 }

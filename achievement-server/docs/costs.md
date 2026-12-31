@@ -9,21 +9,19 @@ moved](backups.md#moving-to-another-host).
 
 | | Free | What 10 active players use |
 |---|---|---|
-| Requests to the server | 100,000 per day | a player who plays or has the website open for 3 hours: about 600 |
+| Requests to the server | 100,000 per day | a player who plays or has the pages open for 3 hours: about 600 |
 | Database, rows read | 5,000,000 per day | depends on the pages; watched, see below |
 | Database, rows written | 100,000 per day | a few thousand |
 | Size of a database | 500 MB, 10 databases | a few MB per year without photos |
 | Computing time | 10 ms per request | |
-| Files of the website | no limit | |
 
 Sources: [Workers](https://developers.cloudflare.com/workers/platform/limits/),
-[D1](https://developers.cloudflare.com/d1/platform/limits/),
-[Pages](https://developers.cloudflare.com/pages/functions/pricing/).
+[D1](https://developers.cloudflare.com/d1/platform/limits/).
 
 ## Safeguards
 
-- HyperHLE and the website ask rarely: every 60 seconds during a game and every
-  20 seconds while the website is visible, and not at all in the background.
+- HyperHLE asks rarely: every 60 seconds during a game, and for a page when it is
+  opened.
 - The server counts what it uses. "Administration" shows it. At 70 % of a
   limit, the administrators get a notification. At 85 %, everybody is asked to
   poll less often, and there are no new photos until the next day.
@@ -42,7 +40,7 @@ January 2027, and more for very many requests ([prices](https://developers.cloud
 The free part is 10 GB, 1 million writes and 10 million reads per month.
 
 Because you don't want paid services without your consent, R2 is **off**.
-Photos are in a second free D1 database instead, and the website shows no
+Photos are in a second free D1 database instead, and the pages show no
 difference. If you want R2 later:
 
 1. Turn on R2 in Cloudflare's dashboard. This is the step with the payment

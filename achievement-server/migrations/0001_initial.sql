@@ -80,20 +80,13 @@ CREATE TABLE invitations (
     expires INTEGER NOT NULL,
     used_by TEXT REFERENCES users ON DELETE SET NULL
 ) WITHOUT ROWID;
--- Device authorization, https://www.rfc-editor.org/rfc/rfc8628
-CREATE TABLE device_codes (
-    device_hash TEXT PRIMARY KEY,
-    user_code TEXT NOT NULL UNIQUE,
+-- The beginning of a sign-in with GitHub.
+CREATE TABLE github_codes (
+    hash TEXT PRIMARY KEY,
+    -- The code that only GitHub and this server know, encrypted.
+    code TEXT NOT NULL,
     device_id TEXT NOT NULL,
     device_name TEXT NOT NULL,
-    user_id TEXT REFERENCES users ON DELETE CASCADE,
-    denied INTEGER NOT NULL DEFAULT 0,
-    expires INTEGER NOT NULL
-) WITHOUT ROWID;
--- The beginning of a sign-in with GitHub.
-CREATE TABLE oauth_states (
-    hash TEXT PRIMARY KEY,
-    verifier TEXT NOT NULL,
     -- Set to connect GitHub to an account.
     user_id TEXT REFERENCES users ON DELETE CASCADE,
     invitation TEXT,

@@ -3067,6 +3067,8 @@ unsafe fn present_renderbuffer_es2(
         probe_direct_present(gles, viewport, source_max, window_framebuffer);
     }
 
+    crate::achievements::dashboard::capture(gles, viewport);
+
     // Cheat Engine-style trainer overlay (floating button + panel), drawn
     // with a dedicated ES 2.0 shader so it also works on native ES 2.0
     // drivers (Android), where the fixed-function GLES 1.x path is unusable.

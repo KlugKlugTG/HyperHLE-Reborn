@@ -21,6 +21,9 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # The address of the achievement server, a variable of this repository. Not
+  # a secret. See "Tell HyperHLE" in achievement-server/docs/deployment.md.
+  HYPERHLE_ACHIEVEMENT_SERVER: ${{ vars.HYPERHLE_ACHIEVEMENT_SERVER }}
   # A [release] commit on trunk requests the same release as a manual dispatch.
   FORCE_HYPERHLE_RELEASE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.publish_hyperhle_release) || (github.event_name == 'push' && github.ref == 'refs/heads/trunk' && startsWith(github.event.head_commit.message, '[release] '))) && 'true' || '' }}
 

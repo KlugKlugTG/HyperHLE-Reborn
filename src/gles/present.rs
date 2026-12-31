@@ -209,6 +209,8 @@ pub unsafe fn present_frame(
         gles.DrawArrays(gles11::TRIANGLES, 0, 6);
     }
 
+    crate::achievements::dashboard::capture(gles, viewport);
+
     if onscreen_fps_enabled() {
         crate::gles::perf_overlay::draw(gles, viewport, context_token);
     }

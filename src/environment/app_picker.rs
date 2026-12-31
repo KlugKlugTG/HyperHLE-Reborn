@@ -6168,6 +6168,14 @@ fn setup_settings(
         picker_settings.rotation_fix.unwrap_or(false),
         true,
     ));
+    sections.push((
+        Text::Achievements,
+        vec![SettingsRow::Navigation(
+            Text::Achievements,
+            Text::OpenAchievements,
+            "achievementsShow",
+        )],
+    ));
     sections.push((Text::Display, display_rows));
     let overlay_mode_options: &'static [(Text, &'static str)] =
         if cfg!(any(target_os = "android", target_os = "ios")) {
@@ -6295,14 +6303,6 @@ fn setup_settings(
                 true,
             ),
         ],
-    ));
-    sections.push((
-        Text::Achievements,
-        vec![SettingsRow::Navigation(
-            Text::Achievements,
-            Text::OpenAchievements,
-            "achievementsShow",
-        )],
     ));
     if cfg!(target_os = "android") {
         sections.push((

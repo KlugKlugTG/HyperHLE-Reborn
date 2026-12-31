@@ -41,12 +41,12 @@ Known limits:
 - [x] Notifications over the game, with sound, duration and place to choose
 - [x] A screen in the style of iOS, from the settings, the quick menu, and the
       game's own buttons
-- [x] Signing in with a code, synchronizing in the background
+- [x] Signing in with GitHub or a password, without a website; synchronizing in the background
 - [x] Cheats and changed speed are marked
 - [x] A backup of the database each day
 - [ ] The quick menu is in English only, like the rest of it
 
-## Server and website
+## Server, and its pages in HyperHLE
 
 - [x] Accounts with password or GitHub, two-factor authentication, recovery
       codes, devices, export and deletion
@@ -57,7 +57,8 @@ Known limits:
 - [x] The achievement database with checks for pull requests
 - [x] Limits of the free plan are watched, with an economy mode
 - [x] Weekly backups to a separate private repository, restoring, moving
-- [ ] The website is in English only
+- [x] All pages in the 12 languages of HyperHLE, except for administration and the
+      achievement database, which are in English
 - [ ] No e-mail: a forgotten password needs a recovery code or an administrator
 
 Friends and private messages were left out on purpose. There is following
@@ -70,5 +71,4 @@ instead.
 | engine, synchronizing, screens | `cargo test --lib achievements` |
 | GameKit, as an app sees it | `tests/TestApp_source/AchievementTests.m` |
 | server, against the real runtime | `npm test` |
-| website, in a browser | `npm run test:website` |
 | achievement database | `node scripts/check-database.mjs` |

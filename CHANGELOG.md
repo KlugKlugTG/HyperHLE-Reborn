@@ -148,7 +148,7 @@ Compatibility:
 Usability:
 
 - Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game.
-- With a server of your own, achievements are synchronized between devices, and there is a website with profiles, posts and rankings. It fits into the free plan of Cloudflare: see `achievement-server/README.md`. HyperHLE only connects to a server that you enter.
+- Achievements can be synchronized between devices. "Sign In with GitHub" or a name and a password are enough. Posts with photos and comments, profiles, rankings, challenges and administration are pages of HyperHLE itself, over the launcher or over a game: there is no website. The server fits into the free plan of Cloudflare: see `achievement-server/README.md`. Without an account, everything stays on the device.
 - The menus of HyperHLE also appear while a game doesn't draw anything itself, for example because it is paused.
 - Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)
 - The WASD keys use the place of the stick from `--stick-to-touch=`, if it is known for a game and there is no layout from the F6 editor. (#665)
