@@ -1,0 +1,299 @@
+name: Temporary WebView check
+
+# Runs the Android build of HyperHLE in a real Android emulator and starts a
+# game inside it, so "does it launch on Android?" is answered by CI rather than
+# by a human with a phone.
+#
+# The emulator needs an x86_64 APK (an arm64 APK cannot execute there), which is
+# why the Gradle build takes HYPERHLE_ANDROID_ABIS and dynarmic picks its CMake
+# ABI from the Rust target. The APK built here is a real build of the same code
+# the release APK contains, not a separate port.
+#
+on:
+  push:
+    branches: ["claude/jolly-babbage-fckedg"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: webview-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CFLAGS: -std=gnu17
+  RESULT_DIR: webview-results
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Enable the KVM device
+        run: |
+          set -euo pipefail
+          # GitHub's Linux runners expose /dev/kvm to non-root users via this
+          # udev rule; without it the emulator falls back to ARM-on-x86
+          # translation (unusably slow) or refuses to start at all.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            build-essential pkg-config libasound2-dev libpulse-dev libsndio-dev \
+            libdbus-1-dev libudev-dev libx11-dev libxext-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libxss-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libgl1-mesa-dev libegl1-mesa-dev \
+            android-tools-adb imagemagick unzip
+
+      - uses: actions/cache@v4
+        id: boost
+        with:
+          path: vendor/boost
+          key: boost_1_81_0_linux
+
+      - name: Download Boost
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://archives.boost.io/release/1.81.0/source/boost_1_81_0.tar.gz | tar xz -C vendor
+          mv vendor/boost_1_81_0 vendor/boost
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.29.0"
+
+      - name: Install the x86_64 Android Rust target
+        run: |
+          rustup target add x86_64-linux-android
+          cargo install cargo-ndk@3.5.4 --locked
+
+      - name: Put the SDK command-line tools on PATH
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}
+          test -n "$sdk"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          tools=$(ls -d "$sdk"/cmdline-tools/*/bin 2>/dev/null | head -n1 || true)
+          test -n "$tools"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Provide the pinned Android NDK
+        run: |
+          set -euo pipefail
+          # Gradle pins ndkVersion 25.2.9519653, but the runner image installs
+          # whatever NDK it ships (r27/r30 at the time of writing), and its
+          # ndk/<version> trees share toolchains, so a clang reached through
+          # the pinned path picks up the newer sysroot. r30 there no longer has
+          # ALooper_pollAll, which the bundled SDL2 still calls. So make the
+          # pinned path hold a real r25c, and decide that by compiling, not by
+          # looking at the directory listing.
+          wanted="$ANDROID_SDK_ROOT/ndk/25.2.9519653"
+          printf '#include <android/looper.h>\nint main(void){return ALooper_pollAll(0,0,0,0);}\n' > "$RUNNER_TEMP/looper.c"
+          looper_compiles() {
+            ( set -e
+              "$1/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+                --target=x86_64-linux-android21 -c "$RUNNER_TEMP/looper.c" \
+                -o "$RUNNER_TEMP/looper.o" ) >/dev/null 2>&1
+          }
+
+          if ! looper_compiles "$wanted"; then
+            echo "The pinned NDK path does not provide ALooper_pollAll; installing r25c"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" \
+              "https://dl.google.com/android/repository/android-ndk-r25c-linux.zip"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked"
+            unzip -qo "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP/ndk-unpacked"
+            sudo rm -rf "$wanted"
+            sudo mkdir -p "$(dirname "$wanted")"
+            # Move once rather than copy: two NDK trees plus the built SDL
+            # tree filled the runner's disk, and an unrelated copy step then
+            # failed with a bare "Failed to copy SDL2 dynamic library".
+            sudo cp -a "$RUNNER_TEMP/ndk-unpacked/android-ndk-r25c" "$wanted"
+            rm -rf "$RUNNER_TEMP/ndk-unpacked" "$RUNNER_TEMP/ndk.zip"
+          fi
+
+          test -f "$wanted/source.properties"
+          if ! looper_compiles "$wanted"; then
+            echo "::error::$wanted still cannot compile ALooper_pollAll"
+            ls -la "$(dirname "$wanted")" || true
+            exit 1
+          fi
+          grep Pkg.Revision "$wanted/source.properties" || true
+          df -h "$RUNNER_TEMP" /home/runner || true
+
+          mkdir -p "$RESULT_DIR"
+          {
+            echo "NDK used by Gradle: $(readlink -f "$wanted")"
+            grep Pkg.Revision "$wanted/source.properties" || true
+            ls -la "$(dirname "$wanted")" || true
+            df -h /home/runner || true
+          } > "$RESULT_DIR/ndk.txt" 2>&1 || true
+
+          echo "ANDROID_NDK_HOME=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$wanted" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$wanted" >> "$GITHUB_ENV"
+
+      - name: Install Gradle
+        run: |
+          curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP"
+          echo "GRADLE=$RUNNER_TEMP/gradle-8.11.1/bin/gradle" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Regenerate the legacy SDL Gradle wrapper
+        run: |
+          set -euo pipefail
+          wrapper_project=$(mktemp -d)
+          touch "$wrapper_project/settings.gradle"
+          "$GRADLE" -p "$wrapper_project" wrapper --gradle-version 7.3 \
+            --distribution-type bin --no-daemon
+          cp "$wrapper_project/gradle/wrapper/gradle-wrapper.jar" \
+             vendor/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
+
+      - name: Build the x86_64 APK
+        run: |
+          set -uo pipefail
+          mkdir -p "$RESULT_DIR"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          (
+            cd android
+            HYPERHLE_ANDROID_ABIS="${{ inputs.android_abis || 'x86_64' }}" \
+              "$GRADLE" assembleDebug --no-daemon
+          ) > gradle-build.log 2>&1
+          status=$?
+          # A Gradle failure used to lose its own output: the log stayed on the
+          # runner and only the exit code reached the branch.
+          {
+            echo "### gradle exit status: $status"
+            echo "### errors"
+            grep -nE 'What went wrong|FAILURE|error:|error\[|Caused by|Execution failed' \
+              gradle-build.log | head -60 | cut -c 1-500 || true
+            echo "### tail"
+            tail -80 gradle-build.log | cut -c 1-500 || true
+          } > "$RESULT_DIR/build.txt"
+          cat "$RESULT_DIR/build.txt"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          apk=$(find android/app/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$apk" HyperHLE-emulator.apk
+          ls -la HyperHLE-emulator.apk
+          unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
+
+      - name: Download the game
+        run: |
+          set -euo pipefail
+          mkdir -p game
+          curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
+            "https://archive.org/download/ios3-5iap/02%20Subway%20Surfers%201.4.0%20Halloween%20Standard.ipa" \
+            -o game/game.ipa
+          ls -la game/game.ipa
+
+      - name: Boot the emulator and launch the game
+        run: |
+          set -euo pipefail
+          mkdir -p "$RESULT_DIR"
+          # Keep pipefail for the job. sdkmanager closes stdin once it has
+          # enough answers, so the status of yes must not decide success.
+          image="system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64"
+          sdkmanager --install emulator platform-tools "$image" < <(yes 2>/dev/null)
+          emulator="$ANDROID_HOME/emulator/emulator"
+          # Make the SDK tools and the emulator use the same AVD directory.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd -n hyperhle -k "$image" --device pixel_2 --force <<<no
+          "$emulator" -avd hyperhle -no-window -no-audio -no-boot-anim -gpu swiftshader -no-metrics -partition-size 2048 \
+            -accel on -no-snapshot -port 5554 > "$RESULT_DIR/emulator.log" 2>&1 &
+          emulator_pid=$!
+          for _ in $(seq 1 90); do
+            kill -0 "$emulator_pid" || { cat "$RESULT_DIR/emulator.log"; exit 1; }
+            if adb devices | grep -q '^emulator-5554[[:space:]]*device'; then break; fi
+            sleep 2
+          done
+          adb get-state
+          for _ in $(seq 1 120); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed > "$RESULT_DIR/boot.txt" 2>&1 || true
+          adb shell wm size 540x960
+          adb shell wm size >> "$RESULT_DIR/boot.txt" 2>&1 || true
+
+          adb install -r HyperHLE-emulator.apk | tee "$RESULT_DIR/install.log"
+          # The application ID may include a branding suffix and differs
+          # from the Java namespace. Read both names from the installed APK.
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
+          badging=$("$aapt" dump badging HyperHLE-emulator.apk)
+          package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging")
+          activity=$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<<"$badging")
+          test -n "$package"
+          test -n "$activity"
+
+          # On Android 11 the app must create its external files directory
+          # before adb can populate it under scoped storage.
+          adb shell am start -n "$package/$activity" | tee "$RESULT_DIR/start.log"
+          sleep 25
+          # Install the game where the library looks for it: that is
+          # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
+          # this path. `adb push` creates the directory on the device.
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
+          files=/sdcard/Android/data/"$package"/files
+          adb push webview-check/probe.ipa "$files"/HyperHLE_apps/probe.ipa
+          adb push game/game.ipa "$files"/HyperHLE_apps/subway.ipa
+          run() {
+            adb shell am force-stop "$package" || true
+            echo "$1.ipa" > auto-launch.txt
+            adb push auto-launch.txt "$files"/HyperHLE_auto_launch.txt
+            adb logcat -c || true
+            adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
+          }
+          shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }
+          log() {
+            adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/$1-log.txt" || true
+            tail -c 150000 "$RESULT_DIR/$1-log.txt" > t && mv t "$RESULT_DIR/$1-log.txt" || true
+            adb logcat -d | grep -aE "PROBE|UIWebView|chromium|WebView|AndroidRuntime|FATAL" \
+              | tail -400 | cut -c 1-600 > "$RESULT_DIR/$1-logcat.txt" || true
+          }
+          run probe
+          sleep 12; shot probe-1
+          sleep 12; shot probe-2
+          sleep 12; shot probe-3
+          sleep 15; shot probe-4
+          log probe
+          run subway
+          sleep 45; shot subway-1
+          adb shell input tap 135 820; sleep 8; shot subway-2
+          adb shell input tap 270 298; sleep 12; shot subway-3
+          sleep 12; shot subway-4
+          log subway
+          adb shell am force-stop "$package" || true
+          adb emu kill || true
+
+      - name: Send the results
+        if: always()
+        run: |
+          rm -f "$RESULT_DIR/emulator.log"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f "$RESULT_DIR"
+          git commit -qm "Temporary WebView results [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
