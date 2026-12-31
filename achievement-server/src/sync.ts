@@ -24,7 +24,7 @@ import { economy } from "./usage";
 import { BURST, type Event, oddScore, refusal, status } from "./validation";
 
 const PAGE = 200;
-export const PROVIDERS = ["game_center", "openfeint", "crystal", "gree", "heyzap"] as const;
+export const PROVIDERS = ["game_center", "openfeint", "crystal", "gree", "heyzap", "gameloft_live"] as const;
 
 const checkBody = shape({
     // The profile on the device. Only there to understand problems.

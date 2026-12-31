@@ -21,7 +21,8 @@
         "openfeint": {"$ref": "#/$defs/service"},
         "crystal": {"$ref": "#/$defs/service"},
         "gree": {"$ref": "#/$defs/service"},
-        "heyzap": {"$ref": "#/$defs/service"}
+        "heyzap": {"$ref": "#/$defs/service"},
+        "gameloft_live": {"$ref": "#/$defs/service"}
       }
     }
   },

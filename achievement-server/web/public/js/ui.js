@@ -298,4 +298,5 @@ export const PROVIDERS = {
     crystal: "Crystal",
     gree: "GREE",
     heyzap: "Heyzap",
+    gameloft_live: "Gameloft LIVE",
 };

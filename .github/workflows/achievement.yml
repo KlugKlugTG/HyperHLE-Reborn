@@ -1,0 +1,72 @@
+name: HyperHLE Achievement
+
+# Checks the achievement server, its website and the community's database.
+# Nothing runs here permanently: the server is at Cloudflare. See
+# achievement-server/docs/deployment.md.
+
+on:
+  push:
+    branches: [trunk]
+    paths: ['achievement-server/**', 'achievement-database/**', '.github/workflows/achievement.yml']
+  pull_request:
+    paths: ['achievement-server/**', 'achievement-database/**', '.github/workflows/achievement.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: achievement-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the games
+        run: node achievement-server/scripts/check-database.mjs
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: achievement-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: achievement-server/package-lock.json
+      - run: npm ci
+      - name: Types and migrations
+        run: npm run check
+      - name: Tests
+        run: npm test
+
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: achievement-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: achievement-server/package-lock.json
+      - run: npm ci
+      - name: Install a browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Tests in a browser
+        run: npm run test:website

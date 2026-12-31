@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "game": "com.gameloft.CastleFrenzy",
+  "name": "Castle Frenzy",
+  "services": {
+    "gameloft_live": {
+      "achievements": [
+        {
+          "id": "0",
+          "title": "Lock & Load",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "1",
+          "title": "Cash & Carry",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "2",
+          "title": "Picky Customer",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "3",
+          "title": "Treat Pets Well",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "4",
+          "title": "100 Goblins",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "5",
+          "title": "100 Warlocks",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "6",
+          "title": "100 Boars",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "7",
+          "title": "100 Trolls",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "8",
+          "title": "100 Dark elves",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "9",
+          "title": "100 Skeletons",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "10",
+          "title": "Riders on the storm",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "11",
+          "title": "Fireball Master",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "12",
+          "title": "Statue garden",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "13",
+          "title": "Burden of the Troll",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "14",
+          "title": "Ice ice baby",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "15",
+          "title": "No more Strangers",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "16",
+          "title": "Free your Mind",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "17",
+          "title": "Recruit",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "18",
+          "title": "Soldier",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "19",
+          "title": "True Defender",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "20",
+          "title": "Brick in the wall",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "21",
+          "title": "Challenger",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        },
+        {
+          "id": "22",
+          "title": "Addicted",
+          "provenance": {
+            "status": "verified",
+            "source": "The table in version 1.0.8 of the game that Application::UpdateGLLive() reports"
+          }
+        }
+      ]
+    }
+  }
+}
