@@ -1,0 +1,2 @@
+HyperHLE::achievements::sdk: Achievements: listening to 9 methods of the game's achievement library.
+HyperHLE::achievements::metadata: Achievements: the game defines 0 achievements and 3 leaderboards for OpenFeint.
