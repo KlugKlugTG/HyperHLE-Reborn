@@ -30,7 +30,7 @@
   // "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyperhle-images" }],
   "vars": {
     // Account numbers at GitHub, from https://api.github.com/users/NAME
-    "OWNER_GITHUB_ID": "",
+    "OWNER_GITHUB_ID": "252151737",
     "ADMIN_GITHUB_IDS": "236117407,132895841",
     "GITHUB_CLIENT_ID": "Ov23li1EPdT6gLFoWCSt",
     // "name/repository", a private one.
