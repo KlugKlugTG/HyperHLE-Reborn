@@ -6,7 +6,7 @@
 //! `NSPropertyListSerialization`.
 
 use super::{ns_array, ns_data, ns_dictionary, ns_string, NSInteger, NSUInteger};
-use super::ns_value::NSNumberHostObject;
+use super::ns_value::{number_value, NSNumberHostObject};
 use crate::frameworks::core_foundation::time::apple_epoch;
 use crate::fs::GuestPath;
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
@@ -484,17 +484,17 @@ fn serialize_plist(
         return Err("OpenStep property lists only support strings, data and containers");
     }
     if is_kind_of(env, "NSNumber") {
-        return Ok(match env.objc.borrow::<NSNumberHostObject>(plist) {
-            NSNumberHostObject::Bool(value) => Value::Boolean(*value),
-            NSNumberHostObject::Int(value) => Value::from(*value),
-            NSNumberHostObject::UnsignedInt(value) => Value::from(*value),
-            NSNumberHostObject::Float(value) => Value::from(*value),
-            NSNumberHostObject::Double(value) => Value::from(*value),
-            NSNumberHostObject::LongLong(value) => Value::from(*value),
-            NSNumberHostObject::Short(value) => Value::from(*value),
-            NSNumberHostObject::Char(value) => Value::from(*value),
-            NSNumberHostObject::UnsignedLongLong(value) => Value::from(*value),
-            NSNumberHostObject::UnsignedShort(value) => Value::from(*value),
+        return Ok(match number_value(env, plist) {
+            NSNumberHostObject::Bool(value) => Value::Boolean(value),
+            NSNumberHostObject::Int(value) => Value::from(value),
+            NSNumberHostObject::UnsignedInt(value) => Value::from(value),
+            NSNumberHostObject::Float(value) => Value::from(value),
+            NSNumberHostObject::Double(value) => Value::from(value),
+            NSNumberHostObject::LongLong(value) => Value::from(value),
+            NSNumberHostObject::Short(value) => Value::from(value),
+            NSNumberHostObject::Char(value) => Value::from(value),
+            NSNumberHostObject::UnsignedLongLong(value) => Value::from(value),
+            NSNumberHostObject::UnsignedShort(value) => Value::from(value),
         });
     }
     if is_kind_of(env, "NSDate") {

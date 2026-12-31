@@ -10875,6 +10875,8 @@ int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_ExtAudioFile_audio_file(void);
 int test_object_getClassName(void);
+int test_OSAtomicQueue(void);
+int test_NSDecimalNumber_as_number(void);
 int test_AudioConverter_properties(void);
 int test_AudioConverter_aac_file(void);
 int test_cStringUsingEncoding_padding(void);
@@ -11624,6 +11626,8 @@ struct {
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
     FUNC_DEF(test_ExtAudioFile_audio_file),
     FUNC_DEF(test_object_getClassName),
+    FUNC_DEF(test_OSAtomicQueue),
+    FUNC_DEF(test_NSDecimalNumber_as_number),
     FUNC_DEF(test_AudioConverter_properties),
     FUNC_DEF(test_AudioConverter_aac_file),
     FUNC_DEF(test_cStringUsingEncoding_padding),
@@ -13090,6 +13094,102 @@ int test_object_getClassName(void) {
     result = -2;
   else if (strcmp(object_getClassName(nil), "nil"))
     result = -3;
+  [pool drain];
+  return result;
+}
+
+typedef struct {
+  void *first;
+  long count;
+} TestQueueHead;
+extern void OSAtomicEnqueue(TestQueueHead *list, void *new_element,
+                            size_t offset);
+extern void *OSAtomicDequeue(TestQueueHead *list, size_t offset);
+
+// "Atomically maintains a LIFO linked list", with the link within the elements
+// https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.6.sdk/usr/include/libkern/OSAtomic.h
+int test_OSAtomicQueue(void) {
+  struct {
+    int value;
+    void *link;
+  } a = {1, NULL}, b = {2, NULL};
+  size_t offset = (char *)&a.link - (char *)&a;
+  TestQueueHead queue = {NULL, 0};
+  if (OSAtomicDequeue(&queue, offset))
+    return -1;
+  OSAtomicEnqueue(&queue, &a, offset);
+  OSAtomicEnqueue(&queue, &b, offset);
+  if (OSAtomicDequeue(&queue, offset) != &b)
+    return -2;
+  if (OSAtomicDequeue(&queue, offset) != &a)
+    return -3;
+  if (OSAtomicDequeue(&queue, offset))
+    return -4;
+  if (a.value != 1 || b.value != 2)
+    return -5;
+  return 0;
+}
+
+@interface NSNumber (AsNumberTest)
++ (NSNumber *)numberWithDouble:(double)value;
+- (id)initWithUnsignedInteger:(NSUInteger)value;
+- (const char *)objCType;
+- (void)getValue:(void *)value;
+- (int)intValue;
+- (float)floatValue;
+- (double)doubleValue;
+- (unsigned long)unsignedLongValue;
+- (unsigned char)unsignedCharValue;
+- (NSInteger)compare:(NSNumber *)other;
+@end
+
+// NSDecimalNumber is an NSNumber: everything works that works with one, also
+// the initializers and mixed comparisons.
+// https://developer.apple.com/documentation/foundation/nsdecimalnumber
+int test_NSDecimalNumber_as_number(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  // The headers of the test app don't have the class.
+  Class decimal_class = objc_getClass("NSDecimalNumber");
+  int result = 0;
+  NSNumber *decimal = [decimal_class decimalNumberWithString:@"65.5"];
+  NSNumber *number = [NSNumber numberWithDouble:65.5];
+  double value = 0;
+  [decimal getValue:&value];
+  if (strcmp([decimal objCType], "d") || value != 65.5)
+    result = -1;
+  else if ([decimal unsignedLongValue] != 65 ||
+           [decimal unsignedCharValue] != 65 || [decimal floatValue] != 65.5f)
+    result = -2;
+  else if (![decimal isEqual:number] || ![number isEqual:decimal] ||
+           [decimal hash] != [number hash])
+    result = -3;
+  else if ([decimal compare:[NSNumber numberWithInt:66]] !=
+               -1 ||
+           [[NSNumber numberWithInt:66] compare:decimal] != 1)
+    result = -4;
+  else if ([[NSNumber numberWithInt:3] hash] !=
+           [[NSNumber numberWithDouble:3] hash])
+    result = -5;
+
+  decimal = [[[decimal_class alloc] initWithUnsignedInteger:10] autorelease];
+  if (!result && ([decimal intValue] != 10 ||
+                  ![[decimal description] isEqualToString:@"10"]))
+    result = -6;
+  decimal = [decimal_class numberWithFloat:2.5f];
+  if (!result && [decimal doubleValue] != 2.5)
+    result = -7;
+
+  // The value must survive in a property list.
+  NSArray *plist = [NSArray
+      arrayWithObject:[decimal_class decimalNumberWithString:@"0.25"]];
+  NSString *path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"decimal_number.plist"];
+  if (!result && ![plist writeToFile:path atomically:YES])
+    result = -8;
+  plist = [NSArray arrayWithContentsOfFile:path];
+  if (!result && [(NSNumber *)[plist objectAtIndex:0] doubleValue] != 0.25)
+    result = -9;
+  unlink([path UTF8String]);
   [pool drain];
   return result;
 }

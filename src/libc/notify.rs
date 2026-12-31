@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::fs::PipeBuffer;
 use crate::libc::posix_io::{find_or_create_pipe_read_fd, find_or_create_pipe_write_fd};
-use crate::mem::{ConstPtr, MutPtr};
+use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use crate::Environment;
 
 /// `NOTIFY_STATUS_OK`.
@@ -76,6 +76,21 @@ pub fn notify_register_check(
     NOTIFY_STATUS_OK
 }
 
+/// `uint32_t notify_register_dispatch(const char *name, int *out_token,
+///     dispatch_queue_t queue, notify_handler_t handler)`
+///
+/// Nothing is ever posted, so there is no use for the block.
+#[allow(non_snake_case)]
+pub fn notify_register_dispatch(
+    env: &mut Environment,
+    name: ConstPtr<u8>,
+    out_token: MutPtr<i32>,
+    _queue: MutVoidPtr,
+    _handler: MutVoidPtr,
+) -> u32 {
+    notify_register_check(env, name, out_token)
+}
+
 /// `uint32_t notify_cancel(int token)`
 #[allow(non_snake_case)]
 pub fn notify_cancel(_env: &mut Environment, _token: i32) -> u32 {
@@ -113,6 +128,7 @@ pub fn notify_suspend(_env: &mut Environment, _token: i32) -> u32 {
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(notify_register_file_descriptor(_, _, _, _)),
     export_c_func!(notify_register_check(_, _)),
+    export_c_func!(notify_register_dispatch(_, _, _, _)),
     export_c_func!(notify_cancel(_)),
     export_c_func!(notify_post(_)),
     export_c_func!(notify_get_state(_, _)),

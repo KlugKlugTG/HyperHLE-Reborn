@@ -24,7 +24,7 @@
 use super::ns_array::ArrayHostObject;
 use super::ns_dictionary::DictionaryHostObject;
 use super::ns_string::{from_rust_string, to_rust_string};
-use super::ns_value::NSNumberHostObject;
+use super::ns_value::{number_value, NSNumberHostObject};
 use super::NSUInteger;
 use crate::mem::MutPtr;
 use crate::objc::{autorelease, id, msg, msg_class, nil, objc_classes, Class, ClassExports};
@@ -339,10 +339,10 @@ fn encode_number(env: &mut Environment, num: id, out: &mut String) {
     // (bool) and the value is 0 or 1. Apple's JSON encoder writes such
     // values as `true`/`false`. We approximate this by checking the host
     // object's type tag.
-    let host = env.objc.borrow::<NSNumberHostObject>(num);
+    let host = number_value(env, num);
     match host {
         NSNumberHostObject::Bool(b) => {
-            out.push_str(if *b { "true" } else { "false" });
+            out.push_str(if b { "true" } else { "false" });
         }
         NSNumberHostObject::Int(i) => {
             out.push_str(&i.to_string());
@@ -357,7 +357,7 @@ fn encode_number(env: &mut Environment, num: id, out: &mut String) {
             out.push_str(&u.to_string());
         }
         NSNumberHostObject::Float(f) => {
-            let f = *f as f64;
+            let f = f as f64;
             if f.is_finite() {
                 out.push_str(&format_finite_f64(f));
             } else {
@@ -369,7 +369,7 @@ fn encode_number(env: &mut Environment, num: id, out: &mut String) {
         }
         NSNumberHostObject::Double(f) => {
             if f.is_finite() {
-                out.push_str(&format_finite_f64(*f));
+                out.push_str(&format_finite_f64(f));
             } else {
                 out.push_str("null");
             }
