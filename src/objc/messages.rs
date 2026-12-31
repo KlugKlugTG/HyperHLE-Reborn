@@ -755,6 +755,15 @@ fn objc_msgSend_inner(
     loop {
         if class == nil {
             assert!(class != orig_class);
+            if super::forwarding::handle_missing_method(
+                env,
+                receiver,
+                selector,
+                orig_class,
+                message_type_info,
+            ) {
+                return;
+            }
             let (class_name_for_log, is_metaclass) = {
                 let class_host_object = env.objc.get_host_object(orig_class).unwrap();
                 let class_host_object = class_host_object

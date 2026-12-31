@@ -11,7 +11,10 @@
 use super::{
     id, nil, objc_super, Class, ClassHostObject, MsgSendSignature, MsgSendSuperSignature, ObjC, SEL,
 };
-use crate::abi::{CallFromGuest, DotDotDot, GuestArg, GuestFunction, GuestRet};
+use crate::abi::{
+    arg_type_encoding, ret_type_encoding, CallFromGuest, DotDotDot, GuestArg, GuestFunction,
+    GuestRet,
+};
 use crate::mem::{guest_size_of, ConstPtr, GuestUSize, Mem, Ptr, SafeRead};
 use crate::Environment;
 use std::any::TypeId;
@@ -40,6 +43,9 @@ pub enum IMP {
 pub trait HostIMP: CallFromGuest {
     /// See [MsgSendSignature::type_info].
     fn type_info(&self) -> (TypeId, &'static str);
+    /// Objective-C type encoding of the method. Variable arguments don't have
+    /// one.
+    fn type_encoding(&self) -> String;
 }
 
 macro_rules! impl_HostIMP {
@@ -52,6 +58,9 @@ macro_rules! impl_HostIMP {
         {
             fn type_info(&self) -> (TypeId, &'static str) {
                 <(R, (id, SEL, $($P,)*)) as MsgSendSignature>::type_info()
+            }
+            fn type_encoding(&self) -> String {
+                [ret_type_encoding::<R>(), "@:".to_string(), $(arg_type_encoding::<$P>(),)*].concat()
             }
         }
         impl<R, $($P,)*> HostIMP
@@ -66,6 +75,9 @@ macro_rules! impl_HostIMP {
                 // detect a mismatch without panicking from inside the host
                 // method registration path.
                 (TypeId::of::<fn(DotDotDot) -> R>(), "host_varargs_unsupported")
+            }
+            fn type_encoding(&self) -> String {
+                [ret_type_encoding::<R>(), "@:".to_string(), $(arg_type_encoding::<$P>(),)*].concat()
             }
         }
 
@@ -117,6 +129,9 @@ macro_rules! impl_HostIMP_high_arity {
             fn type_info(&self) -> (TypeId, &'static str) {
                 <(R, (id, SEL, $($P,)*)) as MsgSendSignature>::type_info()
             }
+            fn type_encoding(&self) -> String {
+                [ret_type_encoding::<R>(), "@:".to_string(), $(arg_type_encoding::<$P>(),)*].concat()
+            }
         }
         impl<R, $($P,)*> HostIMP
             for fn(&mut Environment, id, SEL, $($P,)* DotDotDot) -> R
@@ -126,6 +141,9 @@ macro_rules! impl_HostIMP_high_arity {
         {
             fn type_info(&self) -> (TypeId, &'static str) {
                 (TypeId::of::<fn(DotDotDot) -> R>(), "host_varargs_unsupported")
+            }
+            fn type_encoding(&self) -> String {
+                [ret_type_encoding::<R>(), "@:".to_string(), $(arg_type_encoding::<$P>(),)*].concat()
             }
         }
         // NOTE: MsgSendSignature and MsgSendSuperSignature impls for 7–9

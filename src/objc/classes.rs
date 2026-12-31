@@ -541,7 +541,7 @@ impl ObjC {
         self.classes.iter()
     }
 
-    fn get_class(&self, name: &str, is_metaclass: bool, mem: &Mem) -> Option<Class> {
+    pub(super) fn get_class(&self, name: &str, is_metaclass: bool, mem: &Mem) -> Option<Class> {
         let class = self.classes.get(name).copied()?;
         Some(if is_metaclass {
             Self::read_isa(class, mem)
@@ -633,6 +633,44 @@ impl ObjC {
         candidates.first().map(|&(_, _, class)| class)
     }
 
+    /// `NSProxy` isn't a subclass of `NSObject`: it only has the methods of the
+    /// `NSObject` protocol, and forwards all others to the real object. The
+    /// class macro can't express that.
+    /// <https://developer.apple.com/documentation/foundation/nsproxy>
+    /// <https://developer.apple.com/documentation/objectivec/nsobjectprotocol>
+    fn make_proxy_root_class(&self, proxy: &mut ClassHostObject) {
+        let object: &ClassHostObject = self.borrow(proxy.superclass);
+        for name in [
+            "autorelease",
+            "class",
+            "conformsToProtocol:",
+            "dealloc",
+            "debugDescription",
+            "description",
+            "hash",
+            "isEqual:",
+            "isKindOfClass:",
+            "isMemberOfClass:",
+            "performSelector:",
+            "performSelector:withObject:",
+            "performSelector:withObject:withObject:",
+            "release",
+            "respondsToSelector:",
+            "retain",
+            "retainCount",
+            "self",
+            "superclass",
+            "zone",
+        ] {
+            if let Some(&sel) = self.selectors.get(name) {
+                if let Some(&imp) = object.methods.get(&sel) {
+                    proxy.methods.entry(sel).or_insert(imp);
+                }
+            }
+        }
+        proxy.superclass = nil;
+    }
+
     fn link_class_inner(
         &mut self,
         name: &str,
@@ -689,7 +727,7 @@ impl ObjC {
                 }
             }
 
-            class_host_object = Box::new(ClassHostObject::from_template(
+            let mut host_object = ClassHostObject::from_template(
                 template,
                 /* is_metaclass: */ false,
                 /* superclass: */
@@ -700,7 +738,11 @@ impl ObjC {
                     })
                     .unwrap_or(nil),
                 self,
-            ));
+            );
+            if name == "NSProxy" {
+                self.make_proxy_root_class(&mut host_object);
+            }
+            class_host_object = Box::new(host_object);
             metaclass_host_object = Box::new(ClassHostObject::from_template(
                 template,
                 /* is_metaclass: */ true,
@@ -1933,21 +1975,32 @@ pub fn method_setImplementation(
 /// > Returns a string describing a method's parameter and return types.
 ///
 /// We return the guest pointer to the method's stored type-encoding string
-/// (as parsed from the binary or supplied via `class_addMethod`), or NULL if
-/// none is recorded.
+/// (as parsed from the binary or supplied via `class_addMethod`). For host
+/// methods, it's derived from the Rust signature the first time.
 pub fn method_getTypeEncoding(env: &mut crate::Environment, m: ConstVoidPtr) -> ConstVoidPtr {
     let Some((cls, sel)) = method_handle_decode(env, m) else {
         return ConstVoidPtr::null();
     };
-    let types = env
+    let Some(host) = env
         .objc
         .get_host_object(cls)
         .and_then(|h| h.as_any().downcast_ref::<ClassHostObject>())
-        .and_then(|c| c.guest_method_signatures.get(&sel).copied());
-    match types {
-        Some(ptr) => ptr.cast(),
-        None => ConstVoidPtr::null(),
+    else {
+        return ConstVoidPtr::null();
+    };
+    if let Some(types) = host.guest_method_signatures.get(&sel) {
+        return types.cast();
     }
+    let Some(IMP::Host(imp)) = host.methods.get(&sel) else {
+        return ConstVoidPtr::null();
+    };
+    let types = imp.type_encoding();
+    let types = env.mem.alloc_and_write_cstr(types.as_bytes()).cast_const();
+    env.objc
+        .borrow_mut::<ClassHostObject>(cls)
+        .guest_method_signatures
+        .insert(sel, types);
+    types.cast()
 }
 
 /// The method's type-encoding string as host bytes, if one is recorded.
@@ -2385,42 +2438,6 @@ pub fn __objc_deallocOnMainThreadHelper(env: &mut crate::Environment, context: M
     }
 }
 
-/// `_objc_msgForward` — the ObjC runtime's message forwarding trampoline.
-///
-/// On a real device, when `objc_msgSend` cannot find an IMP for a given
-/// selector, it dispatches through `_objc_msgForward` which triggers the
-/// full forwarding chain (`forwardingTargetForSelector:`,
-/// `methodSignatureForSelector:`, `forwardInvocation:`). touchHLE does not
-/// implement this machinery; instead we provide a stub that returns nil (0).
-///
-/// This is exported so that binaries containing external relocations to
-/// `__objc_msgForward` (e.g. Cut the Rope HD) can link without errors.
-/// When the stub is actually called, the return value of nil/0 matches the
-/// behaviour of sending a message to nil — the least-surprising fallback
-/// for games that probe forwarding.
-pub fn objc_msgForward(_env: &mut crate::Environment, _receiver: id, _sel: SEL) -> id {
-    log_dbg!(
-        "_objc_msgForward called (receiver={:?}, sel={:?}) — returning nil",
-        _receiver,
-        _sel
-    );
-    nil
-}
-
-/// `_objc_msgForward_stret` — struct-return variant of `_objc_msgForward`.
-/// Same stub behaviour: returns without writing to the stret buffer.
-pub fn objc_msgForward_stret(
-    _env: &mut crate::Environment,
-    _stret: MutVoidPtr,
-    _receiver: id,
-    _sel: SEL,
-) {
-    log_dbg!(
-        "_objc_msgForward_stret called (receiver={:?}, sel={:?}) — no-op",
-        _receiver,
-        _sel
-    );
-}
 /// `void objc_storeStrong(id *location, id obj)` — ARC's strong-store
 /// runtime helper. The clang ARC specification
 /// (<https://clang.llvm.org/docs/AutomaticReferenceCounting.html#runtime-support>)

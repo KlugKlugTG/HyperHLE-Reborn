@@ -1635,7 +1635,6 @@ pub struct State {
     ns_string: ns_string::State,
     ns_thread: ns_thread::State,
     pub ns_ubiquitous_key_value_store: ns_ubiquitous_key_value_store::State,
-    pub ns_undo_manager: ns_undo_manager::State,
     ns_user_defaults: ns_user_defaults::State,
     ns_url_session: ns_url_session::State,
     ns_value: ns_value::State,

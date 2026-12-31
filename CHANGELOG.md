@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Objects can handle messages they have no method for: `-forwardInvocation:`, `-forwardingTargetForSelector:` and `+resolveInstanceMethod:` work. Bean Dreams stopped at the logo of its developer. (#682)
+- `NSUndoManager` undoes and redoes changes.
 - Line ends and other control characters in texts are no longer shown as boxes, as in Sword & Poker. (#680)
 - Music in IMA4 files starts without a pause in the game. The whole song was decoded first. (#680)
 - Apps can compare the class names of their objects. `object_getClassName()` returned the class instead of its name. The penguin fell through the ice in Air Penguin. (#679)

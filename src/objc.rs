@@ -28,6 +28,7 @@ use crate::MutexId;
 
 mod classes;
 pub(crate) mod exceptions;
+mod forwarding;
 mod messages;
 mod methods;
 mod objects;
@@ -82,10 +83,11 @@ pub use selectors::{selector, SEL};
 use crate::objc::classes::{
     imp_getBlock, imp_implementationWithBlock, imp_removeBlock, object_setClass,
 };
-use crate::objc::classes::{objc_msgForward, objc_msgForward_stret};
 use crate::Environment;
 use classes::{ClassHostObject, FakeClass, UnimplementedClass};
 use exceptions::__objc_personality_v0 as ___objc_personality_v0;
+pub use forwarding::resolve_method;
+use forwarding::{objc_msgForward, objc_msgForward_stret};
 use messages::{
     objc_enumerationMutation, objc_msgSendSuper, objc_msgSendSuper2, objc_msgSendSuper2_stret,
     objc_msgSendSuper_stret, objc_msgSend_stret, MsgSendSignature, MsgSendSuperSignature,

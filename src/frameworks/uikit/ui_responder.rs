@@ -114,6 +114,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
+// The nearest shared undo manager in the responder chain. `UIWindow` has one.
+// https://developer.apple.com/documentation/uikit/uiresponder/undomanager
+- (id)undoManager {
+    let next_responder: id = msg![env; this nextResponder];
+    if next_responder == nil {
+        nil
+    } else {
+        msg![env; next_responder undoManager]
+    }
+}
+
 // A custom input view replaces the system keyboard. The responder
 // still receives hardware key events through UIKeyInput.
 // https://developer.apple.com/documentation/uikit/uiresponder/inputview

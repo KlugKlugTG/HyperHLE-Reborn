@@ -114,6 +114,59 @@ fn returns_via_pointer(encoding: &str, size: GuestUSize) -> bool {
     unqualified_type(encoding).starts_with(['{', '(', '[']) && size > 4
 }
 
+/// Make the `NSInvocation` for a message that `objc_msgSend` has no method for.
+/// `word` returns the words that were passed, starting with the receiver.
+pub fn new_for_message(
+    env: &mut Environment,
+    signature: id,
+    receiver: id,
+    selector: SEL,
+    word: impl Fn(&Environment, usize) -> u32,
+) -> id {
+    let invocation: id = msg_class![env; NSInvocation invocationWithMethodSignature:signature];
+    () = msg![env; invocation setTarget:receiver];
+    () = msg![env; invocation setSelector:selector];
+    let sizes = env
+        .objc
+        .borrow::<NSInvocationHostObject>(invocation)
+        .argument_sizes
+        .clone();
+    let mut next_word = 2;
+    for (index, &size) in sizes.iter().enumerate().skip(2) {
+        let words = size.div_ceil(4);
+        let buffer: MutPtr<u32> = env.mem.alloc(words * 4).cast();
+        for i in 0..words {
+            let value = word(env, next_word);
+            env.mem.write(buffer + i, value);
+            next_word += 1;
+        }
+        let index = index as NSInteger;
+        () = msg![env; invocation setArgument:(buffer.cast_void()) atIndex:index];
+        env.mem.free(buffer.cast());
+    }
+    invocation
+}
+
+/// The bytes of an invocation's return value.
+pub fn return_value(env: &mut Environment, invocation: id) -> Vec<u8> {
+    let sig = env.objc.borrow::<NSInvocationHostObject>(invocation).sig;
+    let len: NSUInteger = msg![env; sig methodReturnLength];
+    let host = env.objc.borrow::<NSInvocationHostObject>(invocation);
+    let mut value = host.return_value.clone();
+    value.resize(len as usize, 0);
+    value
+}
+
+/// An invocation's return value as it is returned in registers.
+pub fn return_words(env: &mut Environment, invocation: id) -> [u32; 2] {
+    let value = return_value(env, invocation);
+    let sig = env.objc.borrow::<NSInvocationHostObject>(invocation).sig;
+    let host = env.objc.borrow::<NSMethodSignatureHostObject>(sig);
+    let mut words = argument_words(&host.return_type, &value);
+    words.resize(2, 0);
+    [words[0], words[1]]
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -647,11 +700,8 @@ pub const CLASSES: ClassExports = objc_classes! {
     if buffer.is_null() {
         return;
     }
-    let sig = env.objc.borrow::<NSInvocationHostObject>(this).sig;
-    let len: NSUInteger = msg![env; sig methodReturnLength];
-    let mut bytes = env.objc.borrow::<NSInvocationHostObject>(this).return_value.clone();
-    bytes.resize(len as usize, 0);
-    env.mem.bytes_at_mut(buffer.cast(), len).copy_from_slice(&bytes);
+    let bytes = return_value(env, this);
+    env.mem.bytes_at_mut(buffer.cast(), bytes.len() as GuestUSize).copy_from_slice(&bytes);
 }
 
 - (())setReturnValue:(MutVoidPtr)buffer {

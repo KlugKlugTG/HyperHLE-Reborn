@@ -46,6 +46,8 @@ pub struct State {
     /// Hidden windows that don't show the view of their root view controller
     /// yet, with the number of subviews they had when it was set.
     pending_root_views: HashMap<id, usize>,
+    /// The `undoManager` of the windows it was requested from.
+    undo_managers: HashMap<id, id>,
     /// Weak references to the windows that came from a nib.
     decoded_windows: std::collections::HashSet<id>,
 }
@@ -340,8 +342,21 @@ pub const CLASSES: ClassExports = objc_classes! {
     this
 }
 
+- (id)undoManager {
+    if let Some(&manager) = env.framework_state.uikit.ui_view.ui_window.undo_managers.get(&this) {
+        return manager;
+    }
+    let manager: id = msg_class![env; NSUndoManager new];
+    env.framework_state.uikit.ui_view.ui_window.undo_managers.insert(this, manager);
+    manager
+}
+
 - (())dealloc {
     ui_orientation::window_removed(env, this);
+    let undo_managers = &mut env.framework_state.uikit.ui_view.ui_window.undo_managers;
+    if let Some(manager) = undo_managers.remove(&this) {
+        release(env, manager);
+    }
     if let Some(key_window) = env.framework_state.uikit.ui_view.ui_window.key_window {
         if key_window == this {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;

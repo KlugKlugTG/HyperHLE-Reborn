@@ -625,6 +625,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     ns_run_loop::cancel_delayed_performs(env, run_loop, target, None);
 }
 
+// For classes that override them, like `-forwardInvocation:` below.
++ (bool)resolveInstanceMethod:(SEL)_selector {
+    false
+}
+
++ (bool)resolveClassMethod:(SEL)_selector {
+    false
+}
+
 - (id)init {
     this
 }
@@ -936,7 +945,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)respondsToSelector:(SEL)selector {
-    env.objc.object_has_method(&env.mem, this, selector)
+    env.objc.object_has_method(&env.mem, this, selector) || {
+        let class = ObjC::read_isa(this, &env.mem);
+        crate::objc::resolve_method(env, class, selector)
+    }
 }
 
 - (bool)conformsToProtocol:(id)protocol {
@@ -965,6 +977,24 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
     }
     implementation.to_bits()
+}
+
+// These are for classes that override them and call the superclass's method.
+// `objc_msgSend` skips the ones here.
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ObjCRuntimeGuide/Articles/ocrtForwarding.html
+
+- (id)forwardingTargetForSelector:(SEL)_selector {
+    nil
+}
+
+- (())forwardInvocation:(id)invocation {
+    let selector: SEL = msg![env; invocation selector];
+    log!(
+        "Warning: {:?} ({}) doesn't handle \"{}\", ignoring",
+        this,
+        env.objc.get_class_name(ObjC::read_isa(this, &env.mem)),
+        selector.as_str(&env.mem)
+    );
 }
 
 - (id)methodSignatureForSelector:(SEL)selector {
