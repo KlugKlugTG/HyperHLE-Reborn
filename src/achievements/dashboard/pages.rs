@@ -1285,10 +1285,6 @@ pub(super) fn confirm(
     }))
 }
 
-fn short(server: &str) -> &str {
-    server.strip_prefix("https://").unwrap_or(server)
-}
-
 fn settings_page(context: &Context) -> Vec<Item> {
     let language = context.language;
     let header = |key| Item::Header(context.text(key));

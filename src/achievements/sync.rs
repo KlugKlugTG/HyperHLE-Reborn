@@ -10,7 +10,7 @@
 //! See `achievement-server/docs/api.md` for the interface of the server.
 
 use super::store::{self, Event, Score, Store};
-use super::{metadata, password, with_store};
+use super::{metadata, with_store};
 use serde_json::{json, Value};
 use std::io::Read;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};

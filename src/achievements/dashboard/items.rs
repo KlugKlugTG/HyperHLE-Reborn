@@ -157,8 +157,6 @@ pub(super) enum Item {
     Cell(Cell),
     /// A title and a longer text, as a part of a group.
     Text(String, String),
-    /// Large text, for a code.
-    Code(String),
     Button(String, Style, Action),
     /// Labels, and which one is selected.
     Segments(Vec<(String, Action)>, usize),
@@ -504,18 +502,6 @@ pub(super) fn layout(item: &Item, width: f32, edges: Edges, felt: bool) -> Layou
                 y += flow(&mut layout, text, (PADDING, y), 15.0, space, 400);
             }
             layout.height = (y + 8.0).max(30.0);
-        }
-        Item::Code(code) => {
-            layout.height = 64.0;
-            let whole = Edges {
-                first: true,
-                last: true,
-            };
-            layout.marks.push(Mark::Group(whole, Fill::Normal));
-            // Longer ones are smaller.
-            let size = 34.0 * ((width - 24.0) / text_width(code, 34.0, true)).min(1.0);
-            let x = ((width - text_width(code, size, true)) / 2.0).max(0.0);
-            layout.bold(code, (x, 32.0 - size * 0.56), size, width, VALUE);
         }
         Item::Button(label, style, action) => {
             layout.height = 44.0;
