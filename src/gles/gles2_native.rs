@@ -150,6 +150,9 @@ impl GLESContext for GLES2NativeContext {
         gles30::BlitFramebuffer::load_with(&mut load);
         gles30::InvalidateFramebuffer::load_with(&mut load);
         gles30::InvalidateSubFramebuffer::load_with(&mut load);
+        gles30::MapBufferRange::load_with(&mut load);
+        gles30::FlushMappedBufferRange::load_with(&mut load);
+        gles30::UnmapBuffer::load_with(&mut load);
         // Some symbols (e.g. glGetString) are technically also part of ES 1.1
         // and are referenced via gles11:: in the surrounding code; load those
         // too so the existing helpers continue to work.
@@ -210,6 +213,9 @@ impl GLESContext for GLES2NativeContext {
         gles30::BlitFramebuffer::load_with(&mut load);
         gles30::InvalidateFramebuffer::load_with(&mut load);
         gles30::InvalidateSubFramebuffer::load_with(&mut load);
+        gles30::MapBufferRange::load_with(&mut load);
+        gles30::FlushMappedBufferRange::load_with(&mut load);
+        gles30::UnmapBuffer::load_with(&mut load);
         gles11::load_with(&mut load);
         drop(load);
         self.is_loaded = true;
@@ -738,14 +744,16 @@ mod tests {
 /// A loader can return a dispatch stub even for an unsupported API. Require
 /// the current context's version/extension as well as the entry points.
 unsafe fn detect_map_buffer_range_support() -> bool {
+    if detect_native_es3() {
+        return gles30::MapBufferRange::is_loaded()
+            && gles30::FlushMappedBufferRange::is_loaded()
+            && gles30::UnmapBuffer::is_loaded();
+    }
     if !gles2::MapBufferRangeEXT::is_loaded()
         || !gles2::FlushMappedBufferRangeEXT::is_loaded()
-        || !gles2::UnmapBufferOES::is_loaded()
+        || !has_oes_mapbuffer()
     {
         return false;
-    }
-    if detect_native_es3() {
-        return true;
     }
     let extensions = gles2::GetString(gles2::EXTENSIONS);
     !extensions.is_null()
@@ -761,6 +769,22 @@ unsafe fn detect_native_es3() -> bool {
         && CStr::from_ptr(version.cast())
             .to_bytes()
             .starts_with(b"OpenGL ES 3.")
+}
+
+/// Whether the driver has `GL_OES_mapbuffer`. Without it, EGL may still give
+/// a function, which doesn't return anything: the address is then garbage.
+/// <https://registry.khronos.org/EGL/sdk/docs/man/html/eglGetProcAddress.xhtml>
+unsafe fn has_oes_mapbuffer() -> bool {
+    static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        let extensions = gles2::GetString(gles2::EXTENSIONS);
+        let supported = !extensions.is_null()
+            && CStr::from_ptr(extensions.cast())
+                .to_bytes()
+                .split(|b| b.is_ascii_whitespace())
+                .any(|extension| extension == b"GL_OES_mapbuffer");
+        supported && gles2::MapBufferOES::is_loaded() && gles2::UnmapBufferOES::is_loaded()
+    })
 }
 
 pub struct GLES2Native<'gl_ctx> {
@@ -1497,6 +1521,9 @@ impl GLES for GLES2Native<'_> {
         length: GLsizeiptr,
         access: GLbitfield,
     ) -> *mut GLvoid {
+        if self.native_es3 {
+            return gles30::MapBufferRange(target, offset, length, access);
+        }
         gles2::MapBufferRangeEXT(target, offset, length, access)
     }
     unsafe fn FlushMappedBufferRange(
@@ -1505,13 +1532,19 @@ impl GLES for GLES2Native<'_> {
         offset: GLintptr,
         length: GLsizeiptr,
     ) {
+        if self.native_es3 {
+            return gles30::FlushMappedBufferRange(target, offset, length);
+        }
         gles2::FlushMappedBufferRangeEXT(target, offset, length)
     }
     unsafe fn UnmapBuffer(&mut self, target: GLenum) -> GLboolean {
+        if self.native_es3 {
+            return gles30::UnmapBuffer(target);
+        }
         gles2::UnmapBufferOES(target)
     }
     unsafe fn MapBufferOES(&mut self, target: GLenum, access: GLenum) -> *mut GLvoid {
-        if gles2::MapBufferOES::is_loaded() {
+        if has_oes_mapbuffer() {
             let mapped = gles2::MapBufferOES(target, access);
             if !mapped.is_null() {
                 return mapped;
@@ -1558,7 +1591,7 @@ impl GLES for GLES2Native<'_> {
             );
             return gles2::TRUE;
         }
-        if gles2::UnmapBufferOES::is_loaded() {
+        if has_oes_mapbuffer() {
             gles2::UnmapBufferOES(target)
         } else {
             // Caller will fall back to its own write-through copy.

@@ -1004,8 +1004,10 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
     if current == -2 {
         // First show: create an empty overlay; the caller immediately
         // navigates or loads data into it.
-        let user_agent = user_agent(env);
-        android_web_view::set_user_agent(&user_agent);
+        // Android's engine is up to date, and sites such as Facebook refuse
+        // the version of iOS that the games see.
+        let ipad = env.device_family().is_ipad();
+        android_web_view::set_user_agent(&user_agent_for((18, 6, 0), ipad));
         let oid = android_web_view::show("", x, y, w, h);
         if oid < 0 {
             log!("UIWebView: Android didn't create a WebView");
@@ -1388,7 +1390,9 @@ fn user_agent_for((major, minor, patch): (i32, i32, i32), ipad: bool) -> String 
         7 => ("537.51.2", "11D257"),
         8 => ("600.1.4", "12H321"),
         9 => ("601.1.46", "13G36"),
-        _ => ("602.1.50", "14A346"),
+        10 => ("602.1.50", "14A346"),
+        // Safari and web views stopped telling the version.
+        _ => ("605.1.15", "15E148"),
     };
     let mut version = format!("{major}_{minor}");
     if patch != 0 {
