@@ -906,6 +906,20 @@ public class MainActivity extends SDLActivity {
     }
 
     private void openPhotoPicker() {
+        // Android's own photo picker shows the pictures at once. It needs no
+        // permission. Older versions only have the file browser, whose first
+        // page can be empty although there are photos.
+        // https://developer.android.com/training/data-storage/shared/photo-picker
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            Intent photos = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
+            photos.setType("image/*");
+            try {
+                startActivityForResult(photos, REQUEST_CHOOSE_PHOTO);
+                return;
+            } catch (Exception e) {
+                Log.w(TAG, "No photo picker, using the file browser", e);
+            }
+        }
         // https://developer.android.com/guide/components/intents-common#GetFile
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);

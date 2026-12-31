@@ -223,7 +223,7 @@ jobs:
           mkdir -p "$RESULT_DIR"
           # Keep pipefail for the job. sdkmanager closes stdin once it has
           # enough answers, so the status of yes must not decide success.
-          image="system-images;android-${{ inputs.api_level || '29' }};google_apis;x86_64"
+          image="system-images;android-${{ inputs.api_level || '34' }};google_apis;x86_64"
           sdkmanager --install emulator platform-tools "$image" < <(yes 2>/dev/null)
           emulator="$ANDROID_HOME/emulator/emulator"
           # Make the SDK tools and the emulator use the same AVD directory.

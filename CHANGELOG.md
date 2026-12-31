@@ -167,6 +167,7 @@ Compatibility:
 
 Usability:
 
+- "Choose a Picture…" opens Android's photo picker on Android 13 and later.
 - A tap on a notification opens what it's about: the achievements of the game, the post, or the player.
 - Games, achievements and leaderboards are shown with their names instead of identifiers. Titles are also taken from the lists that many games have in their files, and from the achievement database, which has those of Fruit Ninja now. Where a title only was on a server that is gone, the identifier is written as words.
 - Photos in posts and profile pictures are sent again when the connection breaks, and have more time. Android forgets connections while a photo is chosen. The keyboard closes when a page is scrolled: it covered "Add a Photo". If a photo can't be read, or the title of a post is missing, HyperHLE says so.

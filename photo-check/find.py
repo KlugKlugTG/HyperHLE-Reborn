@@ -7,6 +7,7 @@ def find(test):
             a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
             print((a + c) // 2, (b + d) // 2)
             sys.exit()
+find(lambda n: 'content-desc="Photo taken' in n)
 find(lambda n: 'text="photo.jpg"' in n)
 find(lambda n: "thumbnail" in n or "icon_thumb" in n)
 find(lambda n: "item_root" in n)
