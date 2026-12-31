@@ -1,0 +1,18 @@
+total 944
+drwxrwx--x 6 u0_a146 sdcard_rw   4096 2026-12-31 21:20 .
+drwxrwx--x 3 u0_a146 sdcard_rw   4096 2026-12-31 21:18 ..
+-rw-rw---- 1 u0_a146 sdcard_rw   4096 2026-12-31 21:18 HyperHLE_achievements.sqlite3
+-rw-rw---- 1 u0_a146 sdcard_rw  32768 2026-12-31 21:20 HyperHLE_achievements.sqlite3-shm
+-rw-rw---- 1 u0_a146 sdcard_rw 214272 2026-12-31 21:20 HyperHLE_achievements.sqlite3-wal
+-rw-rw---- 1 u0_a146 sdcard_rw 122880 2026-12-31 21:20 HyperHLE_achievements.sqlite3.backup
+drwxrwx--x 2 u0_a146 sdcard_rw   4096 2026-12-31 21:19 HyperHLE_apps
+-rw-rw---- 1 u0_a146 sdcard_rw     10 2026-12-31 21:19 HyperHLE_auto_launch.txt
+-rw-rw---- 1 u0_a146 sdcard_rw     93 2026-12-31 21:19 HyperHLE_last_app.txt
+-rw-rw---- 1 u0_a146 sdcard_rw  16808 2026-12-31 21:20 HyperHLE_log.txt
+-rw-rw---- 1 u0_a146 sdcard_rw   1078 2026-12-31 21:18 HyperHLE_options.txt
+drwxrwx--x 3 u0_a146 sdcard_rw   4096 2026-12-31 21:19 HyperHLE_sandbox
+drwxrwx--x 2 u0_a146 sdcard_rw   4096 2026-12-31 21:18 HyperHLE_sqlite
+-rw-rw---- 1 u0_a146 sdcard_rw 361556 2026-12-31 21:18 HyperHLE_wallpaper.png
+-rw-rw---- 1 u0_a146 sdcard_rw  53838 2026-12-31 21:18 OPTIONS_HELP.txt
+-rw-rw---- 1 u0_a146 sdcard_rw  34308 2026-12-31 21:19 app_scan_cache.json
+drwxrwx--x 2 u0_a146 sdcard_rw   4096 2026-12-31 21:20 image_cache
