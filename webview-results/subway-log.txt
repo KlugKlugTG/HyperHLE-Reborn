@@ -1,0 +1,151 @@
+HyperHLE v1.5.12 (6e32e8b-dirty)
+Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53029502182.
+
+HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
+No app specified, opening app picker. Use the --help flag to see command-line usage.
+Auto-launching: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/subway.ipa
+App bundle info:
+- Display name: Subway Surf
+- Version: 1.4.0
+- Identifier: com.kiloo.subwaysurfers
+- Internal name (canonical): subwaysurfers.app
+- Minimum OS version: 4.3
+- Required device capabilities: armv7
+- Device family: iPhone, iPad
+
+No options found for this app in HyperHLE_default_options.txt
+No options found for this app in /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
+
+HyperHLE: Effective compatibility options for com.kiloo.subwaysurfers: dladdr=true, rotation_fix=false, fix_movie_player=false, skip_movie_player=false, fix_text=false, force_composition=false, no_gles3=false, legacy_gles_buffers=false
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/subwaysurfers.app/Default@2x.png
+HyperHLE::window: Probed the native OpenGL ES driver before loading ANGLE: Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::window: Bundled ANGLE is unavailable; using the Android system OpenGL ES driver.
+HyperHLE::window: Accelerometer detected: Goldfish 3-axis Accelerometer.
+HyperHLE::window: Gyroscope detected: Goldfish 3-axis Gyroscope.
+HyperHLE::android_web_view::imp: Native WebView bridge ready
+HyperHLE::android_media::imp: HostMedia: activity=ok sdk=29 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
+HyperHLE::android_media::imp: Native camera/microphone bridge ready
+HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+HyperHLE::gles: Trying: OpenGL ES 1.1 translated to native OpenGL ES 2.0 shaders
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: GLES1 translated by GLES2 / OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::window: Vsync enabled (swap interval 1).
+HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "subwaysurfers"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "subwaysurfers" at 0xc98f90
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "subwaysurfers" at 0xc98d74
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "subwaysurfers" at 0xc98d70
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "subwaysurfers" at 0xc98d9c
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/subwaysurfers.app/subwaysurfers"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x300493f0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049400 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049410 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049420 (class NSNumber); continuing anyway.
+subwaysurfers[0] -> registered mono modules 0xc0d050
+
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuinely needs mipmap minification.
+HyperHLE::frameworks::opengles::gles_guest: Warning: OpenGL ES 2.0 glGetError() returned 0x500 (subsequent repeats of the same code are silenced; rerun with --trace-gl-errors to identify the originating GL call)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3047c3d0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3047c3d0 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: substituting guest's glTexParameter(GL_TEXTURE_MIN_FILTER, 0x2701) with 0x2601 (mipmap modes leave the texture incomplete on strict ES 1.1 drivers like Mali r32p1, which then samples them as black) [this log will only be shown once]
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x304c9de0) callback_or_buses=true, render_thread_override=None [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: Audio Unit 0x304c9de0 rendering on guest thread 3
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: RemoteIO: stopped source restarted (557 frames at 24000 Hz, 0 buffers remaining before refill) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(1024x1024, internalformat=0x8c00, image_size=524288) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoDelegate:". Returning 0x0.
+HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoAdsEnabled:". Returning 0x0.
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x53ee00
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "startSession:". Returning 0x0.
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "setSessionReportsOnPauseEnabled:". Returning 0x0.
+subwaysurfers[0] UnityPurchaseHandler.setPurchaseCallbackGameobjectName
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+subwaysurfers[0] UnityPurchaseHandler.setProductRequestCallbackGameobjectName
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "logEvent:". Returning 0x0.
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0.7372549, 0.9019608, 0.9647059, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3047c3d0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: no suitable guest FBO is bound; using cached source FBO fallback
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+HyperHLE::perf_hints::android: Slow frame: 6314 ms, of which the emulator thread was running for 5460 ms (core 1).
+HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest: no App Store; reporting failure.
+subwaysurfers[0] ProductRequest failed: Error Domain=SKErrorDomain Code=0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+HyperHLE::perf_hints::android: Slow frame: 989 ms, of which the emulator thread was running for 523 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 520 ms, of which the emulator thread was running for 378 ms (core 0).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE::perf_hints::android: 27.2 FPS, 27.7 ms emulator thread CPU time per frame, longest frame 64 ms (core 1).
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::perf_hints::android: Slow frame: 4821 ms, of which the emulator thread was running for 4480 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 1353 ms, of which the emulator thread was running for 1283 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 4718 ms, of which the emulator thread was running for 4509 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 153 ms, of which the emulator thread was running for 142 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 148 ms, of which the emulator thread was running for 134 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 155 ms, of which the emulator thread was running for 142 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 144 ms, of which the emulator thread was running for 132 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 158 ms, of which the emulator thread was running for 141 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 154 ms, of which the emulator thread was running for 137 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 156 ms, of which the emulator thread was running for 136 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 162 ms, of which the emulator thread was running for 143 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 162 ms, of which the emulator thread was running for 142 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 158 ms, of which the emulator thread was running for 136 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 187 ms, of which the emulator thread was running for 165 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 148 ms, of which the emulator thread was running for 134 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 161 ms, of which the emulator thread was running for 147 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 150 ms, of which the emulator thread was running for 139 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 154 ms, of which the emulator thread was running for 139 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 161 ms, of which the emulator thread was running for 147 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 161 ms, of which the emulator thread was running for 145 ms (core 1).
+HyperHLE::perf_hints::android: 22.3 FPS, 35.5 ms emulator thread CPU time per frame, longest frame 73 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 157 ms, of which the emulator thread was running for 144 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 163 ms, of which the emulator thread was running for 147 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 195 ms, of which the emulator thread was running for 148 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 151 ms, of which the emulator thread was running for 137 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 152 ms, of which the emulator thread was running for 141 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 150 ms, of which the emulator thread was running for 137 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 150 ms, of which the emulator thread was running for 139 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 163 ms, of which the emulator thread was running for 144 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 158 ms, of which the emulator thread was running for 138 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 152 ms, of which the emulator thread was running for 135 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 155 ms, of which the emulator thread was running for 135 ms (core 0).
