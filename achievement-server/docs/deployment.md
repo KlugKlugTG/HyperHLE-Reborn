@@ -112,7 +112,8 @@ ask you to choose `your-name`.
 Build HyperHLE with the address, so that nobody has to enter it: in this
 repository at GitHub, open "Settings", "Secrets and variables", "Actions",
 "Variables", and make one with the name `HYPERHLE_ACHIEVEMENT_SERVER` and the
-address. The next builds use it. The address isn't secret.
+address. The next builds use it instead of the one in
+`.github/workflows/HyperHLE_release.yml`. The address isn't secret.
 
 Players never see or enter it. For tests, the option
 `--achievement-server=https://…` takes another one.

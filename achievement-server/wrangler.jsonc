@@ -15,13 +15,13 @@
       "binding": "DB",
       "database_name": "hyperhle-achievement",
       // From "npx wrangler d1 create hyperhle-achievement". Not a secret.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "cf4e888d-fa05-4501-841a-48485d007de0",
       "migrations_dir": "migrations"
     },
     {
       "binding": "IMAGES_DB",
       "database_name": "hyperhle-images",
-      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_id": "305e79a7-8f0a-4438-842d-a450ed0f80d2",
       "migrations_dir": "image-migrations"
     }
   ],
