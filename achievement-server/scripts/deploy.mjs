@@ -15,6 +15,7 @@ const wrangler = (...parts) => ["npx", "wrangler", ...parts];
 run("Configuration", ["node", "scripts/check-config.mjs", "--remote"]);
 run("Migrations", ["node", "scripts/check-migrations.mjs"]);
 run("Types", ["npx", "tsc"]);
+run("Libraries of the website", ["node", "scripts/build-web.mjs"]);
 // The way back, if a migration does something wrong: it is valid for 7 days.
 run("Remember this moment of the database", wrangler("d1", "time-travel", "info", "DB"));
 run("Database", wrangler("d1", "migrations", "apply", "DB", "--remote"));

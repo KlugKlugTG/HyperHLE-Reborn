@@ -8,12 +8,17 @@
     "dev": "node scripts/dev.mjs",
     "new-key": "node scripts/new-key.mjs",
     "check-config": "node scripts/check-config.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "build": "node scripts/build-web.mjs",
+    "test:website": "node scripts/build-web.mjs && node --test tests/website.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261229.1",
+    "@jsquash/webp": "1.5.0",
     "@noble/hashes": "^2.5.1",
     "@types/node": "^22.20.8",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261217.1",
     "typescript": "^5.9.3",
     "wrangler": "^4.177.0"
   }

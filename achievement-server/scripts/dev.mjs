@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { root } from "./lib.mjs";
 
 const cwd = fileURLToPath(root);
+execFileSync("node", ["scripts/build-web.mjs"], { cwd, stdio: "inherit" });
 const secrets = new URL(".dev.vars", root);
 if (!existsSync(secrets)) {
     writeFileSync(secrets, `SECRET_KEY=${randomBytes(32).toString("base64")}\n`, { mode: 0o600 });
