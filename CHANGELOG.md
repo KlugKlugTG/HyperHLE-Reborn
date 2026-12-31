@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Operations keep their own copy of blocks. Geometry Dash 2.0 and other games with AFNetworking crashed at launch.
 - Achievements, scores and leaderboards work for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap. Everything is stored on the device, and the buttons of games open HyperHLE's own screens.
 - Classes of games that start with "OpenFeint" are no longer disabled together with that library. Fruit Ninja 1.3 has some, and lost its scores.
 - UNO no longer asks to update the firmware.
@@ -157,6 +158,8 @@ Usability:
 
 Quality and performance:
 
+- HyperHLE's own screens, banners and overlays are no longer slanted or garbled in games that change how OpenGL ES reads pixels, such as Geometry Dash.
+- The achievement database knows the names of all achievements in Geometry Dash.
 - Unity games and other apps with a pool of worker threads run much faster. `pthread_cond_timedwait_relative_np` dropped the sub-second part of its timeout, so workers that meant to sleep for a few milliseconds never slept at all and took CPU time from the thread that draws the game. In Talking Tom Gold Run the main thread needs roughly a quarter less CPU time while playing, and almost half less in quiet scenes.
 - Short host functions (mutexes, `memcpy` and other string functions, `malloc`, clocks, maths, OpenGL ES state changes) are called without leaving the JIT.
 - Apps that switch between several `EAGLContext`s no longer look up all OpenGL functions by name on every switch.

@@ -526,8 +526,10 @@ fn glyph_atlas_does_not_reuse_a_game_texture_after_switching_contexts() {
             u8::from(texture != 0 && texture < self.next_texture)
         }
 
-        unsafe fn GetIntegerv(&mut self, name: GLenum, _params: *mut GLint) {
-            panic!("Unexpected GL state query during atlas upload: {name:#x}");
+        unsafe fn GetIntegerv(&mut self, name: GLenum, params: *mut GLint) {
+            // The upload has to know how the game stores its pixels.
+            assert_eq!(name, gles11::UNPACK_ALIGNMENT);
+            *params = 1;
         }
 
         unsafe fn PixelStorei(&mut self, name: GLenum, _param: GLint) {

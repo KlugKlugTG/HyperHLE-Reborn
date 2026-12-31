@@ -1,0 +1,1881 @@
+{
+  "schema": 1,
+  "game": "com.robtop.geometryjump",
+  "name": "Geometry Dash",
+  "services": {
+    "game_center": {
+      "achievements": [
+        {
+          "id": "geometry.ach.level01a",
+          "title": "Stereo Bump",
+          "locked_text": "Complete \"Stereo Madness\" in Practice mode",
+          "unlocked_text": "Completed \"Stereo Madness\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level01b",
+          "title": "Stereo Madness!",
+          "locked_text": "Complete \"Stereo Madness\" in Normal mode",
+          "unlocked_text": "Completed \"Stereo Madness\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level02a",
+          "title": "On my way",
+          "locked_text": "Complete \"Back On Track\" in Practice mode",
+          "unlocked_text": "Completed \"Back On Track\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level02b",
+          "title": "Back On Track!",
+          "locked_text": "Complete \"Back On Track\" in Normal mode",
+          "unlocked_text": "Completed \"Back On Track\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level03a",
+          "title": "Polarbear",
+          "locked_text": "Complete \"Polargeist\" in Practice mode",
+          "unlocked_text": "Completed \"Polargeist\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level03b",
+          "title": "Polargeist!",
+          "locked_text": "Complete \"Polargeist\" in Normal mode",
+          "unlocked_text": "Completed \"Polargeist\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level04a",
+          "title": "Dehydrated",
+          "locked_text": "Complete \"Dry Out\" in Practice mode",
+          "unlocked_text": "Completed \"Dry Out\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level04b",
+          "title": "Dry Out!",
+          "locked_text": "Complete \"Dry Out\" in Normal mode",
+          "unlocked_text": "Completed \"Dry Out\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level05a",
+          "title": "All your base...",
+          "locked_text": "Complete \"Base After Base\" in Practice mode",
+          "unlocked_text": "Completed \"Base After Base\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level05b",
+          "title": "Base After Base!",
+          "locked_text": "Complete \"Base After Base\" in Normal mode",
+          "unlocked_text": "Completed \"Base After Base\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level06a",
+          "title": "Hold on",
+          "locked_text": "Complete \"Cant Let Go\" in Practice mode",
+          "unlocked_text": "Completed \"Cant Let Go\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level06b",
+          "title": "Cant Let Go!",
+          "locked_text": "Complete \"Cant Let Go\" in Normal mode",
+          "unlocked_text": "Completed \"Cant Let Go\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level07a",
+          "title": "Hop Hop...",
+          "locked_text": "Complete \"Jumper\" in Practice mode",
+          "unlocked_text": "Completed \"Jumper\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level07b",
+          "title": "Jumper!",
+          "locked_text": "Complete \"Jumper\" in Normal mode",
+          "unlocked_text": "Completed \"Jumper\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level08a",
+          "title": "Tick Tock",
+          "locked_text": "Complete \"Time Machine\" in Practice mode",
+          "unlocked_text": "Completed \"Time Machine\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level08b",
+          "title": "Time Machine!",
+          "locked_text": "Complete \"Time Machine\" in Normal mode",
+          "unlocked_text": "Completed \"Time Machine\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level09a",
+          "title": "Loops",
+          "locked_text": "Complete \"Cycles\" in Practice mode",
+          "unlocked_text": "Completed \"Cycles\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level09b",
+          "title": "Cycles!",
+          "locked_text": "Complete \"Cycles\" in Normal mode",
+          "unlocked_text": "Completed \"Cycles\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level10a",
+          "title": "yStep",
+          "locked_text": "Complete \"xStep\" in Practice mode",
+          "unlocked_text": "Completed \"xStep\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level10b",
+          "title": "xStep!",
+          "locked_text": "Complete \"xStep\" in Normal mode",
+          "unlocked_text": "Completed \"xStep\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level11a",
+          "title": "Funky",
+          "locked_text": "Complete \"Clutterfunk\" in Practice mode",
+          "unlocked_text": "Completed \"Clutterfunk\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level11b",
+          "title": "Clutterfunk!",
+          "locked_text": "Complete \"Clutterfunk\" in Normal mode",
+          "unlocked_text": "Completed \"Clutterfunk\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level12a",
+          "title": "Theory of Something",
+          "locked_text": "Complete \"Theory of Everything\" in Practice mode",
+          "unlocked_text": "Completed \"Theory of Everything\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level12b",
+          "title": "Theory of Everything!",
+          "locked_text": "Complete \"Theory of Everything\" in Normal mode",
+          "unlocked_text": "Completed \"Theory of Everything\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level13a",
+          "title": "Electro Time",
+          "locked_text": "Complete \"Electroman Adventures\" in Practice mode",
+          "unlocked_text": "Completed \"Electroman Adventures\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level13b",
+          "title": "Electroman Adventures!",
+          "locked_text": "Complete \"Electroman Adventures\" in Normal mode",
+          "unlocked_text": "Completed \"Electroman Adventures\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level14a",
+          "title": "Clubbin",
+          "locked_text": "Complete \"Clubstep\" in Practice mode",
+          "unlocked_text": "Completed \"Clubstep\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level14b",
+          "title": "Clubstep!",
+          "locked_text": "Complete \"Clubstep\" in Normal mode",
+          "unlocked_text": "Completed \"Clubstep\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level15a",
+          "title": "Electromaniac",
+          "locked_text": "Complete \"Electrodynamix\" in Practice mode",
+          "unlocked_text": "Completed \"Electrodynamix\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level15b",
+          "title": "Electrodynamix!",
+          "locked_text": "Complete \"Electrodynamix\" in Normal mode",
+          "unlocked_text": "Completed \"Electrodynamix\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level16a",
+          "title": "Hexagonest",
+          "locked_text": "Complete \"Hexagon Force\" in Practice mode",
+          "unlocked_text": "Completed \"Hexagon Force\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level16b",
+          "title": "Hexagon Force!",
+          "locked_text": "Complete \"Hexagon Force\" in Normal mode",
+          "unlocked_text": "Completed \"Hexagon Force\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level17a",
+          "title": "Blast Power",
+          "locked_text": "Complete \"Blast Processing\" in Practice mode",
+          "unlocked_text": "Completed \"Blast Processing\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level17b",
+          "title": "Blast Processing!",
+          "locked_text": "Complete \"Blast Processing\" in Normal mode",
+          "unlocked_text": "Completed \"Blast Processing\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level18a",
+          "title": "Second Theory",
+          "locked_text": "Complete \"Theory of Everything 2\" in Practice mode",
+          "unlocked_text": "Completed \"Theory of Everything 2\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level18b",
+          "title": "Theory of Everything 2!",
+          "locked_text": "Complete \"Theory of Everything 2\" in Normal mode",
+          "unlocked_text": "Completed \"Theory of Everything 2\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level19a",
+          "title": "Geometry Warrior",
+          "locked_text": "Complete \"Geometrical Dominator\" in Practice mode",
+          "unlocked_text": "Completed \"Geometrical Dominator\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level19b",
+          "title": "Geometrical Dominator!",
+          "locked_text": "Complete \"Geometrical Dominator\" in Normal mode",
+          "unlocked_text": "Completed \"Geometrical Dominator\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level20a",
+          "title": "Living Open",
+          "locked_text": "Complete \"Deadlocked\" in Practice mode",
+          "unlocked_text": "Completed \"Deadlocked\" in Practice mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.level20b",
+          "title": "Deadlocked!",
+          "locked_text": "Complete \"Deadlocked\" in Normal mode",
+          "unlocked_text": "Completed \"Deadlocked\" in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon01",
+          "title": "Reflex Champion",
+          "locked_text": "Complete a Demon difficulty level in Normal mode",
+          "unlocked_text": "Completed a Demon difficulty level in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon02",
+          "title": "Demon Chaser",
+          "locked_text": "Complete 2 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 2 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon03",
+          "title": "The One",
+          "locked_text": "Complete 3 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 3 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon04",
+          "title": "Demon Master",
+          "locked_text": "Complete 4 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 4 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon05",
+          "title": "Demonic Guardian",
+          "locked_text": "Complete 5 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 5 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon06",
+          "title": "Demonic Overmind",
+          "locked_text": "Complete 10 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 10 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon07",
+          "title": "Master of Timing",
+          "locked_text": "Complete 15 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 15 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon08",
+          "title": "Unstoppable!",
+          "locked_text": "Complete 20 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 20 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon09",
+          "title": "Demolicious!",
+          "locked_text": "Complete 30 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 30 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon10",
+          "title": "Give me a CHALLENGE!",
+          "locked_text": "Complete 40 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 40 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demon11",
+          "title": "Grim Reaper",
+          "locked_text": "Complete 50 Demon difficulty levels in Normal mode",
+          "unlocked_text": "Completed 50 Demon difficulty levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demoncoin01",
+          "title": "Ultimate Clubstep",
+          "locked_text": "Collect all 3 coins on Clubstep",
+          "unlocked_text": "Collected all 3 coins on Clubstep",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demoncoin02",
+          "title": "Ultimate TOE2",
+          "locked_text": "Collect all 3 coins on Theory of Everything 2",
+          "unlocked_text": "Collected all 3 coins on Theory of Everything 2",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.demoncoin03",
+          "title": "Ultimate Deadlocked",
+          "locked_text": "Collect all 3 coins on Deadlocked",
+          "unlocked_text": "Collected all 3 coins on Deadlocked",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars01",
+          "title": "Oh, Shiny!",
+          "locked_text": "Collect 100 stars",
+          "unlocked_text": "Collected 100 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars02",
+          "title": "More stars!",
+          "locked_text": "Collect 200 stars",
+          "unlocked_text": "Collected 200 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars03",
+          "title": "Star Maniac",
+          "locked_text": "Collect 300 stars",
+          "unlocked_text": "Collected 300 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars04",
+          "title": "Master Collector",
+          "locked_text": "Collect 400 stars",
+          "unlocked_text": "Collected 400 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars05",
+          "title": "Epic Collector",
+          "locked_text": "Collect 500 stars",
+          "unlocked_text": "Collected 500 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars06",
+          "title": "Epic Master Collector",
+          "locked_text": "Collect 600 stars",
+          "unlocked_text": "Collected 600 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars07",
+          "title": "Star Factory",
+          "locked_text": "Collect 700 stars",
+          "unlocked_text": "Collected 700 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars08",
+          "title": "Starshine",
+          "locked_text": "Collect 800 stars",
+          "unlocked_text": "Collected 800 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars09",
+          "title": "All MINE!",
+          "locked_text": "Collect 900 stars",
+          "unlocked_text": "Collected 900 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars10",
+          "title": "MORE SHINY!!!",
+          "locked_text": "Collect 1000 stars",
+          "unlocked_text": "Collected 1000 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars11",
+          "title": "Was that all of them?",
+          "locked_text": "Collect 1500 stars",
+          "unlocked_text": "Collected 1500 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars12",
+          "title": "Knock knock. Who's there? STARS!",
+          "locked_text": "Collect 2000 stars",
+          "unlocked_text": "Collected 2000 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars13",
+          "title": "These are pretty warm...",
+          "locked_text": "Collect 2500 stars",
+          "unlocked_text": "Collected 2500 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars14",
+          "title": "They are REALLY warm!",
+          "locked_text": "Collect 3000 stars",
+          "unlocked_text": "Collected 3000 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars15",
+          "title": "IT BURNS!!",
+          "locked_text": "Collect 3500 stars",
+          "unlocked_text": "Collected 3500 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.stars16",
+          "title": "GAAAAAAAAAH!",
+          "locked_text": "Collect 4000 stars",
+          "unlocked_text": "Collected 4000 stars",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins01",
+          "title": "Coins?!",
+          "locked_text": "Collect 5 Secret Coins",
+          "unlocked_text": "Collected 5 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins02",
+          "title": "Maybe behind that block?",
+          "locked_text": "Collect 10 Secret Coins",
+          "unlocked_text": "Collected 10 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins03",
+          "title": "I.. Need... MORE!",
+          "locked_text": "Collect 15 Secret Coins",
+          "unlocked_text": "Collected 15 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins04",
+          "title": "We wants it!",
+          "locked_text": "Collect 20 Secret Coins",
+          "unlocked_text": "Collected 20 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins05",
+          "title": "We needs it!",
+          "locked_text": "Collect 25 Secret Coins",
+          "unlocked_text": "Collected 25 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins06",
+          "title": "Must have the precious",
+          "locked_text": "Collect 30 Secret Coins",
+          "unlocked_text": "Collected 30 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins07",
+          "title": "They stole it from us!",
+          "locked_text": "Collect 35 Secret Coins",
+          "unlocked_text": "Collected 35 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins08",
+          "title": "Where is it?! Where is it?!",
+          "locked_text": "Collect 40 Secret Coins",
+          "unlocked_text": "Collected 40 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins09",
+          "title": "Thief, thief, thief!",
+          "locked_text": "Collect 45 Secret Coins",
+          "unlocked_text": "Collected 45 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins10",
+          "title": "My Precious...",
+          "locked_text": "Collect 50 Secret Coins",
+          "unlocked_text": "Collected 50 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins11",
+          "title": "There's more!?",
+          "locked_text": "Collect 55 Secret Coins",
+          "unlocked_text": "Collected 55 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins12",
+          "title": "Found it under a rock!",
+          "locked_text": "Collect 60 Secret Coins",
+          "unlocked_text": "Collected 60 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins13",
+          "title": "Not so secret",
+          "locked_text": "Collect 65 Secret Coins",
+          "unlocked_text": "Collected 65 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins14",
+          "title": "Nothing is secret!",
+          "locked_text": "Collect 70 Secret Coins",
+          "unlocked_text": "Collected 70 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins15",
+          "title": "Finders Keepers!",
+          "locked_text": "Collect 75 Secret Coins",
+          "unlocked_text": "Collected 75 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins16",
+          "title": "The Golden Rule",
+          "locked_text": "Collect 80 Secret Coins",
+          "unlocked_text": "Collected 80 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins17",
+          "title": "Robin Hood",
+          "locked_text": "Collect 85 Secret Coins",
+          "unlocked_text": "Collected 85 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins18",
+          "title": "The Finder",
+          "locked_text": "Collect 90 Secret Coins",
+          "unlocked_text": "Collected 90 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins19",
+          "title": "Tax Collector",
+          "locked_text": "Collect 95 Secret Coins",
+          "unlocked_text": "Collected 95 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins20",
+          "title": "The King's Vault",
+          "locked_text": "Collect 100 Secret Coins",
+          "unlocked_text": "Collected 100 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins21",
+          "title": "These are pretty heavy",
+          "locked_text": "Collect 105 Secret Coins",
+          "unlocked_text": "Collected 105 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins22",
+          "title": "Where do I even put this?",
+          "locked_text": "Collect 110 Secret Coins",
+          "unlocked_text": "Collected 110 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins23",
+          "title": "Seriously, enough!",
+          "locked_text": "Collect 115 Secret Coins",
+          "unlocked_text": "Collected 115 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.coins24",
+          "title": "Leave some for the rest of us!",
+          "locked_text": "Collect 120 Secret Coins",
+          "unlocked_text": "Collected 120 Secret Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins01",
+          "title": "What are those!?",
+          "locked_text": "Collect 1 User Coins",
+          "unlocked_text": "Collected your first user coin!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins02",
+          "title": "The journey begins...",
+          "locked_text": "Collect 10 User Coins",
+          "unlocked_text": "Collected 10 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins03",
+          "title": "I can't stop!",
+          "locked_text": "Collect 20 User Coins",
+          "unlocked_text": "Collected 20 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins04",
+          "title": "Mom, get the camera!!!",
+          "locked_text": "Collected 30 User Coins",
+          "unlocked_text": "Collected 30 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins05",
+          "title": "I feel rich!",
+          "locked_text": "Collected 40 User Coins",
+          "unlocked_text": "Collected 40 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins06",
+          "title": "What to buy...",
+          "locked_text": "Collect 50 User Coins",
+          "unlocked_text": "Collected 50 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins07",
+          "title": "i'll get that for you",
+          "locked_text": "Collect 60 User Coins",
+          "unlocked_text": "Collected 60 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins08",
+          "title": "Piece of cake",
+          "locked_text": "Collect 70 User Coins",
+          "unlocked_text": "Collected 70 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins09",
+          "title": "We're gonna need a bigger boat",
+          "locked_text": "Collect 80 User Coins",
+          "unlocked_text": "Collected 80 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins10",
+          "title": "Got coins?",
+          "locked_text": "Collect 90 User Coins",
+          "unlocked_text": "Collected 90 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins11",
+          "title": "So... greed much?",
+          "locked_text": "Collect 100 User Coins",
+          "unlocked_text": "Collected 100 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins12",
+          "title": "MAX COINS!",
+          "locked_text": "Collected 110 User Coins",
+          "unlocked_text": "Collected 110 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins13",
+          "title": "Just kidding...",
+          "locked_text": "Collect 120 User Coins",
+          "unlocked_text": "Collected 120 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins14",
+          "title": "I think there's one left",
+          "locked_text": "Collect 130 User Coins",
+          "unlocked_text": "Collected 130 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins15",
+          "title": "Where did you get those?",
+          "locked_text": "Collect 140 User Coins",
+          "unlocked_text": "Collected 140 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins16",
+          "title": "So many shinies...",
+          "locked_text": "Collect 150 User Coins",
+          "unlocked_text": "Collected 150 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins17",
+          "title": "Power level increasing",
+          "locked_text": "Collect 160 User Coins",
+          "unlocked_text": "Collected 160 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins18",
+          "title": "Ultra mega coin catcher",
+          "locked_text": "Collect 170 User Coins",
+          "unlocked_text": "Collected 170 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins19",
+          "title": "Something that rhymes with coin",
+          "locked_text": "Collect 180 User Coins",
+          "unlocked_text": "Collected 180 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins20",
+          "title": "Will you ever be satisfied?",
+          "locked_text": "Collect 190 User Coins",
+          "unlocked_text": "Collected 190 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.usercoins21",
+          "title": "Level up! Ultra Greedy...",
+          "locked_text": "Collect 200 User Coins",
+          "unlocked_text": "Collected 200 User Coins",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks01",
+          "title": "Jump, Forrest, jump",
+          "locked_text": "Complete a Map Pack",
+          "unlocked_text": "Completed a Map Pack",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks02",
+          "title": "Failure is not an option",
+          "locked_text": "Complete 5 Map Packs",
+          "unlocked_text": "Completed 5 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks03",
+          "title": "Map Packer",
+          "locked_text": "Complete 10 Map Packs",
+          "unlocked_text": "Completed 10 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks04",
+          "title": "Pack it up",
+          "locked_text": "Complete 15 Map Packs",
+          "unlocked_text": "Completed 15 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks05",
+          "title": "Package Complete",
+          "locked_text": "Complete 20 Map Packs",
+          "unlocked_text": "Completed 20 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks06",
+          "title": "You pack, I complete",
+          "locked_text": "Complete 25 Map Packs",
+          "unlocked_text": "Completed 25 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks07",
+          "title": "I R Unstoppable!",
+          "locked_text": "Complete 30 Map Packs",
+          "unlocked_text": "Completed 30 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks08",
+          "title": "Hah, you call that a pack?",
+          "locked_text": "Complete 35 Map Packs",
+          "unlocked_text": "Completed 35 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks09",
+          "title": "40, not bad...",
+          "locked_text": "Complete 40 Map Packs",
+          "unlocked_text": "Completed 40 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.mappacks10",
+          "title": "Ha! What now?",
+          "locked_text": "Complete 45 Map Packs",
+          "unlocked_text": "Completed 45 Map Packs",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom01",
+          "title": "Challenger",
+          "locked_text": "Complete a user created level in Normal mode",
+          "unlocked_text": "Completed a user created level in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom02",
+          "title": "Master",
+          "locked_text": "Complete 10 user created levels in Normal mode",
+          "unlocked_text": "Completed 10 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom03",
+          "title": "The Gamer",
+          "locked_text": "Complete 50 user created levels in Normal mode",
+          "unlocked_text": "Completed 50 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom04",
+          "title": "Geometrician",
+          "locked_text": "Complete 100 user created levels in Normal mode",
+          "unlocked_text": "Completed 100 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom05",
+          "title": "Spike dodger",
+          "locked_text": "Complete 200 user created levels in Normal mode",
+          "unlocked_text": "Completed 200 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom06",
+          "title": "No match for me!",
+          "locked_text": "Complete 300 user created levels in Normal mode",
+          "unlocked_text": "Completed 300 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom07",
+          "title": "Bring me their heads!",
+          "locked_text": "Complete 500 user created levels in Normal mode",
+          "unlocked_text": "Completed 500 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.custom08",
+          "title": "Tonight, we dine in GEOMETRY DASH!",
+          "locked_text": "Complete 1000 user created levels in Normal mode",
+          "unlocked_text": "Completed 1000 user created levels in Normal mode",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rate",
+          "title": "Supporter",
+          "locked_text": "Rate \"Geometry Dash\" and let us know what you think",
+          "unlocked_text": "Rated \"Geometry Dash\", thanks!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.jump01",
+          "title": "Bounce",
+          "locked_text": "Jump 1000 times",
+          "unlocked_text": "Jumped 1000 times",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.jump02",
+          "title": "I like jumping",
+          "locked_text": "Jump 10000 times",
+          "unlocked_text": "Jumped 10000 times",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.jump03",
+          "title": "You jump like a pro!",
+          "locked_text": "Jump 20000 times",
+          "unlocked_text": "Jumped 20000 times",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.jump04",
+          "title": "Hop Hop Hop",
+          "locked_text": "Jump 50000 times",
+          "unlocked_text": "Jumped 50000 times",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.jump05",
+          "title": "Can't stop jumping!!!",
+          "locked_text": "Jump 50000 times",
+          "unlocked_text": "Jumped 100000 times",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.attempt01",
+          "title": "Trial and error",
+          "locked_text": "Do 100 attempts",
+          "unlocked_text": "Did 100 attempts",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.attempt02",
+          "title": "Crash Tester",
+          "locked_text": "Do 500 attempts",
+          "unlocked_text": "Did 500 attempts",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.attempt03",
+          "title": "You Shall Not Pass!",
+          "locked_text": "Do 2000 attempts",
+          "unlocked_text": "Did 2000 attempts",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.attempt04",
+          "title": "Ouch...",
+          "locked_text": "Do 10000 attempts",
+          "unlocked_text": "Did 10000 attempts",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.attempt05",
+          "title": "That hurts!",
+          "locked_text": "Do 20000 attempts",
+          "unlocked_text": "Did 20000 attempts",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.like",
+          "title": "Helper",
+          "locked_text": "Like an online level",
+          "unlocked_text": "Liked an online level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.like02",
+          "title": "Cleric",
+          "locked_text": "Like or Dislike 100 online levels",
+          "unlocked_text": "Liked or Disliked 100 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.like02b",
+          "title": "Watcher",
+          "locked_text": "Like or Dislike 500 online levels",
+          "unlocked_text": "Liked or Disliked 500 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.like03",
+          "title": "Spymaster",
+          "locked_text": "Like or Dislike 1000 online levels",
+          "unlocked_text": "Liked or Disliked 1000 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.like04",
+          "title": "The Happy One",
+          "locked_text": "Like or Dislike 2000 online levels",
+          "unlocked_text": "Liked or Disliked 2000 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rateDiff",
+          "title": "Guide",
+          "locked_text": "Rate the stars of an online level",
+          "unlocked_text": "Rated the stars of an online level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rateDiff02",
+          "title": "Visionary",
+          "locked_text": "Rate the stars of 100 online levels",
+          "unlocked_text": "Rated the stars of 100 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rateDiff02b",
+          "title": "Organizer",
+          "locked_text": "Rate the stars of 500 online levels",
+          "unlocked_text": "Rated the stars of 500 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rateDiff03",
+          "title": "Guiding Light",
+          "locked_text": "Rate the stars of 1000 online levels",
+          "unlocked_text": "Rated the stars of 1000 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.rateDiff04",
+          "title": "Justice!",
+          "locked_text": "Rate the stars of 2000 online levels",
+          "unlocked_text": "Rated the stars of 2000 online levels",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.followCreator",
+          "title": "Geometry Dash is Love",
+          "locked_text": "Follow a creator",
+          "unlocked_text": "Followed a creator!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.followCreator02",
+          "title": "Geometry Dasher",
+          "locked_text": "Follow 10 creators",
+          "unlocked_text": "Followed 10 creators!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.friends01",
+          "title": "No longer lonely",
+          "locked_text": "Add a friend",
+          "unlocked_text": "You added a friend!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.friends02",
+          "title": "I'm popular!",
+          "locked_text": "Add 10 friends",
+          "unlocked_text": "You added 10 friends!",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.submit",
+          "title": "Creator",
+          "locked_text": "Create and submit a custom level",
+          "unlocked_text": "Created and submitted a custom level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.creator01",
+          "title": "Geometry Creator",
+          "locked_text": "Get 100 likes on a created level",
+          "unlocked_text": "Got 100 likes on a created level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.creator03",
+          "title": "Geometry Mechanic",
+          "locked_text": "Get 50 likes on a created level",
+          "unlocked_text": "Got 50 likes on a created level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.creator02",
+          "title": "Geometry Star",
+          "locked_text": "Get a star rated level",
+          "unlocked_text": "Got a star rated level",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.moreGames",
+          "title": "RobTop Gamer",
+          "locked_text": "Tap the More Games button!",
+          "unlocked_text": "Looked at more RobTop Games",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.facebook",
+          "title": "Number one fan!",
+          "locked_text": "Like Geometry Dash on Facebook",
+          "unlocked_text": "Liked Geometry Dash on Facebook",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.youtube",
+          "title": "GeometryTube",
+          "locked_text": "Subscribe to RobTop Games on YouTube",
+          "unlocked_text": "Subscribed to RobTop Games on YouTube",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.special01",
+          "title": "So close",
+          "locked_text": "Crash at over 95% on a main level in normal mode",
+          "unlocked_text": "Crashed at over 95%",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret01",
+          "title": "Rampage!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Destroyed a player",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret02",
+          "title": "Dominating!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Destroyed 50 players",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret02b",
+          "title": "Ultrakill!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Destroyed 100 players",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret03",
+          "title": "Godlike!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Destroyed 200 players",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret03b",
+          "title": "Wickedsick!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Destroyed 500 players",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret04",
+          "title": "Master Detective",
+          "locked_text": "A hidden treasure is required",
+          "unlocked_text": "Found the hidden coin",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret05",
+          "title": "Oh no...",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret06",
+          "title": "Thief!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Stole the Vault Keepers coin",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret07",
+          "title": "Thief! Thief!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Stole the Vault Keepers icon",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret08",
+          "title": "Decrypter",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret09",
+          "title": "The Unknown",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret10",
+          "title": "The Unseen",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret11",
+          "title": "Catch them all!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret12",
+          "title": "Nice shot!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret13",
+          "title": "Revealing...",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret14",
+          "title": "Third eye open...",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret15",
+          "title": "Very clever...",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret16",
+          "title": "Doomed us all!",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.secret17",
+          "title": "Nothing is hidden",
+          "locked_text": "A secret is required",
+          "unlocked_text": "Found the secret",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.steam01",
+          "title": "Steamrolling!",
+          "locked_text": "Complete level 1-3 in Normal mode (Steam Exclusive)",
+          "unlocked_text": "Completed level 1-3 in Normal mode (Steam Exclusive)",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        },
+        {
+          "id": "geometry.ach.steam02",
+          "title": "SteamStep!",
+          "locked_text": "Complete \"Clubstep\" in Normal mode (Steam Exclusive Bonus)",
+          "unlocked_text": "Completed \"Clubstep\" in Normal mode (Steam Exclusive Bonus)",
+          "provenance": {
+            "status": "verified",
+            "source": "AchievementsDesc.plist in version 2.0.11 of the game"
+          }
+        }
+      ]
+    }
+  }
+}

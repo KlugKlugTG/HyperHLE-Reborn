@@ -7,6 +7,7 @@
 //! debug hacks.
 #![allow(dead_code)]
 
+use crate::gles::util::{with_tight_rows, Rows};
 use std::fs::File;
 
 /// Dump RGB8 pixel data to a file in PPM format.
@@ -43,15 +44,17 @@ pub fn dump_framebuffer(
     // contrast with typical backgrounds like black or white
     rgba8_pixels.resize(rgba8_pixels.capacity(), 0x7F);
     unsafe {
-        gles.ReadPixels(
-            x.try_into().unwrap(),
-            y.try_into().unwrap(),
-            width.try_into().unwrap(),
-            height.try_into().unwrap(),
-            crate::gles::gles11_raw::RGBA,
-            crate::gles::gles11_raw::UNSIGNED_BYTE,
-            rgba8_pixels.as_mut_ptr() as *mut _,
-        );
+        with_tight_rows(gles, Rows::Read, |gles| {
+            gles.ReadPixels(
+                x.try_into().unwrap(),
+                y.try_into().unwrap(),
+                width.try_into().unwrap(),
+                height.try_into().unwrap(),
+                crate::gles::gles11_raw::RGBA,
+                crate::gles::gles11_raw::UNSIGNED_BYTE,
+                rgba8_pixels.as_mut_ptr() as *mut _,
+            )
+        });
         rgba8_pixels.set_len(rgba8_pixels.capacity());
     }
     write_ppm(path, width, height, &rgba8_to_rgb8(&rgba8_pixels));

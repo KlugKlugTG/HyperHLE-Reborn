@@ -5,6 +5,7 @@
  */
 use super::gles11_raw as gles11;
 use super::GLES;
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::options::{Options, PerformanceOverlayCorner, PerformanceOverlayMode};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
@@ -888,17 +889,19 @@ pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_
         };
         gles.BindTexture(gles11::TEXTURE_2D, cached.texture);
         if cached.pixel_version != pixel_version {
-            gles.TexSubImage2D(
-                gles11::TEXTURE_2D,
-                0,
-                0,
-                0,
-                PANEL_WIDTH as _,
-                display_height as _,
-                gles11::RGBA,
-                gles11::UNSIGNED_BYTE,
-                pixels.as_ptr() as *const GLvoid,
-            );
+            with_tight_rows(gles, Rows::Upload, |gles| {
+                gles.TexSubImage2D(
+                    gles11::TEXTURE_2D,
+                    0,
+                    0,
+                    0,
+                    PANEL_WIDTH as _,
+                    display_height as _,
+                    gles11::RGBA,
+                    gles11::UNSIGNED_BYTE,
+                    pixels.as_ptr() as *const GLvoid,
+                )
+            });
             cached.pixel_version = pixel_version;
         }
         *texture_slot = Some(cached);
@@ -1100,17 +1103,19 @@ pub unsafe fn draw_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), cont
         };
         gles.BindTexture(gles2::TEXTURE_2D, cached.texture);
         if cached.pixel_version != pixel_version {
-            gles.TexSubImage2D(
-                gles2::TEXTURE_2D,
-                0,
-                0,
-                0,
-                PANEL_WIDTH as _,
-                display_height as _,
-                gles2::RGBA,
-                gles2::UNSIGNED_BYTE,
-                pixels.as_ptr() as *const GLvoid,
-            );
+            with_tight_rows(gles, Rows::Upload, |gles| {
+                gles.TexSubImage2D(
+                    gles2::TEXTURE_2D,
+                    0,
+                    0,
+                    0,
+                    PANEL_WIDTH as _,
+                    display_height as _,
+                    gles2::RGBA,
+                    gles2::UNSIGNED_BYTE,
+                    pixels.as_ptr() as *const GLvoid,
+                )
+            });
             cached.pixel_version = pixel_version;
         }
         *texture_slot = Some(cached);

@@ -18,6 +18,7 @@
 use crate::font::{Font, TextAlignment};
 use crate::guest_clock::Speed;
 use crate::gles::gles11_raw as gles11;
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::{GLES, GLint, GLuint};
 use crate::trainer::{SearchResult, VType};
 use crate::trainer::watch::{Change, WatchFilter};
@@ -1059,17 +1060,19 @@ pub unsafe fn upload_texture(
     let mut tex: GLuint = 0;
     gles.GenTextures(1, &mut tex);
     gles.BindTexture(gles11::TEXTURE_2D, tex);
-    gles.TexImage2D(
-        gles11::TEXTURE_2D,
-        0,
-        gles11::RGBA as _,
-        atlas_w as _,
-        atlas_h as _,
-        0,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        bitmap.as_ptr() as *const _,
-    );
+    with_tight_rows(gles, Rows::Upload, |gles| {
+        gles.TexImage2D(
+            gles11::TEXTURE_2D,
+            0,
+            gles11::RGBA as _,
+            atlas_w as _,
+            atlas_h as _,
+            0,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            bitmap.as_ptr() as *const _,
+        )
+    });
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MIN_FILTER, gles11::LINEAR as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_MAG_FILTER, gles11::LINEAR as _);
     gles.TexParameteri(gles11::TEXTURE_2D, gles11::TEXTURE_WRAP_S, gles11::CLAMP_TO_EDGE as _);
@@ -1904,17 +1907,19 @@ unsafe fn ensure_overlay_white_tex(gles: &mut dyn GLES) -> GLuint {
     gles.GenTextures(1, &mut tex);
     gles.BindTexture(gles2::TEXTURE_2D, tex);
     let white: [u8; 4] = [255, 255, 255, 255];
-    gles.TexImage2D(
-        gles2::TEXTURE_2D,
-        0,
-        gles2::RGBA as GLint,
-        1,
-        1,
-        0,
-        gles2::RGBA,
-        gles2::UNSIGNED_BYTE,
-        white.as_ptr() as *const _,
-    );
+    with_tight_rows(gles, Rows::Upload, |gles| {
+        gles.TexImage2D(
+            gles2::TEXTURE_2D,
+            0,
+            gles2::RGBA as GLint,
+            1,
+            1,
+            0,
+            gles2::RGBA,
+            gles2::UNSIGNED_BYTE,
+            white.as_ptr() as *const _,
+        )
+    });
     gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MIN_FILTER, gles2::NEAREST as _);
     gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_MAG_FILTER, gles2::NEAREST as _);
     gles.TexParameteri(gles2::TEXTURE_2D, gles2::TEXTURE_WRAP_S, gles2::CLAMP_TO_EDGE as _);

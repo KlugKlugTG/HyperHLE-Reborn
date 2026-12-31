@@ -500,13 +500,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Completion block
 
 - (())setCompletionBlock:(id)block {
-    let old_block = env.objc.borrow::<NSOperationHostObject>(this).completion_block;
+    // It's usually on the stack of the caller, and a copy of the property.
+    // https://developer.apple.com/documentation/foundation/operation/completionblock
+    let block: id = msg![env; block copy];
+    let host = env.objc.borrow_mut::<NSOperationHostObject>(this);
+    let old_block = std::mem::replace(&mut host.completion_block, block);
     release(env, old_block);
-
-    if block != nil {
-        retain(env, block);
-    }
-    env.objc.borrow_mut::<NSOperationHostObject>(this).completion_block = block;
 }
 
 - (id)completionBlock {
@@ -638,7 +637,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if block != nil {
         () = msg![env; op addExecutionBlock:block];
     }
-    op
+    autorelease(env, op)
 }
 
 - (())addExecutionBlock:(id)block {
@@ -671,8 +670,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             .borrow::<NSOperationHostObject>(this)
             .execution_blocks
     };
-    retain(env, block);
+    // As above: only a copy outlives the function that made the block.
+    let block: id = msg![env; block copy];
     () = msg![env; blocks addObject:block];
+    release(env, block);
 }
 
 - (id)executionBlocks {

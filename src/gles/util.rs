@@ -404,19 +404,96 @@ pub fn try_decode_pvrtc(
     let pixels =
         crate::image::decode_pvrtc_with_alpha(pvrtc_data, is_2bit, width_u, height_u, is_opaque);
     unsafe {
-        gles.TexImage2D(
-            target,
-            level,
-            upload_format as _,
-            width,
-            height,
-            border,
-            upload_format,
-            gles11::UNSIGNED_BYTE,
-            pixels.as_ptr() as *const _,
-        )
+        with_tight_rows(gles, Rows::Upload, |gles| {
+            gles.TexImage2D(
+                target,
+                level,
+                upload_format as _,
+                width,
+                height,
+                border,
+                upload_format,
+                gles11::UNSIGNED_BYTE,
+                pixels.as_ptr() as *const _,
+            )
+        })
     };
     true
+}
+
+/// Which way pixels go in [with_tight_rows].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rows {
+    /// From memory to a texture.
+    Upload,
+    /// From a framebuffer to memory.
+    Read,
+}
+
+/// Runs `f`, which uploads or reads pictures of the emulator itself, whose
+/// rows follow each other without gaps.
+///
+/// The guest's pixel storage modes are part of the same context. With the
+/// alignment of 8 that cocos2d chooses, the driver expects gaps after the
+/// rows of pictures with an odd width, and shows them slanted. See
+/// <https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glPixelStorei.xhtml>.
+/// The modes of the guest are the same as before afterwards.
+pub unsafe fn with_tight_rows<T>(
+    gles: &mut dyn GLES,
+    rows: Rows,
+    f: impl FnOnce(&mut dyn GLES) -> T,
+) -> T {
+    use super::gles30_raw as gles3;
+    let (modes, target, binding) = match rows {
+        Rows::Upload => (
+            [
+                gles3::UNPACK_ALIGNMENT,
+                gles3::UNPACK_ROW_LENGTH,
+                gles3::UNPACK_SKIP_PIXELS,
+                gles3::UNPACK_SKIP_ROWS,
+            ],
+            gles3::PIXEL_UNPACK_BUFFER,
+            gles3::PIXEL_UNPACK_BUFFER_BINDING,
+        ),
+        Rows::Read => (
+            [
+                gles3::PACK_ALIGNMENT,
+                gles3::PACK_ROW_LENGTH,
+                gles3::PACK_SKIP_PIXELS,
+                gles3::PACK_SKIP_ROWS,
+            ],
+            gles3::PIXEL_PACK_BUFFER,
+            gles3::PIXEL_PACK_BUFFER_BINDING,
+        ),
+    };
+    let es3 = gles.is_es3();
+    // Only ES 3 has the others, and buffers for pixels.
+    let count = if es3 { modes.len() } else { 1 };
+    let mut changed = Vec::new();
+    for (index, &mode) in modes[..count].iter().enumerate() {
+        let tight = GLint::from(index == 0);
+        let mut old = tight;
+        gles.GetIntegerv(mode, &mut old);
+        if old != tight {
+            gles.PixelStorei(mode, tight);
+            changed.push((mode, old));
+        }
+    }
+    let mut buffer = 0;
+    if es3 {
+        gles.GetIntegerv(binding, &mut buffer);
+        if buffer != 0 {
+            gles.BindBuffer(target, 0);
+        }
+    }
+    let result = f(gles);
+    if buffer != 0 {
+        gles.BindBuffer(target, buffer as _);
+    }
+    for (mode, old) in changed {
+        gles.PixelStorei(mode, old);
+    }
+    result
 }
 
 /// Convert an uncompressed guest texture to RGBA8888 so GLES backends do not
@@ -693,6 +770,78 @@ mod vertex_attrib_state_tests {
             driver.BindBuffer(gl::ARRAY_BUFFER, 99);
             assert_eq!(driver.arrays, saved);
             assert_eq!(driver.buffer, 99);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tight_rows_tests {
+    use super::*;
+    use crate::gles::{gles30_raw as gles3, GLES};
+    use std::collections::HashMap;
+
+    #[derive(Default)]
+    struct Driver {
+        es3: bool,
+        modes: HashMap<GLenum, GLint>,
+        buffer: u32,
+    }
+    #[allow(non_snake_case)]
+    impl GLES for Driver {
+        fn is_es3(&self) -> bool {
+            self.es3
+        }
+        unsafe fn GetIntegerv(&mut self, name: GLenum, value: *mut GLint) {
+            let known = [gles3::UNPACK_ALIGNMENT, gles3::PACK_ALIGNMENT];
+            assert!(self.es3 || known.contains(&name));
+            *value = match name {
+                gles3::PIXEL_UNPACK_BUFFER_BINDING => self.buffer as _,
+                name => self.modes[&name],
+            };
+        }
+        unsafe fn PixelStorei(&mut self, name: GLenum, value: GLint) {
+            self.modes.insert(name, value);
+        }
+        unsafe fn BindBuffer(&mut self, target: GLenum, buffer: u32) {
+            assert_eq!(target, gles3::PIXEL_UNPACK_BUFFER);
+            self.buffer = buffer;
+        }
+    }
+
+    #[test]
+    fn own_uploads_ignore_the_pixel_storage_of_the_guest() {
+        let modes = HashMap::from([
+            (gles3::UNPACK_ALIGNMENT, 8),
+            (gles3::UNPACK_ROW_LENGTH, 100),
+            (gles3::UNPACK_SKIP_PIXELS, 0),
+            (gles3::UNPACK_SKIP_ROWS, 3),
+        ]);
+        for es3 in [false, true] {
+            let buffer = if es3 { 7 } else { 0 };
+            let mut driver = Driver { es3, modes: modes.clone(), buffer };
+            let mut calls = 0;
+            unsafe {
+                with_tight_rows(&mut driver, Rows::Upload, |gles| {
+                    calls += 1;
+                    let mut alignment = 0;
+                    gles.GetIntegerv(gles3::UNPACK_ALIGNMENT, &mut alignment);
+                    assert_eq!(alignment, 1);
+                    if es3 {
+                        let mut value = 1;
+                        for name in [
+                            gles3::UNPACK_ROW_LENGTH,
+                            gles3::UNPACK_SKIP_ROWS,
+                            gles3::PIXEL_UNPACK_BUFFER_BINDING,
+                        ] {
+                            gles.GetIntegerv(name, &mut value);
+                            assert_eq!(value, 0);
+                        }
+                    }
+                });
+            }
+            assert_eq!(calls, 1);
+            assert_eq!(driver.modes, modes);
+            assert_eq!(driver.buffer, buffer);
         }
     }
 }

@@ -18,6 +18,7 @@ use crate::frameworks::uikit;
 use crate::gles::gles11_raw as gles11; // constants only
 use crate::gles::gles11_raw::types::*;
 use crate::gles::present::{present_frame, FpsCounter};
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::{
     create_gles1_ctx, create_gles2_ctx, create_gles3_ctx, gles1_on_gl2, GLESContext, GLES,
 };
@@ -2235,6 +2236,7 @@ mod presentation_buffer_tests {
             *value = match pname {
                 gles11::RENDERBUFFER_BINDING_OES => self.renderbuffer as GLint,
                 gles11::FRAMEBUFFER_BINDING_OES => self.framebuffer as GLint,
+                gles11::PACK_ALIGNMENT => 1,
                 _ => panic!("unexpected query {pname:#x}"),
             };
         }
@@ -2313,6 +2315,7 @@ mod presentation_buffer_tests {
             *value = match pname {
                 gles11::RENDERBUFFER_BINDING_OES => 1,
                 0x8caa => self.read as GLint,
+                gles11::PACK_ALIGNMENT => 1,
                 _ => panic!("unexpected query {pname:#x}"),
             };
         }
@@ -2385,8 +2388,11 @@ mod presentation_buffer_tests {
         impl GLES for Probe {
             fn supports_separate_framebuffer_bindings(&self) -> bool { true }
             unsafe fn GetIntegerv(&mut self, name: GLenum, out: *mut GLint) {
-                assert_eq!(name, 0x8caa);
-                *out = self.read as GLint;
+                *out = match name {
+                    gles11::PACK_ALIGNMENT => 1,
+                    0x8caa => self.read as GLint,
+                    _ => panic!("unexpected query {name:#x}"),
+                };
             }
             unsafe fn BindFramebufferOES(&mut self, target: GLenum, id: GLuint) {
                 assert_eq!(target, 0x8ca8);
@@ -2720,15 +2726,17 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     pixel_buffer.clear();
     pixel_buffer.resize(size, 0);
     let before = Instant::now();
-    gles.ReadPixels(
-        0,
-        0,
-        width,
-        height,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixel_buffer.as_mut_ptr() as *mut _,
-    );
+    with_tight_rows(gles, Rows::Read, |gles| {
+        gles.ReadPixels(
+            0,
+            0,
+            width,
+            height,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixel_buffer.as_mut_ptr() as *mut _,
+        )
+    });
     log_dbg!(
         "glReadPixels(0, 0, {}, {}, …) took {:?}",
         width,
@@ -3356,15 +3364,17 @@ unsafe fn probe_max_channel(
     let mut max = 0u8;
     for (x, y) in points {
         let mut pixel = [0u8; 4];
-        gles.ReadPixels(
-            x0 + x,
-            y0 + y,
-            1,
-            1,
-            gles11::RGBA,
-            gles11::UNSIGNED_BYTE,
-            pixel.as_mut_ptr() as *mut _,
-        );
+        with_tight_rows(gles, Rows::Read, |gles| {
+            gles.ReadPixels(
+                x0 + x,
+                y0 + y,
+                1,
+                1,
+                gles11::RGBA,
+                gles11::UNSIGNED_BYTE,
+                pixel.as_mut_ptr() as *mut _,
+            )
+        });
         max = max.max(pixel[0]).max(pixel[1]).max(pixel[2]);
     }
     // Never leak probe errors into the guest's error queue.
@@ -4131,15 +4141,17 @@ unsafe fn present_renderbuffer(
                 (xmax, ymax, &mut tr),
                 (xmid, ymid, &mut cc),
             ] {
-                gles.ReadPixels(
-                    x,
-                    y,
-                    1,
-                    1,
-                    gles11::RGBA,
-                    gles11::UNSIGNED_BYTE,
-                    buf.as_mut_ptr() as *mut _,
-                );
+                with_tight_rows(gles, Rows::Read, |gles| {
+                    gles.ReadPixels(
+                        x,
+                        y,
+                        1,
+                        1,
+                        gles11::RGBA,
+                        gles11::UNSIGNED_BYTE,
+                        buf.as_mut_ptr() as *mut _,
+                    )
+                });
             }
             // Drain any GL error this probe may have generated; it must
             // not leak into the guest-visible error queue.

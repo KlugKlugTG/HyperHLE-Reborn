@@ -2765,6 +2765,7 @@ int test_value_transformer_registry(void);
 int test_dispatch_objc_ownership(void);
 int test_run_loop_block_modes(void);
 int test_dispatch_main_queue_async(void);     // DispatchMainQueue.m
+int test_operation_blocks(void);              // DispatchMainQueue.m
 int test_dispatch_main_queue_serial(void);    // DispatchMainQueue.m
 int test_dispatch_main_queue_sync(void);      // DispatchMainQueue.m
 int test_dispatch_queue_thread_identity(void); // DispatchMainQueue.m
@@ -11801,6 +11802,7 @@ struct {
     FUNC_DEF(test_movie_view_ownership),
     FUNC_DEF(test_movie_stop_notification),
     FUNC_DEF(test_dispatch_main_queue_async),
+    FUNC_DEF(test_operation_blocks),
     FUNC_DEF(test_dispatch_objc_ownership),
     FUNC_DEF(test_run_loop_block_modes),
     FUNC_DEF(test_value_transformer_registry),

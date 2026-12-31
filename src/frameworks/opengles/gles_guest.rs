@@ -10,7 +10,7 @@ use super::buffer_mapping::{self, BufferObjects};
 use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::frameworks::opengles::eagl::{EAGLContextHostObject, GLShadowState};
 use crate::frameworks::opengles::software_vao::{self, ArrayPointer, FixedArray};
-use crate::gles::util::PalettedTextureFormat;
+use crate::gles::util::{with_tight_rows, PalettedTextureFormat, Rows};
 use crate::gles::{gles11_raw as gles11, GuestGlesCallGuard, GLES};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::nil;
@@ -1926,32 +1926,36 @@ fn glCompressedTexSubImage2D(
                     .map(|texture| shadow.pvrtc_level_unallocated(target, texture, level))
                     .unwrap_or(false);
                 if level_unallocated {
-                    gles.TexImage2D(
-                        target,
-                        level,
-                        gles11::RGBA as GLint,
-                        width,
-                        height,
-                        0,
-                        gles11::RGBA,
-                        gles11::UNSIGNED_BYTE,
-                        pixels.as_ptr().cast(),
-                    );
+                    with_tight_rows(gles, Rows::Upload, |gles| {
+                        gles.TexImage2D(
+                            target,
+                            level,
+                            gles11::RGBA as GLint,
+                            width,
+                            height,
+                            0,
+                            gles11::RGBA,
+                            gles11::UNSIGNED_BYTE,
+                            pixels.as_ptr().cast(),
+                        )
+                    });
                     if let Some(texture) = bound_texture {
                         shadow.mark_pvrtc_level_allocated(target, texture, level);
                     }
                 } else {
-                    gles.TexSubImage2D(
-                        target,
-                        level,
-                        xoffset,
-                        yoffset,
-                        width,
-                        height,
-                        gles11::RGBA,
-                        gles11::UNSIGNED_BYTE,
-                        pixels.as_ptr().cast(),
-                    );
+                    with_tight_rows(gles, Rows::Upload, |gles| {
+                        gles.TexSubImage2D(
+                            target,
+                            level,
+                            xoffset,
+                            yoffset,
+                            width,
+                            height,
+                            gles11::RGBA,
+                            gles11::UNSIGNED_BYTE,
+                            pixels.as_ptr().cast(),
+                        )
+                    });
                 }
                 log_once!(
                     "Software-decoded a full PVRTC glCompressedTexSubImage2D update into RGBA storage"

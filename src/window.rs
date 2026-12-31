@@ -22,6 +22,7 @@ mod touch_pacing;
 use crate::button_bind::MarkerAction as TouchAction;
 use crate::frameworks::graphics_services::has_capability;
 use crate::gles::present::present_frame;
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::{
     create_gles1_ctx_no_parent_stack, create_gles2_ctx_no_parent_stack, GLESContext,
     LoggingGLESContext, GLESImplementation, GLES,
@@ -3629,17 +3630,19 @@ impl Window {
             let mut texture = 0;
             gl_ctx.GenTextures(1, &mut texture);
             gl_ctx.BindTexture(gles11::TEXTURE_2D, texture);
-            gl_ctx.TexImage2D(
-                gles11::TEXTURE_2D,
-                0,
-                gles11::RGBA as _,
-                image_width as _,
-                image_height as _,
-                0,
-                gles11::RGBA,
-                gles11::UNSIGNED_BYTE,
-                image.pixels().as_ptr() as *const _,
-            );
+            with_tight_rows(gl_ctx.as_mut(), Rows::Upload, |gles| {
+                gles.TexImage2D(
+                    gles11::TEXTURE_2D,
+                    0,
+                    gles11::RGBA as _,
+                    image_width as _,
+                    image_height as _,
+                    0,
+                    gles11::RGBA,
+                    gles11::UNSIGNED_BYTE,
+                    image.pixels().as_ptr() as *const _,
+                )
+            });
             gl_ctx.TexParameteri(
                 gles11::TEXTURE_2D,
                 gles11::TEXTURE_MIN_FILTER,

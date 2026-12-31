@@ -22,7 +22,7 @@
 use crate::dyld::{ConstantExports, FunctionExports, HostConstant};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::objc::{
-    id, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
 };
 
 // MARK: - Default carrier values
@@ -250,11 +250,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     if old == block {
         return;
     }
+    // Only a copy outlives the function that made the block.
+    let block: id = msg![env; block copy];
     release(env, old);
-    // Blocks need to be `Block_copy`'d before retain to move them off the
-    // caller's stack; in practice touchHLE's block runtime already heap-
-    // allocates blocks, so a plain `retain` is sufficient here.
-    retain(env, block);
     env.objc.borrow_mut::<CTTelephonyNetworkInfoHostObject>(this).update_notifier_block = block;
 }
 

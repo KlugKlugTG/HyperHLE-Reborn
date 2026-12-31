@@ -21,6 +21,7 @@ use crate::frameworks::opengles::eagl;
 use crate::gles::gles11_raw as gles11; // constants only
 use crate::gles::gles11_raw::types::*;
 use crate::gles::present::{present_frame, FpsCounter};
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::GLES; // constants only
 use crate::image::Image;
 use crate::matrix::Matrix;
@@ -262,15 +263,17 @@ unsafe fn composite_readback(
     let (x, y, width, height) = rect;
     let mut pixels = vec![0u8; width as usize * height as usize * 4];
     gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, framebuffer);
-    gles.ReadPixels(
-        x as _,
-        y as _,
-        width as _,
-        height as _,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixels.as_mut_ptr() as *mut GLvoid,
-    );
+    with_tight_rows(gles, Rows::Read, |gles| {
+        gles.ReadPixels(
+            x as _,
+            y as _,
+            width as _,
+            height as _,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixels.as_mut_ptr() as *mut GLvoid,
+        )
+    });
     pixels
 }
 
@@ -1904,32 +1907,36 @@ unsafe fn upload_rgba8_pixels(
     current_size: Option<(u32, u32)>,
 ) -> (u32, u32) {
     if current_size == Some(dimensions) {
-        gles.TexSubImage2D(
-            gles11::TEXTURE_2D,
-            0,
-            0,
-            0,
-            dimensions.0 as _,
-            dimensions.1 as _,
-            gles11::RGBA,
-            gles11::UNSIGNED_BYTE,
-            pixels.as_ptr() as *const _,
-        );
+        with_tight_rows(gles, Rows::Upload, |gles| {
+            gles.TexSubImage2D(
+                gles11::TEXTURE_2D,
+                0,
+                0,
+                0,
+                dimensions.0 as _,
+                dimensions.1 as _,
+                gles11::RGBA,
+                gles11::UNSIGNED_BYTE,
+                pixels.as_ptr() as *const _,
+            )
+        });
         // The parameters below were already applied when the storage was
         // first created.
         return dimensions;
     }
-    gles.TexImage2D(
-        gles11::TEXTURE_2D,
-        0,
-        gles11::RGBA as _,
-        dimensions.0 as _,
-        dimensions.1 as _,
-        0,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixels.as_ptr() as *const _,
-    );
+    with_tight_rows(gles, Rows::Upload, |gles| {
+        gles.TexImage2D(
+            gles11::TEXTURE_2D,
+            0,
+            gles11::RGBA as _,
+            dimensions.0 as _,
+            dimensions.1 as _,
+            0,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixels.as_ptr() as *const _,
+        )
+    });
     gles.TexParameteri(
         gles11::TEXTURE_2D,
         gles11::TEXTURE_MIN_FILTER,
