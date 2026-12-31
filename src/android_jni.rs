@@ -89,9 +89,66 @@ pub unsafe fn table_fn<F>(env: *mut c_void, index: usize) -> Option<F> {
     Some(unsafe { std::mem::transmute_copy::<*mut c_void, F>(&slot) })
 }
 
+/// Run a function that calls Java, and wait for its result.
+///
+/// Guest code runs on the stack of a coroutine. Android's runtime knows only
+/// the stack that a thread was started with, and takes an address below that
+/// one for an overflow: every call into Java then ends with an exception. It
+/// depends on where the coroutine's stack happens to be. So such calls have a
+/// thread of their own, which SDL attaches to Java.
+/// <https://android.googlesource.com/platform/art/+/refs/heads/main/runtime/thread.cc>
+#[allow(dead_code)]
+pub fn on_java_thread<R: Send>(f: impl FnOnce() -> R + Send) -> R {
+    use std::sync::{mpsc, Mutex, OnceLock};
+    type Job = Box<dyn FnOnce() + Send>;
+    static THREAD: OnceLock<(Mutex<mpsc::Sender<Job>>, std::thread::ThreadId)> = OnceLock::new();
+
+    let (jobs, thread) = THREAD.get_or_init(|| {
+        let (jobs, queue) = mpsc::channel::<Job>();
+        let thread = std::thread::Builder::new()
+            .name("Java calls".into())
+            .spawn(move || queue.into_iter().for_each(|job| job()))
+            .expect("the thread for calls into Java can't be started");
+        (Mutex::new(jobs), thread.thread().id())
+    });
+    if std::thread::current().id() == *thread {
+        return f();
+    }
+    let (done, result) = mpsc::sync_channel(1);
+    let job: Box<dyn FnOnce() + Send + '_> = Box::new(move || {
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        let _ = done.send(result);
+    });
+    // SAFETY: Only the lifetime changes. What the job borrows stays alive,
+    // because this waits until the job has run, or was dropped.
+    let job: Job = unsafe { std::mem::transmute(job) };
+    jobs.lock().unwrap().send(job).unwrap();
+    match result.recv().unwrap() {
+        Ok(result) => result,
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn java_calls_have_their_own_thread() {
+        let text = String::from("borrowed");
+        let here = std::thread::current().id();
+        let there = on_java_thread(|| {
+            assert_eq!(text, "borrowed");
+            let id = std::thread::current().id();
+            // A call inside of another one doesn't wait for itself.
+            assert_eq!(on_java_thread(|| std::thread::current().id()), id);
+            id
+        });
+        assert_ne!(here, there);
+        assert_eq!(on_java_thread(|| std::thread::current().id()), there);
+        assert!(std::panic::catch_unwind(|| on_java_thread(|| panic!("test"))).is_err());
+        assert_eq!(on_java_thread(|| 5), 5);
+    }
 
     extern "C" fn some_jni_fn() {}
 

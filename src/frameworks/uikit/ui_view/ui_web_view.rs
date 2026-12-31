@@ -80,9 +80,10 @@ struct UIWebViewHostObject {
     back_stack: Vec<id>,
     forward_stack: Vec<id>,
     /// Host-side native overlay (Android WebView) id. `-2` = no overlay has
-    /// been created yet (first `show` seeds it with a page); `-1` = a show
-    /// was attempted but unavailable/zero-size; `>= 0` = live overlay id.
+    /// been created yet; `>= 0` = live overlay id.
     overlay_id: i32,
+    /// Where the overlay is, in window pixels. No size means hidden.
+    overlay_bounds: (i32, i32, i32, i32),
     /// Load deferred until the view has an on-screen extent.
     pending_load: Option<PendingLoad>,
     snapshot: Option<Snapshot>,
@@ -127,6 +128,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         back_stack: Vec::new(),
         forward_stack: Vec::new(),
         overlay_id: -2,
+        overlay_bounds: (0, 0, 0, 0),
         pending_load: None,
         snapshot: None,
         snapshot_timer: false,
@@ -970,7 +972,7 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
     let current = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
     let visible = overlay_visible(env, this);
     if current >= 0 && !visible {
-        android_web_view::set_bounds(current, 0, 0, 0, 0);
+        set_overlay_bounds(env, this, (0, 0, 0, 0));
         return Some(current);
     }
     let bounds: CGRect = msg![env; this bounds];
@@ -1005,20 +1007,32 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         let user_agent = user_agent(env);
         android_web_view::set_user_agent(&user_agent);
         let oid = android_web_view::show("", x, y, w, h);
-        env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = oid;
         if oid < 0 {
+            log!("UIWebView: Android didn't create a WebView");
             return None;
         }
+        let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+        host.overlay_id = oid;
+        host.overlay_bounds = (x, y, w, h);
         env.framework_state.uikit.ui_view.web_overlays.push(this);
         if !visible {
-            android_web_view::set_bounds(oid, 0, 0, 0, 0);
+            set_overlay_bounds(env, this, (0, 0, 0, 0));
         }
         Some(oid)
     } else if current >= 0 {
-        android_web_view::set_bounds(current, x, y, w, h);
+        set_overlay_bounds(env, this, (x, y, w, h));
         Some(current)
     } else {
         None
+    }
+}
+
+/// This is checked for every frame, but overlays rarely move.
+fn set_overlay_bounds(env: &mut Environment, this: id, bounds: (i32, i32, i32, i32)) {
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    if std::mem::replace(&mut host.overlay_bounds, bounds) != bounds {
+        let (x, y, w, h) = bounds;
+        android_web_view::set_bounds(host.overlay_id, x, y, w, h);
     }
 }
 
