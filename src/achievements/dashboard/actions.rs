@@ -84,6 +84,10 @@ impl Dashboard {
             text: text.into(),
             buttons: vec![("OK".to_string(), Style::Plain, Action::Dismiss)],
         };
+        self.show_sheet(sheet);
+    }
+    /// The keyboard would cover it.
+    fn show_sheet(&mut self, sheet: Sheet) {
         self.memory().sheet = Some(sheet);
         self.stop_editing();
         self.make_stale();
@@ -546,7 +550,7 @@ impl Dashboard {
                         .for_each(|field| field.value.clear());
                 }
             }
-            Action::Ask(sheet) => self.memory().sheet = Some(*sheet),
+            Action::Ask(sheet) => self.show_sheet(*sheet),
             Action::Dismiss => (),
             Action::Send(request) => self.send(*request),
             Action::SendComment(post) => {
@@ -589,7 +593,7 @@ impl Dashboard {
         }
         let cancel = super::super::language().text(Text::Cancel).to_string();
         buttons.push((cancel, Style::Dark, Action::Dismiss));
-        self.memory().sheet = Some(Sheet {
+        self.show_sheet(Sheet {
             title: texts::say(T::AddPhoto).to_string(),
             text: String::new(),
             buttons,

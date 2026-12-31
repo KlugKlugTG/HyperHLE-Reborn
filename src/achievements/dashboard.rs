@@ -779,16 +779,25 @@ pub fn touch_down(point: (f32, f32), viewport: (u32, u32, u32, u32)) -> bool {
 pub fn touch_motion(point: (f32, f32), viewport: (u32, u32, u32, u32)) {
     let mut dashboard = dashboard();
     let (x, y) = dashboard.to_points(point, viewport);
-    let limit = dashboard.limit();
     let Some(touch) = &mut dashboard.touch else {
         return;
     };
     let is_fixed = touch.is_fixed;
     let distance = (x - touch.start.0).hypot(y - touch.start.1);
+    let was_moved = touch.moved;
     touch.moved |= distance > if is_fixed { 4.0 * SLOP } else { SLOP };
     if !touch.moved || is_fixed {
         return;
     }
+    // The keyboard makes way, because it covers what the player looks for. See
+    // <https://developer.apple.com/documentation/uikit/uiscrollview/keyboarddismissmode-swift.enum/ondrag>
+    if !was_moved {
+        dashboard.stop_editing();
+    }
+    let limit = dashboard.limit();
+    let Some(touch) = &mut dashboard.touch else {
+        return;
+    };
     let milliseconds = touch.last.1.elapsed().as_secs_f32() * 1000.0;
     let speed = (touch.last.0 - y) / milliseconds.max(1.0);
     touch.last = (y, Instant::now());
