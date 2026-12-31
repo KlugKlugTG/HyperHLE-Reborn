@@ -1,0 +1,82 @@
+HyperHLE v1.5.12 (ab54554-dirty)
+Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53027646822.
+
+HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
+No app specified, opening app picker. Use the --help flag to see command-line usage.
+HyperHLE::environment::app_picker: Warning: couldn't load icon for app bundle /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/probe.ipa: Could not read icon file (displaying placeholder instead)
+Auto-launching: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/probe.ipa
+App bundle info:
+- Display name: WebProbe
+- Version: 1.0
+- Identifier: com.example.webprobe
+- Internal name (canonical): WebProbe.app
+- Minimum OS version: (not specified)
+- Required device capabilities: (not specified)
+- Device family: iPhone
+
+No options found for this app in HyperHLE_default_options.txt
+No options found for this app in /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
+
+HyperHLE: Effective compatibility options for com.example.webprobe: dladdr=true, rotation_fix=false, fix_movie_player=false, skip_movie_player=false, fix_text=false, force_composition=false, no_gles3=false, legacy_gles_buffers=false
+HyperHLE::environment: iPhone3GS device family is chosen.
+HyperHLE::environment: Warning: Could not read icon file
+HyperHLE::bundle: Warning: No launch image found
+HyperHLE::window: Probed the native OpenGL ES driver before loading ANGLE: Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::window: Bundled ANGLE is unavailable; using the Android system OpenGL ES driver.
+HyperHLE::window: Accelerometer detected: Goldfish 3-axis Accelerometer.
+HyperHLE::window: Gyroscope detected: Goldfish 3-axis Gyroscope.
+HyperHLE::android_web_view::imp: Native WebView bridge ready
+HyperHLE::android_media::imp: HostMedia: activity=ok sdk=29 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
+HyperHLE::android_media::imp: Native camera/microphone bridge ready
+HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+HyperHLE::gles: Trying: OpenGL ES 1.1 translated to native OpenGL ES 2.0 shaders
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: GLES1 translated by GLES2 / OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::window: Vsync enabled (swap interval 1).
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "WebProbe"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 16384-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/WebProbe.app/WebProbe", "/usr/lib/libstdc++.6.dylib"]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
+HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
+HyperHLE::perf_hints::android: Slow frame: 190 ms, of which the emulator thread was running for 70 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 102 ms, of which the emulator thread was running for 36 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 139 ms, of which the emulator thread was running for 36 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 162 ms, of which the emulator thread was running for 126 ms (core 0).
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to fbconnect://success#…
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: http://github.com/
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to https://github.com/
+HyperHLE::perf_hints::android: Slow frame: 149 ms, of which the emulator thread was running for 85 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 126 ms, of which the emulator thread was running for 63 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 138 ms, of which the emulator thread was running for 42 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 155 ms, of which the emulator thread was running for 72 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 147 ms, of which the emulator thread was running for 100 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 113 ms, of which the emulator thread was running for 67 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 103 ms, of which the emulator thread was running for 45 ms (core 1).
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: https://httpbin.org/post
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: https://no-such-host.invalid/
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: https://no-such-host.invalid/ failed (Android error -2)
+HyperHLE::perf_hints::android: Slow frame: 158 ms, of which the emulator thread was running for 46 ms (core 0).
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView loadRequest: https://m.facebook.com/dialog/oauth?…
+HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: page goes to https://m.facebook.com/login.php?…
+HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 37 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 138 ms, of which the emulator thread was running for 53 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 177 ms, of which the emulator thread was running for 69 ms (core 0).
+HyperHLE::perf_hints::android: 17.2 FPS, 27.1 ms emulator thread CPU time per frame, longest frame 100 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 110 ms, of which the emulator thread was running for 41 ms (core 0).
+HyperHLE::perf_hints::android: Slow frame: 265 ms, of which the emulator thread was running for 113 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 118 ms, of which the emulator thread was running for 37 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 116 ms, of which the emulator thread was running for 33 ms (core 1).

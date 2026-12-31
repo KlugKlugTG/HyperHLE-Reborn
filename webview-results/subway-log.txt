@@ -1,0 +1,1369 @@
+yperHLE::android_web_view::imp: Native WebView bridge ready
+HyperHLE::android_media::imp: HostMedia: activity=ok sdk=29 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
+HyperHLE::android_media::imp: Native camera/microphone bridge ready
+HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
+HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+HyperHLE::gles: Trying: Native OpenGL ES 1.1
+HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+HyperHLE::gles: Trying: OpenGL ES 1.1 translated to native OpenGL ES 2.0 shaders
+HyperHLE::gles: => Success!
+HyperHLE::window: Driver info: GLES1 translated by GLES2 / OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::window: Vsync enabled (swap interval 1).
+HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
+HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+HyperHLE::mach_o: Loading armv7 slice for "subwaysurfers"
+HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+HyperHLE::dyld: Guest C++ SjLj runtime available: true
+HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "subwaysurfers" at 0xc98d70
+HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "subwaysurfers" at 0xc98f90
+HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "subwaysurfers" at 0xc98d74
+HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "subwaysurfers" at 0xc98d9c
+HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+CPU emulation begins now.
+HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/subwaysurfers.app/subwaysurfers"]
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x300493f0 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049400 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049410 (class NSNumber); continuing anyway.
+HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049420 (class NSNumber); continuing anyway.
+subwaysurfers[0] -> registered mono modules 0xc0d050
+
+HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+HyperHLE::gles: Trying: Native OpenGL ES 2.0
+HyperHLE::gles: => Success!
+HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuinely needs mipmap minification.
+HyperHLE::frameworks::opengles::gles_guest: Warning: OpenGL ES 2.0 glGetError() returned 0x500 (subsequent repeats of the same code are silenced; rerun with --trace-gl-errors to identify the originating GL call)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3047c3d0]
+HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3047c3d0 -> 320x480 (contents_scale=1, scale_hack=1)
+HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: substituting guest's glTexParameter(GL_TEXTURE_MIN_FILTER, 0x2701) with 0x2601 (mipmap modes leave the texture incomplete on strict ES 1.1 drivers like Mali r32p1, which then samples them as black) [this log will only be shown once]
+HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x304c9de0) callback_or_buses=true, render_thread_override=None [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: Audio Unit 0x304c9de0 rendering on guest thread 3
+HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_unit: RemoteIO: stopped source restarted (557 frames at 24000 Hz, 0 buffers remaining before refill) [this log will only be shown once]
+HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
+HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(1024x1024, internalformat=0x8c00, image_size=524288) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoDelegate:". Returning 0x0.
+HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoAdsEnabled:". Returning 0x0.
+HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x53ee00
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "startSession:". Returning 0x0.
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "setSessionReportsOnPauseEnabled:". Returning 0x0.
+subwaysurfers[0] UnityPurchaseHandler.setPurchaseCallbackGameobjectName
+HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+subwaysurfers[0] UnityPurchaseHandler.setProductRequestCallbackGameobjectName
+HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "logEvent:". Returning 0x0.
+HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0.7372549, 0.9019608, 0.9647059, 1) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3047c3d0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: no suitable guest FBO is bound; using cached source FBO fallback
+HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+HyperHLE::perf_hints::android: Slow frame: 9404 ms, of which the emulator thread was running for 7643 ms (core 0).
+HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest: no App Store; reporting failure.
+subwaysurfers[0] ProductRequest failed: Error Domain=SKErrorDomain Code=0
+HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+HyperHLE::perf_hints::android: Slow frame: 1257 ms, of which the emulator thread was running for 716 ms (core 1).
+HyperHLE::perf_hints::android: Slow frame: 678 ms, of which the emulator thread was running for 525 ms (core 0).
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 35 ms (core 0).
+HyperHLE::perf_hints::android: 21.5 FPS, 33.3 ms emulator thread CPU time per frame, longest frame 89 ms (core 0).
+HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+HyperHLE: FATAL: native host crash: SIGSEGV at address 0x0 — the signal alone does not identify the root cause. Check preceding panic, loader and guest-fault messages. The process will now terminate.
+last guest PC: 0x3001972c, LR: 0x6ce130
+aborting thread: name="<unnamed>" tid=123661289774416
+last host call: _glMapBufferOES (guest thread 0): r0=0x8892 r1=0x88b9 r2=0x0 r3=0x1 r4=0x33a2a940 r5=0xffeff97c r6=0x3315e990 r7=0xffeff974
+(native backtrace() not available on this device)
+relevant /proc/self/maps entries:
+libtouchHLE.so load base: 0x7078247c8000 (symbolize native frames with: llvm-symbolizer --obj=libtouchHLE.so <frame - base>)
+recent guest PCs: 0x3000ccc8 0x3001975c 0x3000ccc8 0x3001975c 0x3000ccc8 0x3001975c 0x3000ccc8 0x3001975c 0x3000ccc8 0x3001975c 0x30019804 0x30019814 0x3001975c 0x30019814 0x3001975c 0x30019814 0x3001975c 0x30019814 0x3001975c 0x3001949c 0x3001944c 0x766500 0x3000e1fc 0x3000d340 0x3000d340 0x3001930c 0x30019324 0x30019324 0x30019324 0x3001930c 0x30019324 0x3001972c
+--------- beginning of main
+12-31 19:55:50.269  6454  6454 I born.unofficia: Late-enabling -Xcheck:jni
+12-31 19:55:50.412  6454  6454 E born.unofficia: Unknown bits set in runtime_flags: 0x8000
+12-31 19:55:50.412  6454  6454 W born.unofficia: Unexpected CPU variant for X86 using defaults: x86_64
+12-31 19:55:50.872  6454  6454 W born.unofficia: Accessing hidden method Landroid/view/Window;->getInsetsController()Landroid/view/WindowInsetsController; (blacklist, linking, denied)
+12-31 19:55:50.873  6454  6478 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-31 19:55:50.897  6454  6478 W libc    : Unable to set property "qemu.gles" to "1": connection failed; errno=13 (Permission denied)
+12-31 19:55:50.921  6454  6478 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-31 19:55:50.921  6454  6478 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-31 19:55:50.924  6454  6478 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-31 19:55:50.870  6454  6454 W RenderThread: type=1400 audit(0.0:86): avc: denied { write } for name="property_service" dev="tmpfs" ino=6844 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:55:51.064  6454  6454 V SDL     : Device: generic_x86_64
+12-31 19:55:51.064  6454  6454 V SDL     : Model: Android SDK built for x86_64
+12-31 19:55:51.064  6454  6454 V SDL     : onCreate()
+12-31 19:55:51.107  6454  6454 V SDL     : nativeSetupJNI()
+12-31 19:55:51.107  6454  6454 V SDL     : AUDIO nativeSetupJNI()
+12-31 19:55:51.108  6454  6454 V SDL     : CONTROLLER nativeSetupJNI()
+12-31 19:55:51.173  6454  6454 I touchHLE: Wi-Fi multicast lock acquired (mDNS discovery enabled)
+12-31 19:55:51.175  6454  6454 V SDL     : onStart()
+12-31 19:55:51.175  6454  6454 V SDL     : onResume()
+12-31 19:55:51.248  6454  6476 D HostConnection: HostConnection::get() New Host Connection established 0x707875255400, tid 6476
+12-31 19:55:51.262  6454  6476 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 19:55:51.276  6454  6476 D EGL_emulation: eglCreateContext: 0x7078752555e0: maj 3 min 0 rcv 3
+12-31 19:55:51.279  6454  6476 D EGL_emulation: eglMakeCurrent: 0x7078752555e0: ver 3 0 (tinfo 0x707875218e00)
+12-31 19:55:51.291  6454  6454 V SDL     : surfaceCreated()
+12-31 19:55:51.291  6454  6454 V SDL     : surfaceChanged()
+12-31 19:55:51.291  6454  6454 V SDL     : Window size: 540x960
+12-31 19:55:51.291  6454  6454 V SDL     : Device size: 540x960
+12-31 19:55:51.311  6454  6476 W Gralloc3: mapper 3.x is not supported
+12-31 19:55:51.313  6454  6476 D HostConnection: createUnique: call
+12-31 19:55:51.314  6454  6476 D HostConnection: HostConnection::get() New Host Connection established 0x707875255720, tid 6476
+12-31 19:55:51.315  6454  6476 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 19:55:51.316  6454  6476 D eglCodecCommon: allocate: Ask for block of size 0x1000
+12-31 19:55:51.316  6454  6476 D eglCodecCommon: allocate: ioctl allocate returned offset 0x3ffff6000 size 0x2000
+12-31 19:55:51.318  6454  6483 V SDL     : Running main function SDL_main from library /data/app/org.hyperhle.reborn.unofficial-nZkSUmLb9iMBCaYwS3RGVw==/lib/x86_64/libtouchHLE.so
+12-31 19:55:51.318  6454  6483 V SDL     : nativeRunMain()
+12-31 19:55:51.318  6454  6476 D EGL_emulation: eglMakeCurrent: 0x7078752555e0: ver 3 0 (tinfo 0x707875218e00)
+12-31 19:55:51.443  6454  6483 I SDL/APP : HyperHLE v1.5.12 (ab54554-dirty)
+12-31 19:55:51.443  6454  6483 I SDL/APP : Built from branch "claude/jolly-babbage-fckedg" of "KlugKlugTG/HyperHLE-Reborn" by GitHub Actions workflow run https://github.com/KlugKlugTG/HyperHLE-Reborn/actions/runs/53027646822.
+12-31 19:55:51.444  6454  6483 I SDL/APP : 
+12-31 19:55:51.444  6454  6483 I SDL/APP : HyperHLE: Base path for HyperHLE files: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files
+12-31 19:55:51.444  6454  6483 I SDL/APP : No app specified, opening app picker. Use the --help flag to see command-line usage.
+12-31 19:55:51.491  6454  6454 V SDL     : onWindowFocusChanged(): true
+12-31 19:55:51.729  6454  6483 I SDL/APP : Auto-launching: /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_apps/subway.ipa
+12-31 19:55:51.740  6454  6483 I SDL/APP : App bundle info:
+12-31 19:55:51.740  6454  6483 I SDL/APP : - Display name: Subway Surf
+12-31 19:55:51.740  6454  6483 I SDL/APP : - Version: 1.4.0
+12-31 19:55:51.740  6454  6483 I SDL/APP : - Identifier: com.kiloo.subwaysurfers
+12-31 19:55:51.740  6454  6483 I SDL/APP : - Internal name (canonical): subwaysurfers.app
+12-31 19:55:51.740  6454  6483 I SDL/APP : - Minimum OS version: 4.3
+12-31 19:55:51.741  6454  6483 I SDL/APP : - Required device capabilities: armv7
+12-31 19:55:51.741  6454  6483 I SDL/APP : - Device family: iPhone, iPad
+12-31 19:55:51.741  6454  6483 I SDL/APP : 
+12-31 19:55:51.743  6454  6483 I SDL/APP : No options found for this app in HyperHLE_default_options.txt
+12-31 19:55:51.743  6454  6483 I SDL/APP : No options found for this app in /storage/emulated/0/Android/data/org.hyperhle.reborn.unofficial/files/HyperHLE_options.txt
+12-31 19:55:51.744  6454  6483 I SDL/APP : 
+12-31 19:55:51.744  6454  6483 I SDL/APP : HyperHLE: Effective compatibility options for com.kiloo.subwaysurfers: dladdr=true, rotation_fix=false, fix_movie_player=false, skip_movie_player=false, fix_text=false, force_composition=false, no_gles3=false, legacy_gles_buffers=false
+12-31 19:55:51.744  6454  6483 I SDL/APP : HyperHLE::environment: iPhone3GS device family is chosen.
+12-31 19:55:52.190  6454  6483 I SDL/APP : HyperHLE::bundle: Using launch image: /var/mobile/Applications/00000000-0000-0000-0000-000000000000/subwaysurfers.app/Default@2x.png
+12-31 19:55:52.257  6454  6483 D HostConnection: HostConnection::get() New Host Connection established 0x707875255900, tid 6483
+12-31 19:55:52.257  6454  6483 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-31 19:55:52.260  6454  6483 D EGL_emulation: eglCreateContext: 0x7078752559a0: maj 3 min 0 rcv 3
+12-31 19:55:52.260  6454  6483 D EGL_emulation: eglMakeCurrent: 0x7078752559a0: ver 3 0 (tinfo 0x707875218360)
+12-31 19:55:52.263  6454  6483 I SDL/APP : HyperHLE::window: Probed the native OpenGL ES driver before loading ANGLE: Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-31 19:55:52.265  6454  6483 I SDL/APP : HyperHLE::window: Bundled ANGLE is unavailable; using the Android system OpenGL ES driver.
+12-31 19:55:52.307  6454  6483 V SDL     : setOrientation() requestedOrientation=1 width=540 height=960 resizable=false hint=Portrait
+12-31 19:55:52.311  6454  6483 I SDL/APP : pixel format wanted SDL_PIXELFORMAT_RGBX8888 (2), got SDL_PIXELFORMAT_RGBX8888 (2)
+12-31 19:55:52.396  6454  6483 V hidapi  : initialize(true, false)
+12-31 19:55:52.437  6454  6483 I SDL/APP : HyperHLE::window: Accelerometer detected: Goldfish 3-axis Accelerometer.
+12-31 19:55:52.441  6454  6483 I SDL/APP : HyperHLE::window: Gyroscope detected: Goldfish 3-axis Gyroscope.
+12-31 19:55:52.441  6454  6483 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
+12-31 19:55:52.442  6454  6483 I CameraManagerGlobal: Connecting to camera service
+12-31 19:55:52.445  6454  6483 W HostMedia: hasCamera(front): none of the 1 host cameras faces that way
+12-31 19:55:52.446  6454  6483 I SDL/APP : HyperHLE::android_media::imp: HostMedia: activity=ok sdk=29 rear=true front=false mic=true cameraPerm=false micPerm=false micRunning=false
+12-31 19:55:52.446  6454  6483 I SDL/APP : HyperHLE::android_media::imp: Native camera/microphone bridge ready
+12-31 19:55:52.446  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: Emulator thread priority raised (nice -4 -> -8).
+12-31 19:55:52.446  6454  6483 I SDL/APP : HyperHLE::gles: Creating an OpenGL ES 1.1 context:
+12-31 19:55:52.446  6454  6483 I SDL/APP : HyperHLE::gles: Trying: Native OpenGL ES 1.1
+12-31 19:55:52.448  6454  6483 D EGL_emulation: eglCreateContext: 0x707875256ee0: maj 1 min 0 rcv 1
+12-31 19:55:52.456  6454  6483 D EGL_emulation: eglMakeCurrent: 0x707875256ee0: ver 1 0 (tinfo 0x707875218360)
+12-31 19:55:52.458  6454  6483 I SDL/APP : HyperHLE::gles::gles1_native: GLES1Native: GL_IMG_texture_compression_pvrtc NOT advertised by host driver (PVRTC textures will be software-decoded to RGBA before upload on this driver)
+12-31 19:55:52.458  6454  6483 I SDL/APP : HyperHLE::gles: => Native framebuffer status unavailable. Trying a translator.
+12-31 19:55:52.459  6454  6483 I SDL/APP : HyperHLE::gles: Trying: OpenGL ES 1.1 translated to native OpenGL ES 2.0 shaders
+12-31 19:55:52.460  6454  6483 D EGL_emulation: eglCreateContext: 0x707875256ee0: maj 3 min 0 rcv 3
+12-31 19:55:52.460  6454  6483 D EGL_emulation: eglMakeCurrent: 0x707875256ee0: ver 3 0 (tinfo 0x707875218360)
+12-31 19:55:52.461  6454  6483 I SDL/APP : HyperHLE::gles: => Success!
+12-31 19:55:52.471  6454  6483 I SDL/APP : HyperHLE::window: Driver info: GLES1 translated by GLES2 / OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-31 19:55:52.471  6454  6483 I SDL/APP : HyperHLE::window: Vsync enabled (swap interval 1).
+12-31 19:55:52.517  6454  6483 I SDL/APP : HyperHLE::gles::gles1_on_gles2: GLES1-on-GLES2: uploaded client-side vertex arrays to a host VBO for GLES2 compatibility [this log will only be shown once]
+12-31 19:55:55.562  6454  6483 I SDL/APP : HyperHLE::environment: Guest heap: capped at 256 MiB, half of the iPhone3GS model's RAM (iOS would kill the app around there); the overlay shows it as VMEM used/limit. Set RAM Limiter to change it.
+12-31 19:55:55.562  6454  6483 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "subwaysurfers"
+12-31 19:55:55.606  6454  6483 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libiconv.2.dylib"
+12-31 19:55:55.620  6454  6483 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libstdc++.6.dylib"
+12-31 19:55:55.669  6454  6483 I SDL/APP : HyperHLE::mach_o: Skipping unsupported ARM FAT subtype 0x7
+12-31 19:55:55.669  6454  6483 I SDL/APP : HyperHLE::mach_o: Loading armv7 slice for "libgcc_s.1.dylib"
+12-31 19:55:55.671  6454  6483 I SDL/APP : HyperHLE::dyld: Guest C++ SjLj runtime available: true
+12-31 19:55:55.672  6454  6483 I SDL/APP : HyperHLE::dyld: Guest C++ ABI implementations: 419 symbols will bypass host stubs
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unhandled external relocation "_getgrgid_r" in "subwaysurfers" at 0xc98d70
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unhandled external relocation "_setitimer" in "subwaysurfers" at 0xc98f90
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unhandled external relocation "_getgrnam_r" in "subwaysurfers" at 0xc98d74
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unhandled external relocation "_getpwnam_r" in "subwaysurfers" at 0xc98d9c
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unimplemented import _getgrgid_r; binding existing return-0 handler
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unimplemented import _getgrnam_r; binding existing return-0 handler
+12-31 19:55:55.726  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unimplemented import _getpwnam_r; binding existing return-0 handler
+12-31 19:55:55.727  6454  6483 I SDL/APP : HyperHLE::dyld: Warning: unimplemented import _setitimer; binding existing return-0 handler
+12-31 19:55:55.749  6454  6483 I SDL/APP : HyperHLE::dyld: Patched libstdc++ std::string _S_construct in libstdc++.6.dylib so std::string((char*)NULL) yields an empty string instead of looping/corrupting (b 0xe7d8 -> 0xe7d3).
+12-31 19:55:55.749  6454  6483 I SDL/APP : HyperHLE::mem: Dynarmic Fastmem enabled with a 4096-byte guarded null segment.
+12-31 19:55:55.776  6454  6483 I SDL/APP : CPU emulation begins now.
+12-31 19:55:55.820  6454  6483 I SDL/APP : HyperHLE::environment: Found sorted order ["/usr/lib/libgcc_s.1.dylib", "/usr/lib/libiconv.2.dylib", "/usr/lib/libstdc++.6.dylib", "/var/mobile/Applications/00000000-0000-0000-0000-000000000000/subwaysurfers.app/subwaysurfers"]
+12-31 19:55:55.854  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x300493f0 (class NSNumber); continuing anyway.
+12-31 19:55:55.854  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049400 (class NSNumber); continuing anyway.
+12-31 19:55:55.854  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049410 (class NSNumber); continuing anyway.
+12-31 19:55:55.854  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_dictionary: Warning: -[NSMutableDictionary setValue:forKey:] called with non-string key 0x30049420 (class NSNumber); continuing anyway.
+12-31 19:55:55.964  6454  6483 I SDL/APP : subwaysurfers[0] -> registered mono modules 0xc0d050
+12-31 19:55:56.306  6454  6483 I SDL/APP : HyperHLE::libc::pthread::thread: First pthread_create (app spawned a worker thread via raw pthread) [this log will only be shown once]
+12-31 19:55:56.543  6454  6483 I SDL/APP : HyperHLE::gles: Creating an OpenGL ES 2.0 context:
+12-31 19:55:56.543  6454  6483 I SDL/APP : HyperHLE::gles: Trying: Native OpenGL ES 2.0
+12-31 19:55:56.543  6454  6483 D EGL_emulation: eglCreateContext: 0x707875257700: maj 3 min 0 rcv 3
+12-31 19:55:56.544  6454  6483 D EGL_emulation: eglMakeCurrent: 0x707875257700: ver 3 0 (tinfo 0x707875218360)
+12-31 19:55:56.545  6454  6483 I SDL/APP : HyperHLE::gles: => Success!
+12-31 19:55:56.553  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: Driver info: OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1) / Google (Google Inc.) / Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-31 19:55:56.553  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: fix_texture_min_filter: ON (after every level-0 texture upload, GL_TEXTURE_MIN_FILTER will be forced to GL_LINEAR if the guest never set it). This avoids flat-black/white-textured geometry on strict drivers (Mali, Adreno) for iOS games that don't ship mipmaps. Disable with --no-fix-texture-min-filter if a game genuinely needs mipmap minification.
+12-31 19:55:56.557  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: Warning: OpenGL ES 2.0 glGetError() returned 0x500 (subsequent repeats of the same code are silenced; rerun with --trace-gl-errors to identify the originating GL call)
+12-31 19:55:56.559  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext renderbufferStorage:0x8d41 fromDrawable:0x3047c3d0]
+12-31 19:55:56.560  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: RBSIZE-DIAG renderbufferStorage drawable=0x3047c3d0 -> 320x480 (contents_scale=1, scale_hack=1)
+12-31 19:55:56.566  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glViewport(0, 0, 320, 480) [this log will only be shown once]
+12-31 19:55:56.569  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x000084ff
+12-31 19:55:56.570  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x000084ff
+12-31 19:55:56.575  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexParameteri(target=0xde1, pname=0x2800, param=0x2600) [this log will only be shown once]
+12-31 19:55:56.576  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glTexImage2D(8x8, internalformat=0x1907, format=0x1907, type=0x8363) (app uploading texture data) [this log will only be shown once]
+12-31 19:55:56.577  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: forcing GL_TEXTURE_MIN_FILTER=GL_LINEAR after glTexImage2D(level=0) [this log will only be shown once]
+12-31 19:55:56.651  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First fix_texture_min_filter override: substituting guest's glTexParameter(GL_TEXTURE_MIN_FILTER, 0x2701) with 0x2601 (mipmap modes leave the texture incomplete on strict ES 1.1 drivers like Mali r32p1, which then samples them as black) [this log will only be shown once]
+12-31 19:55:56.756  6454  6483 D openal  : [ALSOFT] (II) Initializing library v1.22.2-a55c4b1 HEAD
+12-31 19:55:56.756  6454  6483 D openal  : [ALSOFT] (II) Supported backends: opensl, null, wave
+12-31 19:55:56.756  6454  6483 D openal  : [ALSOFT] (II) Loading config /etc/openal/alsoft.conf...
+12-31 19:55:56.756  6454  6483 D openal  : [ALSOFT] (II) Loading config /etc/xdg/alsoft.conf...
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Got binary: "/system/bin", "app_process64"
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Loading config /system/bin/alsoft.conf...
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key disable-cpu-exts not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Vendor ID: "AuthenticAMD"
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Name: "Android virtual processor"
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Extensions: +SSE +SSE2 +SSE3 +SSE4.1
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key rt-prio not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key rt-time-limit not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key game_compat/reverse-x not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key game_compat/reverse-y not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key game_compat/reverse-z not found
+12-31 19:55:56.757  6454  6483 D openal  : [ALSOFT] (II) Key game_compat/nfc-scale not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key resampler not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key uhj/decode-filter not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key uhj/filter not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key uhj/encode-filter not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key trap-al-error not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key trap-alc-error not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key reverb/boost not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key drivers not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Initialized backend "opensl"
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Added "opensl" for playback
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Added "opensl" for capture
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key excludefx not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Key default-reverb not found
+12-31 19:55:56.758  6454  6483 D openal  : [ALSOFT] (II) Opening default playback device
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Created device 0x707717019000, "OpenSL"
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key frequency not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key period_size not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key periods not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key sample-type not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key channels not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key ambi-format not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key hrtf not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Key stereo-encoding not found
+12-31 19:55:56.759  6454  6483 D openal  : [ALSOFT] (II) Pre-reset: Stereo, Float32, 48000hz, 960 / 2880 buffer
+12-31 19:55:56.760  6454  6483 D         : PlayerBase::PlayerBase()
+12-31 19:55:56.760  6454  6483 D         : TrackPlayerBase::TrackPlayerBase()
+12-31 19:55:56.760  6454  6483 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-31 19:55:56.764  6454  6483 W AudioTrack: createTrack_l(28791): AUDIO_OUTPUT_FLAG_FAST denied by server; frameCount 0 -> 2306
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Post-reset: Stereo, Int16, 48000hz, 960 / 2880 buffer
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Key stereo-mode not found
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Key cf_level not found
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Stereo rendering
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Channel config, Main: 3, Real: 2
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Allocating 5 channels, 20480 bytes
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Enabling single-band first-order ambisonic decoder
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Key sources not found
+12-31 19:55:56.764  6454  6483 D openal  : [ALSOFT] (II) Key sends not found
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Max sources: 256 (255 + 1), effect slots: 64, sends: 2
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Key dither not found
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Key dither-depth not found
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Dithering enabled (16-bit, 32768)
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Key output-limiter not found
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Output limiter enabled, -0.0005dB limit
+12-31 19:55:56.765  6454  6483 D openal  : [ALSOFT] (II) Fixed device latency: 1000000ns
+12-31 19:55:56.766  6454  6483 D openal  : [ALSOFT] (II) Post-start: Stereo, Int16, 48000hz, 960 / 2880 buffer
+12-31 19:55:56.766  6454  6499 W openal  : [ALSOFT] (WW) pthread_setschedparam failed: Operation not permitted (1)
+12-31 19:55:56.766  6454  6483 D openal  : [ALSOFT] (II) Increasing allocated voices to 256
+12-31 19:55:56.769  6454  6499 W openal  : [ALSOFT] (WW) Failed to load libdbus-1.so.3
+12-31 19:55:56.769  6454  6499 W openal  : [ALSOFT] (WW) D-Bus not available
+12-31 19:55:56.769  6454  6483 D openal  : [ALSOFT] (II) Key volume-adjust not found
+12-31 19:55:56.769  6454  6483 D openal  : [ALSOFT] (II) Created context 0x70787531e500
+12-31 19:55:56.769  6454  6483 I SDL/APP : HyperHLE::audio::openal: OpenAL backend initialized: device="OpenAL Soft" [this log will only be shown once]
+12-31 19:55:56.790  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_unit: AudioOutputUnitStart(0x304c9de0) callback_or_buses=true, render_thread_override=None [this log will only be shown once]
+12-31 19:55:56.790  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_unit: Audio Unit 0x304c9de0 rendering on guest thread 3
+12-31 19:55:56.794  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_unit: render_audio_unit: entering callback for the first time [this log will only be shown once]
+12-31 19:55:56.795  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_unit: RemoteIO: stopped source restarted (557 frames at 24000 Hz, 0 buffers remaining before refill) [this log will only be shown once]
+12-31 19:55:56.795  6454  6483 D openal  : [ALSOFT] (II) Increasing allocated voice properties to 32
+12-31 19:55:57.438  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_run_loop: Main run loop: now dispatching events, timers and composition [this log will only be shown once]
+12-31 19:55:57.439  6454  6483 D EGL_emulation: eglMakeCurrent: 0x707875256ee0: ver 3 0 (tinfo 0x707875218360)
+12-31 19:55:58.802  6454  6507 I SDL/APP : HyperHLE::gles::perf_overlay: GPU utilization is N/A: Android did not expose a readable supported GPU-load counter.
+12-31 19:55:58.790  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:87): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:55:59.858  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_timer: First NSTimer fired (run loop is delivering scheduled events) [this log will only be shown once]
+12-31 19:55:59.971  6454  6483 D EGL_emulation: eglMakeCurrent: 0x707875257700: ver 3 0 (tinfo 0x707875218360)
+12-31 19:56:04.295  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glCompressedTexImage2D(1024x1024, internalformat=0x8c00, image_size=524288) (app uploading PVRTC/compressed texture) [this log will only be shown once]
+12-31 19:56:05.735  6454  6483 I SDL/APP : HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoDelegate:". Returning 0x0.
+12-31 19:56:05.736  6454  6483 I SDL/APP : HyperHLE::objc::messages: Call to faked class "FlurryClips" (0xcc7284) class method "setVideoAdsEnabled:". Returning 0x0.
+12-31 19:56:05.746  6454  6483 I SDL/APP : HyperHLE::frameworks::foundation::ns_exception: NSSetUncaughtExceptionHandler: registered handler at 0x53ee00
+12-31 19:56:05.746  6454  6483 I SDL/APP : HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "startSession:". Returning 0x0.
+12-31 19:56:05.747  6454  6483 I SDL/APP : HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "setSessionReportsOnPauseEnabled:". Returning 0x0.
+12-31 19:56:05.999  6454  6483 I SDL/APP : subwaysurfers[0] UnityPurchaseHandler.setPurchaseCallbackGameobjectName
+12-31 19:56:05.999  6454  6483 I SDL/APP : HyperHLE::frameworks::store_kit::sk_payment_queue: SKPaymentQueue defaultQueue: singleton created
+12-31 19:56:06.008  6454  6483 I SDL/APP : subwaysurfers[0] UnityPurchaseHandler.setProductRequestCallbackGameobjectName
+12-31 19:56:06.342  6454  6483 I SDL/APP : HyperHLE::frameworks::game_kit::gk_local_player: GKLocalPlayer localPlayer: singleton created
+12-31 19:56:06.362  6454  6483 I SDL/APP : HyperHLE::objc::messages: Call to faked class "FlurryAnalytics" (0xcc6ce4) class method "logEvent:". Returning 0x0.
+12-31 19:56:06.771  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glScissor(0, 0, 320, 480) [this log will only be shown once]
+12-31 19:56:06.771  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClearColor(0.7372549, 0.9019608, 0.9647059, 1) [this log will only be shown once]
+12-31 19:56:06.772  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glClear(mask=0x4500) [this log will only be shown once]
+12-31 19:56:06.838  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::gles_guest: First glDrawElements(mode=0x4, count=6, type=0x1403) (app submitting first indexed draw) [this log will only be shown once]
+12-31 19:56:07.912  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+12-31 19:56:08.889  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] first call (app reached first frame) [this log will only be shown once]
+12-31 19:56:08.889  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL event polling first reached on guest thread 0
+12-31 19:56:08.890  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL presenter: fullscreen layer 0x3047c3d0 will be presented via GPU copy (direct) (present_mode=Auto, translator=false, native_es1=false, es2=true) [this log will only be shown once]
+12-31 19:56:08.890  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL presenter: invalidated cached GL objects after EAGL context switch
+12-31 19:56:08.891  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:08.891  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:08.925  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: GLES2 presenter: no suitable guest FBO is bound; using cached source FBO fallback
+12-31 19:56:08.932  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: GLES2 presenter: cached FBO and glCopyTexSubImage2D fast path
+12-31 19:56:08.935  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:09.045  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:09.060  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:88): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:09.262  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 9404 ms, of which the emulator thread was running for 7643 ms (core 0).
+12-31 19:56:09.297  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:09.306  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:09.306  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:10.552  6454  6483 I SDL/APP : HyperHLE::frameworks::store_kit::sk_product: SKProductsRequest: no App Store; reporting failure.
+12-31 19:56:10.554  6454  6483 I SDL/APP : subwaysurfers[0] ProductRequest failed: Error Domain=SKErrorDomain Code=0
+12-31 19:56:10.558  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:10.563  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:10.563  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:10.567  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: EAGL presenter: GPU present path verified on this driver (window shows the rendered frame; 3 frame(s) checked, 0 looked black).
+12-31 19:56:10.570  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:89): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:10.574  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 1257 ms, of which the emulator thread was running for 716 ms (core 1).
+12-31 19:56:11.242  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.242  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.251  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 678 ms, of which the emulator thread was running for 525 ms (core 0).
+12-31 19:56:11.305  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.393  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:11.394  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.449  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.449  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.499  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.499  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.548  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 10 reached (render loop is alive)
+12-31 19:56:11.549  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.550  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.592  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.592  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.620  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:90): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:11.646  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.746  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:11.747  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.824  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:11.971  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:11.972  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.021  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.021  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.105  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.105  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.147  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.325  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:12.325  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.373  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.373  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.421  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.421  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.460  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.460  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.522  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.582  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:12.582  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.649  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.649  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.640  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:91): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:12.703  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.749  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:12.749  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:12.804  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.009  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:13.009  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.055  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.055  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.111  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.416  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 14 lines
+12-31 19:56:13.416  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.464  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.464  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.521  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.559  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:13.559  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.603  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.690  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:13.691  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.700  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:92): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:13.731  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.819  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:13.819  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.889  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.889  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.917  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 60 reached (render loop is alive)
+12-31 19:56:13.935  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:13.977  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:13.977  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.019  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.236  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:14.236  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.282  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.282  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.328  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.368  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:14.368  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.404  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.610  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:14.610  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.653  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.653  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.696  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.696  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.690  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:93): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:14.743  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.744  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.783  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.784  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.823  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.823  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:14.879  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.126  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:15.127  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.175  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.176  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.235  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.235  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.284  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.372  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:15.372  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.413  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.544  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:15.544  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.590  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.590  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.621  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.621  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.668  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.740  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:15.740  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.740  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:94): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:15.795  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.860  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:15.860  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:15.942  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.112  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:16.112  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.156  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.156  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.206  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.206  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.249  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.249  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.312  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.312  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.354  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.541  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:16.541  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.598  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.598  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.641  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.772  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:16.772  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.770  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:95): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:16.820  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.820  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.863  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.908  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:16.908  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.954  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.954  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:16.990  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.156  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:17.156  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.194  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.233  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:17.233  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.278  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.278  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.323  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.323  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.355  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.355  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.407  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.407  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.442  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.789  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 16 lines
+12-31 19:56:17.790  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.847  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.848  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.890  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:96): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:17.901  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.901  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:17.959  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.062  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:18.062  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.112  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.112  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.171  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.171  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.216  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.263  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:18.263  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.307  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.449  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:18.449  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.504  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.504  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.542  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.543  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.630  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.630  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.706  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.750  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:18.750  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.794  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.794  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.838  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.838  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.840  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:97): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:18.894  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.894  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:18.945  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.131  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:19.132  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.174  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.216  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:19.216  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.259  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.259  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.292  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.292  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.370  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.459  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:19.459  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.504  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.536  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:19.536  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.597  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.738  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:19.738  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.791  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.791  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.820  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:98): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:19.891  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.892  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.944  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.944  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.998  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:19.999  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.052  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.053  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.216  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 5 lines
+12-31 19:56:20.216  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.267  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.268  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.314  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.400  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:20.401  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.450  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.450  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.494  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.495  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.535  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.724  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:20.724  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.760  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.760  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.816  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.817  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.810  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:99): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:20.861  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:20.951  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:20.951  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.100  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:21.100  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.162  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.162  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.198  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.371  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:21.371  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.416  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.416  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.464  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.736  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:21.736  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.805  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.805  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.847  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.847  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.850  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:100): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:21.903  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:21.964  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:21.965  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.055  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.094  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:22.094  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.155  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.155  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.200  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.200  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.244  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.244  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.287  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.287  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.339  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.339  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.390  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.390  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.456  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.503  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:22.503  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.559  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.755  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:22.755  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.799  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.800  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.850  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.850  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.850  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:101): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:22.897  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.897  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.966  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:22.967  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.024  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.024  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.070  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.070  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.128  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.239  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:23.239  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.295  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.295  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.336  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.336  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.381  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.381  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.432  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.520  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:23.520  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.564  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.564  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.616  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.616  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.678  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.678  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.727  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.861  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:23.861  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.860  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:102): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:23.907  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.907  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:23.946  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.126  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:24.126  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.186  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.187  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.239  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.287  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:24.287  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.330  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.427  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:24.427  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.483  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.483  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.525  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.707  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:24.707  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.751  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.751  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.798  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.886  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:24.886  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.880  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:103): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:24.926  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.926  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.976  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:24.976  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.017  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.017  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.070  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.070  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.114  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.162  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:25.164  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.207  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.207  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.247  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.290  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:25.291  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.336  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.425  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:25.425  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.477  6454  6483 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+12-31 19:56:25.478  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.478  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.526  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.526  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.573  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.573  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.614  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.763  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:25.763  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.809  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.809  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.853  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.853  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.897  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.898  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.942  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.942  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:25.940  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:104): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:25.990  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.035  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:26.035  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.080  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.080  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.117  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.117  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.174  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.174  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.211  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.211  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.261  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.261  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.301  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.301  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.358  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.475  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:26.475  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.532  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.584  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:26.585  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.662  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.663  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.710  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.753  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:26.753  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.798  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.800  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.850  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.850  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.903  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.903  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.920  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:105): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:26.948  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.948  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.990  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:26.991  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.032  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.160  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:27.160  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.205  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.243  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:27.243  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.284  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.322  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:27.322  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.346  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.485  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:27.485  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.522  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.522  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.563  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.563  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.599  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.600  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.641  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.680  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:27.681  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.721  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.840  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:27.840  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.877  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.877  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.916  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.916  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.920  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:106): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:27.963  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:27.963  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.017  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.017  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.062  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.062  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.132  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.179  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:28.179  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.245  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.328  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:28.328  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.378  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.379  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.420  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.421  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.460  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.460  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.518  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.615  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:28.615  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.663  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.663  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.716  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.757  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:28.757  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.801  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.802  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.852  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.852  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.896  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.942  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:28.942  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:28.950  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:107): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:29.006  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.007  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.066  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.066  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.112  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.201  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:29.201  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.245  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.245  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.278  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.278  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.325  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.325  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.370  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.470  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:29.470  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.533  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 35 ms (core 0).
+12-31 19:56:29.566  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.616  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:29.616  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.665  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.665  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.706  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.745  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:29.746  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.790  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.790  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.814  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.873  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:29.873  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.915  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.915  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.944  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:29.945  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.000  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:108): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:30.066  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.152  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:30.152  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.194  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.195  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.241  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.241  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.283  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.283  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.326  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.326  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.371  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.371  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.407  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.408  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.454  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.454  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.496  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.600  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:30.600  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.641  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.641  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.667  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.667  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.708  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.805  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:30.805  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.849  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.849  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.888  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.888  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.925  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.925  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.954  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:30.994  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:30.994  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.032  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.032  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.079  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.079  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.100  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:109): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:31.119  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.119  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.161  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.209  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:31.209  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.257  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.296  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:31.297  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.343  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.343  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.387  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.387  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.413  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.413  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.467  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.467  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.507  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.507  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.539  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.539  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.600  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.600  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.661  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.661  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.716  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.716  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.754  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.754  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.792  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.792  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.826  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.826  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.889  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.934  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:31.934  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.969  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:31.969  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.008  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.070  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:110): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:32.115  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.279  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:32.279  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.316  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.316  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.357  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.357  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.401  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.446  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:32.446  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.492  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.492  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.541  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.542  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.588  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.588  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.636  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.805  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:32.805  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.831  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.839  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.890  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.890  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.926  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:32.968  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:32.969  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.013  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.013  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.056  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.056  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.098  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.098  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.110  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:111): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:33.153  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.153  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.192  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.192  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.235  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.235  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.272  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.272  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.297  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.297  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.352  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.352  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.391  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.469  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:33.469  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.507  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.507  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.530  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.530  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.584  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.585  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.624  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.676  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:33.676  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.719  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.720  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.759  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.759  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.800  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.801  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.840  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 1 line
+12-31 19:56:33.840  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.871  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.922  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:33.922  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.961  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:33.961  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.000  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.000  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.036  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.117  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:34.117  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.154  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.154  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.197  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.197  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.210  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:112): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:34.236  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.321  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:34.321  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.371  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.371  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.391  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.391  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.434  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.555  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:34.555  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.581  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.581  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.636  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.636  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.662  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.723  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:34.723  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.767  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.767  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.827  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.827  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.884  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.884  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.925  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.925  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.968  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.968  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.996  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:34.996  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.075  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.122  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:35.123  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.120  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:113): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:35.170  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.170  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.209  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.209  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.253  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.302  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:35.303  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.386  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.386  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.430  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.430  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.472  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.496  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:35.497  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.554  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.554  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.587  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.587  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.654  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.654  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:35.704  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.168  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 20 lines
+12-31 19:56:36.169  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.170  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:114): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:36.230  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.443  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:36.443  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.489  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.489  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.516  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.516  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.575  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.807  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:36.807  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.868  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.910  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:36.910  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.952  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:36.952  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.000  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.000  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.041  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.041  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.083  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.084  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.140  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.326  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:37.326  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.230  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:118): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:37.368  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.415  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:37.415  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.464  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.770  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:37.770  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.812  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.952  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:37.952  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:37.994  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.233  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:38.233  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.240  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:119): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:38.282  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.282  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.333  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.459  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:38.459  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.498  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.499  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.540  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.799  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:38.800  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:38.831  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.057  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:39.057  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.101  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.101  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.155  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.155  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.166  6454  6483 I SDL/APP : HyperHLE::perf_hints::android: 21.5 FPS, 33.3 ms emulator thread CPU time per frame, longest frame 89 ms (core 0).
+12-31 19:56:39.199  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.245  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:39.245  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.240  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:120): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:39.279  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.279  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.327  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.327  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.370  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.370  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.409  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.497  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:39.498  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.538  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.538  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.576  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.648  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:39.649  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.711  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.930  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:39.931  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:39.977  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:40.259  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 14 lines
+12-31 19:56:40.259  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:40.260  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:121): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:40.297  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:40.514  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:40.514  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:40.569  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:40.974  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 20 lines
+12-31 19:56:40.974  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.010  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.012  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.235  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:41.236  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.263  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.263  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.270  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:122): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:41.314  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.940  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 32 lines
+12-31 19:56:41.940  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:41.981  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.079  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:42.079  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.137  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.310  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:42.310  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.310  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:123): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:42.357  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.574  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:42.574  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.616  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.616  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.665  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.666  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.716  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.717  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.769  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.769  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:42.811  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.074  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:43.074  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.099  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.151  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:43.151  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.212  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.333  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:43.333  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.330  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:124): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:43.378  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.463  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:43.463  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.504  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.717  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:43.717  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:43.757  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.086  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 16 lines
+12-31 19:56:44.086  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.132  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.317  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:44.317  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.360  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:125): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:44.365  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.595  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:44.595  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:44.637  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.135  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 24 lines
+12-31 19:56:45.135  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.178  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.178  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.234  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.234  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.291  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.291  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.347  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.390  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:45.390  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.390  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:126): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:45.434  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.434  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.480  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.867  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 16 lines
+12-31 19:56:45.867  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.912  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.912  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.957  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:45.998  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:45.998  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.037  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.037  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.076  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.076  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.116  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.475  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 16 lines
+12-31 19:56:46.475  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.420  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:130): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:46.524  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.569  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 3 lines
+12-31 19:56:46.607  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.608  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.776  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 7 lines
+12-31 19:56:46.776  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:46.818  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.031  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:47.031  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.078  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.118  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:47.118  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.164  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.165  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.209  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.209  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.253  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.441  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:47.441  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.440  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:131): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:47.485  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.672  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:47.672  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:47.727  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.000  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:48.000  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.045  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.448  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 20 lines
+12-31 19:56:48.449  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.440  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:132): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:48.500  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.725  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:48.725  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:48.765  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:49.284  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 26 lines
+12-31 19:56:49.284  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:49.325  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:49.456  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:49.456  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:49.450  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:133): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:49.498  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:50.418  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 44 lines
+12-31 19:56:50.418  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:50.460  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:134): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:50.467  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:50.657  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:50.657  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:50.698  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.062  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 18 lines
+12-31 19:56:51.062  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.100  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.331  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 12 lines
+12-31 19:56:51.331  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.385  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.510  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 6 lines
+12-31 19:56:51.510  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:51.510  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:135): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:51.552  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.124  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 28 lines
+12-31 19:56:52.124  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.171  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.218  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:52.218  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.259  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.417  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:52.417  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.466  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.513  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 2 lines
+12-31 19:56:52.514  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:52.510  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:136): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:52.561  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.492  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 44 lines
+12-31 19:56:53.492  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.537  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.537  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.530  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:137): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:53.580  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.890  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 16 lines
+12-31 19:56:53.890  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:53.928  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.064  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 8 lines
+12-31 19:56:54.064  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.119  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.179  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 4 lines
+12-31 19:56:54.179  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.224  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.573  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 18 lines
+12-31 19:56:54.573  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:54.570  6454  6454 W HyperHLE-GPU-me: type=1400 audit(0.0:138): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 19:56:54.620  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:55.303  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 36 lines
+12-31 19:56:55.303  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:55.337  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:55.514  6454  6483 I chatty  : uid=10146(org.hyperhle.reborn.unofficial) SDLThread identical 10 lines
+12-31 19:56:55.514  6454  6483 E eglCodecCommon: glUtilsParamSize: unknow param 0x00008caa
+12-31 19:56:56.108  6454  6483 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_queue: AudioQueueNewOutput(format=AudioStreamBasicDescription { sample_rate: 44100.0, format_id: "'.mp3'", format_flags: [], bytes_per_packet: 0, frames_per_packet: 1152, bytes_per_frame: 0, channels_per_frame: 2, bits_per_channel: 0 })
+12-31 19:57:01.602  6454  6483 E libEGL  : called unimplemented OpenGL ES API
