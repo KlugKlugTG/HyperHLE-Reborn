@@ -276,17 +276,17 @@ jobs:
               | tail -400 | cut -c 1-600 > "$RESULT_DIR/$1-logcat.txt" || true
           }
           adb shell settings put secure immersive_mode_confirmations confirmed
-          run probe
-          sleep 12; shot probe-1
-          sleep 12; shot probe-2
-          sleep 12; shot probe-3
-          sleep 15; shot probe-4
-          log probe
           run subway
           sleep 60; shot subway-1
-          adb shell input tap 135 820; sleep 8; shot subway-2
-          adb shell input tap 270 298; sleep 12; shot subway-3
-          sleep 12; shot subway-4
+          tap() { adb shell input tap "$1" "$2"; sleep "$3"; shot "$4"; }
+          tap 270 535 6 subway-2
+          tap 135 820 8 subway-3
+          tap 270 298 25 subway-4
+          tap 270 430 4 subway-5
+          adb shell input text player1; sleep 3; shot subway-6
+          adb shell input keyevent 111; sleep 3
+          tap 27 97 6 subway-7
+          tap 270 298 15 subway-8
           log subway
           adb shell am force-stop "$package" || true
           adb emu kill || true
