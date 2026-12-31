@@ -1011,9 +1011,15 @@ impl Store {
              FROM games g ORDER BY g.last_played DESC, g.rowid DESC",
         )?;
         let rows = statement.query_map([self.profile], |row| {
+            let game: String = row.get(0)?;
+            // Other devices only tell the identifier.
+            let name = match super::metadata::game_name(&game) {
+                Some(name) => name.to_string(),
+                None => row.get(1)?,
+            };
             Ok(GameSummary {
-                game: row.get(0)?,
-                name: row.get(1)?,
+                game,
+                name,
                 version: row.get(2)?,
                 first_played: row.get(3)?,
                 last_played: row.get(4)?,
@@ -1621,6 +1627,18 @@ mod tests {
             assert_eq!(store.pending_count().unwrap(), 0);
             assert_eq!(store.history(None, 99).unwrap().len(), 5);
         }
+    }
+
+    #[test]
+    fn games_from_other_devices_have_names() {
+        let mut store = Store::in_memory().unwrap();
+        let mut event = progress_event(60.0, 100);
+        event.kind = "session".to_string();
+        event.provider = String::new();
+        event.subject = String::new();
+        event.game = "com.kiloo.subwaysurfers".to_string();
+        store.merge_event(&event).unwrap();
+        assert_eq!(store.games().unwrap()[0].name, "Subway Surfers");
     }
 
     #[test]
