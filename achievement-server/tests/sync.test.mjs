@@ -57,6 +57,37 @@ test("two devices", async () => {
     assert.deepEqual([shown.percent, shown.unlocked_at], [100, time - 20]);
 });
 
+test("names from the players' devices", async () => {
+    const [alice, bob] = [await server.person(), await server.person()];
+    const game = "com.example.unknown";
+    const path = `/games/${game}/names`;
+    const entry = { provider: "game_center", id: "one", locked_text: "", unlocked_text: "Did it" };
+    const names = (title, name) => ({
+        name,
+        achievements: [{ ...entry, title, hidden: false }, { ...entry, id: "two", title, hidden: false }],
+        leaderboards: [],
+    });
+    await alice.sync([event("progress", { game, subject: "one", value: 100 })]);
+    const shown = async () => {
+        const data = await alice.get(`/games/${game}`);
+        return [data.name, data.achievements.map((one) => [one.id, one.title])];
+    };
+    assert.deepEqual(await shown(), [game, [["one", ""]]]);
+    // Not someone who doesn't have the game.
+    assert.deepEqual(await bob.post(path, names("Wrong", "Wrong")), { accepted: false });
+    assert.deepEqual(await alice.post(path, names("First", "The Game")), { accepted: true });
+    assert.deepEqual(await shown(), ["The Game", [["one", "First"]]]);
+    // What is there stays.
+    await alice.post(path, names("Other", "Other"));
+    assert.deepEqual(await shown(), ["The Game", [["one", "First"]]]);
+    await alice.post(path, names("x".repeat(201), "Other"), { status: 400 });
+    // Known games get their name from the list.
+    const known = "com.imangi.templerun";
+    await alice.sync([event("session", { game: known, subject: "", value: 60 })]);
+    await server.cron(1);
+    assert.equal((await alice.get(`/games/${known}`)).name, "Temple Run");
+});
+
 test("pages", async () => {
     const alice = await server.person();
     const events = Array.from({ length: 201 }, (_, n) => event("session", { value: n }));

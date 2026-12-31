@@ -1,4 +1,4 @@
-name: Temporary WebView check
+name: Temporary photo check
 
 # Runs the Android build of HyperHLE in a real Android emulator and starts a
 # game inside it, so "does it launch on Android?" is answered by CI rather than
@@ -18,12 +18,12 @@ permissions:
   actions: read
 
 concurrency:
-  group: webview-check-${{ github.ref }}
+  group: photo-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   CFLAGS: -std=gnu17
-  RESULT_DIR: webview-results
+  RESULT_DIR: photo-results
 
 jobs:
   emulator:
@@ -197,12 +197,23 @@ jobs:
           ls -la HyperHLE-emulator.apk
           unzip -l HyperHLE-emulator.apk | grep -E 'lib/' | head -20 | tee -a "$RESULT_DIR/build.txt"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Start the test server
+        run: |
+          (cd achievement-server && npm ci)
+          nohup node photo-check/server.mjs "$RUNNER_TEMP/tok.json" > server.log 2>&1 &
+          for _ in $(seq 60); do test -e "$RUNNER_TEMP/tok.json" && break; sleep 1; done
+          curl -s localhost:8788/state
+
       - name: Download the game
         run: |
           set -euo pipefail
           mkdir -p game
           curl -fLSs --retry 4 --retry-delay 5 --connect-timeout 30 --max-time 1800 \
-            "https://archive.org/download/ios3-5iap/02%20Subway%20Surfers%201.4.0%20Halloween%20Standard.ipa" \
+            "https://archive.org/download/94iOSApps/iOS%20Apps%20IPAs/usenet/Fruit_Ninja-1.3-artypig78.ipa" \
             -o game/game.ipa
           ls -la game/game.ipa
 
@@ -261,41 +272,57 @@ jobs:
           # Install the game where the library looks for it: that is
           # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
           # this path. `adb push` creates the directory on the device.
-          adb shell settings put secure show_ime_with_hard_keyboard 1 || true
-          adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
           files=/sdcard/Android/data/"$package"/files
-          adb push webview-check/probe.ipa "$files"/HyperHLE_apps/probe.ipa
-          adb push game/game.ipa "$files"/HyperHLE_apps/subway.ipa
-          run() {
-            adb shell am force-stop "$package" || true
-            echo "$1.ipa" > auto-launch.txt
-            adb push auto-launch.txt "$files"/HyperHLE_auto_launch.txt
-            adb logcat -c || true
-            adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
-          }
-          adb shell settings put global window_animation_scale 0 || true
+          adb shell mkdir -p "$files"/HyperHLE_apps
+          adb push game/game.ipa "$files"/HyperHLE_apps/fruit.ipa
+          convert -size 4000x3000 plasma:red-blue photo.jpg
+          adb push photo.jpg /sdcard/Pictures/photo.jpg
+          adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+            -d file:///sdcard/Pictures/photo.jpg
+          echo fruit.ipa > auto-launch.txt
+          adb push auto-launch.txt "$files"/HyperHLE_auto_launch.txt
           shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }
-          log() {
-            adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/$1-log.txt" || true
-            tail -c 150000 "$RESULT_DIR/$1-log.txt" > t && mv t "$RESULT_DIR/$1-log.txt" || true
-            adb logcat -d | grep -aE "PROBE|UIWebView|chromium|WebView|AndroidRuntime|FATAL" \
-              | tail -400 | cut -c 1-600 > "$RESULT_DIR/$1-logcat.txt" || true
-          }
-          adb shell settings put secure immersive_mode_confirmations confirmed || true
-          run subway
-          sleep 60; shot subway-1
           tap() { adb shell input tap "$1" "$2"; sleep "$3"; shot "$4"; }
-          tap 270 535 6 subway-2
-          tap 270 750 6 subway-2b
-          tap 135 820 8 subway-3
-          tap 270 298 25 subway-4
-          tap 270 430 4 subway-5
-          adb shell input text player1; sleep 3; shot subway-6
-          adb shell input keyevent 111; sleep 3
-          tap 27 97 6 subway-7
-          tap 270 298 20 subway-8
-          tap 27 97 6 subway-9
-          log subway
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
+          adb shell am force-stop "$package"
+          adb shell am start -n "$package/$activity"
+          sleep 45; shot 01-first
+          adb shell am force-stop "$package"; sleep 2
+          adb shell ls -la "$files" > "$RESULT_DIR/files.txt"
+          db=$(adb shell ls "$files" | tr -d '\r' | grep -i achievements | grep sqlite | head -1)
+          mkdir -p db
+          for end in "" -wal -shm; do adb pull "$files/$db$end" "db/$db$end" || true; done
+          python3 photo-check/sign_in.py "db/$db" "$RUNNER_TEMP/tok.json" http://10.0.2.2:8788
+          adb shell rm -f "$files/$db-wal" "$files/$db-shm"
+          adb push "db/$db" "$files/$db"
+          adb logcat -c || true
+          adb shell am start -n "$package/$activity"
+          sleep 45; shot 02-game
+          curl -s localhost:8788/bob
+          n=$(grep -c "POST /v1/presence" server.log || true)
+          for _ in $(seq 80); do
+            [ "$(grep -c "POST /v1/presence" server.log)" -gt "$n" ] && break
+            sleep 1
+          done
+          sleep 3; shot 03-banner
+          tap 750 480 5 04-post
+          tap 350 510 5 05-posts
+          tap 855 40 4 06-write
+          tap 300 130 2 07-title
+          adb shell input text Phone; sleep 2; shot 08-title
+          tap 150 445 3 09-photo
+          tap 480 395 8 10-picker
+          adb shell uiautomator dump /sdcard/ui.xml || true
+          adb pull /sdcard/ui.xml "$RESULT_DIR/ui.xml" || true
+          at=$(python3 photo-check/find.py "$RESULT_DIR/ui.xml" || echo "270 400")
+          tap $at 8 11-chosen
+          tap 865 40 20 12-sent
+          curl -s localhost:8788/state | tee "$RESULT_DIR/state.txt"
+          cp server.log "$RESULT_DIR/server.log"
+          adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/log.txt" || true
+          grep -a "Achiev" "$RESULT_DIR/log.txt" > t || true; mv t "$RESULT_DIR/log.txt"
+          adb logcat -d | grep -aE "HyperHLE|touchHLE|AndroidRuntime|FATAL" | grep -av "OpenGL" \
+            | tail -150 | cut -c 1-400 > "$RESULT_DIR/logcat.txt" || true
           adb shell am force-stop "$package" || true
           adb emu kill || true
 
@@ -306,5 +333,5 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add -f "$RESULT_DIR"
-          git commit -qm "Temporary WebView results [skip ci]"
+          git commit -qm "Temporary photo results [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"

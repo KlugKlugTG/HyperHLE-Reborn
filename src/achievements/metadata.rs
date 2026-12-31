@@ -41,6 +41,248 @@ pub fn from_bundle(env: &Environment) -> Option<Definitions> {
     Some(definitions)
 }
 
+/// The names of games in the community's database that have no file there.
+/// Under its icon, a game often has only a short form.
+pub fn game_name(game: &str) -> Option<&'static str> {
+    static NAMES: std::sync::OnceLock<HashMap<String, String>> = std::sync::OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        serde_json::from_str(include_str!("../../achievement-database/names.json")).unwrap()
+    });
+    names.get(game).map(String::as_str)
+}
+
+/// Something to read for an achievement or a leaderboard without a title. The
+/// services only told titles to the game, but most identifiers have words.
+pub fn readable(id: &str) -> String {
+    // "com.example.game.first_win", or "com.example.game.level.05"
+    let mut start = id.len();
+    for (at, _) in id.rmatch_indices('.').chain([(0, "")]) {
+        start = if at == 0 { 0 } else { at + 1 };
+        if id[start..].contains(char::is_alphabetic) {
+            break;
+        }
+    }
+    let part = &id[start..];
+    let mut words: Vec<String> = Vec::new();
+    for piece in part.split(|c: char| !c.is_alphanumeric()) {
+        let mut word = String::new();
+        let mut letters = piece.chars().peekable();
+        while let Some(letter) = letters.next() {
+            let before = word.chars().last();
+            let is_last = letters.peek().is_none();
+            let next_is_small = letters.peek().is_some_and(|next| next.is_lowercase());
+            let is_new = before.is_some_and(|before| {
+                // "goodEye", "ABird" and "coins1000"
+                (before.is_lowercase() && letter.is_uppercase() && !is_last)
+                    || (before.is_uppercase() && letter.is_uppercase() && next_is_small)
+                    || (before.is_alphabetic() && letter.is_ascii_digit())
+            });
+            if is_new {
+                words.push(std::mem::take(&mut word));
+            }
+            word.push(letter);
+        }
+        if !word.is_empty() {
+            words.push(word);
+        }
+    }
+    // These say what it is, and that is known.
+    const KINDS: &[&str] = &["achievement", "achievements", "ach", "leaderboard", "lb"];
+    let is_kind = |word: &String| KINDS.contains(&word.to_lowercase().as_str());
+    let is_word = |word: &String| word.contains(char::is_alphabetic);
+    if words.iter().any(|word| is_word(word) && !is_kind(word)) {
+        words.retain(|word| !is_kind(word));
+    }
+    let mut text = words.join(" ");
+    // "THINK_INSIDE_THE_BOX"
+    if words.len() > 1 && !text.contains(char::is_lowercase) {
+        text = text.to_lowercase();
+    }
+    if !text.chars().any(char::is_alphabetic) {
+        return format!("#{id}");
+    }
+    let mut letters = text.chars();
+    let first = letters.next().unwrap();
+    first.to_uppercase().chain(letters).collect()
+}
+
+/// The title, or what can be read instead.
+pub fn title_or_id(title: &str, id: &str) -> String {
+    match title {
+        "" => readable(id),
+        title => title.to_string(),
+    }
+}
+
+/// Files that can have the titles aren't larger.
+const MOST_BYTES: usize = 2 * 1024 * 1024;
+
+/// Many games have a list of their achievements for a page of their own, for
+/// example <https://github.com/mariotaku/FruitNinja>. There is no common
+/// format, but the entries have the identifier and the title side by side.
+/// They are only used for what the game reports with that identifier.
+pub fn titles_in_files(env: &Environment) -> HashMap<String, Definition> {
+    let mut titles = HashMap::new();
+    let bundle = env.bundle.bundle_path();
+    let Ok(mut files) = env.fs.enumerate_recursive(&bundle) else {
+        return titles;
+    };
+    // The game's own language comes before translations.
+    files.sort_by_key(|path| (path.as_str().contains(".lproj/"), path.as_str().to_string()));
+    for path in files {
+        let name = path.as_str().rsplit('/').next().unwrap().to_lowercase();
+        let is_other = path.as_str().contains(".lproj/") && !path.as_str().contains("/en.lproj/");
+        if !name.contains("achiev") || is_other {
+            continue;
+        }
+        let is_known = [".plist", ".json", ".xml"]
+            .iter()
+            .any(|end| name.ends_with(end));
+        if !is_known || !env.fs.is_file(&path) {
+            continue;
+        }
+        let Ok(bytes) = env.fs.read(&path) else {
+            continue;
+        };
+        if bytes.len() <= MOST_BYTES {
+            find_titles(&bytes, &mut titles);
+        }
+    }
+    if !titles.is_empty() {
+        log!(
+            "Achievements: the game's files have {} titles.",
+            titles.len()
+        );
+    }
+    titles
+}
+
+fn find_titles(bytes: &[u8], titles: &mut HashMap<String, Definition>) {
+    if let Ok(value) = plist::Value::from_reader(std::io::Cursor::new(bytes)) {
+        if let Ok(value) = serde_json::to_value(&value) {
+            return find_in_value(None, &value, titles);
+        }
+    }
+    if let Ok(value) = serde_json::from_slice::<Value>(bytes) {
+        return find_in_value(None, &value, titles);
+    }
+    let text = String::from_utf8_lossy(bytes);
+    let mut reader = quick_xml::Reader::from_str(&text);
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(element) | Event::Empty(element)) => {
+                let fields: Vec<(String, String)> = element
+                    .attributes()
+                    .flatten()
+                    .filter_map(|attribute| {
+                        let name = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
+                        Some((name, attribute.unescape_value().ok()?.into_owned()))
+                    })
+                    .collect();
+                add_title(None, &fields, titles);
+            }
+            Ok(Event::Eof) | Err(_) => return,
+            Ok(_) => (),
+        }
+    }
+}
+
+fn find_in_value(key: Option<&str>, value: &Value, titles: &mut HashMap<String, Definition>) {
+    match value {
+        Value::Array(entries) => {
+            for entry in entries {
+                find_in_value(None, entry, titles);
+            }
+        }
+        Value::Object(entries) => {
+            let fields: Vec<(String, String)> = entries
+                .iter()
+                .filter_map(|(name, value)| {
+                    let text = match value {
+                        Value::String(text) => text.clone(),
+                        Value::Number(number) => number.to_string(),
+                        _ => return None,
+                    };
+                    Some((name.clone(), text))
+                })
+                .collect();
+            add_title(key, &fields, titles);
+            for (name, value) in entries {
+                find_in_value(Some(name), value, titles);
+            }
+        }
+        _ => (),
+    }
+}
+
+/// `key` is the name of the entry itself, which can also be the identifier.
+fn add_title(
+    key: Option<&str>,
+    fields: &[(String, String)],
+    titles: &mut HashMap<String, Definition>,
+) {
+    let get = |names: &[&str]| {
+        names.iter().find_map(|name| {
+            let field = fields
+                .iter()
+                .find(|(field, _)| field.to_lowercase().replace(['_', '-'], "") == *name);
+            field
+                .map(|(_, text)| text.trim())
+                .filter(|text| !text.is_empty())
+        })
+    };
+    // Not the name of a picture, or of a text that is elsewhere.
+    let is_text = |text: &&str| {
+        text.len() <= 200
+            && text.chars().any(char::is_alphabetic)
+            && !text.contains('_')
+            && !text.contains(".png")
+    };
+    let title = [
+        "title",
+        "achievementtitle",
+        "displayname",
+        "achievementname",
+        "name",
+    ]
+    .iter()
+    .find_map(|name| get(&[name]).filter(is_text));
+    let Some(title) = title else {
+        return;
+    };
+    let both = get(&["description", "desc"]).filter(is_text);
+    let locked = get(&[
+        "unachieveddescription",
+        "preearneddescription",
+        "lockeddescription",
+    ]);
+    let unlocked = get(&[
+        "achieveddescription",
+        "earneddescription",
+        "unlockeddescription",
+    ]);
+    let text = |own: Option<&str>| own.filter(is_text).or(both).unwrap_or_default().to_string();
+    let ids = [
+        "id",
+        "identifier",
+        "achievementid",
+        "achievementidentifier",
+        "gamecenterid",
+        "gcid",
+        "openfeintid",
+        "ofid",
+        "crystalid",
+    ];
+    for id in ids.iter().filter_map(|name| get(&[name])).chain(key) {
+        titles.entry(id.to_string()).or_insert_with(|| Definition {
+            locked_text: text(locked),
+            unlocked_text: text(unlocked),
+            // Points aren't always the service's, so they stay unknown.
+            ..Definition::new(id, title, Source::Bundle)
+        });
+    }
+}
+
 /// The names of elements are written with "_" or, by older versions, "-".
 fn parse_openfeint(xml: &str) -> Definitions {
     let mut result = Definitions::default();
@@ -258,6 +500,65 @@ mod tests {
         assert_eq!(first.locked_text, "It's easy");
         // Broken files don't stop the game.
         assert_eq!(parse_openfeint("<a><b></a>").0.len(), 0);
+    }
+
+    #[test]
+    fn finds_titles_in_files_of_games() {
+        let find = |text: &str| {
+            let mut titles = HashMap::new();
+            find_titles(text.as_bytes(), &mut titles);
+            titles
+        };
+        let titles = find(
+            "<?xml version=\"1.0\"?><list version=\"1\"><achievement type=\"SCORE\"
+             name=\"FRUIT &amp; NINJA\" id=\"261454\" score=\"10\"/>
+             <achievement name=\"icon_1.png\" id=\"2\"/></list>",
+        );
+        assert_eq!(titles["261454"].title, "FRUIT & NINJA");
+        assert_eq!(titles.len(), 1);
+        let titles = find(
+            "<plist version=\"1.0\"><dict><key>g.one</key><dict><key>title</key>
+             <string>One</string><key>achievedDescription</key><string>Did it</string>
+             <key>unachievedDescription</key><string>Do it</string></dict></dict></plist>",
+        );
+        let one = &titles["g.one"];
+        assert_eq!((one.title.as_str(), one.points), ("One", 0));
+        assert_eq!(
+            (one.locked_text.as_str(), one.unlocked_text.as_str()),
+            ("Do it", "Did it")
+        );
+        let titles = find(r#"{"all": [{"gc_id": "a", "of-id": 7, "name": "A", "desc": "B"}]}"#);
+        assert_eq!(
+            (titles["a"].title.as_str(), titles["7"].locked_text.as_str()),
+            ("A", "B")
+        );
+        assert!(find("not a list").is_empty());
+    }
+
+    #[test]
+    fn identifiers_become_readable() {
+        for (id, text) in [
+            ("OverwhelmingPower", "Overwhelming Power"),
+            ("Simon_says_jump", "Simon says jump"),
+            ("ItsABird", "Its A Bird"),
+            ("coins1000", "Coins 1000"),
+            ("com.example.game.first-win", "First win"),
+            ("com.example.achievement.05", "Achievement 05"),
+            ("ttlhd.10", "Ttlhd 10"),
+            ("grp.THINK_INSIDE_THE_BOX", "Think inside the box"),
+            ("ACHIEVEMENT_GET_3_STARS_10", "Get 3 stars 10"),
+            (".5", "#.5"),
+            ("ach_winner", "Winner"),
+            ("achievement", "Achievement"),
+            ("HoM_LB_kitchen", "HoM kitchen"),
+            ("261454", "#261454"),
+            ("", "#"),
+        ] {
+            assert_eq!(readable(id), text, "{id}");
+        }
+        assert_eq!(title_or_id("Title", "id"), "Title");
+        assert_eq!(game_name("com.kiloo.subwaysurfers"), Some("Subway Surfers"));
+        assert_eq!(game_name("com.example"), None);
     }
 
     #[test]

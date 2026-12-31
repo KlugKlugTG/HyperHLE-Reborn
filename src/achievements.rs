@@ -28,9 +28,10 @@ pub mod sync;
 
 use crate::environment::app_picker::localization::Language;
 use crate::frameworks::game_kit::gk_leaderboard_view_controller;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 pub use store::{Achievement, Definition, LeaderboardDefinition, Provider, Score, Source, Store};
@@ -49,6 +50,8 @@ struct State {
     context: Context,
     session: Option<Session>,
     last_score: Option<(Provider, String, Score, Instant)>,
+    /// What the files of the running game say about identifiers.
+    titles: HashMap<String, Definition>,
 }
 
 struct Session {
@@ -57,16 +60,19 @@ struct Session {
     saved: Instant,
 }
 
-static STATE: Mutex<State> = Mutex::new(State {
-    store: None,
-    failed: false,
-    context: Context {
-        game: String::new(),
-        version: String::new(),
-        assisted: false,
-    },
-    session: None,
-    last_score: None,
+static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
+    Mutex::new(State {
+        store: None,
+        failed: false,
+        context: Context {
+            game: String::new(),
+            version: String::new(),
+            assisted: false,
+        },
+        session: None,
+        last_score: None,
+        titles: HashMap::new(),
+    })
 });
 
 /// `Context::game` of the state. It has its own lock, so that it can also be
@@ -78,7 +84,9 @@ static ASSISTED: AtomicBool = AtomicBool::new(false);
 
 fn state() -> std::sync::MutexGuard<'static, State> {
     // A panic elsewhere mustn't take the player's progress with it.
-    STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    STATE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 pub fn database_path() -> PathBuf {
@@ -172,13 +180,17 @@ pub fn start(env: &mut crate::Environment) {
     let bundle = &env.bundle;
     let game = bundle.bundle_identifier().to_string();
     let version = bundle.short_version().to_string();
-    let name = bundle.display_name().to_string();
+    let name = match metadata::game_name(&game) {
+        Some(name) => name.to_string(),
+        None => bundle.display_name().to_string(),
+    };
     let is_changed = env.options.game_speed != Default::default();
     ASSISTED.store(env.options.a8_money || is_changed, Ordering::Relaxed);
     dashboard::reset();
     set_server_option(env);
 
     let bundled = metadata::from_bundle(env);
+    let titles = metadata::titles_in_files(env);
     let language = env
         .options
         .preferred_languages
@@ -201,6 +213,15 @@ pub fn start(env: &mut crate::Environment) {
             store.define_leaderboards(&game, Provider::OpenFeint, leaderboards)?;
         }
         metadata::install(store, &game)?;
+        // What was reported before the titles were known.
+        for known in store.achievements(&game, None)? {
+            if let ("", Some(definition)) = (
+                known.definition.title.as_str(),
+                titles.get(&known.definition.id),
+            ) {
+                store.define(&game, known.provider, std::slice::from_ref(definition))?;
+            }
+        }
         let day = store::now() / (24 * 60 * 60);
         if store.meta("backup_day")?.as_deref() != Some(&day.to_string()) {
             match store.backup() {
@@ -210,6 +231,7 @@ pub fn start(env: &mut crate::Environment) {
         }
         store.begin_session(&context, &name)
     });
+    state.titles = titles;
     let now = Instant::now();
     state.session = session.map(|uuid| Session {
         uuid,
@@ -290,15 +312,16 @@ pub fn report_progress(
 ) -> Option<Outcome> {
     let mut state = state();
     let context = current_context(&state);
+    let found = state.titles.get(id).cloned();
+    let reported = match reported {
+        Some(reported) if !reported.title.is_empty() => Some(reported),
+        reported => found.as_ref().or(reported),
+    };
     let outcome = state
         .with_store(|store| store.report_progress(&context, provider, id, percent, reported))?;
     drop(state);
     if let Outcome::Unlocked(achievement) = &outcome {
-        log!(
-            "Achievements: {:?} unlocked with {}.",
-            id,
-            provider.title()
-        );
+        log!("Achievements: {:?} unlocked with {}.", id, provider.title());
         banner::show_achievement(achievement);
     }
     if outcome != Outcome::Unchanged {
@@ -328,7 +351,14 @@ pub fn report_score(
     state.last_score = Some((provider, leaderboard.id.clone(), value, Instant::now()));
     let context = current_context(&state);
     let stored = state.with_store(|store| {
-        store.report_score(&context, provider, leaderboard, value, display, score_context)
+        store.report_score(
+            &context,
+            provider,
+            leaderboard,
+            value,
+            display,
+            score_context,
+        )
     });
     drop(state);
     log!(

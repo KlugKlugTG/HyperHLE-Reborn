@@ -41,7 +41,7 @@ impl Dashboard {
         self.leaving = Some((Instant::now(), direction, tiles, self.scroll));
     }
 
-    fn go(&mut self, page: Page) {
+    pub(super) fn go(&mut self, page: Page) {
         self.push_away(1.0);
         let scroll = self.scroll;
         self.scrolls.push(scroll);

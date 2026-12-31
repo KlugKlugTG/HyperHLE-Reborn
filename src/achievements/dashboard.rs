@@ -45,6 +45,8 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use texts::T;
 
+pub(super) use online::notification_page;
+
 const SLIDE: Duration = Duration::from_millis(350);
 /// In points, as in iOS.
 const BAR: f32 = 44.0;
@@ -472,6 +474,18 @@ pub fn open(page: Page, owner: Option<Owner>) {
     VISIBLE.store(true, Ordering::Relaxed);
 }
 
+/// Shows a page, on top of the one that is open now, if any.
+pub fn show(page: Page) {
+    let mut dashboard = dashboard();
+    if dashboard.is_open {
+        dashboard.memory().sheet = None;
+        dashboard.go(page);
+        return;
+    }
+    drop(dashboard);
+    open(page, None);
+}
+
 /// Closes it if it belongs to this owner, who doesn't have to hear of it.
 pub fn close_for(owner: Owner) {
     let mut dashboard = dashboard();
@@ -680,7 +694,10 @@ fn use_photo(bytes: Option<Vec<u8>>) {
     let mut dashboard = dashboard();
     match photo {
         Some(photo) => dashboard.set_photo(photo),
-        None => dashboard.tell("", texts::say(T::NoPhoto)),
+        None => {
+            dashboard.tell("", texts::say(T::NoPhoto));
+            wake();
+        }
     }
 }
 

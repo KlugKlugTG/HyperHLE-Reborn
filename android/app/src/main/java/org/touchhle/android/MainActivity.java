@@ -1007,7 +1007,8 @@ public class MainActivity extends SDLActivity {
         // It may come from the network.
         new Thread(new Runnable() {
             public void run() {
-                byte[] bytes = null;
+                // Nothing in it means that it didn't work.
+                byte[] bytes = new byte[0];
                 try (InputStream in = getContentResolver().openInputStream(uri)) {
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     byte[] buffer = new byte[65536];
@@ -1019,7 +1020,7 @@ public class MainActivity extends SDLActivity {
                     if (out.size() <= MAXIMUM_PHOTO) {
                         bytes = convertPhoto(out.toByteArray());
                     }
-                } catch (IOException | SecurityException e) {
+                } catch (IOException | RuntimeException e) {
                     Log.e(TAG, "Couldn't read photo", e);
                 }
                 photoChosen(bytes);
@@ -1041,8 +1042,14 @@ public class MainActivity extends SDLActivity {
             return;
         }
         if (requestCode == REQUEST_CHOOSE_PHOTO) {
-            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                readPhoto(data.getData());
+            // Some galleries answer as if there were several photos.
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                if (data.getData() != null) {
+                    readPhoto(data.getData());
+                } else if (data.getClipData() != null
+                        && data.getClipData().getItemCount() > 0) {
+                    readPhoto(data.getClipData().getItemAt(0).getUri());
+                }
             }
             return;
         }

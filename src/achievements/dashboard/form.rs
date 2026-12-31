@@ -69,6 +69,13 @@ impl Field {
         self.value = value.into();
         self
     }
+    /// Some only have a hint inside, and no label beside them.
+    fn name_to_read(&self) -> &str {
+        match self.label.as_str() {
+            "" => &self.hint,
+            label => label,
+        }
+    }
     pub(super) fn hint(mut self, hint: impl Into<String>) -> Self {
         self.hint = hint.into();
         self
@@ -237,7 +244,7 @@ pub(super) fn send(form: &Form) -> Result<Value, Error> {
         }
         let text = field.value.as_str();
         if text.trim().is_empty() && field.kind == Kind::Text {
-            return Err(Error::missing(&field.label));
+            return Err(Error::missing(field.name_to_read()));
         }
         match field.name {
             // Only a key that is made from it is sent.
@@ -272,7 +279,7 @@ pub(super) fn send(form: &Form) -> Result<Value, Error> {
                     (Kind::Photo, _) => {
                         let Some(photo) = pictures::chosen() else {
                             if !field.is_optional {
-                                return Err(Error::missing(&field.label));
+                                return Err(Error::missing(field.name_to_read()));
                             }
                             continue;
                         };
@@ -294,7 +301,7 @@ pub(super) fn send(form: &Form) -> Result<Value, Error> {
                     },
                     (_, As::Number) => match text.trim().parse::<i64>() {
                         Ok(number) => number.into(),
-                        Err(_) => return Err(Error::missing(&field.label)),
+                        Err(_) => return Err(Error::missing(field.name_to_read())),
                     },
                     (_, As::Json | As::Entries) => {
                         let Ok(data) = serde_json::from_str::<Value>(text) else {
@@ -328,6 +335,14 @@ pub(super) fn send(form: &Form) -> Result<Value, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn says_which_field_is_missing() {
+        let field = Field::new("title", "", Kind::Text).hint("Title");
+        assert_eq!(field.name_to_read(), "Title");
+        let field = Field::new("title", "Name", Kind::Text).hint("Title");
+        assert_eq!(field.name_to_read(), "Name");
+    }
 
     #[test]
     fn keys_change_the_text() {

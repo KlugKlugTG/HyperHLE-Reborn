@@ -79,6 +79,7 @@ in `poll` after how many seconds to ask again.
 | `GET /v1/players/:` | a profile |
 | `GET /v1/players/:/games`, `GET /v1/players/:/achievements`, `GET /v1/players/:/scores`, `GET /v1/players/:/compare` | |
 | `GET /v1/games`, `GET /v1/games/:` | |
+| `POST /v1/games/:/names` | what a game that you play, its achievements and its leaderboards are called. It only fills gaps |
 | `GET /v1/games/:/leaderboards/:/*` | game, service, leaderboard |
 | `GET /v1/rankings/:` | of all players |
 | `GET /v1/statistics` | |

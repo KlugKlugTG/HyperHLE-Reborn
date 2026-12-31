@@ -12,6 +12,7 @@ use super::super::sync;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// The number of the one that the player has chosen.
 pub(super) const CHOSEN: &str = "chosen";
@@ -22,11 +23,14 @@ const MOST_SIDE: u32 = 2048;
 const MOST_LOADED: usize = 60;
 const MOST_SAVED: usize = 300;
 
+const RETRY: Duration = Duration::from_secs(10);
+
 enum State {
     Waiting,
     Loaded(Arc<Picture>),
-    /// It's gone, or can't be shown.
-    Failed,
+    /// It's gone, can't be shown, or the connection broke. It's asked for
+    /// again after a while.
+    Failed(Instant),
 }
 
 #[derive(Default)]
@@ -56,6 +60,7 @@ pub(super) fn get(id: &str) -> Option<Arc<Picture>> {
         }
         match pictures.known.get(id) {
             Some(State::Loaded(picture)) => return Err(Some(picture.clone())),
+            Some(State::Failed(at)) if at.elapsed() > RETRY => (),
             Some(_) => return Err(None),
             None => (),
         }
@@ -84,7 +89,7 @@ fn work() {
         };
         let state = match load(&id) {
             Some(picture) => State::Loaded(Arc::new(picture)),
-            None => State::Failed,
+            None => State::Failed(Instant::now()),
         };
         with(|pictures| {
             pictures.known.insert(id.clone(), state);

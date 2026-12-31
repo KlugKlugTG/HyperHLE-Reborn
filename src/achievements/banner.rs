@@ -7,11 +7,13 @@
 //! rises in the corner, or a glossy one in the style of iOS 4 to 6.
 //!
 //! It's drawn on top of the finished frame, like the performance display. The
-//! game doesn't know of it, isn't paused by it and still gets all touches.
+//! game doesn't know of it, isn't paused by it and still gets all touches
+//! beside it. A tap on it opens the dashboard.
 
 use super::canvas::{font_for, mix, rounded_rect, star, Canvas, Color, Picture};
+use super::dashboard::{self, Page};
 use super::store::Store;
-use super::{Achievement, State};
+use super::{metadata, Achievement, State};
 use crate::environment::app_picker::localization::Text;
 use crate::gles::GLES;
 use std::collections::VecDeque;
@@ -96,13 +98,24 @@ struct Banner {
     /// How it was earned. May be empty.
     text: String,
     points: i64,
+    /// What a tap opens. Only the first one does.
+    page: Option<Page>,
 }
 
 struct Current {
     banner: Banner,
+    /// Where it was drawn last, in pixels of the window.
+    frame: (f32, f32, f32, f32),
     started: Instant,
     image: Option<Picture>,
     textures: Vec<(usize, u32)>,
+}
+
+impl Current {
+    fn is_hit(&self, (x, y): (f32, f32)) -> bool {
+        let (left, top, width, height) = self.frame;
+        self.banner.page.is_some() && x >= left && y >= top && x < left + width && y < top + height
+    }
 }
 
 struct Banners {
@@ -149,7 +162,7 @@ pub(super) fn change(settings: Settings) {
 }
 
 /// Something new on the server. See its `src/social.ts` for the kinds.
-pub(super) fn show_notification(kind: &str, who: &str, what: &str) {
+pub(super) fn show_notification(kind: &str, who: &str, what: &str, page: Page) {
     if !banners().settings.posts {
         return;
     }
@@ -161,21 +174,20 @@ pub(super) fn show_notification(kind: &str, who: &str, what: &str) {
         _ if what.is_empty() => return,
         _ => (language.text(Text::PlayerNotifications).to_string(), what),
     };
-    show(&heading, title, "", 0);
+    show(&heading, title, "", 0, page);
 }
 
 pub fn show_achievement(achievement: &Achievement) {
     let heading = super::language().text(Text::AchievementUnlocked);
     let definition = &achievement.definition;
-    let title = match definition.title.as_str() {
-        "" => &definition.id,
-        title => title,
-    };
-    show(heading, title, &definition.unlocked_text, definition.points);
+    let title = metadata::title_or_id(&definition.title, &definition.id);
+    let page = Page::Game(super::current_game());
+    let text = &definition.unlocked_text;
+    show(heading, &title, text, definition.points, page);
 }
 
 /// Shows a banner after those that are waiting.
-pub fn show(heading: &str, title: &str, text: &str, points: i64) {
+pub fn show(heading: &str, title: &str, text: &str, points: i64, page: Page) {
     let mut banners = banners();
     if !banners.settings.enabled || banners.waiting.len() >= MAX_WAITING {
         return;
@@ -185,8 +197,45 @@ pub fn show(heading: &str, title: &str, text: &str, points: i64) {
         title: title.to_string(),
         text: text.to_string(),
         points,
+        page: Some(page),
     });
     ACTIVE.store(true, Ordering::Relaxed);
+}
+
+/// Whether a touch begins on the banner. It's then for [tap] and not for the
+/// game.
+pub fn touch_down(point: (f32, f32)) -> bool {
+    if !is_active() {
+        return false;
+    }
+    banners()
+        .current
+        .as_ref()
+        .is_some_and(|current| current.is_hit(point))
+}
+
+/// Opens what the banner tells of, when the finger is lifted there.
+pub fn tap(point: (f32, f32)) {
+    if !touch_down(point) {
+        return;
+    }
+    let page = {
+        let mut banners = banners();
+        let visible = Duration::from_secs(banners.settings.seconds);
+        let Some(current) = &mut banners.current else {
+            return;
+        };
+        let Some(page) = current.banner.page.take() else {
+            return;
+        };
+        // It slides out at once.
+        let end = SLIDE + visible;
+        if let Some(started) = Instant::now().checked_sub(end) {
+            current.started = current.started.min(started);
+        }
+        page
+    };
+    dashboard::show(page);
 }
 
 /// Whether the sound should be played now.
@@ -236,6 +285,7 @@ unsafe fn with_quad(
         }
         banners.current = Some(Current {
             banner,
+            frame: Default::default(),
             started: Instant::now(),
             image: None,
             textures: Vec::new(),
@@ -300,6 +350,8 @@ unsafe fn with_quad(
     } else {
         MARGIN * scale - hidden * (1.0 - position)
     };
+    let origin = (viewport.0 as f32, viewport.1 as f32);
+    current.frame = (origin.0 + x, origin.1 + y, width, height);
     f(gles, texture, (x, y, width, height));
 }
 
@@ -499,12 +551,36 @@ mod tests {
     }
 
     #[test]
+    fn only_a_tap_on_the_banner_opens_something() {
+        let current = Current {
+            banner: Banner {
+                heading: String::new(),
+                title: String::new(),
+                text: String::new(),
+                points: 0,
+                page: Some(Page::Post(3)),
+            },
+            frame: (100.0, 500.0, 200.0, 50.0),
+            started: Instant::now(),
+            image: None,
+            textures: Vec::new(),
+        };
+        assert!(current.is_hit((100.0, 549.0)));
+        assert!(!current.is_hit((99.0, 510.0)));
+        assert!(!current.is_hit((150.0, 550.0)));
+        let mut opened = current;
+        opened.banner.page = None;
+        assert!(!opened.is_hit((150.0, 510.0)));
+    }
+
+    #[test]
     fn the_pictures_have_rounded_corners_and_text() {
         let banner = |title: &str, text: &str| Banner {
             heading: "Achievement unlocked".to_string(),
             title: title.to_string(),
             text: text.to_string(),
             points: 25,
+            page: None,
         };
         let long = "Very long title ".repeat(9);
         let looks: [(fn(&Banner, f32) -> Picture, f32, f32); 2] = [

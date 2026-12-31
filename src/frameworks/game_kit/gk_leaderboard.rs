@@ -291,7 +291,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         ns_string::to_rust_string(env, string).into_owned()
     };
     let (title, message) = (text(title), text(message));
-    achievements::banner::show(&title, &message, "", 0);
+    let page = achievements::dashboard::Page::Home;
+    achievements::banner::show(&title, &message, "", 0, page);
     call_later(env, handler, [nil, nil, nil]);
 }
 
@@ -343,18 +344,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 fn definitions() -> Vec<LeaderboardDefinition> {
     let game = achievements::current_game();
-    let boards = achievements::with_store(|store| {
-        store.leaderboards(&game, Some(Provider::GameCenter))
-    });
-    boards.unwrap_or_default().into_iter().map(|(_, board)| board).collect()
+    let boards =
+        achievements::with_store(|store| store.leaderboards(&game, Some(Provider::GameCenter)));
+    boards
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(_, board)| board)
+        .collect()
 }
 
 fn title(board: &LeaderboardDefinition) -> String {
-    if board.title.is_empty() {
-        board.id.clone()
-    } else {
-        board.title.clone()
-    }
+    achievements::metadata::title_or_id(&board.title, &board.id)
 }
 
 /// See [super::gk_score].
@@ -367,4 +367,3 @@ pub fn reported(category: String) -> LeaderboardDefinition {
         source: achievements::Source::Reported,
     }
 }
-

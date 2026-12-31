@@ -16,6 +16,7 @@ import { Database, now, used } from "./db";
 import { Refused, notFound, route, routes } from "./http";
 import { removeImages } from "./images";
 import * as metadata from "./metadata";
+import * as names from "./names";
 import { record, tellAdministrators, warn } from "./usage";
 
 /** What anybody may know before signing in. */
@@ -136,6 +137,7 @@ export default {
      * of computing time for each. */
     async scheduled(controller: ScheduledController, env: Env): Promise<void> {
         await applyRoles(background(env));
+        await names.apply(env);
         const turn = Math.floor(controller.scheduledTime / 600_000) % 6;
         if (turn === 0) return clean(env);
         if (turn === 1) return warn(env);

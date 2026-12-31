@@ -8,7 +8,7 @@
 
 use super::super::banner::Settings;
 use super::super::store::{self, backup_path, Achievement, Event, Provider, Score, Store};
-use super::super::{current_game, database_path, sync, with_store};
+use super::super::{current_game, database_path, metadata, sync, with_store};
 use super::form::{Field, Form, Kind};
 use super::icons::Icon;
 use super::items::{Cell, Count, Face, Item, Left, Plate, Style};
@@ -735,7 +735,7 @@ fn game_page(
         }
     }
     let board_row = |title: &str, provider: Provider, id: &str, value: String| {
-        let title = if title.is_empty() { id } else { title };
+        let title = metadata::title_or_id(title, id);
         cell(title, value)
             .icon(Icon::Ranking)
             .detail(provider.title())
@@ -834,10 +834,7 @@ fn achievement_row(achievement: &Achievement, shared: Option<&Value>, context: &
         row.title = context.text(Text::HiddenAchievement);
         return Item::Cell(row);
     }
-    row.title = match definition.title.as_str() {
-        "" => definition.id.clone(),
-        title => title.to_string(),
-    };
+    row.title = metadata::title_or_id(&definition.title, &definition.id);
     row.detail = if is_unlocked && !definition.unlocked_text.is_empty() {
         definition.unlocked_text.clone()
     } else {
@@ -988,7 +985,7 @@ fn history_page(store: &mut Store, context: &Context) -> store::Result<Vec<Item>
                     .cloned()
             })
             .filter(|title| !title.is_empty())
-            .unwrap_or(subject);
+            .unwrap_or_else(|| metadata::readable(&subject));
         let mut row = match (kind.as_str(), value) {
             ("progress", Some(value)) => {
                 let percent = match value {

@@ -1,3 +1,0 @@
-1
-Physical size: 1080x1920
-Override size: 540x960

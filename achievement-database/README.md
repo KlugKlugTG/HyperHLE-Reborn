@@ -25,6 +25,9 @@ game only got from a server that is gone now.
 4. Open a pull request. The same check runs there. After it is merged, servers
    take it over by themselves.
 
+If only the name of a game is known, a line in [`names.json`](names.json) is
+enough. HyperHLE and the servers use it instead of the bundle identifier.
+
 ## Where it is from
 
 Every entry has to say so:

@@ -7,6 +7,7 @@
 //! notifications, and those for the account. All of it comes from the
 //! achievement server, see `achievement-server/docs/api.md`.
 
+use super::super::metadata::readable;
 use super::super::store::{now, Provider};
 use super::form::{Field, Form, Kind};
 use super::icons::Icon;
@@ -840,7 +841,7 @@ fn unlocked_row(context: &Context, entry: &Value) -> Item {
     let title = if is_true(&entry["secret"]) {
         context.text(Text::HiddenAchievement)
     } else {
-        filled(string(&entry["title"])).unwrap_or_else(|| string(&entry["id"]))
+        filled(string(&entry["title"])).unwrap_or_else(|| readable(&string(&entry["id"])))
     };
     let mut row = cell(title, "").left(Left::Medal(true));
     row.detail = join([
@@ -883,7 +884,7 @@ pub(super) fn achievements(context: &Context, entries: &[Value]) -> Vec<Item> {
             row.title = if is_secret {
                 context.text(Text::HiddenAchievement)
             } else {
-                filled(string(&entry["title"])).unwrap_or_else(|| string(&entry["id"]))
+                filled(string(&entry["title"])).unwrap_or_else(|| readable(&string(&entry["id"])))
             };
             let text = if is_done {
                 filled(string(&entry["unlocked_text"]))
@@ -949,7 +950,7 @@ fn scores(context: &Context, id: &str) -> Items {
     Ok(rows
         .map(|entry| {
             let board = string(&entry["leaderboard"]);
-            let title = filled(string(&entry["title"])).unwrap_or_else(|| board.clone());
+            let title = filled(string(&entry["title"])).unwrap_or_else(|| readable(&board));
             let row = cell(title, score(&entry["value"], &entry["format"]))
                 .icon(Icon::Ranking)
                 .detail(join([
@@ -1301,7 +1302,7 @@ fn statistics(context: &Context) -> Items {
 fn challenge_form(context: &Context, game: &str, data: &Value) -> Option<Form> {
     let option = |entry: &Value, kind: &str, label: T| {
         let id = string(&entry["id"]);
-        let title = filled(string(&entry["title"])).unwrap_or_else(|| id.clone());
+        let title = filled(string(&entry["title"])).unwrap_or_else(|| readable(&id));
         let body = json!({ "provider": entry["provider"], kind: id });
         (body.to_string(), format!("{}: {title}", context.t(label)))
     };
@@ -1470,6 +1471,28 @@ fn notifications(context: &Context) -> Items {
     Ok(rows)
 }
 
+/// The page with what a notification is about, if there is one.
+fn subject(entry: &Value) -> Option<Page> {
+    let data = &entry["data"];
+    let text = |value: &Value| value.as_str().map(ToString::to_string);
+    match entry["kind"].as_str()? {
+        "follower" => text(&data["player"]["id"]).map(|id| Page::Player(Some(id))),
+        "post" | "comment" | "answer" => data["post"].as_i64().map(Page::Post),
+        "sanction" | "sanction_lifted" | "appeal" => Some(Page::Decisions),
+        "removed" => text(&data["game"]).map(Page::Game),
+        "badge" => Some(Page::Player(None)),
+        "contribution" => Some(Page::Contribute),
+        "usage" | "backup_failed" | "backup_late" => {
+            Some(Page::Admin(super::admin::AdminPage::Overview))
+        }
+        _ => None,
+    }
+}
+/// What a tap on the banner of a notification opens.
+pub fn notification_page(entry: &Value) -> Page {
+    subject(entry).unwrap_or(Page::Notifications)
+}
+
 fn notification(context: &Context, entry: &Value) -> Cell {
     let data = &entry["data"];
     let what = data["what"].as_str().unwrap_or_default();
@@ -1477,30 +1500,16 @@ fn notification(context: &Context, entry: &Value) -> Cell {
     let name = player.name.clone();
     let with = |key| context.with(key, &[&name]);
     let kind = entry["kind"].as_str().unwrap_or_default();
-    let post = data["post"].as_i64().map(Page::Post);
-    let (title, text, page) = match kind {
-        "follower" => {
-            let id = data["player"]["id"].as_str().map(ToString::to_string);
-            let title = context.text(Text::NewFollower);
-            (title, name.clone(), id.map(|id| Page::Player(Some(id))))
-        }
+    let (title, text) = match kind {
+        "follower" => (context.text(Text::NewFollower), name.clone()),
         "post" => (
             context.language.format(Text::NewPostFrom, &[&name]),
             string(&data["title"]),
-            post,
         ),
-        "comment" => (with(T::Commented), string(&data["text"]), post),
-        "answer" => (with(T::AnsweredYou), string(&data["text"]), post),
-        "sanction" => (
-            sanction_name(context, what),
-            string(&data["reason"]),
-            Some(Page::Decisions),
-        ),
-        "sanction_lifted" => (
-            context.t(T::DecisionOver),
-            sanction_name(context, what),
-            Some(Page::Decisions),
-        ),
+        "comment" => (with(T::Commented), string(&data["text"])),
+        "answer" => (with(T::AnsweredYou), string(&data["text"])),
+        "sanction" => (sanction_name(context, what), string(&data["reason"])),
+        "sanction_lifted" => (context.t(T::DecisionOver), sanction_name(context, what)),
         "appeal" => (
             context.t(if is_true(&data["granted"]) {
                 T::AppealGranted
@@ -1508,7 +1517,6 @@ fn notification(context: &Context, entry: &Value) -> Cell {
                 T::AppealRefused
             }),
             string(&data["answer"]),
-            Some(Page::Decisions),
         ),
         "cleaned" => {
             let key = match what {
@@ -1516,13 +1524,9 @@ fn notification(context: &Context, entry: &Value) -> Cell {
                 "bio" => T::TextRemoved,
                 _ => T::NameRemoved,
             };
-            (context.t(key), string(&data["reason"]), None)
+            (context.t(key), string(&data["reason"]))
         }
-        "removed" => (
-            context.t(T::ResultRemoved),
-            string(&data["reason"]),
-            data["game"].as_str().map(|id| Page::Game(id.to_string())),
-        ),
+        "removed" => (context.t(T::ResultRemoved), string(&data["reason"])),
         "report" => (
             context.t(T::YourReport),
             context.t(if data["status"] == "resolved" {
@@ -1530,13 +1534,11 @@ fn notification(context: &Context, entry: &Value) -> Cell {
             } else {
                 T::ReportDismissed
             }),
-            None,
         ),
-        "role" => (context.t(T::YourRole), string(&data["role"]), None),
+        "role" => (context.t(T::YourRole), string(&data["role"])),
         "badge" => (
             context.t(T::NewBadge),
             filled(string(&data["title"])).unwrap_or_else(|| string(&data["badge"])),
-            Some(Page::Player(None)),
         ),
         "contribution" => (
             "Achievement Database".to_string(),
@@ -1549,27 +1551,21 @@ fn notification(context: &Context, entry: &Value) -> Cell {
                     "not accepted"
                 }
             ),
-            Some(Page::Contribute),
         ),
-        "recovery_code" => (context.t(T::Security), context.t(T::AdminMadeCode), None),
+        "recovery_code" => (context.t(T::Security), context.t(T::AdminMadeCode)),
         // For administrators, whose pages are in English.
         "usage" => {
             let shares = data["shares"].as_object().into_iter().flatten();
             let shares = shares
                 .map(|(name, share)| format!("{name} {}", percent(share.as_f64().unwrap_or(0.0))));
             let shares: Vec<_> = shares.collect();
-            (
-                "Close to a limit".to_string(),
-                shares.join(", "),
-                Some(Page::Admin(super::admin::AdminPage::Overview)),
-            )
+            ("Close to a limit".to_string(), shares.join(", "))
         }
         "backup_failed" | "backup_late" => (
             "The weekly backup didn't work".to_string(),
             string(&data["error"]),
-            Some(Page::Admin(super::admin::AdminPage::Overview)),
         ),
-        kind => (kind.to_string(), String::new(), None),
+        kind => (kind.to_string(), String::new()),
     };
     let mut row = cell(title, "").detail(text);
     row.left = if data["player"].is_object() {
@@ -1577,7 +1573,7 @@ fn notification(context: &Context, entry: &Value) -> Cell {
     } else {
         Left::Icon(Icon::Bell)
     };
-    row.action = page.map(Action::Open);
+    row.action = subject(entry).map(Action::Open);
     row
 }
 
@@ -1934,6 +1930,20 @@ fn server_status(context: &Context) -> Items {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notifications_open_their_page() {
+        let page =
+            |kind: &str, data: Value| notification_page(&json!({"kind": kind, "data": data}));
+        assert_eq!(page("comment", json!({"post": 7})), Page::Post(7));
+        assert_eq!(page("answer", json!({})), Page::Notifications);
+        let player = json!({"player": {"id": "a"}});
+        assert_eq!(
+            page("follower", player),
+            Page::Player(Some("a".to_string()))
+        );
+        assert_eq!(page("something new", json!({})), Page::Notifications);
+    }
 
     #[test]
     fn scores_are_written_as_the_game_wants() {

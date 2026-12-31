@@ -12,6 +12,7 @@
 use super::store::{self, Event, Score, Store};
 use super::{metadata, with_store};
 use serde_json::{json, Value};
+use std::hash::{Hash, Hasher};
 use std::io::Read;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, Once, OnceLock};
@@ -37,6 +38,8 @@ const DEVICE: &str = "device";
 const CURSOR: &str = "cursor";
 /// The last notification that was shown.
 const NOTIFICATION: &str = "notification";
+/// Which names the server has got.
+const NAMES: &str = "names";
 
 static REQUESTED: Mutex<bool> = Mutex::new(false);
 static WAKE: Condvar = Condvar::new();
@@ -258,7 +261,8 @@ fn presence() -> Result<Duration, Error> {
             .iter()
             .find_map(|name| data[*name].as_str())
             .filter(|text| !text.is_empty());
-        super::banner::show_notification(kind, who, what.unwrap_or_default());
+        let page = super::dashboard::notification_page(notification);
+        super::banner::show_notification(kind, who, what.unwrap_or_default(), page);
     }
     let wait = answer["poll"].as_u64().unwrap_or(0).min(3600);
     Ok(POLL.max(Duration::from_secs(wait)))
@@ -272,7 +276,20 @@ pub(super) fn ask(method: &str, path: &str, body: Option<Value>) -> Result<Value
 }
 /// Sends a photo.
 pub(super) fn upload(method: &str, path: &str, bytes: Vec<u8>) -> Result<Value, Error> {
-    parse(authorized(method, path, &Body::Photo(bytes))?)
+    // The player may have searched for the photo for a long time. A server can
+    // end the connection before it has all of a request that it refuses, so
+    // find out before whether the access token is still valid.
+    ask("GET", "/v1/account", None)?;
+    let body = Body::Photo(bytes);
+    let answer = match authorized(method, path, &body) {
+        // Networks of phones break often. Sending it twice does no harm.
+        Err(Error::Offline(text)) => {
+            log!("Achievements: a photo wasn't sent, trying again: {text}");
+            authorized(method, path, &body)
+        }
+        result => result,
+    };
+    parse(answer?)
 }
 /// Gets a photo.
 pub(super) fn download(path: &str) -> Result<Vec<u8>, Error> {
@@ -360,7 +377,74 @@ fn exchange_all() -> Result<(), Error> {
         }
     }
     update_metadata();
+    send_names();
     Ok(())
+}
+
+/// Tells the server what the games and their achievements are called: it only
+/// gets identifiers with the events.
+fn send_names() {
+    let games = with_store(|store| {
+        let mut games = Vec::new();
+        for summary in store.games()? {
+            let game = summary.game;
+            let all = store.achievements(&game, None)?;
+            // The server only takes titles of what was reported.
+            let reported = all.iter().filter(|one| one.percent > 0.0).count() as i64;
+            let achievements: Vec<Value> = all
+                .iter()
+                .filter(|one| !one.definition.title.is_empty())
+                .take(500)
+                .map(|one| {
+                    json!({
+                        "provider": one.provider.key(),
+                        "id": one.definition.id,
+                        "title": cut(&one.definition.title, 200),
+                        "locked_text": cut(&one.definition.locked_text, 1000),
+                        "unlocked_text": cut(&one.definition.unlocked_text, 1000),
+                        "hidden": one.definition.hidden,
+                    })
+                })
+                .collect();
+            let leaderboards: Vec<Value> = store
+                .leaderboards(&game, None)?
+                .iter()
+                .filter(|(_, board)| !board.title.is_empty())
+                .take(500)
+                .map(|(provider, board)| {
+                    let title = cut(&board.title, 200);
+                    json!({ "provider": provider.key(), "id": board.id, "title": title })
+                })
+                .collect();
+            let body = json!({
+                "name": cut(&summary.name, 200),
+                "achievements": achievements,
+                "leaderboards": leaderboards,
+            });
+            // Again when there is something new.
+            let mut hasher = std::hash::DefaultHasher::new();
+            (reported, body.to_string()).hash(&mut hasher);
+            let mark = hasher.finish().to_string();
+            let key = format!("{}:{game}", key(store, NAMES)?);
+            if store.meta(&key)?.as_deref() != Some(&mark) {
+                games.push((game, body, key, mark));
+            }
+        }
+        Ok(games)
+    });
+    for (game, body, key, mark) in games.unwrap_or_default() {
+        match ask("POST", &format!("/v1/games/{game}/names"), Some(body)) {
+            Ok(_) => (),
+            // It would refuse them again.
+            Err(Error::Refused { code, .. }) if code == "bad_request" => (),
+            Err(_) => return,
+        }
+        with_store(|store| store.set_meta(&key, &mark));
+    }
+}
+
+fn cut(text: &str, most: usize) -> String {
+    text.trim().chars().take(most).collect()
 }
 
 /// Gets the titles for games whose achievements only have identifiers.
@@ -681,17 +765,23 @@ fn transfer(
     token: Option<&str>,
     body: &Body,
 ) -> Result<Vec<u8>, Error> {
-    /// It keeps connections open, which makes the next request faster.
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    let agent = AGENT.get_or_init(|| {
+    let new_agent = |seconds| {
         ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
-            .timeout(Duration::from_secs(40))
+            .timeout(Duration::from_secs(seconds))
             // A redirect could send the token elsewhere.
             .redirects(0)
             .user_agent(concat!("HyperHLE/", env!("CARGO_PKG_VERSION")))
             .build()
-    });
+    };
+    /// It keeps connections open, which makes the next request faster.
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    let agent = match body {
+        // It needs longer. While the player chose it, Android may have closed
+        // the connections without a word, so this gets one of its own.
+        Body::Photo(_) => new_agent(180),
+        _ => AGENT.get_or_init(|| new_agent(40)).clone(),
+    };
     let mut request = agent.request(method, &format!("{server}{path}"));
     if let Some(token) = token {
         request = request.set("Authorization", &format!("Bearer {token}"));

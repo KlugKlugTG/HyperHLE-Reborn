@@ -7,13 +7,14 @@
 //! Keep each press with the overlay or guest that received its down.
 
 use super::{Coords, FingerId};
+use crate::achievements::{banner, dashboard};
 use crate::button_bind::MarkerAction as Action;
-use crate::achievements::dashboard;
 use crate::{button_bind, quick_menu, trainer_ui};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Overlay {
+    Banner,
     Dashboard,
     QuickMenu,
     Bindings,
@@ -61,8 +62,10 @@ impl OverlayTouches {
         viewport: (u32, u32, u32, u32),
     ) -> bool {
         let Some(owner) = self.route(finger, action, || {
-            // It covers all others.
-            if dashboard::touch_down(point, viewport) {
+            // It's on top of all others.
+            if banner::touch_down(point) {
+                Some(Overlay::Banner)
+            } else if dashboard::touch_down(point, viewport) {
                 Some(Overlay::Dashboard)
             } else if quick_menu::touch_down(point, viewport) {
                 Some(Overlay::QuickMenu)
@@ -79,6 +82,8 @@ impl OverlayTouches {
         // Even if the overlay closed mid-press, UIKit never saw this down.
         match (action, owner) {
             (Action::Down, _) | (_, Overlay::Superseded) => {}
+            (Action::Move, Overlay::Banner) => {}
+            (Action::Up, Overlay::Banner) => banner::tap(point),
             (Action::Move, Overlay::Dashboard) => {
                 dashboard::touch_motion(point, viewport);
             }
