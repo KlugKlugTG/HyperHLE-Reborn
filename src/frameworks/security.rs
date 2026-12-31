@@ -13,9 +13,15 @@ use crate::frameworks::core_foundation::cf_data::CFDataRef;
 use crate::frameworks::core_foundation::cf_dictionary::CFDictionaryRef;
 use crate::frameworks::core_foundation::cf_string::CFStringRef;
 use crate::frameworks::core_foundation::CFTypeRef;
+use crate::frameworks::foundation::{ns_data, ns_string};
 use crate::mem::{ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr};
-use crate::objc::{nil, objc_classes, ClassExports, HostObject};
+use crate::objc::{
+    msg, msg_class, nil, objc_classes, retain, ClassExports, HostObject,
+};
 use crate::Environment;
+use public_key::{Certificate, PublicKey};
+
+mod public_key;
 
 // =========================================================================
 // MARK: - OSStatus result codes (Security/SecBase.h)
@@ -288,35 +294,85 @@ fn SecRandomCopyBytes(
 // MARK: - SecCertificate
 // =========================================================================
 
+#[derive(Default)]
+struct CertificateHostObject(Certificate);
+impl HostObject for CertificateHostObject {}
+
 fn SecCertificateCreateWithData(
-    _env: &mut Environment,
+    env: &mut Environment,
     _allocator: CFTypeRef,
-    _data: CFDataRef,
+    data: CFDataRef,
 ) -> SecCertificateRef {
-    log_dbg!("SecCertificateCreateWithData — returning nil");
-    nil
+    if data == nil {
+        return nil;
+    }
+    let Some(certificate) = Certificate::parse(ns_data::to_rust_slice(env, data)) else {
+        log!("SecCertificateCreateWithData: {data:?} is no DER certificate");
+        return nil;
+    };
+    let class = env.objc.get_known_class("_touchHLE_SecCertificate", &mut env.mem);
+    let host_object = Box::new(CertificateHostObject(certificate));
+    env.objc.alloc_object(class, host_object, &mut env.mem)
 }
 
-fn SecCertificateCopyData(_env: &mut Environment, _certificate: SecCertificateRef) -> CFDataRef {
-    log_dbg!("SecCertificateCopyData — returning nil");
-    nil
+fn SecCertificateCopyData(env: &mut Environment, certificate: SecCertificateRef) -> CFDataRef {
+    if certificate == nil {
+        return nil;
+    }
+    let data = env.objc.borrow::<CertificateHostObject>(certificate).0.data.clone();
+    let length: GuestUSize = data.len().try_into().unwrap();
+    let bytes = env.mem.alloc(length);
+    env.mem.bytes_at_mut(bytes.cast(), length).copy_from_slice(&data);
+    let new: CFDataRef = msg_class![env; NSData alloc];
+    msg![env; new initWithBytesNoCopy:bytes length:length]
 }
 
 fn SecCertificateCopySubjectSummary(
-    _env: &mut Environment,
-    _certificate: SecCertificateRef,
+    env: &mut Environment,
+    certificate: SecCertificateRef,
 ) -> CFStringRef {
-    log_dbg!("SecCertificateCopySubjectSummary — returning nil");
-    nil
+    if certificate == nil {
+        return nil;
+    }
+    let certificate = env.objc.borrow::<CertificateHostObject>(certificate);
+    let summary = certificate.0.summary.clone();
+    ns_string::from_rust_string(env, summary)
 }
 
 // =========================================================================
 // MARK: - SecKey
 // =========================================================================
 
-fn SecKeyGetBlockSize(_env: &mut Environment, _key: SecKeyRef) -> u32 {
-    log_dbg!("SecKeyGetBlockSize — returning 256");
-    256
+#[derive(Default)]
+struct PublicKeyHostObject(PublicKey);
+impl HostObject for PublicKeyHostObject {}
+
+fn SecKeyGetBlockSize(env: &mut Environment, key: SecKeyRef) -> GuestUSize {
+    if key == nil {
+        return 0;
+    }
+    let key = &env.objc.borrow::<PublicKeyHostObject>(key).0;
+    key.block_size().try_into().unwrap()
+}
+
+/// Write the result of a key's operation to the guest's buffer.
+fn write_key_output(
+    env: &mut Environment,
+    result: Result<Vec<u8>, OSStatus>,
+    buffer: MutVoidPtr,
+    length: MutPtr<GuestUSize>,
+) -> OSStatus {
+    let output = match result {
+        Ok(output) => output,
+        Err(status) => return status,
+    };
+    let size: GuestUSize = output.len().try_into().unwrap();
+    if env.mem.read(length) < size {
+        return ERR_SEC_PARAM;
+    }
+    env.mem.bytes_at_mut(buffer.cast(), size).copy_from_slice(&output);
+    env.mem.write(length, size);
+    ERR_SEC_SUCCESS
 }
 
 fn SecKeyRawSign(
@@ -333,42 +389,67 @@ fn SecKeyRawSign(
 }
 
 fn SecKeyRawVerify(
-    _env: &mut Environment,
-    _key: SecKeyRef,
-    _padding: u32,
-    _signed_data: ConstVoidPtr,
-    _signed_data_len: u32,
-    _sig: ConstVoidPtr,
-    _sig_len: u32,
+    env: &mut Environment,
+    key: SecKeyRef,
+    padding: u32,
+    signed_data: ConstVoidPtr,
+    signed_data_len: GuestUSize,
+    sig: ConstVoidPtr,
+    sig_len: GuestUSize,
 ) -> OSStatus {
-    log!("TODO: SecKeyRawVerify — returning errSecUnimplemented");
-    ERR_SEC_UNIMPLEMENTED
+    if key == nil || signed_data.is_null() || sig.is_null() {
+        return ERR_SEC_PARAM;
+    }
+    let signed_data = env.mem.bytes_at(signed_data.cast(), signed_data_len);
+    let signature = env.mem.bytes_at(sig.cast(), sig_len);
+    let key = &env.objc.borrow::<PublicKeyHostObject>(key).0;
+    match key.verify(padding, signed_data, signature) {
+        Ok(()) => ERR_SEC_SUCCESS,
+        Err(status) => status,
+    }
 }
 
 fn SecKeyEncrypt(
-    _env: &mut Environment,
-    _key: SecKeyRef,
-    _padding: u32,
-    _plain_text: ConstVoidPtr,
-    _plain_text_len: u32,
-    _cipher_text: MutVoidPtr,
-    _cipher_text_len: MutPtr<u32>,
+    env: &mut Environment,
+    key: SecKeyRef,
+    padding: u32,
+    plain_text: ConstVoidPtr,
+    plain_text_len: GuestUSize,
+    cipher_text: MutVoidPtr,
+    cipher_text_len: MutPtr<GuestUSize>,
 ) -> OSStatus {
-    log!("TODO: SecKeyEncrypt — returning errSecUnimplemented");
-    ERR_SEC_UNIMPLEMENTED
+    if key == nil || cipher_text.is_null() || cipher_text_len.is_null() {
+        return ERR_SEC_PARAM;
+    }
+    let plain_text = if plain_text_len == 0 {
+        &[]
+    } else {
+        env.mem.bytes_at(plain_text.cast(), plain_text_len)
+    };
+    let key = &env.objc.borrow::<PublicKeyHostObject>(key).0;
+    let result = key.encrypt(padding, plain_text, |bytes| {
+        getrandom::getrandom(bytes).expect("no random numbers");
+    });
+    write_key_output(env, result, cipher_text, cipher_text_len)
 }
 
+/// Only public keys exist here.
 fn SecKeyDecrypt(
-    _env: &mut Environment,
-    _key: SecKeyRef,
-    _padding: u32,
-    _cipher_text: ConstVoidPtr,
-    _cipher_text_len: u32,
-    _plain_text: MutVoidPtr,
-    _plain_text_len: MutPtr<u32>,
+    env: &mut Environment,
+    key: SecKeyRef,
+    padding: u32,
+    cipher_text: ConstVoidPtr,
+    cipher_text_len: GuestUSize,
+    plain_text: MutVoidPtr,
+    plain_text_len: MutPtr<GuestUSize>,
 ) -> OSStatus {
-    log!("TODO: SecKeyDecrypt — returning errSecUnimplemented");
-    ERR_SEC_UNIMPLEMENTED
+    if key == nil || cipher_text.is_null() || plain_text.is_null() || plain_text_len.is_null() {
+        return ERR_SEC_PARAM;
+    }
+    let cipher_text = env.mem.bytes_at(cipher_text.cast(), cipher_text_len);
+    let key = &env.objc.borrow::<PublicKeyHostObject>(key).0;
+    let result = key.decrypt(padding, cipher_text);
+    write_key_output(env, result, plain_text, plain_text_len)
 }
 
 fn SecKeyGeneratePair(
@@ -391,16 +472,42 @@ fn SecKeyGeneratePair(
 // MARK: - SecTrust
 // =========================================================================
 
+/// The certificates of a `SecTrustRef`, retained. The first is the one to be
+/// evaluated.
+#[derive(Default)]
+struct TrustHostObject(Vec<SecCertificateRef>);
+impl HostObject for TrustHostObject {}
+
 fn SecTrustCreateWithCertificates(
     env: &mut Environment,
-    _certificates: CFTypeRef,
+    certificates: CFTypeRef,
     _policies: CFTypeRef,
     trust: MutPtr<SecTrustRef>,
 ) -> OSStatus {
-    log_dbg!("SecTrustCreateWithCertificates — returning nil trust");
-    if !trust.is_null() {
-        env.mem.write(trust, nil);
+    if certificates == nil || trust.is_null() {
+        return ERR_SEC_PARAM;
     }
+    // Either one certificate or an array.
+    let class = env.objc.get_known_class("_touchHLE_SecCertificate", &mut env.mem);
+    let is_certificate: bool = msg![env; certificates isKindOfClass:class];
+    let certificates = if is_certificate {
+        vec![certificates]
+    } else {
+        let count: GuestUSize = msg![env; certificates count];
+        (0..count)
+            .map(|index| msg![env; certificates objectAtIndex:index])
+            .collect()
+    };
+    if certificates.is_empty() {
+        return ERR_SEC_PARAM;
+    }
+    for &certificate in &certificates {
+        retain(env, certificate);
+    }
+    let class = env.objc.get_known_class("_touchHLE_SecTrust", &mut env.mem);
+    let host_object = Box::new(TrustHostObject(certificates));
+    let new = env.objc.alloc_object(class, host_object, &mut env.mem);
+    env.mem.write(trust, new);
     ERR_SEC_SUCCESS
 }
 
@@ -426,20 +533,39 @@ fn SecTrustEvaluateAsync(
     ERR_SEC_UNIMPLEMENTED
 }
 
-fn SecTrustGetCertificateCount(_env: &mut Environment, _trust: SecTrustRef) -> u32 {
-    0
+fn SecTrustGetCertificateCount(env: &mut Environment, trust: SecTrustRef) -> u32 {
+    if trust == nil {
+        return 0;
+    }
+    let certificates = &env.objc.borrow::<TrustHostObject>(trust).0;
+    certificates.len().try_into().unwrap()
 }
 
 fn SecTrustGetCertificateAtIndex(
-    _env: &mut Environment,
-    _trust: SecTrustRef,
-    _ix: u32,
+    env: &mut Environment,
+    trust: SecTrustRef,
+    index: u32,
 ) -> SecCertificateRef {
-    nil
+    if trust == nil {
+        return nil;
+    }
+    let certificates = &env.objc.borrow::<TrustHostObject>(trust).0;
+    certificates.get(index as usize).copied().unwrap_or(nil)
 }
 
-fn SecTrustCopyPublicKey(_env: &mut Environment, _trust: SecTrustRef) -> SecKeyRef {
-    nil
+fn SecTrustCopyPublicKey(env: &mut Environment, trust: SecTrustRef) -> SecKeyRef {
+    let certificate = SecTrustGetCertificateAtIndex(env, trust, 0);
+    if certificate == nil {
+        return nil;
+    }
+    let certificate = env.objc.borrow::<CertificateHostObject>(certificate);
+    let Some(key) = certificate.0.key.clone() else {
+        log!("SecTrustCopyPublicKey: only RSA keys are supported");
+        return nil;
+    };
+    let class = env.objc.get_known_class("_touchHLE_SecKey", &mut env.mem);
+    env.objc
+        .alloc_object(class, Box::new(PublicKeyHostObject(key)), &mut env.mem)
 }
 
 fn SecTrustSetAnchorCertificates(
@@ -1032,6 +1158,22 @@ impl HostObject for TransportContext {}
 
 const CLASSES: ClassExports = objc_classes! {
 (env, this, _cmd);
+
+@implementation _touchHLE_SecCertificate: NSObject
+@end
+
+@implementation _touchHLE_SecKey: NSObject
+@end
+
+@implementation _touchHLE_SecTrust: NSObject
+- (())dealloc {
+    let trust = env.objc.borrow_mut::<TrustHostObject>(this);
+    for certificate in std::mem::take(&mut trust.0) {
+        crate::objc::release(env, certificate);
+    }
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+@end
 
 @implementation _touchHLE_SSLContext: NSObject
 - (())dealloc {

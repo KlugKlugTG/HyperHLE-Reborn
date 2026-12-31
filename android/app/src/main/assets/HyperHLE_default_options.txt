@@ -435,3 +435,6 @@ com.gamevil.nom5: --report-network-reachable
 
 # Granny: where the stick is, for gamepads and the WASD keys.
 com.dvloper.granny: --stick-to-touch=29,203,90,90
+
+# AE Bubble only has pictures for Retina screens.
+com.aemobile.games.bubble: --device-family=iphone-4

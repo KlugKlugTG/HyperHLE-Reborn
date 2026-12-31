@@ -169,7 +169,6 @@ pub(crate) struct UIViewHostObject {
     user_interaction_enabled: bool,
     multiple_touch_enabled: bool,
     exclusive_touch: bool,
-    content_scale_factor: CGFloat,
     delegate: id,
     animation_interval: f64,
     is_animating: bool,
@@ -225,7 +224,6 @@ impl Default for UIViewHostObject {
             user_interaction_enabled: true,
             multiple_touch_enabled: false,
             exclusive_touch: false,
-            content_scale_factor: 1.0,
             delegate: nil,
             animation_interval: 1.0 / 60.0,
             is_animating: false,
@@ -692,9 +690,6 @@ fn init_common(env: &mut Environment, this: id) -> id {
         let screen: id = msg_class![env; UIScreen mainScreen];
         msg![env; screen scale]
     };
-    env.objc
-        .borrow_mut::<UIViewHostObject>(this)
-        .content_scale_factor = scale;
     env.objc
         .borrow_mut::<crate::frameworks::core_animation::ca_layer::CALayerHostObject>(layer)
         .contents_scale = scale;
@@ -2051,14 +2046,16 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; layer setOpacity:alpha]
 }
 
-- (CGFloat)contentScaleFactor { env.objc.borrow::<UIViewHostObject>(this).content_scale_factor }
-- (())setContentScaleFactor:(CGFloat)scale {
-    let safe_scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
-    env.objc.borrow_mut::<UIViewHostObject>(this).content_scale_factor = safe_scale;
+// This is the layer's property, also when an app sets it there: MonoGame does,
+// and asks the view for the size to draw in.
+// https://developer.apple.com/documentation/uikit/uiview/contentscalefactor
+- (CGFloat)contentScaleFactor {
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
-    if let Some(sel) = env.objc.lookup_selector("setContentsScale:") {
-        let _: () = msg_send_no_type_checking(env, (layer, sel, safe_scale));
-    }
+    msg![env; layer contentsScale]
+}
+- (())setContentScaleFactor:(CGFloat)scale {
+    let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
+    msg![env; layer setContentsScale:scale]
 }
 
 - (id)backgroundColor {
@@ -2287,7 +2284,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         if subview_hit != nil { return subview_hit; }
     }
 
-    if is_inside { this } else { nil }
+    if is_inside && !env.objc.is_inert_object(this, &env.mem) { this } else { nil }
 }
 
 - (bool)endEditing:(bool)force {

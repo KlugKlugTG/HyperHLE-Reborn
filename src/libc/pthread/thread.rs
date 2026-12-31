@@ -8,6 +8,7 @@
 use crate::abi::GuestFunction;
 use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::libc::errno::{set_errno, EDEADLK, EINVAL, ESRCH};
+use crate::libc::pthread::key::pthread_for_thread;
 use crate::mem::{
     self, ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeRead, PAGE_SIZE,
 };
@@ -61,13 +62,26 @@ const DEFAULT_ATTR: pthread_attr_t = pthread_attr_t {
 };
 
 /// Apple's implementation is a 4-byte magic number followed by a massive
-/// (>4KiB) opaque region. We will store the actual data on the host instead.
+/// (>4KiB) opaque region. We will store the actual data on the host instead,
+/// except the thread-specific data, see [super::key].
 #[repr(C, packed)]
 pub struct OpaqueThread {
     /// Magic number (must be [MAGIC_THREAD])
     magic: u32,
 }
 unsafe impl SafeRead for OpaqueThread {}
+impl OpaqueThread {
+    pub(super) fn new() -> Self {
+        OpaqueThread {
+            magic: MAGIC_THREAD,
+        }
+    }
+}
+
+/// Whether `thread` is the handle of a thread, also of a finished one.
+pub(super) fn is_registered_pthread(env: &mut Environment, thread: pthread_t) -> bool {
+    State::get(env).threads.contains_key(&thread)
+}
 
 #[allow(non_camel_case_types)]
 pub type pthread_t = MutPtr<OpaqueThread>;
@@ -387,9 +401,7 @@ pub fn pthread_create(
     };
     let thread_id = env.new_thread(start_routine, user_data, attr.stacksize, stack_base);
 
-    let opaque = env.mem.alloc_and_write(OpaqueThread {
-        magic: MAGIC_THREAD,
-    });
+    let opaque = pthread_for_thread(env, thread_id);
     env.mem.write(thread, opaque);
 
     assert!(!State::get(env).threads.contains_key(&opaque));
@@ -485,9 +497,7 @@ pub fn pthread_self(env: &mut Environment) -> pthread_t {
     let current_thread = env.current_thread;
     if current_thread == 0 && !State::get(env).main_thread_object_created {
         State::get(env).main_thread_object_created = true;
-        let opaque = env.mem.alloc_and_write(OpaqueThread {
-            magic: MAGIC_THREAD,
-        });
+        let opaque = pthread_for_thread(env, 0);
         assert!(!State::get(env).threads.contains_key(&opaque));
         State::get(env)
             .threads
@@ -511,9 +521,7 @@ pub fn pthread_self(env: &mut Environment) -> pthread_t {
     // which unwound across a coroutine boundary and aborted the whole
     // process). Registering a synthetic object is safe: it behaves exactly
     // like a pthread_self()-created thread object.
-    let opaque = env.mem.alloc_and_write(OpaqueThread {
-        magic: MAGIC_THREAD,
-    });
+    let opaque = pthread_for_thread(env, current_thread);
     assert!(!State::get(env).threads.contains_key(&opaque));
     State::get(env)
         .threads
@@ -747,9 +755,7 @@ fn _pthread_from_mach_thread_np(env: &mut Environment, port: mach_port_t) -> pth
     if thread_id == env.current_thread {
         return pthread_self(env);
     }
-    let opaque = env.mem.alloc_and_write(OpaqueThread {
-        magic: MAGIC_THREAD,
-    });
+    let opaque = pthread_for_thread(env, thread_id);
     State::get(env)
         .threads
         .insert(opaque, ThreadHostObject::new(thread_id, DEFAULT_ATTR));

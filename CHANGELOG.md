@@ -17,6 +17,16 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Many more settings made in Interface Builder are read from nibs: labels that shrink their text to fit, shadows and highlight colors, the titles of segmented controls, content sizes, paging and other settings of scroll views, disabled and selected controls, keyboard types and more. (#687)
+- An app delegate in the main nib is used even if the nib doesn't connect it to the application. S-Mind stayed at its launch picture. (#687)
+- Image pickers, search bars, split views, mail and message forms and other system views keep the title, frame and other properties that all views and view controllers have.
+- Apps can verify signatures and encrypt data with public keys (`SecKeyRawVerify()`, `SecKeyEncrypt()`, `SecCertificateCreateWithData()` and relatives). GameSalad games such as Birds Attack 2 said "Validation Failed". (#688)
+- Apps use the real libxml2 of iPhone OS for XML instead of an imitation, and strings are converted to numbers when an app sets number properties with key-value coding. Graphics in Contre Jour HD were scattered over the screen. (#685)
+- `GSSystemHasCapability()` and its relatives work. Contre Jour HD crashed at launch. (#685)
+- Values of `pthread_setspecific()` are stored in the thread's `pthread_t`, where the Mono runtime reads them. Apps made with MonoTouch such as AE Bubble crashed at launch. (#686)
+- The ad SDKs in apps, which HyperHLE disables, have objects that do nothing instead of none at all. (#686)
+- `-[UIView contentScaleFactor]` is always the `contentsScale` of the view's layer. MonoGame games only used a quarter of a Retina screen. (#686)
+- Apps that need a gyroscope or iOS 6 run as an iPhone 4 unless another device is chosen. My Om Nom was larger than the screen, and Asphalt 8: Airborne did not work as an iPhone 3GS. (#684)
 - Objects can handle messages they have no method for: `-forwardInvocation:`, `-forwardingTargetForSelector:` and `+resolveInstanceMethod:` work. Bean Dreams stopped at the logo of its developer. (#682)
 - `NSUndoManager` undoes and redoes changes.
 - Line ends and other control characters in texts are no longer shown as boxes, as in Sword & Poker. (#680)

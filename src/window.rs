@@ -20,6 +20,7 @@ mod overlay_touches;
 mod touch_pacing;
 
 use crate::button_bind::MarkerAction as TouchAction;
+use crate::frameworks::graphics_services::has_capability;
 use crate::gles::present::present_frame;
 use crate::gles::{
     create_gles1_ctx_no_parent_stack, create_gles2_ctx_no_parent_stack, GLESContext,
@@ -438,13 +439,11 @@ impl DeviceFamily {
         }
     }
 
-    /// This model, or if it never got the iOS version an app needs, the
-    /// oldest model of the same kind that did. Newer systems than the models
-    /// know get the last model with a 32-bit processor.
-    pub fn at_least_os(self, minimum: (u32, u32)) -> DeviceFamily {
-        if self.last_os_version() >= minimum {
-            return self;
-        }
+    /// This model, or if it never got the iOS version an app needs or lacks
+    /// a feature it requires, the oldest model of the same kind that didn't.
+    /// Newer systems than the models know get the last model with a 32-bit
+    /// processor.
+    pub fn at_least(self, minimum_os: (u32, u32), capabilities: &[&str]) -> DeviceFamily {
         let successors = if self.is_ipad() {
             [DeviceFamily::iPad2, DeviceFamily::iPad4].as_slice()
         } else {
@@ -456,9 +455,19 @@ impl DeviceFamily {
             ]
             .as_slice()
         };
-        *successors
-            .iter()
-            .find(|model| model.last_os_version() >= minimum)
+        let candidates = std::iter::once(&self).chain(successors);
+        let has_os = |model: &&DeviceFamily| model.last_os_version() >= minimum_os;
+        // Features none of the models has don't count.
+        let has_capabilities = |model: &&DeviceFamily| {
+            capabilities.iter().all(|name| {
+                has_capability(**model, name)
+                    || !successors.iter().any(|&other| has_capability(other, name))
+            })
+        };
+        *candidates
+            .clone()
+            .find(|model| has_os(model) && has_capabilities(model))
+            .or_else(|| candidates.clone().find(has_os))
             .unwrap_or(successors.last().unwrap())
     }
 

@@ -2,6 +2,7 @@ use crate::dyld::{export_c_func, FunctionExports, HostDylib};
 use crate::mem::{ConstPtr, MutPtr, MutVoidPtr};
 use unicode_segmentation::UnicodeSegmentation;
 use crate::Environment;
+use super::icu_converter::{ucnv_close, ucnv_convertEx, ucnv_open, ucnv_reset};
 use super::icu_regex::{captures_from, compile, IcuRegexFlags};
 use fancy_regex::Regex;
 use std::collections::HashMap;
@@ -863,6 +864,10 @@ pub const FUNCTIONS: FunctionExports = &[
 
     export_c_func!(u_strlen(_)),
     export_c_func!(u_errorName(_)),
+    export_c_func!(ucnv_open(_, _)),
+    export_c_func!(ucnv_close(_)),
+    export_c_func!(ucnv_reset(_)),
+    export_c_func!(ucnv_convertEx(_, _, _, _, _, _, _, _, _, _, _, _, _)),
     export_c_func!(uregex_open(_, _, _, _, _)),
     export_c_func!(uregex_close(_)),
     export_c_func!(uregex_groupCount(_, _)),

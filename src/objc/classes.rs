@@ -63,6 +63,10 @@ pub(super) struct ClassHostObject {
     /// Whether this class comes from the app binary, so that `protocols` is
     /// complete. touchHLE doesn't model which protocols host classes adopt.
     pub(super) is_from_bin: bool,
+    /// Whether the app's own methods of this class are disabled, see
+    /// [substitute_classes]. Messages only its app implements behave as if
+    /// sent to [nil], but those to its framework superclasses work.
+    pub(super) is_inert: bool,
     /// Offset into the allocated memory for the object where the ivars of
     /// instances of this class or metaclass (respectively: normal objects or
     /// classes) should live. This is always >= the value in the superclass.
@@ -353,6 +357,7 @@ impl ClassHostObject {
             properties: HashMap::default(),
             protocols: Vec::new(),
             is_from_bin: false,
+            is_inert: false,
             is_constructing: false,
             is_dynamic: false,
             dynamic_allocations: Vec::new(),
@@ -407,6 +412,7 @@ impl ClassHostObject {
             properties: HashMap::new(),
             protocols: protocol_list_entries(mem, base_protocols),
             is_from_bin: true,
+            is_inert: false,
             is_constructing: false,
             is_dynamic: false,
             dynamic_allocations: Vec::new(),
@@ -427,6 +433,12 @@ impl ClassHostObject {
     }
 
     // See methods.rs for binary method parsing
+
+    fn make_inert(&mut self) {
+        self.methods.clear();
+        self.guest_method_signatures.clear();
+        self.is_inert = true;
+    }
 }
 
 /// Decide whether a certain class/metaclass pair from the guest app should use
@@ -880,7 +892,14 @@ impl ObjC {
                 continue;
             }
 
-            let name = if let Some(fakes) = substitute_classes(bundle, mem, class, metaclass) {
+            let substitute = substitute_classes(bundle, mem, class, metaclass);
+            // An object that does nothing is closer to what an app expects
+            // of an ad SDK than none: it can be a subview or in an array, and
+            // MonoTouch throws an exception if there is none. But an empty
+            // screen on top of the game couldn't be left.
+            let is_inert =
+                substitute.is_some() && !self.is_screen_class(class, mem, /* depth: */ 0);
+            let name = if let Some(fakes) = substitute.filter(|_| !is_inert) {
                 let (class_host_object, metaclass_host_object) = fakes;
                 assert!(class_host_object.name == metaclass_host_object.name);
                 let name = class_host_object.name.clone();
@@ -926,6 +945,11 @@ impl ObjC {
                     );
                     metaclass_host_object.name = class_host_object.name.clone();
                 }
+                let mut class_host_object = class_host_object;
+                if is_inert {
+                    class_host_object.make_inert();
+                    metaclass_host_object.make_inert();
+                }
                 let name = class_host_object.name.clone();
 
                 self.register_static_object(class, class_host_object);
@@ -941,6 +965,53 @@ impl ObjC {
                 "Warning: register_bin_classes: {garbage_entries} of {total_entries} ObjC class entries were garbage (truncated/zero-filled binary — the .ipa is likely damaged); the app may fail to start or misbehave."
             );
         }
+    }
+
+    /// Whether a class from an app binary descends from `UIViewController` or
+    /// `UIWindow`. Its superclasses may not have been registered yet.
+    fn is_screen_class(&self, class: Class, mem: &Mem, depth: u32) -> bool {
+        if class == nil || depth > 32 {
+            return false;
+        }
+        match self.try_get_class_name(class) {
+            Some("UIViewController" | "UIWindow") => return true,
+            Some("NSObject" | "UIView") => return false,
+            _ => (),
+        }
+        let superclass = match self.get_host_object(class) {
+            Some(host_object) => match host_object.as_any().downcast_ref::<ClassHostObject>() {
+                Some(class_host_object) => class_host_object.superclass,
+                // Unknown, so rather nothing than an empty screen.
+                None => return true,
+            },
+            None => mem.read(class.cast::<class_t>()).superclass,
+        };
+        self.is_screen_class(superclass, mem, depth + 1)
+    }
+
+    /// The name of the first inert class (see [ClassHostObject::is_inert]) in
+    /// the superclass chain, with that class and whether it is a metaclass.
+    pub(super) fn inert_class_in_chain(&self, mut class: Class) -> Option<(Class, String, bool)> {
+        while class != nil {
+            let host_object = self.get_host_object(class)?;
+            let class_host_object = host_object.as_any().downcast_ref::<ClassHostObject>()?;
+            if class_host_object.is_inert {
+                return Some((
+                    class,
+                    class_host_object.name.clone(),
+                    class_host_object.is_metaclass,
+                ));
+            }
+            class = class_host_object.superclass;
+        }
+        None
+    }
+
+    /// Whether an object stands in for one of an ad SDK. If it is a view, it
+    /// is empty and must not take touches from what the player sees there.
+    pub fn is_inert_object(&self, object: id, mem: &Mem) -> bool {
+        self.inert_class_in_chain(Self::read_isa(object, mem))
+            .is_some()
     }
 
     pub(crate) fn reconcile_bin_class_ivars(&mut self, mem: &mut Mem) {
@@ -1266,6 +1337,12 @@ impl ObjC {
                 if any.is::<FakeClass>() || any.is::<UnimplementedClass>() {
                     continue;
                 }
+                if any
+                    .downcast_ref::<ClassHostObject>()
+                    .is_some_and(|class_host_object| class_host_object.is_inert)
+                {
+                    continue;
+                }
 
                 // Horrible workaround to avoid double-borrowing self:
                 // temporarily replace the class object.
@@ -1284,6 +1361,7 @@ impl ObjC {
                         properties: Default::default(),
                         protocols: Default::default(),
                         is_from_bin: Default::default(),
+                        is_inert: false,
                         is_constructing: false,
                         is_dynamic: false,
                         dynamic_allocations: Vec::new(),

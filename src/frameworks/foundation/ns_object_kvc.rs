@@ -531,7 +531,46 @@ pub(super) fn send_kvc_setter(
         }
         return false;
     }
-    is_value && send_nsvalue_kvc_setter(env, object, selector, value, &encoding)
+    if is_value {
+        return send_nsvalue_kvc_setter(env, object, selector, value, &encoding);
+    }
+    let value_class: Class = msg![env; value class];
+    let string_class = env.objc.get_known_class("NSString", &mut env.mem);
+    env.objc.class_is_subclass_of(value_class, string_class)
+        && send_string_to_numeric_setter(env, object, selector, value, encoding[0])
+}
+
+/// A string for a scalar property becomes a number: Foundation asks the value
+/// for `floatValue` and so on, whatever it is. Contre Jour sets the anchor
+/// points and sizes in its XML files like that.
+/// https://github.com/cjwl/cocotron/blob/master/Foundation/NSKeyValueCoding/NSKeyValueCoding.m
+fn send_string_to_numeric_setter(
+    env: &mut Environment,
+    object: id,
+    selector: SEL,
+    value: id,
+    argument_type: u8,
+) -> bool {
+    match argument_type {
+        b'f' | b'd' | b'i' | b'l' | b'q' | b'B' => {
+            // NSString has the methods for these itself.
+            let argument_type = if argument_type == b'l' { b'i' } else { argument_type };
+            send_numeric_kvc_setter(env, object, selector, value, argument_type)
+        }
+        b'c' | b'C' | b's' | b'S' | b'I' | b'L' | b'Q' => {
+            // A BOOL is a signed char here, and can be "YES".
+            let number: i64 = if argument_type == b'c' {
+                let is_true: bool = msg![env; value boolValue];
+                let number: i64 = msg![env; value longLongValue];
+                if number == 0 { is_true.into() } else { number }
+            } else {
+                msg![env; value longLongValue]
+            };
+            let number: id = msg_class![env; NSNumber numberWithLongLong:number];
+            send_numeric_kvc_setter(env, object, selector, number, argument_type)
+        }
+        _ => false,
+    }
 }
 
 fn read_nsvalue<T: SafeRead>(env: &mut Environment, value: id) -> T {

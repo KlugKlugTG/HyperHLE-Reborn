@@ -29,7 +29,7 @@ use std::sync::Mutex;
 mod kvc_helpers;
 use self::kvc_helpers::{
     box_kvc_getter_result, box_kvc_ivar_value, kvc_setter_argument_encoding,
-    send_numeric_kvc_setter, send_nsvalue_kvc_setter, set_kvc_ivar_value,
+    send_kvc_setter, set_kvc_ivar_value,
 };
 
 // Хранилище для динамических свойств KVC (когда NIB устанавливает кастомные IBOutlet на базовые классы)
@@ -802,66 +802,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
     }
 
-    if let Some(sel) = env.objc.lookup_selector(&format!("set{camel_case_key_string}:")) {
+    for prefix in ["set", "_set"] {
+        let Some(sel) = env.objc.lookup_selector(&format!("{prefix}{camel_case_key_string}:"))
+        else {
+            continue;
+        };
         if env.objc.class_has_method(class, sel) {
-            if is_number || is_value {
-                if let Some(argument_encoding) = kvc_setter_argument_encoding(env, class, sel) {
-                    if is_number {
-                        if let Some(&argument_type) = argument_encoding.first() {
-                            if send_numeric_kvc_setter(
-                                env,
-                                this,
-                                sel,
-                                value,
-                                argument_type,
-                            ) {
-                                return;
-                            }
-                        }
-                    } else if send_nsvalue_kvc_setter(
-                        env,
-                        this,
-                        sel,
-                        value,
-                        &argument_encoding,
-                    ) {
-                        return;
-                    }
-                }
+            if !send_kvc_setter(env, class, this, sel, value, is_number, is_value) {
+                let _: () = msg_send(env, (this, sel, value));
             }
-            let _: () = msg_send(env, (this, sel, value));
-            return;
-        }
-    }
-
-    if let Some(sel) = env.objc.lookup_selector(&format!("_set{camel_case_key_string}:")) {
-        if env.objc.class_has_method(class, sel) {
-            if is_number || is_value {
-                if let Some(argument_encoding) = kvc_setter_argument_encoding(env, class, sel) {
-                    if is_number {
-                        if let Some(&argument_type) = argument_encoding.first() {
-                            if send_numeric_kvc_setter(
-                                env,
-                                this,
-                                sel,
-                                value,
-                                argument_type,
-                            ) {
-                                return;
-                            }
-                        }
-                    } else if send_nsvalue_kvc_setter(
-                        env,
-                        this,
-                        sel,
-                        value,
-                        &argument_encoding,
-                    ) {
-                        return;
-                    }
-                }
-            }
-            let _: () = msg_send(env, (this, sel, value));
             return;
         }
     }

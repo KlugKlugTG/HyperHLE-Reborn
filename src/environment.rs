@@ -403,6 +403,7 @@ fn canonicalize_dylib_path(path: &str) -> String {
         "libstdc++.6.dylib" => "libstdc++.6.0.9.dylib",
         "libz.1.dylib" | "libz.dylib" | "libz.1.1.3.dylib" => "libz.1.2.3.dylib",
         "libsqlite3.0.dylib" => "libsqlite3.dylib",
+        "libxml2.dylib" => "libxml2.2.dylib",
         _ => name,
     };
     if directory.is_empty() {

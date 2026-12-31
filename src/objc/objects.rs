@@ -584,6 +584,7 @@ mod allocation_tests {
             properties: Default::default(),
             protocols: Default::default(),
             is_from_bin: true,
+            is_inert: false,
             is_constructing: false,
             is_dynamic: false,
             dynamic_allocations: Default::default(),
