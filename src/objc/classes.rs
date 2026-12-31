@@ -1540,13 +1540,12 @@ pub fn object_dispose(env: &mut crate::Environment, object: id) -> id {
     nil
 }
 
-pub fn object_getClassName(env: &mut crate::Environment, obj: id) -> Class {
-    if obj.is_null() {
-        return nil;
-    }
-
-    let objc_obj: objc_object = env.mem.read(obj.cast());
-    objc_obj.isa
+/// `const char *object_getClassName(id obj)`: the result of `class_getName()`
+/// for the object's class, or "nil".
+/// <https://github.com/PureDarwin/PureDarwin/blob/7d1df4d5c816a27a134705f5d4652578a153f25d/src/Libraries/objc4/runtime/objc-class.mm>
+pub fn object_getClassName(env: &mut crate::Environment, obj: id) -> ConstPtr<u8> {
+    let class = object_getClass(env, obj);
+    class_getName(env, class)
 }
 
 /// https://developer.apple.com/documentation/objectivec/object_setclass(_:_:)
@@ -2689,21 +2688,18 @@ pub fn objc_unsafeClaimAutoreleasedReturnValue(env: &mut crate::Environment, obj
 /// guarantee that the returned pointer is stable for the lifetime of
 /// the class).
 pub fn class_getName(env: &mut crate::Environment, cls: Class) -> ConstPtr<u8> {
-    use crate::mem::Ptr;
-    if cls.is_null() {
-        // Apple: returns "nil"; touchHLE returns the empty string
-        // pointer to keep the call safe.
-        return Ptr::null();
+    let name = if cls.is_null() {
+        "nil".to_owned()
+    } else {
+        env.objc.get_class_name(cls).to_owned()
+    };
+    // The app doesn't own the string, so it must stay the same one.
+    if let Some(&string) = env.objc.class_name_strings.get(&name) {
+        return string;
     }
-    let name = env.objc.get_class_name(cls).to_owned();
-    let bytes = name.as_bytes();
-    let len: u32 = bytes.len() as u32 + 1;
-    let buf: crate::mem::MutPtr<u8> = env.mem.alloc(len).cast();
-    for (i, &b) in bytes.iter().enumerate() {
-        env.mem.write(buf + i as u32, b);
-    }
-    env.mem.write(buf + bytes.len() as u32, 0);
-    buf.cast_const()
+    let string = env.mem.alloc_and_write_cstr(name.as_bytes()).cast_const();
+    env.objc.class_name_strings.insert(name, string);
+    string
 }
 
 /// `Class objc_lookUpClass(const char *name)` — like `objc_getClass`

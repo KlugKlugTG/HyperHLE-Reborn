@@ -128,6 +128,8 @@ pub struct ObjC {
     get_class_hook: crate::abi::GuestFunction,
     get_image_name_hook: crate::abi::GuestFunction,
     image_paths: FxHashMap<usize, crate::mem::ConstPtr<u8>>,
+    /// Strings returned by `class_getName`.
+    class_name_strings: FxHashMap<String, crate::mem::ConstPtr<u8>>,
     /// Known selectors (interned method name strings).
     selectors: FxHashMap<String, SEL>,
 
@@ -254,6 +256,7 @@ impl ObjC {
             get_class_hook: crate::abi::GuestFunction::null_ptr(),
             get_image_name_hook: crate::abi::GuestFunction::null_ptr(),
             image_paths: FxHashMap::default(),
+            class_name_strings: FxHashMap::default(),
             selectors: FxHashMap::default(),
             objects: FxHashMap::default(),
             classes: FxHashMap::default(),

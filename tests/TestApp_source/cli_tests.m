@@ -10874,6 +10874,7 @@ int test_MPVolumeSettingsAlert(void);
 int test_AudioQueue_buffer_capacities(void);
 int test_AudioFileStream_wave_pcm_and_openal_static_buffer(void);
 int test_ExtAudioFile_audio_file(void);
+int test_object_getClassName(void);
 int test_AudioConverter_properties(void);
 int test_AudioConverter_aac_file(void);
 int test_cStringUsingEncoding_padding(void);
@@ -11622,6 +11623,7 @@ struct {
     FUNC_DEF(test_AudioQueue_buffer_capacities),
     FUNC_DEF(test_AudioFileStream_wave_pcm_and_openal_static_buffer),
     FUNC_DEF(test_ExtAudioFile_audio_file),
+    FUNC_DEF(test_object_getClassName),
     FUNC_DEF(test_AudioConverter_properties),
     FUNC_DEF(test_AudioConverter_aac_file),
     FUNC_DEF(test_cStringUsingEncoding_padding),
@@ -13066,6 +13068,28 @@ int test_ExtAudioFile_audio_file(void) {
   if (ext && ExtAudioFileDispose(ext) && !result)
     result = -5;
   unlink([path UTF8String]);
+  [pool drain];
+  return result;
+}
+
+extern const char *object_getClassName(id object);
+extern const char *class_getName(Class cls);
+
+// The name is a C string which isn't copied for the caller.
+// https://developer.apple.com/documentation/objectivec/object_getclassname(_:)
+int test_object_getClassName(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSObject *object = [[NSObject new] autorelease];
+  NSObject *other = [[NSObject new] autorelease];
+  const char *name = object_getClassName(object);
+  int result = 0;
+  if (!name || strcmp(name, "NSObject"))
+    result = -1;
+  else if (object_getClassName(other) != name ||
+           class_getName(objc_getClass("NSObject")) != name)
+    result = -2;
+  else if (strcmp(object_getClassName(nil), "nil"))
+    result = -3;
   [pool drain];
   return result;
 }

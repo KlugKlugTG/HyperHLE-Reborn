@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Apps can compare the class names of their objects. `object_getClassName()` returned the class instead of its name. The penguin fell through the ice in Air Penguin. (#679)
 - Audio converters answer what apps ask about their formats, buffer sizes and magic cookies. Apps that convert their sounds at the first launch with Apple's sample code were silent or crashed, such as Talking Roby. (#678)
 - Apps are told when a view of a controller enters or leaves a window, also in a container view (`-viewDidAppear:` and its relatives). "Play Game" works in Dragon's Lair. (#677)
 - Movies of apps from before iPhone OS 3.2 are shown in a `UIEventObservableWindow`, where apps like Dragon's Lair put their controls, and "Fix movie player" no longer stops these apps from starting a movie. (#677)
