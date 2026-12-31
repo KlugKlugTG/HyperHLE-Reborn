@@ -1,0 +1,16 @@
+12-31 19:41:21.176  5970  5996 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: retrying deferred load now that the view is laid out
+12-31 19:41:21.800  5970  5996 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: retrying deferred load now that the view is laid out
+12-31 19:41:22.411  5970  5996 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: retrying deferred load now that the view is laid out
+12-31 19:41:23.049  5970  5996 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: retrying deferred load now that the view is laid out
+12-31 19:41:23.651  5970  5996 I SDL/APP : HyperHLE::frameworks::uikit::ui_view::ui_web_view: UIWebView: retrying deferred load now that the view is laid out
+12-31 19:41:26.907  6417  6443 I SDL/APP : HyperHLE::android_web_view::imp: Native WebView bridge ready
+12-31 19:42:10.765  6871  6871 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 19:42:10.819  6871  6871 I AndroidRuntime: Using default boot image
+12-31 19:42:10.819  6871  6871 I AndroidRuntime: Leaving lock profiling enabled
+12-31 19:42:11.698  6871  6871 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 19:42:11.770  6871  6871 D AndroidRuntime: Shutting down VM
+12-31 19:42:20.364  6899  6899 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 19:42:20.381  6899  6899 I AndroidRuntime: Using default boot image
+12-31 19:42:20.382  6899  6899 I AndroidRuntime: Leaving lock profiling enabled
+12-31 19:42:20.501  6899  6899 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 19:42:20.533  6899  6899 D AndroidRuntime: Shutting down VM
