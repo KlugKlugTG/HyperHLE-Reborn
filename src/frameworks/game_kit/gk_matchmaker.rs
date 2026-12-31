@@ -124,6 +124,8 @@ impl_HostObject_with_superclass!(GKMatchmakerViewControllerHostObject);
 #[derive(Default)]
 pub struct State {
     matchmaker: Option<id>,
+    /// A block that isn't called, since nobody can send an invitation.
+    invite_handler: Option<id>,
 }
 
 impl State {
@@ -156,6 +158,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)retain {
     this
+}
+
+// https://developer.apple.com/documentation/gamekit/gkmatchmaker/invitehandler
+- (id)inviteHandler {
+    State::get(env).invite_handler.unwrap_or(nil)
+}
+- (())setInviteHandler:(id)handler {
+    let handler: id = msg![env; handler copy];
+    let old = State::get(env).invite_handler.replace(handler);
+    release(env, old.unwrap_or(nil));
 }
 
 // - (void)startBrowsingForPlayers:(void (^)(NSArray<GKPlayer *> *, ...))...

@@ -468,6 +468,8 @@ int test_achievement_libraries(void) {
 - (int)viewState;
 - (id)initWithMatchRequest:(id)request;
 - (id)matchRequest;
+- (id)domain;
+- (int)code;
 - (void)setMatchmakerDelegate:(id)delegate;
 - (void)setMinPlayers:(NSUInteger)count;
 - (NSUInteger)minPlayers;
@@ -537,8 +539,7 @@ static id matchmaking_error;
 @interface MatchmakerDelegate : NSObject
 @end
 @implementation MatchmakerDelegate
-- (void)matchmakerViewController:(id)controller
-                didFailWithError:(NSError *)error {
+- (void)matchmakerViewController:(id)controller didFailWithError:(id)error {
   finished_controllers[finished_count++ & 3] = controller;
   matchmaking_error = [error retain];
 }
