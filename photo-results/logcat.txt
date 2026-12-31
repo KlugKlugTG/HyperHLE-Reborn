@@ -1,0 +1,150 @@
+12-31 21:35:05.459  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 84 ms (core 0).
+12-31 21:35:05.945  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 89 ms (core 0).
+12-31 21:35:06.045  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 84 ms (core 0).
+12-31 21:35:06.080  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:87): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:06.910  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 109 ms, of which the emulator thread was running for 98 ms (core 0).
+12-31 21:35:07.011  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 80 ms (core 0).
+12-31 21:35:07.140  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:88): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:07.482  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 93 ms (core 0).
+12-31 21:35:07.972  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 84 ms (core 0).
+12-31 21:35:08.190  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:89): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:09.016  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 108 ms, of which the emulator thread was running for 88 ms (core 0).
+12-31 21:35:09.250  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:90): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:09.695  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 88 ms (core 0).
+12-31 21:35:10.068  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 105 ms, of which the emulator thread was running for 81 ms (core 0).
+12-31 21:35:10.168  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 100 ms, of which the emulator thread was running for 78 ms (core 0).
+12-31 21:35:10.320  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:91): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:10.374  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 106 ms, of which the emulator thread was running for 95 ms (core 0).
+12-31 21:35:10.578  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 104 ms, of which the emulator thread was running for 88 ms (core 0).
+12-31 21:35:10.872  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 101 ms, of which the emulator thread was running for 83 ms (core 0).
+12-31 21:35:10.979  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 107 ms, of which the emulator thread was running for 88 ms (core 0).
+12-31 21:35:11.094  6731  6755 I SDL/APP : HyperHLE::perf_hints::android: Slow frame: 114 ms, of which the emulator thread was running for 85 ms (core 0).
+12-31 21:35:11.410  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:92): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:12.490  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:93): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:13.037  6731  6755 I SDL/APP : HyperHLE::frameworks::opengles::eagl: [EAGLContext presentRenderbuffer:] frame 300 reached (render loop is alive)
+12-31 21:35:13.530  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:94): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:14.570  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:95): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:15.610  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:96): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:16.660  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:97): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:17.730  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:98): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:18.770  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:99): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:19.850  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:100): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:20.900  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:101): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:21.970  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:102): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:23.030  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:103): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:24.070  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:104): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:25.150  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:105): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:26.200  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:106): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:27.240  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:107): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:28.260  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:108): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:29.310  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:109): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:30.370  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:110): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:31.489  6731  6755 I SDL/APP : HyperHLE::frameworks::audio_toolbox::audio_services: AudioServicesPlaySystemSound(1212236616)
+12-31 21:35:31.551  6731  6755 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 21:35:31.551  6731  6755 I SDL/APP : HyperHLE::audio::symphonia_formats: Symphonia decode error (recoverable): "mpa: invalid main_data offset"
+12-31 21:35:31.540  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:111): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:32.580  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:112): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:33.650  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:113): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:34.720  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:114): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:35.113  7006  7006 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:35.172  7006  7006 I AndroidRuntime: Using default boot image
+12-31 21:35:35.173  7006  7006 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:35:35.545  7006  7006 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:35:35.564  7006  7006 D AndroidRuntime: Shutting down VM
+12-31 21:35:35.870  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:118): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:36.890  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:119): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:37.980  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:120): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:39.030  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:121): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:40.070  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:122): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:41.120  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:123): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:41.166  7029  7029 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:41.200  7029  7029 I AndroidRuntime: Using default boot image
+12-31 21:35:41.200  7029  7029 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:35:41.292  7029  7029 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:35:41.348  7029  7029 D AndroidRuntime: Shutting down VM
+12-31 21:35:42.240  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:127): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:43.350  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:128): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:44.420  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:129): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:45.560  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:130): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:46.650  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:131): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:46.825  7053  7053 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:46.842  7053  7053 I AndroidRuntime: Using default boot image
+12-31 21:35:46.842  7053  7053 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:35:46.943  7053  7053 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:35:46.949  7053  7053 D AndroidRuntime: Shutting down VM
+12-31 21:35:46.959  7053  7063 I AndroidRuntime: NOTE: attach of thread 'Binder:7053_1' failed
+12-31 21:35:48.340  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:136): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:49.380  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:137): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:50.570  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:138): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:51.600  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:139): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:52.574  7095  7095 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:52.604  7095  7095 I AndroidRuntime: Using default boot image
+12-31 21:35:52.604  7095  7095 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:35:53.078  7095  7095 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:35:53.159  7095  7095 D AndroidRuntime: Shutting down VM
+12-31 21:35:52.770  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:143): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:53.850  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:144): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:54.870  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:145): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:55.884  7123  7123 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:55.912  7123  7123 I AndroidRuntime: Using default boot image
+12-31 21:35:55.912  7123  7123 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:35:56.035  7123  7123 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:35:56.375  7123  7123 D AndroidRuntime: Shutting down VM
+12-31 21:35:56.020  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:149): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:57.140  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:150): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:58.150  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:151): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:59.200  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:152): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:35:59.833  7218  7218 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:35:59.866  7218  7218 I AndroidRuntime: Using default boot image
+12-31 21:35:59.868  7218  7218 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:00.192  7218  7218 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:00.545  7218  7218 D AndroidRuntime: Shutting down VM
+12-31 21:36:00.320  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:156): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:01.440  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:157): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:02.450  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:158): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:03.570  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:159): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:04.295  7243  7243 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:04.324  7243  7243 I AndroidRuntime: Using default boot image
+12-31 21:36:04.324  7243  7243 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:04.511  7243  7243 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:04.580  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:163): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:04.824  7243  7243 D AndroidRuntime: Shutting down VM
+12-31 21:36:05.590  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:164): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:06.640  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:165): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:07.289  7262  7262 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:07.305  7262  7262 I AndroidRuntime: Using default boot image
+12-31 21:36:07.305  7262  7262 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:07.472  7262  7262 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:07.475  7262  7262 D AndroidRuntime: Shutting down VM
+12-31 21:36:07.482  7262  7272 I AndroidRuntime: NOTE: attach of thread 'Binder:7262_1' failed
+12-31 21:36:08.560  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:169): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:09.610  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:170): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:10.620  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:171): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:11.660  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:172): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:11.852  7289  7289 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:11.893  7289  7289 I AndroidRuntime: Using default boot image
+12-31 21:36:11.893  7289  7289 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:12.528  7289  7289 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:12.597  7289  7289 D AndroidRuntime: Shutting down VM
+12-31 21:36:12.830  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:176): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:14.210  6731  6731 W HyperHLE-GPU-me: type=1400 audit(0.0:177): avc: denied { read } for name="misc" dev="sysfs" ino=3849 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=org.hyperhle.reborn.unofficial
+12-31 21:36:15.582  7312  7344 D ProvidersAccess: Matched roots: [Root{authority=null, rootId=null, title=Recent, isUsb=false, isSd=false, isMtp=false} @ content:/root/null, Root{authority=com.android.providers.downloads.documents, rootId=downloads, title=Downloads, isUsb=false, isSd=false, isMtp=false} @ content://com.android.providers.downloads.documents/root/downloads, Root{authority=org.hyperh
+12-31 21:36:15.582  7312  7344 D ProvidersAccess: Matched roots: [Root{authority=null, rootId=null, title=Recent, isUsb=false, isSd=false, isMtp=false} @ content:/root/null, Root{authority=com.android.providers.downloads.documents, rootId=downloads, title=Downloads, isUsb=false, isSd=false, isMtp=false} @ content://com.android.providers.downloads.documents/root/downloads, Root{authority=org.hyperh
+12-31 21:36:15.588  7312  7335 D ProvidersAccess: Matched roots: [Root{authority=null, rootId=null, title=Recent, isUsb=false, isSd=false, isMtp=false} @ content:/root/null, Root{authority=com.android.providers.downloads.documents, rootId=downloads, title=Downloads, isUsb=false, isSd=false, isMtp=false} @ content://com.android.providers.downloads.documents/root/downloads, Root{authority=org.hyperh
+12-31 21:36:15.599  7312  7335 D ProvidersAccess: Matched roots: [Root{authority=null, rootId=null, title=Recent, isUsb=false, isSd=false, isMtp=false} @ content:/root/null, Root{authority=com.android.providers.downloads.documents, rootId=downloads, title=Downloads, isUsb=false, isSd=false, isMtp=false} @ content://com.android.providers.downloads.documents/root/downloads, Root{authority=org.hyperh
+12-31 21:36:15.747  7312  7395 D ProvidersAccess: Matched roots: [Root{authority=null, rootId=null, title=Recent, isUsb=false, isSd=false, isMtp=false} @ content:/root/null, Root{authority=com.android.providers.downloads.documents, rootId=downloads, title=Downloads, isUsb=false, isSd=false, isMtp=false} @ content://com.android.providers.downloads.documents/root/downloads, Root{authority=org.hyperh
+12-31 21:36:21.018  7422  7422 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:21.033  7422  7422 I AndroidRuntime: Using default boot image
+12-31 21:36:21.034  7422  7422 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:21.093  7422  7422 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 21:36:22.141  7422  7422 D AndroidRuntime: Shutting down VM
+12-31 21:36:22.295  7439  7439 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:22.296  7439  7439 I AndroidRuntime: Using default boot image
+12-31 21:36:22.297  7439  7439 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:22.339  7439  7439 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:22.346  7439  7439 D AndroidRuntime: Shutting down VM
+12-31 21:36:30.497  7458  7458 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-31 21:36:30.498  7458  7458 I AndroidRuntime: Using default boot image
+12-31 21:36:30.499  7458  7458 I AndroidRuntime: Leaving lock profiling enabled
+12-31 21:36:30.549  7458  7458 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-31 21:36:30.555  7458  7458 D AndroidRuntime: Shutting down VM

@@ -1,0 +1,9 @@
+ready
+POST /v1/sync
+POST /v1/games/com.Halfbrick.Fruit/names
+POST /v1/presence
+POST /v1/presence
+GET /v1/posts/1?sort=best
+GET /v1/account
+GET /v1/posts?sort=hot
+POST /v1/presence
