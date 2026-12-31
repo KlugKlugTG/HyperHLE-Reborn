@@ -1487,7 +1487,10 @@ impl GLES for GLES1OnGL2<'_> {
             );
         } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
             // The driver reports GL_INVALID_ENUM to the app, as on iOS.
-            log!("Warning: glEnableClientState({:#x}) of unknown array", array);
+            log_once!(
+                "Warning: glEnableClientState({:#x}) of unknown array",
+                array
+            );
         }
         gl21::EnableClientState(array);
     }
@@ -1511,7 +1514,10 @@ impl GLES for GLES1OnGL2<'_> {
             );
         } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
             // The driver reports GL_INVALID_ENUM to the app, as on iOS.
-            log!("Warning: glDisableClientState({:#x}) of unknown array", array);
+            log_once!(
+                "Warning: glDisableClientState({:#x}) of unknown array",
+                array
+            );
         }
         gl21::DisableClientState(array);
     }

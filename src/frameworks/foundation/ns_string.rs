@@ -20,6 +20,7 @@ use super::{
 };
 use crate::abi::{CallFromHost, GuestFunction, VaList};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
+use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, OwnedBuffer};
 use crate::frameworks::foundation::ns_string;
 use crate::frameworks::core_text::string_and_font_from_attr_string;
 use crate::frameworks::uikit::ui_font::{
@@ -31,8 +32,8 @@ use crate::mem::{
     guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, objc_exception_throw, release, retain,
-    Class, ClassExports, HostObject, NSZonePtr, ObjC,
+    autorelease, id, impl_HostObject_with_superclass, msg, msg_class, nil, objc_classes,
+    objc_exception_throw, release, retain, Class, ClassExports, HostObject, NSZonePtr, ObjC,
 };
 use crate::{fs, Environment};
 use encoding_rs::{EUC_KR, WINDOWS_1252};
@@ -507,6 +508,35 @@ impl Default for StringHostObject {
     }
 }
 impl HostObject for StringHostObject {}
+
+/// Host object of `_touchHLE_NSString_NoCopy`.
+#[derive(Default)]
+struct BufferStringHostObject {
+    superclass: StringHostObject,
+    buffer: OwnedBuffer,
+}
+impl_HostObject_with_superclass!(BufferStringHostObject);
+
+/// Hand the buffer that an immutable `string` was made from over to it.
+///
+/// Like CoreFoundation, keep the buffer until the string is deallocated, even
+/// though we only need our own copy: Fast & Furious Adrenaline frees such a
+/// buffer itself while the string exists. A buffer that had to be converted
+/// isn't `kept`, but freed at once.
+/// See `__CFStringCreateImmutableFunnel3` in
+/// <https://github.com/apple-oss-distributions/CF/blob/CF-744/CFString.c>.
+pub fn keep_buffer(env: &mut Environment, string: id, buffer: OwnedBuffer, kept: bool) -> id {
+    if string == nil || !kept {
+        buffer.free(env);
+        return string;
+    }
+    let superclass = std::mem::take(env.objc.borrow_mut::<StringHostObject>(string));
+    release(env, string);
+    let class = env.objc.get_known_class("_touchHLE_NSString_NoCopy", &mut env.mem);
+    let host_object = Box::new(BufferStringHostObject { superclass, buffer });
+    env.objc.alloc_object(class, host_object, &mut env.mem)
+}
+
 impl StringHostObject {
     fn decode(bytes: Cow<[u8]>, encoding: NSStringEncoding) -> Option<Self> {
         if bytes.is_empty() {
@@ -2775,8 +2805,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
                    length:(NSUInteger)len
                  encoding:(NSStringEncoding)encoding
-             freeWhenDone:(bool)_free {
-    msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding]
+             freeWhenDone:(bool)free_when_done {
+    let new: id = msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding];
+    if !free_when_done {
+        return new;
+    }
+    let kept = len != 0
+        && (encoding == NSUnicodeStringEncoding
+            || env.mem.bytes_at(bytes.cast_const(), len).is_ascii());
+    let buffer = OwnedBuffer::new(env, bytes.cast_const().cast(), kCFAllocatorDefault);
+    keep_buffer(env, new, buffer, kept)
 }
 
 - (id)initWithCharacters:(ConstPtr<unichar>)characters length:(NSUInteger)len {
@@ -2806,12 +2844,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             .collect()
     };
     *env.objc.borrow_mut(this) = StringHostObject::Utf16(code_units);
-    // The buffer belongs to the receiver when freeWhenDone is YES; we copied
-    // it into `StringHostObject`, so it can be released immediately.
-    if free_when_done {
-        env.mem.free(characters.cast_mut().cast());
+    if !free_when_done {
+        return this;
     }
-    this
+    let buffer = OwnedBuffer::new(env, characters.cast(), kCFAllocatorDefault);
+    keep_buffer(env, this, buffer, len != 0)
 }
 
 // Not a Foundation selector: some apps (Dolphin's phone port among them) send
@@ -3150,6 +3187,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 @end
 
+// A string that has to free the buffer it was made from.
+@implementation _touchHLE_NSString_NoCopy: _touchHLE_NSString
+
+- (())dealloc {
+    let string = env.objc.borrow_mut::<BufferStringHostObject>(this);
+    std::mem::take(&mut string.buffer).free(env);
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+
+@end
+
 @implementation _touchHLE_NSString_Static: _touchHLE_NSString
 
 + (id)allocWithZone:(NSZonePtr)_zone {
@@ -3247,11 +3295,27 @@ pub const CLASSES: ClassExports = objc_classes! {
     StringHostObject::init_decoded(env, this, decoded)
 }
 
+// A mutable string copies the buffer, so it doesn't keep it.
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
                    length:(NSUInteger)len
                  encoding:(NSStringEncoding)encoding
-             freeWhenDone:(bool)_free {
-    msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding]
+             freeWhenDone:(bool)free_when_done {
+    let new: id = msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding];
+    if free_when_done {
+        env.mem.free(bytes.cast());
+    }
+    new
+}
+
+- (id)initWithCharactersNoCopy:(ConstPtr<unichar>)characters
+                        length:(NSUInteger)len
+                  freeWhenDone:(bool)free_when_done {
+    let bytes: MutPtr<u8> = characters.cast_mut().cast();
+    let size = len * 2;
+    msg![env; this initWithBytesNoCopy:bytes
+                                length:size
+                              encoding:NSUTF16LittleEndianStringEncoding
+                          freeWhenDone:free_when_done]
 }
 
 - (id)initWithFormat:(id)format, ...args {

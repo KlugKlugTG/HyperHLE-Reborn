@@ -12,7 +12,7 @@
 //!
 //! Here it is the same type.
 
-use super::cf_allocator::{kCFAllocatorDefault, CFAllocatorRef};
+use super::cf_allocator::{kCFAllocatorDefault, CFAllocatorRef, OwnedBuffer};
 use super::cf_array::CFArrayRef;
 use super::cf_dictionary::CFDictionaryRef;
 use super::cf_locale::CFLocaleRef;
@@ -460,10 +460,13 @@ fn CFStringCreateWithBytesNoCopy(
         return nil;
     }
 
-    // For simplicity, we copy the bytes anyway
-    // In a real implementation, this would avoid copying
-    let _ = contents_deallocator;
-    CFStringCreateWithBytes(env, allocator, bytes, num_bytes, encoding, is_external)
+    let string = CFStringCreateWithBytes(env, allocator, bytes, num_bytes, encoding, is_external);
+    let kept = string != nil
+        && !bytes.is_null()
+        && (encoding == kCFStringEncodingUTF16
+            || env.mem.bytes_at(bytes, num_bytes as GuestUSize).is_ascii());
+    let buffer = OwnedBuffer::new(env, bytes.cast(), contents_deallocator);
+    ns_string::keep_buffer(env, string, buffer, kept)
 }
 
 fn CFStringCreateWithCString(
@@ -496,9 +499,10 @@ fn CFStringCreateWithCStringNoCopy(
         return nil;
     }
 
-    // For simplicity, we copy anyway
-    let _ = contents_deallocator;
-    CFStringCreateWithCString(env, allocator, c_string, encoding)
+    let string = CFStringCreateWithCString(env, allocator, c_string, encoding);
+    let kept = !c_string.is_null() && env.mem.cstr_at(c_string).is_ascii();
+    let buffer = OwnedBuffer::new(env, c_string.cast(), contents_deallocator);
+    ns_string::keep_buffer(env, string, buffer, kept)
 }
 
 fn CFStringCreateWithCharacters(
@@ -536,9 +540,9 @@ fn CFStringCreateWithCharactersNoCopy(
         return nil;
     }
 
-    // For simplicity, we copy anyway
-    let _ = contents_deallocator;
-    CFStringCreateWithCharacters(env, allocator, chars, num_chars)
+    let string = CFStringCreateWithCharacters(env, allocator, chars, num_chars);
+    let buffer = OwnedBuffer::new(env, chars.cast(), contents_deallocator);
+    ns_string::keep_buffer(env, string, buffer, true)
 }
 
 fn CFStringCreateWithFormat(

@@ -5867,6 +5867,86 @@ int test_glob() {
   return failure;
 }
 
+@interface NSString (NoCopyTests)
+- (id)initWithCharactersNoCopy:(unsigned short *)characters
+                        length:(NSUInteger)length
+                  freeWhenDone:(BOOL)freeWhenDone;
+- (id)initWithBytesNoCopy:(void *)bytes
+                   length:(NSUInteger)length
+                 encoding:(NSUInteger)encoding
+             freeWhenDone:(BOOL)freeWhenDone;
+@end
+
+static int buffers_freed;
+static void count_freed_buffer(void *buffer, void *info) {
+  (void)buffer;
+  (void)info;
+  buffers_freed++;
+}
+
+// Whether a buffer is still allocated: malloc() doesn't hand it out again.
+static int is_allocated(void *buffer, size_t size) {
+  void *others[64];
+  int i, reused = 0;
+  for (i = 0; i < 64; i++) {
+    others[i] = malloc(size);
+    reused |= others[i] == buffer;
+  }
+  for (i = 0; i < 64; i++)
+    free(others[i]);
+  return !reused;
+}
+
+// A string made without copying a buffer frees it when it is deallocated, not
+// earlier. A buffer that had to be converted is freed at once.
+// https://github.com/apple-oss-distributions/CF/blob/CF-744/CFString.c
+int test_NSString_NoCopy_buffer(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  unsigned short *characters = malloc(6);
+  characters[0] = 'a';
+  characters[1] = 0x416;
+  characters[2] = 'c';
+  NSString *string = [[NSString alloc] initWithCharactersNoCopy:characters
+                                                         length:3
+                                                   freeWhenDone:YES];
+  if ([string length] != 3 || [string characterAtIndex:1] != 0x416)
+    result = -1;
+  else if (!is_allocated(characters, 6))
+    result = -2;
+  [string release];
+  char *bytes = malloc(5);
+  memcpy(bytes, "hello", 5);
+  string = [[NSString alloc] initWithBytesNoCopy:bytes
+                                          length:5
+                                        encoding:4 /* UTF-8 */
+                                    freeWhenDone:YES];
+  if (result == 0 && ([string length] != 5 || !is_allocated(bytes, 5)))
+    result = -3;
+  [string release];
+
+  CFAllocatorContext context;
+  memset(&context, 0, sizeof(context));
+  context.deallocate = count_freed_buffer;
+  CFAllocatorRef counter = CFAllocatorCreate(NULL, &context);
+  buffers_freed = 0;
+  CFStringRef kept = CFStringCreateWithCStringNoCopy(NULL, "kept", kCFStringEncodingUTF8, counter);
+  if (result == 0 && buffers_freed != 0)
+    result = -4;
+  CFRelease(kept);
+  if (result == 0 && buffers_freed != 1)
+    result = -5;
+  kept = CFStringCreateWithCStringNoCopy(NULL, "\xd0\x96", kCFStringEncodingUTF8, counter);
+  if (result == 0 && (buffers_freed != 2 || CFStringGetLength(kept) != 1))
+    result = -6;
+  CFRelease(kept);
+  if (result == 0 && buffers_freed != 2)
+    result = -7;
+  CFRelease(counter);
+  [pool drain];
+  return result;
+}
+
 // Darwin keeps closed streams around: closing one again fails, and does not
 // close the descriptor, which can belong to another file by then.
 // https://github.com/apple-oss-distributions/Libc/blob/Libc-763.13/stdio/FreeBSD/fclose.c
@@ -11907,6 +11987,7 @@ struct {
     FUNC_DEF(test_nftw),
     FUNC_DEF(test_glob),
     FUNC_DEF(test_fclose_twice),
+    FUNC_DEF(test_NSString_NoCopy_buffer),
     FUNC_DEF(test_SCError),
     FUNC_DEF(test_strerror_r),
     FUNC_DEF(test_CGImageCreate_short_provider),
