@@ -252,10 +252,16 @@ jobs:
           # before adb can populate it under scoped storage.
           adb shell am start -n "$package/$activity" | tee "$RESULT_DIR/start.log"
           sleep 25
+          for _ in $(seq 40); do
+            adb shell settings get global airplane_mode_on | grep -q '^[0n]' \
+              && adb shell pm path "$package" | grep -q package && break
+            sleep 3
+          done
+          sleep 5
           # Install the game where the library looks for it: that is
           # getExternalFilesDir(null)/HyperHLE_apps, which adb reaches through
           # this path. `adb push` creates the directory on the device.
-          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell settings put secure show_ime_with_hard_keyboard 1 || true
           adb shell mkdir -p /sdcard/Android/data/"$package"/files/HyperHLE_apps
           files=/sdcard/Android/data/"$package"/files
           adb push webview-check/probe.ipa "$files"/HyperHLE_apps/probe.ipa
@@ -267,7 +273,7 @@ jobs:
             adb logcat -c || true
             adb shell am start -n "$package/$activity" >> "$RESULT_DIR/start.log"
           }
-          adb shell settings put global window_animation_scale 0
+          adb shell settings put global window_animation_scale 0 || true
           shot() { adb exec-out screencap -p > "$RESULT_DIR/$1.png" || true; }
           log() {
             adb pull "$files"/HyperHLE_log.txt "$RESULT_DIR/$1-log.txt" || true
@@ -275,7 +281,7 @@ jobs:
             adb logcat -d | grep -aE "PROBE|UIWebView|chromium|WebView|AndroidRuntime|FATAL" \
               | tail -400 | cut -c 1-600 > "$RESULT_DIR/$1-logcat.txt" || true
           }
-          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put secure immersive_mode_confirmations confirmed || true
           run subway
           sleep 60; shot subway-1
           tap() { adb shell input tap "$1" "$2"; sleep "$3"; shot "$4"; }
