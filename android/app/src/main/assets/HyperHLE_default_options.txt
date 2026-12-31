@@ -105,6 +105,9 @@ com.mlb.mlb2009: --landscape-left
 # Wave Blazer
 com.polarbit.waveblazer: --landscape-left
 
+# Raging Thunder 2 draws its landscape picture sideways without telling iPhone OS
+com.polarbit.Raging: --landscape-left
+
 # Command & Conquer: Red Alert
 com.ea.candcra.row: --landscape-left
 
@@ -309,10 +312,6 @@ www.fishlabs.net.GalaxyOnFire: --landscape-right --button-to-touch=A,427,274 --b
 
 # Palm Heroes
 com.palmheroes.PalmHeroes: --landscape-right
-
-# Mutant Fridge Mayhem (issue #220)
-# App requests LandscapeRight; use landscape-right so the orientation matches.
-com.turner.mfm: --landscape-right
 
 # Minion Jump / Kingdom Prince
 com.apprisetec9.minionjump: --device-family=ipad --landscape-right --force-composition

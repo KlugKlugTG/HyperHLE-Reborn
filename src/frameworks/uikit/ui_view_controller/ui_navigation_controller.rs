@@ -68,6 +68,11 @@ fn layout_navigation_controller(env: &mut Environment, this: id) {
     let top: id = msg![env; this topViewController];
     if top != nil {
         let child: id = msg![env; top view];
+        // The controller may have got its view after it was pushed.
+        let child_parent: id = msg![env; child superview];
+        if child != nil && child_parent != view {
+            () = msg![env; view addSubview:child];
+        }
         let translucent: bool = msg![env; bar isTranslucent];
         let full_screen: bool = msg![env; top wantsFullScreenLayout];
         let inset = if hidden || (translucent && full_screen) {
@@ -79,7 +84,10 @@ fn layout_navigation_controller(env: &mut Environment, this: id) {
         frame.origin.y += inset;
         frame.size.height = (frame.size.height - inset).max(0.0);
         () = msg![env; child setFrame:frame];
-        () = msg![env; child layoutSubviews];
+        // Not at once: some views only take the size of their first layout,
+        // which has to be the one after the launch and its rotation.
+        // https://developer.apple.com/documentation/uikit/uiview/layoutsubviews()
+        () = msg![env; child setNeedsLayout];
     }
     let parent: id = msg![env; bar superview];
     if parent != view {

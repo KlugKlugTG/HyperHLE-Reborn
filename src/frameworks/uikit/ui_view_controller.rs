@@ -503,6 +503,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     if new_view != nil {
         retain(env, new_view);
     }
+    // A container shows the new view from its next layout on.
+    let parent = env.objc.borrow::<UIViewControllerHostObject>(this).parent_view_controller;
+    if parent != nil && old_view != new_view {
+        let container = env.objc.borrow::<UIViewControllerHostObject>(parent).view;
+        if container != nil {
+            let old_superview: id = msg![env; old_view superview];
+            if old_view != nil && old_superview == container {
+                () = msg![env; container insertSubview:new_view aboveSubview:old_view];
+                () = msg![env; old_view removeFromSuperview];
+            }
+            () = msg![env; container setNeedsLayout];
+        }
+    }
     if old_view != nil {
         release(env, old_view);
     }

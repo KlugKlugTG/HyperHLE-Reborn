@@ -1786,7 +1786,8 @@ fn glGetTexParameteriv(
     params: MutPtr<GLint>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameteriv(target, pname, params) }
     })
 }
@@ -1797,7 +1798,8 @@ fn glGetTexParameterfv(
     params: MutPtr<GLfloat>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameterfv(target, pname, params) }
     })
 }
@@ -1808,7 +1810,8 @@ fn glGetTexParameterxv(
     params: MutPtr<GLfixed>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameterxv(target, pname, params) }
     })
 }
@@ -3920,27 +3923,8 @@ fn glTexParameterx(env: &mut Environment, target: GLenum, pname: GLenum, param: 
 }
 fn glTexParameteriv(env: &mut Environment, target: GLenum, pname: GLenum, params: ConstPtr<GLint>) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameteriv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameteriv(target, pname, params_ptr)
+            gles.TexParameteriv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }
@@ -3966,27 +3950,8 @@ fn glTexParameterfv(
     params: ConstPtr<GLfloat>,
 ) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameterfv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameterfv(target, pname, params_ptr)
+            gles.TexParameterfv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }
@@ -4012,27 +3977,8 @@ fn glTexParameterxv(
     params: ConstPtr<GLfixed>,
 ) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameterxv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameterxv(target, pname, params_ptr)
+            gles.TexParameterxv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }

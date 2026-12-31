@@ -270,7 +270,9 @@ pub fn refresh_image(env: &mut Environment, image: CGImageRef) {
     let Some(length) = source.byte_count() else {
         return;
     };
-    let bytes = &cg_data_provider::borrow_bytes(env, source.provider)[..length];
+    let Some(bytes) = cg_data_provider::borrow_image_bytes(env, source.provider, length) else {
+        return;
+    };
     let new_checksum = checksum(bytes);
     if new_checksum == source.checksum {
         return;
@@ -1001,11 +1003,9 @@ fn CGImageCreate(
     {
         return nil;
     }
-    let src = cg_data_provider::borrow_bytes(env, provider);
-    let Some(src) = src.get(..expected_len) else {
+    let Some(src) = cg_data_provider::borrow_image_bytes(env, provider, expected_len) else {
         log!(
-            "CGImageCreate: provider has {} bytes but {}×{} at {} bpr needs {}",
-            src.len(),
+            "CGImageCreate: provider is too small: {}×{} at {} bpr needs {} bytes",
             width,
             height,
             bytes_per_row,
@@ -1072,7 +1072,6 @@ fn CGImageMaskCreate(
         return nil;
     }
 
-    let src = cg_data_provider::borrow_bytes(env, provider).to_vec();
     let row_bytes = (width as usize * bpp).div_ceil(8);
     if bytes_per_row < row_bytes {
         log!(
@@ -1086,17 +1085,17 @@ fn CGImageMaskCreate(
     // The last row is often stored without its padding, so only the bytes the
     // pixels actually occupy have to be there.
     let needed = (height as usize - 1) * bytes_per_row + row_bytes;
-    if src.len() < needed {
+    let Some(src) = cg_data_provider::borrow_image_bytes(env, provider, needed) else {
         log!(
-            "CGImageMaskCreate: provider has {} bytes but {}×{} at {} bytes per row needs {}",
-            src.len(),
+            "CGImageMaskCreate: provider is too small: {}×{} at {} bytes per row needs {}",
             width,
             height,
             bytes_per_row,
             needed
         );
         return nil;
-    }
+    };
+    let src = src.to_vec();
 
     // The decode array maps the sample range onto 0.0-1.0; it is normally
     // nil, meaning the identity mapping.

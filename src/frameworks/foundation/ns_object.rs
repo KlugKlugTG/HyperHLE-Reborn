@@ -323,8 +323,8 @@ fn object_class_hierarchy(env: &Environment, object: id) -> Vec<Class> {
 }
 
 pub(crate) fn invoke_cxx_constructors(env: &mut Environment, object: id) -> id {
-    if object == nil {
-        return nil;
+    if !env.objc.start_construction(object) {
+        return object;
     }
     let Some(selector) = env.objc.lookup_selector(".cxx_construct") else {
         return object;
@@ -369,6 +369,9 @@ fn invoke_cxx_destructors_for_classes(env: &mut Environment, object: id, hierarc
 }
 
 pub(crate) fn invoke_cxx_destructors(env: &mut Environment, object: id) {
+    if !env.objc.start_destruction(object) {
+        return;
+    }
     let hierarchy = object_class_hierarchy(env, object);
     invoke_cxx_destructors_for_classes(env, object, &hierarchy);
 }

@@ -39,6 +39,17 @@ pub(super) struct ArrayHostObject {
 }
 impl HostObject for ArrayHostObject {}
 
+/// Replaces every element with its copy, for `initWithArray:copyItems:`.
+fn copy_all_elements(env: &mut Environment, this: id) {
+    let mut array = std::mem::take(&mut env.objc.borrow_mut::<ArrayHostObject>(this).array);
+    for object in &mut array {
+        let original: id = *object;
+        *object = msg![env; original copy];
+        release(env, original);
+    }
+    env.objc.borrow_mut::<ArrayHostObject>(this).array = array;
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -910,7 +921,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithArray:(id)array copyItems:(bool)copy_items { // NSArray*
     let new = msg![env; this initWithArray:array];
     if copy_items {
-        () = msg![env; this _touchHLE_copyAllElements];
+        copy_all_elements(env, this);
     }
     new
 }
@@ -944,20 +955,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())addObject:(id)object {
     retain(env, object);
     env.objc.borrow_mut::<ArrayHostObject>(this).array.push(object);
-}
-
-// Private helper: replaces every element with its -copyWithZone:nil result.
-// Only called on the immutable subclass from initWithArray:copyItems:.
-- (())_touchHLE_copyAllElements {
-    let host_object: &mut ArrayHostObject = env.objc.borrow_mut(this);
-    let mut array = std::mem::take(&mut host_object.array);
-    for object in &mut array {
-        let original: id = *object;
-        let copy: id = msg![env; original copy];
-        release(env, original);
-        *object = copy;
-    }
-    env.objc.borrow_mut::<ArrayHostObject>(this).array = array;
 }
 
 - (id)subarrayWithRange:(NSRange)range {
@@ -1043,6 +1040,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     env.objc.borrow_mut::<ArrayHostObject>(this).array = objects;
     this
+}
+
+- (id)initWithArray:(id)array copyItems:(bool)copy_items { // NSArray*
+    let new = msg![env; this initWithArray:array];
+    if copy_items {
+        copy_all_elements(env, this);
+    }
+    new
 }
 
 - (id)initWithObjects:(id)firstObj, ...args {

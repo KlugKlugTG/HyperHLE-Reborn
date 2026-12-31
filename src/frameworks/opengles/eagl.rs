@@ -3581,12 +3581,10 @@ unsafe fn ensure_present_objects(gles: &mut dyn GLES) -> PresentObjects {
         return o;
     }
 
-    let mut framebuffer: GLuint = 0;
-    gles.GenFramebuffers(1, &mut framebuffer);
-    let mut texture: GLuint = 0;
-    gles.GenTextures(1, &mut texture);
-    let mut quad_vbo: GLuint = 0;
-    gles.GenBuffers(1, &mut quad_vbo);
+    use crate::gles::util::{gen_private_buffer, gen_private_framebuffer, gen_private_texture};
+    let framebuffer = gen_private_framebuffer(gles);
+    let texture = gen_private_texture(gles);
+    let quad_vbo = gen_private_buffer(gles);
     gles.BindBuffer(crate::gles::gles2_raw::ARRAY_BUFFER, quad_vbo);
     #[rustfmt::skip]
     let verts: [f32; 24] = [

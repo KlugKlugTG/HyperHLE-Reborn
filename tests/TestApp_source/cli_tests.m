@@ -1217,6 +1217,38 @@ int test_UIView_flexible_margins(void) {
 }
 @end
 
+// Before iOS 6, only the first view in a window is rotated with the interface.
+// Apps like Red Ball add the next one, remove the first one, and rotate the
+// view themselves, starting from the geometry in its nib.
+// https://developer.apple.com/library/archive/qa/qa1688/_index.html
+int test_UIWindow_app_rotates_next_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  LandscapeNavigationProbe *controllers[2];
+  UIView *views[2];
+  int i;
+  for (i = 0; i < 2; i++) {
+    controllers[i] = [[LandscapeNavigationProbe alloc] initWithNibName:nil bundle:nil];
+    views[i] = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 480, 320)];
+    [controllers[i] setView:views[i]];
+  }
+  [window addSubview:views[0]];
+  [window addSubview:views[1]];
+  [views[0] removeFromSuperview];
+  // Turn around the center, then move the center to that of the window.
+  [views[1] setTransform:CGAffineTransformMake(0, -1, 1, 0, -80, 80)];
+  CGRect frame = [views[1] frame];
+  int result = fabsf(frame.origin.x) > 0.01 || fabsf(frame.origin.y) > 0.01 ||
+               fabsf(frame.size.width - 320) > 0.01 || fabsf(frame.size.height - 480) > 0.01;
+  for (i = 0; i < 2; i++) {
+    [views[i] release];
+    [controllers[i] release];
+  }
+  [window release];
+  [pool drain];
+  return result;
+}
+
 int test_UINavigationController_legacy_orientation(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   LandscapeNavigationProbe *child = [[LandscapeNavigationProbe alloc] initWithNibName:nil bundle:nil];
@@ -1225,6 +1257,35 @@ int test_UINavigationController_legacy_orientation(void) {
                ![nav shouldAutorotateToInterfaceOrientation:4];
   [nav release];
   [child release];
+  [pool drain];
+  return result;
+}
+
+// A controller can get another view while it is on screen, or get its view
+// only after it was pushed. The container shows the new view.
+// https://developer.apple.com/documentation/uikit/uiviewcontroller/view
+int test_UINavigationController_replaced_view(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 320, 480)];
+  UIViewController *root = [[UIViewController alloc] initWithNibName:nil bundle:nil];
+  UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:root];
+  [window addSubview:[nav view]];
+  [[nav view] layoutIfNeeded];
+  UIView *old = [root view];
+  int result = 0;
+  UIView *new_view = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 10, 10)];
+  if ([old superview] == nil)
+    result = -1;
+  [root setView:new_view];
+  [[nav view] layoutIfNeeded];
+  if (!result && ([old superview] == [nav view] || [new_view superview] != [nav view]))
+    result = -2;
+  if (!result && [new_view frame].size.width != 320)
+    result = -3;
+  [new_view release];
+  [nav release];
+  [root release];
+  [window release];
   [pool drain];
   return result;
 }
@@ -5771,7 +5832,146 @@ int test_glob() {
     return -3;
   }
   globfree(&gstruct);
+
+  // Directories in the middle, braces and the marks of directories. Reserved
+  // entries come first, and a search without a match leaves an empty list.
+  char *old_directory = getcwd(NULL, 0);
+  if (chdir(path_test_app()) != 0)
+    return -4;
+  int failure = 0;
+  memset(&gstruct, 0xff, sizeof(gstruct));
+  gstruct.gl_offs = 2;
+  if (glob("../*.app/{Info,Nothing}.plist", GLOB_DOOFFS | GLOB_BRACE, NULL,
+           &gstruct) != 0 ||
+      gstruct.gl_pathc != 1 || gstruct.gl_pathv[0] || gstruct.gl_pathv[1] ||
+      !gstruct.gl_pathv[2] || strncmp(gstruct.gl_pathv[2], "../", 3) ||
+      gstruct.gl_pathv[3])
+    failure = -5;
+  else if (glob("../*.app", GLOB_DOOFFS | GLOB_APPEND | GLOB_MARK, NULL,
+                &gstruct) != 0 ||
+           gstruct.gl_pathc != 2 || !gstruct.gl_pathv[3] ||
+           gstruct.gl_pathv[3][strlen(gstruct.gl_pathv[3]) - 1] != '/')
+    failure = -6;
+  globfree(&gstruct);
+  memset(&gstruct, 0xff, sizeof(gstruct));
+  if (glob("*.abcdef", GLOB_MARK, NULL, &gstruct) != GLOB_NOMATCH ||
+      gstruct.gl_pathc != 0 || gstruct.gl_pathv)
+    failure = -7;
+  globfree(&gstruct);
+  if (glob("Info.plis?", 0, NULL, &gstruct) != 0 || gstruct.gl_pathc != 1 ||
+      strcmp(gstruct.gl_pathv[0], "Info.plist"))
+    failure = -8;
+  globfree(&gstruct);
+  chdir(old_directory);
+  free(old_directory);
+  return failure;
+}
+
+// Darwin keeps closed streams around: closing one again fails, and does not
+// close the descriptor, which can belong to another file by then.
+// https://github.com/apple-oss-distributions/Libc/blob/Libc-763.13/stdio/FreeBSD/fclose.c
+int test_fclose_twice() {
+  char path[512];
+  snprintf(path, sizeof(path), "%s/Info.plist", path_test_app());
+  FILE *first = fopen(path, "r");
+  if (!first)
+    return -1;
+  const int descriptor = fileno(first);
+  if (fclose(first) != 0)
+    return -2;
+  errno = 0;
+  if (fclose(first) != EOF || errno != EBADF)
+    return -3;
+  char byte = 0;
+  if (fread(&byte, 1, 1, first) != 0)
+    return -4;
+
+  int other = open(path, O_RDONLY);
+  if (other != descriptor)
+    return -5;
+  if (fclose(first) != EOF)
+    return -6;
+  if (read(other, &byte, 1) != 1)
+    return -7;
+  close(other);
+
+  // The closed stream is the first one to be reused.
+  FILE *second = fopen(path, "r");
+  if (second != first)
+    return -8;
+  if (fread(&byte, 1, 1, second) != 1)
+    return -9;
+  // More streams than are allocated at once stay independent.
+  FILE *many[25];
+  int i;
+  for (i = 0; i < 25; i++) {
+    many[i] = fopen(path, "r");
+    if (!many[i] || many[i] == second || (i && many[i] == many[i - 1]))
+      return -10;
+  }
+  for (i = 0; i < 25; i++)
+    if (fclose(many[i]) != 0)
+      return -11;
+  return fclose(second) == 0 ? 0 : -12;
+}
+
+// https://developer.apple.com/documentation/systemconfiguration/scerror()
+int test_SCError() {
+  int (*last_error)(void) = dlsym(RTLD_DEFAULT, "SCError");
+  const char *(*error_string)(int) = dlsym(RTLD_DEFAULT, "SCErrorString");
+  bool (*get_flags)(const void *, uint32_t *) =
+      dlsym(RTLD_DEFAULT, "SCNetworkReachabilityGetFlags");
+  if (!last_error || !error_string || !get_flags)
+    return -1;
+  if (last_error() != 0 || strcmp(error_string(0), "Success!") != 0)
+    return -2;
+  uint32_t flags = 0;
+  if (get_flags(NULL, &flags) || last_error() != 1002)
+    return -3;
+  if (strcmp(error_string(last_error()), "Invalid argument") != 0)
+    return -4;
+  if (strcmp(error_string(ENOENT), strerror(ENOENT)) != 0)
+    return -5;
   return 0;
+}
+
+// https://pubs.opengroup.org/onlinepubs/9699919799/functions/strerror.html
+int test_strerror_r() {
+  char buffer[64];
+  if (strerror_r(ENOENT, buffer, sizeof(buffer)) != 0 ||
+      strcmp(buffer, "No such file or directory") != 0)
+    return -1;
+  if (strerror_r(ENOENT, buffer, 8) != ERANGE || strcmp(buffer, "No such") != 0)
+    return -2;
+  if (strerror_r(9999, buffer, sizeof(buffer)) != EINVAL ||
+      strcmp(buffer, "Unknown error: 9999") != 0)
+    return -3;
+  return 0;
+}
+
+// The first thread-specific data slots belong to the system: slot 0 is the
+// thread itself, slot 1 the address of its errno. Some libraries read them.
+// https://github.com/apple-oss-distributions/libpthread/blob/libpthread-53.1.4/private/tsd_private.h
+void *system_tsd_thread(void *unused) {
+  (void)unused;
+  errno = 1234;
+  if (pthread_getspecific(0) != (void *)pthread_self())
+    return (void *)1;
+  if (pthread_getspecific(1) != (void *)&errno)
+    return (void *)2;
+  return NULL;
+}
+
+int test_pthread_system_tsd() {
+  if (system_tsd_thread(NULL) != NULL)
+    return -1;
+  pthread_t thread;
+  void *result = (void *)-1;
+  if (pthread_create(&thread, NULL, system_tsd_thread, NULL) != 0)
+    return -2;
+  if (pthread_join(thread, &result) != 0)
+    return -3;
+  return result == NULL ? 0 : -4;
 }
 
 int test_fnmatch() {
@@ -6578,6 +6778,57 @@ int test_CGImage_grayscale_PNG() {
   CGImageRelease(cropped);
   CGImageRelease(image);
   return 0;
+}
+
+// Early iPhone OS versions never compared the size of a data provider with the
+// image. Apps pass the number of pixels as the number of bytes, for example.
+int test_CGImageCreate_short_provider(void) {
+  unsigned char *pixels = malloc(4 * 4 * 4);
+  int i;
+  for (i = 0; i < 4 * 4 * 4; i++)
+    pixels[i] = i % 4 == 3 ? 255 : (unsigned char)i;
+  CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, pixels, 4 * 4, NULL);
+  CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+  CGImageRef image = CGImageCreate(4, 4, 8, 32, 16, space, kCGImageAlphaPremultipliedLast,
+                                   provider, NULL, false, 0);
+  if (!image)
+    return -1;
+  unsigned char out[4 * 4 * 4];
+  memset(out, 0, sizeof(out));
+  CGContextRef context =
+      CGBitmapContextCreate(out, 4, 4, 8, 16, space, kCGImageAlphaPremultipliedLast);
+  CGContextDrawImage(context, CGRectMake(0, 0, 4, 4), image);
+  // The last row is beyond the size that was passed.
+  int result = abs(out[60] - 60) <= 1 && abs(out[61] - 61) <= 1 && out[63] == 255 ? 0 : -2;
+  CGContextRelease(context);
+  CGImageRelease(image);
+  CGColorSpaceRelease(space);
+  CGDataProviderRelease(provider);
+  free(pixels);
+  return result;
+}
+
+// https://pubs.opengroup.org/onlinepubs/9699919799/functions/asctime.html
+int test_ctime_r_asctime_r(void) {
+  struct tm parts;
+  memset(&parts, 0, sizeof(parts));
+  parts.tm_mday = 3;
+  parts.tm_mon = 8;
+  parts.tm_year = 73;
+  parts.tm_wday = 1;
+  parts.tm_hour = 1;
+  parts.tm_min = 2;
+  parts.tm_sec = 9;
+  char buffer[32];
+  if (asctime_r(&parts, buffer) != buffer ||
+      strcmp(buffer, "Mon Sep  3 01:02:09 1973\n") != 0)
+    return -1;
+  time_t now = 1000000000;
+  char expected[32];
+  strcpy(expected, asctime(localtime(&now)));
+  if (ctime_r(&now, buffer) != buffer || strcmp(buffer, expected) != 0)
+    return -2;
+  return strcmp(ctime(&now), expected) == 0 ? 0 : -3;
 }
 
 // Functions with "Create" in their name return an object that the caller owns,
@@ -11655,6 +11906,12 @@ struct {
     FUNC_DEF(test_scandir),
     FUNC_DEF(test_nftw),
     FUNC_DEF(test_glob),
+    FUNC_DEF(test_fclose_twice),
+    FUNC_DEF(test_SCError),
+    FUNC_DEF(test_strerror_r),
+    FUNC_DEF(test_CGImageCreate_short_provider),
+    FUNC_DEF(test_ctime_r_asctime_r),
+    FUNC_DEF(test_pthread_system_tsd),
     FUNC_DEF(test_fnmatch),
     FUNC_DEF(test_strchr),
     FUNC_DEF(test_swprintf),
@@ -11846,7 +12103,9 @@ struct {
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UIView_flexible_margins),
     FUNC_DEF(test_UINavigationController_legacy_orientation),
+    FUNC_DEF(test_UIWindow_app_rotates_next_view),
     FUNC_DEF(test_UINavigationController_modal_layout),
+    FUNC_DEF(test_UINavigationController_replaced_view),
     FUNC_DEF(test_UIViewController_appearance_in_window),
     FUNC_DEF(test_UINib_top_level_objects_exclude_proxies),
     FUNC_DEF(test_UINib_visible_windows_become_key),
@@ -11953,6 +12212,11 @@ int test_CFRunLoopTimerCreate_callout(void) {
   if (timer == NULL || CFRunLoopTimerDoesRepeat(timer) ||
       !CFRunLoopTimerIsValid(timer))
     result = -1;
+  CFRunLoopTimerContext same;
+  memset(&same, 0xff, sizeof(same));
+  CFRunLoopTimerGetContext(timer, &same);
+  if (result == 0 && memcmp(&same, &context, sizeof(same)) != 0)
+    result = -20;
   CFRunLoopAddTimer(CFRunLoopGetCurrent(), timer, mode);
   cf_timer_calls = 0;
   cf_timer_last_timer = NULL;

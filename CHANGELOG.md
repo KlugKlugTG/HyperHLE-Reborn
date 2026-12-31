@@ -17,6 +17,19 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Closing a file twice no longer closes a different file that was opened in between, and closed files stay closed. Sonic 2 lost its music or crashed. (#696)
+- HyperHLE's own graphics objects are out of the way of games that number theirs without asking OpenGL ES. Raging Thunder 2 had a black screen, and starts in landscape now. (#694)
+- Fragment shaders that choose the level of detail of a texture compile on more graphics drivers. (#694)
+- C++ members are constructed and destroyed in objects whose class comes from an iPhone OS class, such as a view. Fruit Nibblers crashed. (#693)
+- `-[NSArray initWithArray:copyItems:]` works. Hungry Piggy crashed. (#692)
+- Fonts of a negative or huge size no longer crash an app, as in Flunky Fighters. (#691)
+- Everyplay, which records games, is no longer replaced by an object that does nothing. Flappy Nyan waited for it forever. (#690)
+- Games that declare one landscape orientation can also start in the other one. The menu of Red Ball was upside down or incomplete. A controller that replaces another one in a window can also rotate its view itself: the levels of Red Ball were off the screen. (#689)
+- Navigation controllers show a view that a controller got after it was pushed, and lay it out when the screen has its final size. Mutant Fridge Mayhem works without a special case. (#695)
+- Images whose data provider is given too small a size load, as on early iPhone OS versions, and a controller on screen can change its view. Bubble Town 2 works. (#697)
+- `glDrawTex*OES()` follows the size and crop rectangle of a texture exactly. Fast & Furious and FF53D showed wrong graphics. (#698, #700)
+- AIFF sounds with 8 or 24 bits per sample, unusual sample rates or an odd number of bytes play correctly, and so do µ-law and A-law sounds in all file types.
+- `SCError()`, `SCErrorString()`, `glob()`, `fnmatch()`, `ctime_r()`, `asctime_r()` and `CFRunLoopTimerGetContext()` are available, and threads have the thread-specific data that iPhone OS keeps for itself.
 - Games find the player signed in to Game Center from the start, as on an iPhone with an account. Before, "Local Game Center sign-in" had to be switched on, and games such as 3D Rollercoaster Rush and Subway Surfers sent no scores without it. Buttons that open the Game Center app, as in 3D Rollercoaster Rush, open "Achievements". The Game Center window that looks for other players exists now, and tells games that there is no connection.
 - Operations keep their own copy of blocks. Geometry Dash 2.0 and other games with AFNetworking crashed at launch.
 - Achievements, scores and leaderboards work for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap. Everything is stored on the device, and the buttons of games open HyperHLE's own screens.
@@ -148,7 +161,7 @@ Compatibility:
 
 Usability:
 
-- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game with a soft chime, or with a sound of your own: `achievement.mp3` in the folder of HyperHLE. The older look is in the settings of "Achievements".
+- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game with the sound of Steam, or with a sound of your own: `achievement.mp3` in the folder of HyperHLE. The older look is in the settings of "Achievements".
 - Achievements can be synchronized between devices. A name and a password are enough; HyperHLE never asks for the address of a server. Posts with photos and comments, profiles, rankings, challenges and administration are pages of HyperHLE itself, over the launcher or over a game: there is no website. The server fits into the free plan of Cloudflare: see `achievement-server/README.md`. Without an account, everything stays on the device. Your picture can be set right on your profile, and on Android from photos of all kinds that the phone can open, such as HEIC.
 - The menus of HyperHLE also appear while a game doesn't draw anything itself, for example because it is paused.
 - Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)

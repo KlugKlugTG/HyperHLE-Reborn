@@ -846,8 +846,7 @@ pub unsafe fn draw(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), context_
         let mut cached = match *texture_slot {
             Some(cached) if cached.context_token == context_token => cached,
             _ => {
-                let mut texture = 0;
-                gles.GenTextures(1, &mut texture);
+                let texture = super::util::gen_private_texture(gles);
                 gles.BindTexture(gles11::TEXTURE_2D, texture);
                 gles.TexImage2D(
                     gles11::TEXTURE_2D,
@@ -1060,8 +1059,7 @@ pub unsafe fn draw_es2(gles: &mut dyn GLES, viewport: (u32, u32, u32, u32), cont
         let mut cached = match *texture_slot {
             Some(cached) if cached.context_token == context_token => cached,
             _ => {
-                let mut texture = 0;
-                gles.GenTextures(1, &mut texture);
+                let texture = super::util::gen_private_texture(gles);
                 gles.BindTexture(gles2::TEXTURE_2D, texture);
                 gles.TexParameteri(
                     gles2::TEXTURE_2D,

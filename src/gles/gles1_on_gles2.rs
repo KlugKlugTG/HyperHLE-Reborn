@@ -15,7 +15,9 @@ use super::gles11_raw as es1;
 use super::gles2_raw as gl;
 use super::gles2_raw::types::*;
 use super::gles_generic::{GLchar, GLES};
-use super::util::{fixed_to_float, float_to_fixed, try_decode_pvrtc};
+use super::util::{
+    draw_tex_coordinates, draw_tex_rectangle, fixed_to_float, float_to_fixed, try_decode_pvrtc,
+};
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
 use std::collections::{BTreeMap, HashMap};
@@ -400,6 +402,14 @@ pub struct GLES1OnGLES2<'a> {
     _gl_lifetime: PhantomData<&'a ()>,
 }
 
+/// A buffer of our own in the app's context.
+unsafe fn gen_private_vbo() -> GLuint {
+    super::util::gen_private_name(
+        |n, names| unsafe { gl::GenBuffers(n, names) },
+        |n, names| unsafe { gl::DeleteBuffers(n, names) },
+    )
+}
+
 fn multiply(a: &[GLfloat; 16], b: &[GLfloat; 16]) -> [GLfloat; 16] {
     let mut out = [0.0; 16];
     for col in 0..4 {
@@ -708,15 +718,6 @@ fn texture_format(internal_format: GLenum) -> GLint {
     }
 }
 const ETC1_RGB8_OES: GLenum = 0x8D64;
-
-/// Texture coordinates of one unit for `glDrawTexOES`: left, bottom, right, top
-/// https://registry.khronos.org/OpenGL/extensions/OES/OES_draw_texture.txt
-fn draw_tex_coordinates(info: &TextureInfo) -> [GLfloat; 4] {
-    let (width, height) = info.size.unwrap_or((1, 1));
-    let (width, height) = (width.max(1) as GLfloat, height.max(1) as GLfloat);
-    let [x, y, w, h] = info.crop_rect.map(|value| value as GLfloat);
-    [x / width, y / height, (x + w) / width, (y + h) / height]
-}
 
 fn create_program(gles3: bool) -> Result<Program, String> {
     let vertex = compile_shader(
@@ -2571,17 +2572,10 @@ impl GLES for GLES1OnGLES2<'_> {
         width: GLfloat,
         height: GLfloat,
     ) {
-        let viewport = self.state.viewport;
-        if width <= 0.0 || height <= 0.0 || viewport[2] <= 0 || viewport[3] <= 0 {
+        let rectangle = [x, y, z, width, height];
+        let Some([x0, y0, x1, y1, z]) = draw_tex_rectangle(self.state.viewport, rectangle) else {
             return;
-        }
-        let to_ndc = |value: GLfloat, axis: usize| {
-            (value - viewport[axis] as GLfloat) * 2.0 / viewport[axis + 2] as GLfloat - 1.0
         };
-        let (x0, y0) = (to_ndc(x, 0), to_ndc(y, 1));
-        let (x1, y1) = (to_ndc(x + width, 0), to_ndc(y + height, 1));
-        // 0 is the near and 1 the far end of the depth range.
-        let z = z.clamp(0.0, 1.0) * 2.0 - 1.0;
         let positions = [x0, y0, z, x1, y0, z, x0, y1, z, x1, y1, z];
         let array = |data: &[GLfloat], size| ArrayState {
             size,
@@ -2609,8 +2603,8 @@ impl GLES for GLES1OnGLES2<'_> {
             .into_iter()
             .enumerate()
         {
-            let [left, bottom, right, top] =
-                draw_tex_coordinates(&self.texture_info(unit));
+            let info = self.texture_info(unit);
+            let [left, bottom, right, top] = draw_tex_coordinates(info.size, info.crop_rect);
             let coordinates = [left, bottom, right, bottom, left, top, right, top];
             self.bind_array_range(attribute, &array(&coordinates, 2), 0, 4);
         }
@@ -3882,7 +3876,7 @@ impl GLES1OnGLES2<'_> {
             return (indices, false);
         }
         if self.state.client_element_vbo == 0 {
-            gl::GenBuffers(1, &mut self.state.client_element_vbo);
+            self.state.client_element_vbo = gen_private_vbo();
         }
         gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, self.state.client_element_vbo);
         gl::BufferData(
@@ -3987,7 +3981,7 @@ impl GLES1OnGLES2<'_> {
             let _ = end;
             let vbo_slot = (index as usize).min(self.state.client_array_vbos.len() - 1);
             if self.state.client_array_vbos[vbo_slot] == 0 {
-                gl::GenBuffers(1, &mut self.state.client_array_vbos[vbo_slot]);
+                self.state.client_array_vbos[vbo_slot] = gen_private_vbo();
             }
             let vbo = self.state.client_array_vbos[vbo_slot];
             gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
@@ -4040,7 +4034,7 @@ impl GLES1OnGLES2<'_> {
             .saturating_add(components * component_size);
         let vbo_slot = (index as usize).min(self.state.client_array_vbos.len() - 1);
         if self.state.client_array_vbos[vbo_slot] == 0 {
-            gl::GenBuffers(1, &mut self.state.client_array_vbos[vbo_slot]);
+            self.state.client_array_vbos[vbo_slot] = gen_private_vbo();
         }
         let vbo = self.state.client_array_vbos[vbo_slot];
         gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
@@ -4146,7 +4140,7 @@ mod tests {
             ..Default::default()
         };
         // Apps flip an image with a negative height.
-        assert_eq!(draw_tex_coordinates(&info), [0.25, 1.0, 0.375, 0.5]);
+        assert_eq!(draw_tex_coordinates(info.size, info.crop_rect), [0.25, 1.0, 0.375, 0.5]);
     }
 
     #[test]

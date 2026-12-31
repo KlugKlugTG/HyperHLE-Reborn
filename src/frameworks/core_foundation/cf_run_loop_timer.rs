@@ -13,6 +13,7 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, CFAllocatorRef};
 use crate::frameworks::core_foundation::time::{CFAbsoluteTime, CFTimeInterval};
 use crate::frameworks::core_foundation::CFIndex;
+use crate::frameworks::foundation::ns_timer::NSTimerHostObject;
 use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead};
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
@@ -25,6 +26,7 @@ type CFOptionFlags = u32;
 // void (*void)(CFRunLoopTimerRef timer, void *info)
 type CFRunLoopTimerCallBack = GuestFunction;
 
+#[derive(Copy, Clone, Default)]
 #[repr(C, packed)]
 pub struct CFRunLoopTimerContext {
     version: CFIndex,
@@ -98,21 +100,28 @@ fn create_timer(
     // Apple's documentation says flags and order are currently ignored.
     assert!(allocator == kCFAllocatorDefault || env.mem.read(allocator).is_system_default()); // unimplemented
 
-    let info: MutVoidPtr = if !context_ptr.is_null() {
+    let context = if !context_ptr.is_null() {
         let context = env.mem.read(context_ptr);
         // CF retains the info pointer for the timer's lifetime. Timers are
         // rarely destroyed, so we never call the release callback.
-        let retain_callback = context.retain_callback;
+        let CFRunLoopTimerContext {
+            retain_callback,
+            info,
+            ..
+        } = context;
         if !retain_callback.to_ptr().is_null() {
-            let _: ConstVoidPtr = retain_callback.call_from_host(env, (context.info.cast_const(),));
+            let _: ConstVoidPtr = retain_callback.call_from_host(env, (info.cast_const(),));
         }
-        context.info
+        context
     } else {
-        MutVoidPtr::null()
+        CFRunLoopTimerContext::default()
     };
 
     let target: id = msg_class![env; _touchHLE_CFTimerTarget alloc];
-    let target: id = msg![env; target initWithCallout:callout info:info handler:handler];
+    let host_object: &mut CFTimerTargetHostObject = env.objc.borrow_mut(target);
+    host_object.callout = callout;
+    host_object.context = context;
+    host_object.handler = handler;
 
     let selector = env.objc.lookup_selector_or_register("timerFireMethod:", &mut env.mem);
 
@@ -131,7 +140,32 @@ fn create_timer(
     retain(env, timer)
 }
 
+/// `void CFRunLoopTimerGetContext(CFRunLoopTimerRef timer,
+///     CFRunLoopTimerContext *context)`
+///
+/// Gives back what the timer was created with. The version has to be 0. See
+/// https://developer.apple.com/documentation/corefoundation/1543377-cfrunlooptimergetcontext
+fn CFRunLoopTimerGetContext(
+    env: &mut Environment,
+    timer: CFRunLoopTimerRef,
+    context_ptr: MutPtr<CFRunLoopTimerContext>,
+) {
+    if timer.is_null() || context_ptr.is_null() {
+        return;
+    }
+    let target = env.objc.borrow::<NSTimerHostObject>(timer).target;
+    // An NSTimer that wasn't created by Core Foundation has no context.
+    let context = env
+        .objc
+        .get_host_object(target)
+        .and_then(|host_object| host_object.as_any().downcast_ref::<CFTimerTargetHostObject>())
+        .map(|host_object| host_object.context)
+        .unwrap_or_default();
+    env.mem.write(context_ptr, context);
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFRunLoopTimerGetContext(_, _)),
     export_c_func!(CFRunLoopTimerCreate(_, _, _, _, _, _, _)),
     export_c_func!(CFRunLoopTimerCreateWithHandler(_, _, _, _, _, _)),
 ];
@@ -140,7 +174,7 @@ pub const FUNCTIONS: FunctionExports = &[
 #[derive(Default)]
 struct CFTimerTargetHostObject {
     callout: GuestFunction,
-    info: MutVoidPtr,
+    context: CFRunLoopTimerContext,
     handler: MutVoidPtr,
 }
 impl HostObject for CFTimerTargetHostObject {}
@@ -154,26 +188,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation _touchHLE_CFTimerTarget: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(CFTimerTargetHostObject {
-        callout: GuestFunction::null_ptr(),
-        info: MutVoidPtr::null(),
-        handler: MutVoidPtr::null()
-    });
+    let host_object = Box::<CFTimerTargetHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
-}
-
-- (id)initWithCallout:(GuestFunction)callout info:(MutVoidPtr)info handler:(MutVoidPtr)handler {
-    let host_object: &mut CFTimerTargetHostObject = env.objc.borrow_mut(this);
-    host_object.callout = callout;
-    host_object.info = info;
-    host_object.handler = handler;
-    this
 }
 
 - (())timerFireMethod:(id)timer { // NSTimer *
     let &CFTimerTargetHostObject {
         callout,
-        info,
+        context: CFRunLoopTimerContext { info, .. },
         handler,
     } = env.objc.borrow(this);
     if !handler.is_null() {

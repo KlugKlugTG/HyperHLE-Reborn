@@ -1201,14 +1201,14 @@ fn decode_wav_companded(
             // Per Apple documentation on the µ-law WAVE variant and the
             // standard ITU-T G.711 specification (11/88).
             for &byte in raw {
-                let s16 = ulaw_to_linear_wav(byte);
+                let s16 = caf_decoder::ulaw_to_linear(byte);
                 out_pcm.extend_from_slice(&s16.to_le_bytes());
             }
         }
         0x0006 => {
             // WAVE_FORMAT_ALAW — ITU-T G.711 A-law
             for &byte in raw {
-                let s16 = alaw_to_linear_wav(byte);
+                let s16 = caf_decoder::alaw_to_linear(byte);
                 out_pcm.extend_from_slice(&s16.to_le_bytes());
             }
         }
@@ -1287,7 +1287,7 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         // 1: 8-bit G.711 µ-law
         1 => {
             for &byte in raw {
-                out_pcm.extend_from_slice(&ulaw_to_linear_wav(byte).to_le_bytes());
+                out_pcm.extend_from_slice(&caf_decoder::ulaw_to_linear(byte).to_le_bytes());
             }
         }
         // 2: 8-bit signed linear PCM
@@ -1315,7 +1315,7 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         // 27: 8-bit G.711 A-law
         27 => {
             for &byte in raw {
-                out_pcm.extend_from_slice(&alaw_to_linear_wav(byte).to_le_bytes());
+                out_pcm.extend_from_slice(&caf_decoder::alaw_to_linear(byte).to_le_bytes());
             }
         }
         other => {
@@ -1342,45 +1342,6 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         sample_rate,
         channels,
     })
-}
-
-/// Decode a single 8-bit µ-law (G.711) sample to 16-bit signed linear PCM.
-///
-/// This mirrors `caf_decoder::ulaw_to_linear` but is a standalone copy so
-/// the WAV decoder does not depend on the CAF module's private API.
-///
-/// Reference: ITU-T Rec. G.711 (11/88); Sun Microsystems g711.c (public domain).
-fn ulaw_to_linear_wav(u_val: u8) -> i16 {
-    let u_val = !u_val;
-    let segment = ((u_val & 0x70) >> 4) as i32;
-    let quantization = (u_val & 0x0F) as i32;
-    const BIAS: i32 = 0x84;
-    let mut t = (quantization << 3) + BIAS;
-    t <<= segment;
-    if (u_val & 0x80) != 0 {
-        (t - BIAS) as i16
-    } else {
-        (BIAS - t) as i16
-    }
-}
-
-/// Decode a single 8-bit A-law (G.711) sample to 16-bit signed linear PCM.
-///
-/// Reference: ITU-T Rec. G.711 (11/88).
-fn alaw_to_linear_wav(a_val: u8) -> i16 {
-    let a_val = a_val ^ 0x55;
-    let segment = ((a_val & 0x70) >> 4) as i32;
-    let quantization = (a_val & 0x0F) as i32;
-    let t = if segment == 0 {
-        (quantization << 4) + 8
-    } else {
-        ((quantization << 4) + 0x108) << (segment - 1)
-    };
-    if (a_val & 0x80) != 0 {
-        t as i16
-    } else {
-        -(t as i16)
-    }
 }
 
 #[cfg(test)]

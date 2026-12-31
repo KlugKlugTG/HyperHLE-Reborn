@@ -79,6 +79,9 @@ pub struct Thread {
     /// Host-initiated API calls must wait for a result; guest message sends
     /// can tail-call their implementation and allow exceptions to unwind it.
     direct_guest_call: bool,
+    /// How many Objective-C messages are being dispatched on this thread's
+    /// host stack. Shared with guards that also run when the stack unwinds.
+    pub(crate) dispatch_depth: std::rc::Rc<std::cell::Cell<usize>>,
     /// The thread's return value, including an explicit main-thread pthread_exit.
     return_value: Option<MutVoidPtr>,
     /// Context object containing the CPU state for this thread.
@@ -1077,6 +1080,7 @@ impl Environment {
             signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         };
 
         let mut env = Environment {
@@ -1319,6 +1323,7 @@ impl Environment {
             signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         };
 
         let mut env = Environment {
@@ -1800,6 +1805,7 @@ impl Environment {
             signals: self.threads[self.current_thread].signals.inherit_mask(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         });
 
         let new_thread_id = self.threads.len() - 1;

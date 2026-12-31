@@ -472,14 +472,6 @@ fn is_third_party_sdk_class(name: &str) -> bool {
     || name.starts_with("ALTargeting") // AppLovin targeting
     || name.starts_with("ALPrivacy")
     // AppLovin privacy settings
-    || name.starts_with("Everyplay")
-    // Everyplay gameplay video-recording SDK. Its capture proxy hooks the
-    // GL context and installs a CCGLView frame-completion handler that
-    // re-renders every frame through APPLE fence sync objects. Under
-    // touchHLE that handler spins forever inside -[CCGLView presentFrame],
-    // so the game never gets past its first frame. Recording is optional,
-    // so faking the whole Everyplay class namespace (messages behave as if
-    // sent to nil) disables capture and lets the game run.
 }
 
 /// Decide whether a certain class/metaclass pair from the guest app should use
@@ -3105,6 +3097,7 @@ pub fn objc_disposeClassPair(env: &mut crate::Environment, class: Class) {
     }
     for object in [class, metaclass] {
         env.objc.initialized_classes.remove(&object);
+        env.objc.cxx_constructors.remove(&object);
         let metadata = std::mem::take(
             &mut env
                 .objc

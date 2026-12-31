@@ -675,24 +675,6 @@ fn strsignal(env: &mut Environment, sig: i32) -> MutPtr<u8> {
     env.mem.alloc_and_write_cstr(name.as_bytes())
 }
 
-fn strerror(_env: &mut Environment, errnum: i32) -> ConstPtr<u8> {
-    // We can't easily return a stable guest pointer to a Rust string.
-    // Return null — callers that check for null will handle it.
-    log!("strerror({}): stubbed, returning null", errnum);
-    ConstPtr::null()
-}
-
-fn strerror_r(env: &mut Environment, errnum: i32, buf: MutPtr<u8>, buflen: GuestUSize) -> i32 {
-    let msg = format!("Error {}", errnum);
-    let bytes = msg.as_bytes();
-    let copy_len = (bytes.len() as GuestUSize).min(buflen.saturating_sub(1));
-    for i in 0..copy_len {
-        env.mem.write(buf + i, bytes[i as usize]);
-    }
-    env.mem.write(buf + copy_len, b'\0');
-    0
-}
-
 fn bcopy(env: &mut Environment, src: ConstVoidPtr, dest: MutVoidPtr, count: GuestUSize) {
     memmove(env, dest, src, count);
 }
@@ -868,8 +850,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(stpncpy(_, _, _)),
     export_c_func!(strfry(_)),
     export_c_func!(explicit_bzero(_, _)),
-    // strerror is exported from libc::errno; not duplicated here.
-    export_c_func!(strerror_r(_, _, _)),
     export_c_func!(strsignal(_)),
     export_c_func!(strcoll_l(_, _, _)),
     export_c_func!(strxfrm_l(_, _, _, _)),

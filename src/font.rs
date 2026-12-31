@@ -75,6 +75,15 @@ fn displayed_line(line: &str) -> std::borrow::Cow<'_, str> {
         .collect()
 }
 
+/// The dimensions of a glyph's bitmap, if there is something to draw. Fonts
+/// with a negative size have inverted bounds.
+fn bitmap_size(bounds: rusttype::Rect<i32>) -> Option<(usize, usize)> {
+    let width = usize::try_from(bounds.max.x.checked_sub(bounds.min.x)?).ok()?;
+    let height = usize::try_from(bounds.max.y.checked_sub(bounds.min.y)?).ok()?;
+    // Much larger than any screen: the size of the font isn't sensible.
+    (width > 0 && height > 0 && width.checked_mul(height)? <= 1 << 26).then_some((width, height))
+}
+
 impl Font {
     /// Panic with a clear message if someone tries to use a phantom/default
     /// `Font` (one without an actual `rusttype::Font` loaded) — this
@@ -346,12 +355,7 @@ impl Font {
     /// Advance of a simple, horizontal glyph sequence in Core Text points.
     /// With `em_metrics` it measures the way Core Text does; otherwise the
     /// historical scale is used (see [Self::metrics_scale]).
-    pub(crate) fn text_advance_at_size(
-        &self,
-        font_size: f32,
-        text: &str,
-        em_metrics: bool,
-    ) -> f32 {
+    pub(crate) fn text_advance_at_size(&self, font_size: f32, text: &str, em_metrics: bool) -> f32 {
         let glyphs: Vec<_> = displayed_line(text)
             .chars()
             .map(|ch| self.glyph_id_for_unicode(ch))
@@ -821,10 +825,9 @@ impl Font {
                     }
                 }
 
-                let glyph_bitmap_bounds = (
-                    glyph_bounds.width() as usize,
-                    glyph_bounds.height() as usize,
-                );
+                let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                    continue;
+                };
                 glyph_bitmap.clear();
                 glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -911,6 +914,9 @@ impl Font {
             let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
                 continue;
             };
+            let Some(tmp_glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             let rect = CGRect {
                 origin: CGPoint {
                     x: glyph_bounds.min.x as f32 / tmp_font_scale,
@@ -936,10 +942,6 @@ impl Font {
             let x_offset = (origin.0 + transformed.origin.x).round() as i32;
             let y_offset = (origin.1 + transformed.origin.y).round() as i32;
 
-            let tmp_glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
             log_dbg!("tmp_glyph_bitmap_bounds {:?}", tmp_glyph_bitmap_bounds);
             tmp_glyph_bitmap.clear();
             tmp_glyph_bitmap.resize(tmp_glyph_bitmap_bounds.0 * tmp_glyph_bitmap_bounds.1, 0.0);
@@ -1031,10 +1033,9 @@ impl Font {
             let x_offset = glyph_bounds.min.x;
             let y_offset = (y.round() as i32) - glyph_bounds.max.y;
 
-            let glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
+            let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             glyph_bitmap.clear();
             glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -1092,10 +1093,9 @@ impl Font {
             let x_offset = glyph_bounds.min.x;
             let y_offset = (current_y.round() as i32) - glyph_bounds.max.y;
 
-            let glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
+            let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             glyph_bitmap.clear();
             glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -1632,6 +1632,15 @@ fn name_from_table(data: &[u8], name_id: u16) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fonts_of_a_size_that_makes_no_sense_draw_nothing() {
+        let font = Font::sans_regular();
+        for size in [-35.0, 0.0, 1e9, f32::NAN] {
+            let left = TextAlignment::Left;
+            font.draw(size, "Loading", (0.0, 0.0), None, left, |_| panic!("{size}"));
+        }
+    }
 
     #[test]
     fn control_characters_are_invisible() {

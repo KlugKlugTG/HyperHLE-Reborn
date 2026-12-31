@@ -6,7 +6,7 @@
 //! Shared utilities.
 
 use super::gles11_raw as gles11; // constants only
-use super::gles11_raw::types::{GLenum, GLfixed, GLfloat, GLint, GLsizei};
+use super::gles11_raw::types::{GLenum, GLfixed, GLfloat, GLint, GLsizei, GLuint};
 use super::GLES;
 
 /// ES 2.0's OES half-float token differs from the ES 3.0/desktop token.
@@ -19,6 +19,132 @@ pub(crate) fn core_vertex_attrib_type(type_: GLenum) -> GLenum {
     } else {
         type_
     }
+}
+
+/// How many object names of each kind are left to the app, see
+/// [gen_private_name].
+const APP_NAMES: usize = 4096;
+
+/// Generate a name for an object that HyperHLE keeps in the app's context.
+///
+/// OpenGL ES lets an app bind a name that it did not get from `glGen*()`: the
+/// object is then created. Some engines call `glGen*()` once and count upwards
+/// from there. On iOS no one else uses their context, so that works. Our own
+/// objects must therefore not have the low names that such an app will get to,
+/// or it overwrites them.
+/// <https://registry.khronos.org/OpenGL/specs/es/2.0/es_full_spec_2.0.pdf>
+/// (section 2.9, "Buffer Objects")
+///
+/// `gen` and `delete` are the `glGen*()` and `glDelete*()` for the kind of
+/// object.
+pub fn gen_private_name(
+    gen: impl FnOnce(GLsizei, *mut GLuint),
+    delete: impl FnOnce(GLsizei, *const GLuint),
+) -> GLuint {
+    let mut names = vec![0; APP_NAMES + 1];
+    gen(names.len() as GLsizei, names.as_mut_ptr());
+    names.sort_unstable();
+    let name = names.pop().unwrap_or(0);
+    // Drivers give out the lowest free name first, so the app still gets the
+    // same names as if we had not been here.
+    delete(names.len() as GLsizei, names.as_ptr());
+    name
+}
+
+/// [gen_private_name] for a buffer.
+pub unsafe fn gen_private_buffer(gles: &mut dyn GLES) -> GLuint {
+    let gles = std::cell::RefCell::new(gles);
+    gen_private_name(
+        |n, names| gles.borrow_mut().GenBuffers(n, names),
+        |n, names| gles.borrow_mut().DeleteBuffers(n, names),
+    )
+}
+
+/// [gen_private_name] for a texture.
+pub unsafe fn gen_private_texture(gles: &mut dyn GLES) -> GLuint {
+    let gles = std::cell::RefCell::new(gles);
+    gen_private_name(
+        |n, names| gles.borrow_mut().GenTextures(n, names),
+        |n, names| gles.borrow_mut().DeleteTextures(n, names),
+    )
+}
+
+/// [gen_private_name] for an OpenGL ES 2.0 framebuffer.
+pub unsafe fn gen_private_framebuffer(gles: &mut dyn GLES) -> GLuint {
+    let gles = std::cell::RefCell::new(gles);
+    gen_private_name(
+        |n, names| gles.borrow_mut().GenFramebuffers(n, names),
+        |n, names| gles.borrow_mut().DeleteFramebuffers(n, names),
+    )
+}
+
+#[cfg(test)]
+mod private_name_tests {
+    use super::{gen_private_name, APP_NAMES};
+    use std::cell::RefCell;
+    use std::collections::BTreeSet;
+
+    /// Names in use, given out like drivers do: the lowest free one first.
+    fn gen(used: &RefCell<BTreeSet<u32>>, count: i32, names: *mut u32) {
+        let mut used = used.borrow_mut();
+        for i in 0..count as usize {
+            let name = (1..).find(|name| !used.contains(name)).unwrap();
+            used.insert(name);
+            unsafe { names.add(i).write(name) };
+        }
+    }
+
+    #[test]
+    fn leaves_the_low_names_to_the_app() {
+        let used = RefCell::new(BTreeSet::new());
+        // The app has one object already.
+        let mut first = 0;
+        gen(&used, 1, &mut first);
+        let private = gen_private_name(
+            |n, names| gen(&used, n, names),
+            |n, names| {
+                for i in 0..n as usize {
+                    used.borrow_mut().remove(&unsafe { names.add(i).read() });
+                }
+            },
+        );
+        assert!(private as usize > APP_NAMES);
+        assert_eq!(*used.borrow(), BTreeSet::from([first, private]));
+        let mut next = 0;
+        gen(&used, 1, &mut next);
+        assert_eq!(next, 2);
+    }
+}
+
+/// Texture coordinates of one unit for `glDrawTexOES`: left, bottom, right, top
+/// https://registry.khronos.org/OpenGL/extensions/OES/OES_draw_texture.txt
+pub fn draw_tex_coordinates(size: Option<(GLsizei, GLsizei)>, crop_rect: [GLint; 4]) -> [f32; 4] {
+    let (width, height) = size.unwrap_or((1, 1));
+    let (width, height) = (width.max(1) as f32, height.max(1) as f32);
+    let [x, y, w, h] = crop_rect.map(|value| value as f32);
+    [x / width, y / height, (x + w) / width, (y + h) / height]
+}
+
+/// The rectangle of `glDrawTexOES` in normalized device coordinates: left,
+/// bottom, right, top, z. Nothing if there is nothing to draw.
+pub fn draw_tex_rectangle(
+    viewport: [GLint; 4],
+    [x, y, z, width, height]: [f32; 5],
+) -> Option<[f32; 5]> {
+    if !(width > 0.0 && height > 0.0) || viewport[2] <= 0 || viewport[3] <= 0 {
+        return None;
+    }
+    let to_ndc = |value: f32, axis: usize| {
+        (value - viewport[axis] as f32) * 2.0 / viewport[axis + 2] as f32 - 1.0
+    };
+    Some([
+        to_ndc(x, 0),
+        to_ndc(y, 1),
+        to_ndc(x + width, 0),
+        to_ndc(y + height, 1),
+        // 0 is the near and 1 the far end of the depth range.
+        z.clamp(0.0, 1.0) * 2.0 - 1.0,
+    ])
 }
 
 #[cfg(test)]
@@ -818,7 +944,11 @@ mod tight_rows_tests {
         ]);
         for es3 in [false, true] {
             let buffer = if es3 { 7 } else { 0 };
-            let mut driver = Driver { es3, modes: modes.clone(), buffer };
+            let mut driver = Driver {
+                es3,
+                modes: modes.clone(),
+                buffer,
+            };
             let mut calls = 0;
             unsafe {
                 with_tight_rows(&mut driver, Rows::Upload, |gles| {

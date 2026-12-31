@@ -177,6 +177,11 @@ pub struct ObjC {
     /// on first contended access; cleaned up in `dealloc_object`.
     property_locks: FxHashMap<id, MutexId>,
 
+    /// New objects whose C++ constructors have to run before the app sees them.
+    unconstructed: Vec<id>,
+    /// Which classes have such objects.
+    cxx_constructors: FxHashMap<Class, bool>,
+
     /// Temporary storage for optional type information when sending a message.
     /// Type information isn't part of the `objc_msgSend` ABI, so an alternative
     /// channel is needed.
@@ -265,6 +270,8 @@ impl ObjC {
             sync_mutexes: FxHashMap::default(),
             fake_borrow_warned: std::sync::Mutex::new(std::collections::HashSet::new()),
             property_locks: FxHashMap::default(),
+            unconstructed: Vec::new(),
+            cxx_constructors: FxHashMap::default(),
             message_type_info: None,
             initialized_classes: FxHashSet::default(),
             reported_stubs: FxHashSet::default(),

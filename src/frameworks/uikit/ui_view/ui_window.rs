@@ -228,6 +228,7 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     let (mut bounds, center, transform) =
         ui_orientation::oriented_view_geometry(window_bounds, layout_pose);
     let old_bounds: CGRect = msg![env; view bounds];
+    let old_center: CGPoint = msg![env; view center];
     bounds.origin = old_bounds.origin;
     env.objc.borrow_mut::<UIViewHostObject>(view).interface_rotation = Some(pose);
     if !interface_space {
@@ -243,6 +244,16 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     () = msg![env; view layoutIfNeeded];
     if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
         log!("ROTATION-DIAG root view {view:?} orientation={pose:?} bounds={bounds:?} transform={transform:?}");
+    }
+    if previous_pose.is_none() && !interface_space && !ui_orientation::uses_modern_rotation(env) {
+        let subviews = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+        let is_second = subviews.iter().any(|&other| {
+            let vc = env.objc.borrow::<UIViewHostObject>(other).view_controller;
+            other != view && vc != nil && ui_view_controller::is_legacy_root(env, vc)
+        });
+        if is_second {
+            ui_orientation::remember_geometry(env, view, old_center, old_bounds);
+        }
     }
     release(env, view);
 }

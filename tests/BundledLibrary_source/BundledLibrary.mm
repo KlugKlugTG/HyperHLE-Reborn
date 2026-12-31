@@ -108,6 +108,15 @@ struct ChildMarker {
 @implementation RawAllocationChild
 @end
 
+// The runtime constructs these no matter which class allocates the instance.
+@interface BuiltInClassChild : UIView {
+@public
+  ChildMarker child_marker;
+}
+@end
+@implementation BuiltInClassChild
+@end
+
 static id fail_constructor(id object, SEL selector) {
   (void)object;
   (void)selector;
@@ -161,6 +170,15 @@ extern "C" int bundled_raw_allocation_test(void) {
   if (failed || failed_constructors != 1 || parent_constructs != 1 ||
       child_constructs || parent_destroys != 1 || child_destroys)
     return -25;
+
+  child_constructs = child_destroys = 0;
+  BuiltInClassChild *view = [[BuiltInClassChild alloc] init];
+  if (!view || child_constructs != 1 || view->child_marker.value != 0x87654321)
+    return -30;
+  [view release];
+  if (child_constructs != 1 || child_destroys != 1)
+    return -31;
+
   // The random-buffer API must fill its requested range and preserve guards.
   // https://github.com/apple-oss-distributions/Libc/blob/main/gen/FreeBSD/arc4random.c
   uint8_t random_bytes[130];

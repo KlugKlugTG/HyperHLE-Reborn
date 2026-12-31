@@ -367,7 +367,7 @@ fn lookup(err: i32) -> ErrorString {
     }
 }
 
-fn mach_error_string(env: &mut Environment, err: i32) -> ConstPtr<u8> {
+pub fn mach_error_string(env: &mut Environment, err: i32) -> ConstPtr<u8> {
     match lookup(err) {
         ErrorString::Null => Ptr::null(),
         ErrorString::Str(s) => {

@@ -103,4 +103,4 @@ Thanks to everyone who got BioShock this far in HyperHLE:
 - **uxazu**, creator of Aemulator, fixed the game up to the menu and half-implemented the video player.
 - The [PomeHLE](https://github.com/shawnw67/PomeHLE) fork got it through its level loads and in-game.
 
-HyperHLE-Reborn carries forward work from HyperHLE and touchHLE contributors and uses open-source libraries. It is licensed under the [Mozilla Public License 2.0](LICENSE); see the individual projects for their respective notices and licenses.
+HyperHLE-Reborn carries forward work from HyperHLE and touchHLE contributors and uses open-source libraries. It is licensed under the [Mozilla Public License 2.0](LICENSE); see the individual projects for their respective notices and licenses. The sound of achievements, `res/achievement.mp3`, belongs to Valve and isn't covered by that license.

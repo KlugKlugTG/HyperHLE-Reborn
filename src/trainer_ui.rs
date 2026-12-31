@@ -1057,8 +1057,7 @@ pub unsafe fn upload_texture(
     atlas_w: usize,
     atlas_h: usize,
 ) -> GLuint {
-    let mut tex: GLuint = 0;
-    gles.GenTextures(1, &mut tex);
+    let tex = crate::gles::util::gen_private_texture(gles);
     gles.BindTexture(gles11::TEXTURE_2D, tex);
     with_tight_rows(gles, Rows::Upload, |gles| {
         gles.TexImage2D(
@@ -1885,8 +1884,7 @@ unsafe fn ensure_overlay_vbo(gles: &mut dyn GLES) -> GLuint {
     if let Some(vbo) = *guard {
         return vbo;
     }
-    let mut vbo: GLuint = 0;
-    gles.GenBuffers(1, &mut vbo);
+    let vbo = crate::gles::util::gen_private_buffer(gles);
     *guard = Some(vbo);
     vbo
 }
@@ -1903,8 +1901,7 @@ unsafe fn ensure_overlay_white_tex(gles: &mut dyn GLES) -> GLuint {
     if let Some(tex) = *guard {
         return tex;
     }
-    let mut tex: GLuint = 0;
-    gles.GenTextures(1, &mut tex);
+    let tex = crate::gles::util::gen_private_texture(gles);
     gles.BindTexture(gles2::TEXTURE_2D, tex);
     let white: [u8; 4] = [255, 255, 255, 255];
     with_tight_rows(gles, Rows::Upload, |gles| {

@@ -1124,6 +1124,7 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     use crate::window::TextInputEvent;
 
     legacy::refresh_clock(env);
+    ui_orientation::forget_replaced_geometry(env);
     crate::frameworks::foundation::ns_user_defaults::synchronize_periodically(env);
     let next_rotation = orientation_diagnostics::handle_events(env)
         .into_iter().chain(ui_device::sample_hardware_orientation(env))

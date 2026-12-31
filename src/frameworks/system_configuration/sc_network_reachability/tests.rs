@@ -161,7 +161,10 @@ fn the_run_loop_delivers_one_initial_notification() {
         info: MutVoidPtr::from_bits(0x1234),
         ..Default::default()
     });
-    let target = SCNetworkReachabilityCreateWithAddress(env, ConstPtr::null(), ConstPtr::null());
+    let address: MutPtr<u8> = env.mem.calloc(16).cast(); // 0.0.0.0
+    env.mem.write(address, 16);
+    env.mem.write(address + 1, 2);
+    let target = SCNetworkReachabilityCreateWithAddress(env, ConstPtr::null(), address.cast_const());
     assert!(SCNetworkReachabilitySetCallback(
         env,
         target,

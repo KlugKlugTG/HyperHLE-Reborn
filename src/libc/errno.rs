@@ -8,7 +8,7 @@
 
 use crate::dyld::FunctionExports;
 use crate::export_c_func;
-use crate::mem::{ConstPtr, MutPtr};
+use crate::mem::{ConstPtr, GuestUSize, MutPtr};
 use crate::Environment;
 use std::io::Write;
 
@@ -128,7 +128,7 @@ pub struct State {
 }
 
 impl State {
-    fn errno_ptr_for_thread(
+    pub(super) fn errno_ptr_for_thread(
         &mut self,
         mem: &mut crate::mem::Mem,
         thread: crate::ThreadId,
@@ -192,128 +192,157 @@ fn perror(env: &mut Environment, s: ConstPtr<u8>) {
     let _ = std::io::stderr().write_all(msg.as_bytes());
 }
 
-fn strerror(env: &mut Environment, err_num: i32) -> ConstPtr<u8> {
+/// The message for an error number, if there is one.
+fn error_message(err_num: i32) -> Option<&'static str> {
+    Some(match err_num {
+        0 => "Undefined error: 0",
+        EPERM => "Operation not permitted",
+        ENOENT => "No such file or directory",
+        ESRCH => "No such process",
+        EINTR => "Interrupted system call",
+        EIO => "Input/output error",
+        ENXIO => "No such device or address",
+        E2BIG => "Argument list too long",
+        ENOEXEC => "Exec format error",
+        EBADF => "Bad file descriptor",
+        ECHILD => "No child processes",
+        EDEADLK => "Resource deadlock avoided",
+        ENOMEM => "Cannot allocate memory",
+        EACCES => "Permission denied",
+        EFAULT => "Bad address",
+        ENOTBLK => "Block device required",
+        EBUSY => "Resource busy",
+        EEXIST => "File exists",
+        EXDEV => "Cross-device link",
+        ENODEV => "Operation not supported by device",
+        ENOTDIR => "Not a directory",
+        EISDIR => "Is a directory",
+        EINVAL => "Invalid argument",
+        ENFILE => "Too many open files in system",
+        EMFILE => "Too many open files",
+        ENOTTY => "Inappropriate ioctl for device",
+        ETXTBSY => "Text file busy",
+        EFBIG => "File too large",
+        ENOSPC => "No space left on device",
+        ESPIPE => "Illegal seek",
+        EROFS => "Read-only file system",
+        EMLINK => "Too many links",
+        EPIPE => "Broken pipe",
+        EDOM => "Numerical argument out of domain",
+        ERANGE => "Result too large",
+        EAGAIN => "Resource temporarily unavailable",
+        EINPROGRESS => "Operation now in progress",
+        EALREADY => "Operation already in progress",
+        ENOTSOCK => "Socket operation on non-socket",
+        EDESTADDRREQ => "Destination address required",
+        EMSGSIZE => "Message too long",
+        EPROTOTYPE => "Protocol wrong type for socket",
+        ENOPROTOOPT => "Protocol not available",
+        EPROTONOSUPPORT => "Protocol not supported",
+        ESOCKTNOSUPPORT => "Socket type not supported",
+        ENOTSUP => "Operation not supported",
+        EPFNOSUPPORT => "Protocol family not supported",
+        EAFNOSUPPORT => "Address family not supported by protocol family",
+        EADDRINUSE => "Address already in use",
+        EADDRNOTAVAIL => "Can't assign requested address",
+        ENETDOWN => "Network is down",
+        ENETUNREACH => "Network is unreachable",
+        ENETRESET => "Network dropped connection on reset",
+        ECONNABORTED => "Software caused connection abort",
+        ECONNRESET => "Connection reset by peer",
+        ENOBUFS => "No buffer space available",
+        EISCONN => "Socket is already connected",
+        ENOTCONN => "Socket is not connected",
+        ESHUTDOWN => "Can't send after socket shutdown",
+        ETOOMANYREFS => "Too many references: can't splice",
+        ETIMEDOUT => "Operation timed out",
+        ECONNREFUSED => "Connection refused",
+        ELOOP => "Too many levels of symbolic links",
+        ENAMETOOLONG => "File name too long",
+        EHOSTDOWN => "Host is down",
+        EHOSTUNREACH => "No route to host",
+        ENOTEMPTY => "Directory not empty",
+        EPROCLIM => "Too many processes",
+        EUSERS => "Too many users",
+        EDQUOT => "Disc quota exceeded",
+        ESTALE => "Stale NFS file handle",
+        EREMOTE => "Too many levels of remote in path",
+        EBADRPC => "RPC struct is bad",
+        ERPCMISMATCH => "RPC version wrong",
+        EPROGUNAVAIL => "RPC program not available",
+        EPROGMISMATCH => "Program version wrong",
+        EPROCUNAVAIL => "Bad procedure for program",
+        ENOLCK => "No locks available",
+        ENOSYS => "Function not implemented",
+        EFTYPE => "Inappropriate file type or format",
+        EAUTH => "Authentication error",
+        ENEEDAUTH => "Need authenticator",
+        EPWROFF => "Device power is off",
+        EDEVERR => "Device error",
+        EOVERFLOW => "Value too large to be stored in data type",
+        EBADEXEC => "Bad executable (or shared library)",
+        EBADARCH => "Bad CPU type in executable",
+        ESHLIBVERS => "Shared library version mismatch",
+        EBADMACHO => "Malformed Mach-o file",
+        ECANCELED => "Operation canceled",
+        EIDRM => "Identifier removed",
+        ENOMSG => "No message of desired type",
+        EILSEQ => "Illegal byte sequence",
+        ENOATTR => "Attribute not found",
+        EBADMSG => "Bad message",
+        EMULTIHOP => "EMULTIHOP (Reserved)",
+        ENODATA => "No message available on STREAM",
+        ENOLINK => "ENOLINK (Reserved)",
+        ENOSR => "No STREAM resources",
+        ENOSTR => "Not a STREAM",
+        EPROTO => "Protocol error",
+        ETIME => "STREAM ioctl timeout",
+        EOPNOTSUPP => "Operation not supported on socket",
+        ENOPOLICY => "Policy not found",
+        ENOTRECOVERABLE => "State not recoverable",
+        EOWNERDEAD => "Previous owner died",
+        EQFULL => "Interface output queue is full",
+        _ => return None,
+    })
+}
+
+/// The message for any number, as `strerror()` and `strerror_r()` have it.
+/// <https://github.com/apple-oss-distributions/Libc/blob/Libc-763.13/string/FreeBSD/strerror.c>
+fn message_or_unknown(err_num: i32) -> std::borrow::Cow<'static, str> {
+    match error_message(err_num) {
+        Some(message) => message.into(),
+        None => format!("Unknown error: {err_num}").into(),
+    }
+}
+
+pub fn strerror(env: &mut Environment, err_num: i32) -> ConstPtr<u8> {
     if let Some(&c_str) = env.libc_state.errno.strings_cache.get(&err_num) {
-        c_str
+        return c_str;
+    }
+    let message = message_or_unknown(err_num);
+    let c_str = env
+        .mem
+        .alloc_and_write_cstr(message.as_bytes())
+        .cast_const();
+    env.libc_state.errno.strings_cache.insert(err_num, c_str);
+    c_str
+}
+
+fn strerror_r(env: &mut Environment, err_num: i32, buf: MutPtr<u8>, size: GuestUSize) -> i32 {
+    let message = message_or_unknown(err_num);
+    let length = (message.len() as GuestUSize).min(size.saturating_sub(1));
+    if size != 0 {
+        env.mem
+            .bytes_at_mut(buf, length)
+            .copy_from_slice(&message.as_bytes()[..length as usize]);
+        env.mem.write(buf + length, b'\0');
+    }
+    if error_message(err_num).is_none() {
+        EINVAL
+    } else if (length as usize) < message.len() {
+        ERANGE
     } else {
-        let str = match err_num {
-            0 => "Undefined error: 0",
-            EPERM => "Operation not permitted",
-            ENOENT => "No such file or directory",
-            ESRCH => "No such process",
-            EINTR => "Interrupted system call",
-            EIO => "Input/output error",
-            ENXIO => "No such device or address",
-            E2BIG => "Argument list too long",
-            ENOEXEC => "Exec format error",
-            EBADF => "Bad file descriptor",
-            ECHILD => "No child processes",
-            EDEADLK => "Resource deadlock avoided",
-            ENOMEM => "Cannot allocate memory",
-            EACCES => "Permission denied",
-            EFAULT => "Bad address",
-            ENOTBLK => "Block device required",
-            EBUSY => "Resource busy",
-            EEXIST => "File exists",
-            EXDEV => "Cross-device link",
-            ENODEV => "Operation not supported by device",
-            ENOTDIR => "Not a directory",
-            EISDIR => "Is a directory",
-            EINVAL => "Invalid argument",
-            ENFILE => "Too many open files in system",
-            EMFILE => "Too many open files",
-            ENOTTY => "Inappropriate ioctl for device",
-            ETXTBSY => "Text file busy",
-            EFBIG => "File too large",
-            ENOSPC => "No space left on device",
-            ESPIPE => "Illegal seek",
-            EROFS => "Read-only file system",
-            EMLINK => "Too many links",
-            EPIPE => "Broken pipe",
-            EDOM => "Numerical argument out of domain",
-            ERANGE => "Result too large",
-            EAGAIN => "Resource temporarily unavailable",
-            EINPROGRESS => "Operation now in progress",
-            EALREADY => "Operation already in progress",
-            ENOTSOCK => "Socket operation on non-socket",
-            EDESTADDRREQ => "Destination address required",
-            EMSGSIZE => "Message too long",
-            EPROTOTYPE => "Protocol wrong type for socket",
-            ENOPROTOOPT => "Protocol not available",
-            EPROTONOSUPPORT => "Protocol not supported",
-            ESOCKTNOSUPPORT => "Socket type not supported",
-            ENOTSUP => "Operation not supported",
-            EPFNOSUPPORT => "Protocol family not supported",
-            EAFNOSUPPORT => "Address family not supported by protocol family",
-            EADDRINUSE => "Address already in use",
-            EADDRNOTAVAIL => "Can't assign requested address",
-            ENETDOWN => "Network is down",
-            ENETUNREACH => "Network is unreachable",
-            ENETRESET => "Network dropped connection on reset",
-            ECONNABORTED => "Software caused connection abort",
-            ECONNRESET => "Connection reset by peer",
-            ENOBUFS => "No buffer space available",
-            EISCONN => "Socket is already connected",
-            ENOTCONN => "Socket is not connected",
-            ESHUTDOWN => "Can't send after socket shutdown",
-            ETOOMANYREFS => "Too many references: can't splice",
-            ETIMEDOUT => "Operation timed out",
-            ECONNREFUSED => "Connection refused",
-            ELOOP => "Too many levels of symbolic links",
-            ENAMETOOLONG => "File name too long",
-            EHOSTDOWN => "Host is down",
-            EHOSTUNREACH => "No route to host",
-            ENOTEMPTY => "Directory not empty",
-            EPROCLIM => "Too many processes",
-            EUSERS => "Too many users",
-            EDQUOT => "Disc quota exceeded",
-            ESTALE => "Stale NFS file handle",
-            EREMOTE => "Too many levels of remote in path",
-            EBADRPC => "RPC struct is bad",
-            ERPCMISMATCH => "RPC version wrong",
-            EPROGUNAVAIL => "RPC program not available",
-            EPROGMISMATCH => "Program version wrong",
-            EPROCUNAVAIL => "Bad procedure for program",
-            ENOLCK => "No locks available",
-            ENOSYS => "Function not implemented",
-            EFTYPE => "Inappropriate file type or format",
-            EAUTH => "Authentication error",
-            ENEEDAUTH => "Need authenticator",
-            EPWROFF => "Device power is off",
-            EDEVERR => "Device error",
-            EOVERFLOW => "Value too large to be stored in data type",
-            EBADEXEC => "Bad executable (or shared library)",
-            EBADARCH => "Bad CPU type in executable",
-            ESHLIBVERS => "Shared library version mismatch",
-            EBADMACHO => "Malformed Mach-o file",
-            ECANCELED => "Operation canceled",
-            EIDRM => "Identifier removed",
-            ENOMSG => "No message of desired type",
-            EILSEQ => "Illegal byte sequence",
-            ENOATTR => "Attribute not found",
-            EBADMSG => "Bad message",
-            EMULTIHOP => "EMULTIHOP (Reserved)",
-            ENODATA => "No message available on STREAM",
-            ENOLINK => "ENOLINK (Reserved)",
-            ENOSR => "No STREAM resources",
-            ENOSTR => "Not a STREAM",
-            EPROTO => "Protocol error",
-            ETIME => "STREAM ioctl timeout",
-            EOPNOTSUPP => "Operation not supported on socket",
-            ENOPOLICY => "Policy not found",
-            ENOTRECOVERABLE => "State not recoverable",
-            EOWNERDEAD => "Previous owner died",
-            EQFULL => "Interface output queue is full",
-            _ => "Unknown error",
-        };
-
-        let new_c_str = env.mem.alloc_and_write_cstr(str.as_bytes()).cast_const();
-        env.libc_state
-            .errno
-            .strings_cache
-            .insert(err_num, new_c_str);
-
-        new_c_str
+        0
     }
 }
 
@@ -321,4 +350,5 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(__error()),
     export_c_func!(perror(_)),
     export_c_func!(strerror(_)),
+    export_c_func!(strerror_r(_, _, _)),
 ];

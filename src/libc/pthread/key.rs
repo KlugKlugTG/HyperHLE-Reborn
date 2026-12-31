@@ -76,6 +76,14 @@ pub fn tsd_array_for_thread(env: &mut Environment, thread: ThreadId) -> MutPtr<M
     assert!(!opaque.is_null(), "Could not allocate thread-specific data");
     env.mem.write(opaque, OpaqueThread::new());
     let array: MutPtr<MutVoidPtr> = Ptr::from_bits(opaque.to_bits() + TSD_OFFSET);
+    // The first two slots hold the thread and the address of its errno.
+    // Bubble Town 2 uses key 0 without creating it, and takes NULL for a
+    // thread of someone else's.
+    // https://github.com/apple-oss-distributions/libpthread/blob/libpthread-53.1.4/src/pthread.c
+    env.mem.write(array, opaque.cast());
+    let errno = &mut env.libc_state.errno;
+    let errno = errno.errno_ptr_for_thread(&mut env.mem, thread);
+    env.mem.write(array + 1, errno.cast());
     let arrays = &mut get_state(env).tsd_arrays;
     if arrays.len() <= thread {
         arrays.resize(thread + 1, None);
@@ -162,13 +170,7 @@ fn pthread_getspecific(env: &mut Environment, key: pthread_key_t) -> MutVoidPtr 
         return Ptr::null();
     }
     let current_thread = env.current_thread;
-    let Some(&array) = get_state(env)
-        .tsd_arrays
-        .get(current_thread)
-        .and_then(Option::as_ref)
-    else {
-        return Ptr::null();
-    };
+    let array = tsd_array_for_thread(env, current_thread);
     env.mem.read(array + key)
 }
 

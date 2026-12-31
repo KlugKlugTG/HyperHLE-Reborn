@@ -211,33 +211,9 @@ const ACHIEVEMENT_CHIME: SystemSoundID = 0x4841_4348;
 /// A sound that takes its place, see `Text::OwnSound` of the dashboard.
 pub const ACHIEVEMENT_FILE: &str = "achievement.mp3";
 
-/// Four quick, soft notes that rise, like those of a music box. Composed and
-/// synthesized for HyperHLE.
-fn achievement_chime() -> Vec<u8> {
-    let notes = [
-        (0.0, 587.33f32),
-        (0.07, 783.99),
-        (0.14, 987.77),
-        (0.21, 1318.5),
-    ];
-    (0..CLICK_RATE * 9 / 10)
-        .flat_map(|i| {
-            let t = i as f32 / CLICK_RATE as f32;
-            let level: f32 = notes
-                .iter()
-                .filter(|(start, _)| t >= *start)
-                .map(|(start, frequency)| {
-                    let t = t - start;
-                    let phase = 2.0 * std::f32::consts::PI * frequency * t;
-                    let attack = (t * 250.0).min(1.0);
-                    let bell = phase.sin() + 0.12 * (phase * 2.0).sin() * (-12.0 * t).exp();
-                    let end = ((0.65 - t) * 20.0).clamp(0.0, 1.0);
-                    attack * end * bell * (-8.0 * t).exp()
-                })
-                .sum();
-            ((level * 7000.0) as i16).to_ne_bytes()
-        })
-        .collect()
+/// The sound of Steam's achievements. It belongs to Valve, not to HyperHLE.
+fn achievement_chime() -> (ALenum, ALsizei, Vec<u8>) {
+    decode_sound(include_bytes!("../../../res/achievement.mp3").to_vec()).unwrap()
 }
 
 /// The sound that the player has put into the folder of HyperHLE, if any, with
@@ -413,8 +389,8 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
     }
     if in_system_sound_id == ACHIEVEMENT_CHIME {
         state.system_sounds.entry(ACHIEVEMENT_CHIME).or_insert_with(|| {
-            let (format, frequency, samples) = own_achievement_sound()
-                .unwrap_or_else(|| (al::AL_FORMAT_MONO16, CLICK_RATE, achievement_chime()));
+            let (format, frequency, samples) =
+                own_achievement_sound().unwrap_or_else(achievement_chime);
             upload_sound(&context, format, frequency, &samples, &"achievement")
         });
     }
@@ -635,3 +611,15 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioServicesAddSystemSoundCompletion(_, _, _, _, _)),
     export_c_func!(AudioServicesRemoveSystemSoundCompletion(_)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sound_of_achievements_can_be_decoded() {
+        let (_, frequency, samples) = achievement_chime();
+        assert_eq!(frequency, 44100);
+        assert!(samples.iter().any(|&sample| sample != 0));
+    }
+}

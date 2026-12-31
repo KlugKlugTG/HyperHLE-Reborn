@@ -7,6 +7,7 @@
 #![allow(dead_code)]
 //! SCNetworkReachability
 
+use super::sc_error::{kSCStatusInvalidArgument, set_error};
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::core_foundation::cf_allocator::CFAllocatorRef;
@@ -195,6 +196,10 @@ fn SCNetworkReachabilityCreateWithName(
     _allocator: CFAllocatorRef,
     name: ConstPtr<u8>,
 ) -> SCNetworkReachabilityRef {
+    if name.is_null() {
+        set_error(env, kSCStatusInvalidArgument);
+        return nil;
+    }
     let name_str = env.mem.cstr_at_utf8(name).unwrap_or("").to_string();
     let isa = env
         .objc
@@ -212,8 +217,12 @@ fn SCNetworkReachabilityCreateWithName(
 fn SCNetworkReachabilityCreateWithAddress(
     env: &mut Environment,
     _allocator: CFAllocatorRef,
-    _address: ConstPtr<u8>,
+    address: ConstPtr<u8>,
 ) -> SCNetworkReachabilityRef {
+    if address.is_null() {
+        set_error(env, kSCStatusInvalidArgument);
+        return nil;
+    }
     let isa = env
         .objc
         .get_known_class("_touchHLE_SCNetworkReachability", &mut env.mem);
@@ -230,9 +239,13 @@ fn SCNetworkReachabilityCreateWithAddress(
 fn SCNetworkReachabilityCreateWithAddressPair(
     env: &mut Environment,
     _allocator: CFAllocatorRef,
-    _local: ConstPtr<u8>,
-    _remote: ConstPtr<u8>,
+    local: ConstPtr<u8>,
+    remote: ConstPtr<u8>,
 ) -> SCNetworkReachabilityRef {
+    if local.is_null() && remote.is_null() {
+        set_error(env, kSCStatusInvalidArgument);
+        return nil;
+    }
     let isa = env
         .objc
         .get_known_class("_touchHLE_SCNetworkReachability", &mut env.mem);
@@ -262,16 +275,19 @@ fn reachability_flags(network_access: bool, hint: bool) -> SCNetworkReachability
 fn current_flags(env: &Environment) -> SCNetworkReachabilityFlags {
     reachability_flags(
         env.options.network_access,
-        env.options.report_network_reachable
-            || crate::frameworks::store_kit::emulation_enabled(),
+        env.options.report_network_reachable || crate::frameworks::store_kit::emulation_enabled(),
     )
 }
 
 fn SCNetworkReachabilityGetFlags(
     env: &mut Environment,
-    _target: SCNetworkReachabilityRef,
+    target: SCNetworkReachabilityRef,
     flags: MutPtr<SCNetworkReachabilityFlags>,
 ) -> bool {
+    if !is_reachability(env, target) {
+        set_error(env, kSCStatusInvalidArgument);
+        return false;
+    }
     let flags_value = current_flags(env);
     if !flags.is_null() {
         env.mem.write(flags, flags_value);
@@ -286,6 +302,7 @@ fn SCNetworkReachabilitySetCallback(
     context: ConstPtr<SCNetworkReachabilityContext>,
 ) -> bool {
     if !is_reachability(env, target) {
+        set_error(env, kSCStatusInvalidArgument);
         return false;
     }
     let callout = (callout.addr_with_thumb_bit() != 0).then_some(callout);
@@ -300,6 +317,7 @@ fn SCNetworkReachabilitySetCallback(
                     "SCNetworkReachabilitySetCallback: {}; keeping previous callback",
                     reason
                 );
+                set_error(env, kSCStatusInvalidArgument);
                 return false;
             }
         }
@@ -361,6 +379,7 @@ fn SCNetworkReachabilityScheduleWithRunLoop(
     run_loop_mode: CFTypeRef,
 ) -> bool {
     if !is_reachability(env, target) || run_loop == nil || run_loop_mode == nil {
+        set_error(env, kSCStatusInvalidArgument);
         return false;
     }
     let key = (
@@ -401,6 +420,7 @@ fn SCNetworkReachabilityUnscheduleFromRunLoop(
     run_loop_mode: CFTypeRef,
 ) -> bool {
     if !is_reachability(env, target) || run_loop_mode == nil {
+        set_error(env, kSCStatusInvalidArgument);
         return false;
     }
     let key = (
@@ -412,6 +432,7 @@ fn SCNetworkReachabilityUnscheduleFromRunLoop(
         .borrow_mut::<SCNetworkReachabilityHostObject>(target)
         .scheduled;
     let Some(index) = scheduled.iter().position(|(other, _)| *other == key) else {
+        set_error(env, kSCStatusInvalidArgument);
         return false;
     };
     let (_, timer) = scheduled.remove(index);
@@ -433,6 +454,7 @@ fn SCNetworkReachabilitySetDispatchQueue(
     queue: MutVoidPtr,
 ) -> bool {
     if !is_reachability(env, target) {
+        set_error(env, kSCStatusInvalidArgument);
         return false;
     }
     let host = env.objc.borrow::<SCNetworkReachabilityHostObject>(target);

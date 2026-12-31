@@ -29,12 +29,12 @@ const IMPLEMENTATION_COLOR_READ_FORMAT_OES: GLenum = 0x8B9B;
 const IMPLEMENTATION_COLOR_READ_TYPE_OES: GLenum = 0x8B98;
 use super::gles_generic::GLES;
 use super::util::{
-    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
+    draw_tex_coordinates, draw_tex_rectangle, fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
     ParamType,
 };
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::CStr;
 use std::sync::{Mutex, OnceLock};
 
@@ -552,7 +552,13 @@ pub struct GLES1OnGL2State {
     palette_weight_state: MatrixArrayPointerState,
     palette_index_state: MatrixArrayPointerState,
     point_size_state: MatrixArrayPointerState,
+    /// [GLContext::share_group]
+    share_group: u32,
 }
+
+/// `GL_TEXTURE_CROP_RECT_OES`, which desktop OpenGL doesn't have. The key is
+/// the share group and the name of the texture.
+static CROP_RECTS: Mutex<BTreeMap<(u32, GLuint), [GLint; 4]>> = Mutex::new(BTreeMap::new());
 
 pub struct GLES1OnGL2Context {
     gl_ctx: GLContext,
@@ -563,7 +569,7 @@ pub struct GLES1OnGL2Context {
 
 /// Build the initial backend state. Centralised so both context constructors
 /// stay in sync as fields are added.
-fn new_gles1_on_gl2_state() -> GLES1OnGL2State {
+fn new_gles1_on_gl2_state(share_group: u32) -> GLES1OnGL2State {
     GLES1OnGL2State {
         pointer_needs_translation: [false; ARRAYS.len()],
         array_types: [gl21::FLOAT; ARRAYS.len()],
@@ -579,6 +585,7 @@ fn new_gles1_on_gl2_state() -> GLES1OnGL2State {
         palette_weight_state: MatrixArrayPointerState::default(),
         palette_index_state: MatrixArrayPointerState::default(),
         point_size_state: MatrixArrayPointerState::default(),
+        share_group,
     }
 }
 
@@ -588,9 +595,11 @@ impl GLESContext for GLES1OnGL2Context {
     }
 
     fn new(window: &mut Window) -> Result<Self, String> {
+        let gl_ctx = window.create_gl_context(GLVersion::GL21Compat)?;
+        let share_group = gl_ctx.share_group();
         Ok(Self {
-            gl_ctx: window.create_gl_context(GLVersion::GL21Compat)?,
-            state: new_gles1_on_gl2_state(),
+            gl_ctx,
+            state: new_gles1_on_gl2_state(share_group),
             is_loaded: false,
             proc_addresses: ProcAddresses::default(),
         })
@@ -647,6 +656,21 @@ pub struct GLES1OnGL2<'a> {
 }
 
 impl GLES1OnGL2<'_> {
+    /// Of the texture that is bound to the active unit.
+    unsafe fn texture_key(&self) -> (u32, GLuint) {
+        let mut texture = 0;
+        gl21::GetIntegerv(gl21::TEXTURE_BINDING_2D, &mut texture);
+        (self.state.share_group, texture as GLuint)
+    }
+    unsafe fn crop_rect(&self) -> [GLint; 4] {
+        let key = self.texture_key();
+        CROP_RECTS.lock().unwrap().get(&key).copied().unwrap_or_default()
+    }
+    unsafe fn set_crop_rect(&self, crop_rect: [GLint; 4]) {
+        let key = self.texture_key();
+        CROP_RECTS.lock().unwrap().insert(key, crop_rect);
+    }
+
     /// If any fixed-point or signed-byte arrays are in use at the time of a
     /// draw call, this function converts the data to floating-point and
     /// replace the pointers. [Self::restore_client_arrays] can be called
@@ -1754,16 +1778,29 @@ impl GLES for GLES1OnGL2<'_> {
         }
     }
     unsafe fn GetTexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *mut GLint) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            params.copy_from(self.crop_rect().as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::GetTexParameteriv(target, pname, params);
     }
     unsafe fn GetTexParameterfv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfloat) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            params.copy_from(self.crop_rect().map(|value| value as GLfloat).as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::GetTexParameterfv(target, pname, params);
     }
     unsafe fn GetTexParameterxv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfixed) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            let values = self.crop_rect().map(|value| float_to_fixed(value as GLfloat));
+            params.copy_from(values.as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         let (type_, count) = TEX_PARAMS.get_type_info(pname);
         match type_ {
@@ -2439,6 +2476,86 @@ impl GLES for GLES1OnGL2<'_> {
     }
 
     // Drawing
+    unsafe fn DrawTexfOES(
+        &mut self,
+        x: GLfloat,
+        y: GLfloat,
+        z: GLfloat,
+        width: GLfloat,
+        height: GLfloat,
+    ) {
+        let mut viewport = [0; 4];
+        gl21::GetIntegerv(gl21::VIEWPORT, viewport.as_mut_ptr());
+        let rectangle = [x, y, z, width, height];
+        let Some([x0, y0, x1, y1, z]) = draw_tex_rectangle(viewport, rectangle) else {
+            return;
+        };
+        gl21::PushAttrib(
+            gl21::CURRENT_BIT
+                | gl21::ENABLE_BIT
+                | gl21::POLYGON_BIT
+                | gl21::TEXTURE_BIT
+                | gl21::TRANSFORM_BIT,
+        );
+        // The rectangle has the current color, and faces the viewer.
+        gl21::Disable(gl21::LIGHTING);
+        gl21::Disable(gl21::CULL_FACE);
+        gl21::PolygonMode(gl21::FRONT_AND_BACK, gl21::FILL);
+        for plane in 0..6 {
+            gl21::Disable(gl21::CLIP_PLANE0 + plane);
+        }
+        // The stack of the projection may have no space left.
+        let mut matrices = Vec::new();
+        let mut replace_matrix = |unit: Option<GLenum>, mode: GLenum, name: GLenum| {
+            let mut matrix = MATRIX_IDENTITY;
+            gl21::GetFloatv(name, matrix.as_mut_ptr());
+            gl21::MatrixMode(mode);
+            gl21::LoadIdentity();
+            matrices.push((unit, mode, matrix));
+        };
+        replace_matrix(None, gl21::PROJECTION, gl21::PROJECTION_MATRIX);
+        replace_matrix(None, gl21::MODELVIEW, gl21::MODELVIEW_MATRIX);
+        // Each texture unit shows the crop rectangle of its own texture.
+        let mut units = 0;
+        gl21::GetIntegerv(gl21::MAX_TEXTURE_UNITS, &mut units);
+        let mut coordinates = Vec::new();
+        for unit in (0..units as GLenum).map(|unit| gl21::TEXTURE0 + unit) {
+            gl21::ActiveTexture(unit);
+            if gl21::IsEnabled(gl21::TEXTURE_2D) == gl21::FALSE {
+                continue;
+            }
+            replace_matrix(Some(unit), gl21::TEXTURE, gl21::TEXTURE_MATRIX);
+            let (mut w, mut h) = (0, 0);
+            gl21::GetTexLevelParameteriv(gl21::TEXTURE_2D, 0, gl21::TEXTURE_WIDTH, &mut w);
+            gl21::GetTexLevelParameteriv(gl21::TEXTURE_2D, 0, gl21::TEXTURE_HEIGHT, &mut h);
+            coordinates.push((unit, draw_tex_coordinates(Some((w, h)), self.crop_rect())));
+        }
+        gl21::Begin(gl21::TRIANGLE_STRIP);
+        for (right_side, top_side) in [(false, false), (true, false), (false, true), (true, true)] {
+            for &(unit, [left, bottom, right, top]) in &coordinates {
+                gl21::MultiTexCoord2f(
+                    unit,
+                    if right_side { right } else { left },
+                    if top_side { top } else { bottom },
+                );
+            }
+            gl21::Vertex3f(
+                if right_side { x1 } else { x0 },
+                if top_side { y1 } else { y0 },
+                z,
+            );
+        }
+        gl21::End();
+        for (unit, mode, matrix) in matrices {
+            if let Some(unit) = unit {
+                gl21::ActiveTexture(unit);
+            }
+            gl21::MatrixMode(mode);
+            gl21::LoadMatrixf(matrix.as_ptr());
+        }
+        // Also the matrix mode and the active texture unit.
+        gl21::PopAttrib();
+    }
     unsafe fn DrawArrays(&mut self, mode: GLenum, first: GLint, count: GLsizei) {
         assert!([
             gl21::POINTS,
@@ -2657,6 +2774,12 @@ impl GLES for GLES1OnGL2<'_> {
         gl21::GenTextures(n, textures)
     }
     unsafe fn DeleteTextures(&mut self, n: GLsizei, textures: *const GLuint) {
+        if n > 0 && !textures.is_null() {
+            let mut crop_rects = CROP_RECTS.lock().unwrap();
+            for texture in std::slice::from_raw_parts(textures, n as usize) {
+                crop_rects.remove(&(self.state.share_group, *texture));
+            }
+        }
         gl21::DeleteTextures(n, textures)
     }
     unsafe fn ActiveTexture(&mut self, texture: GLenum) {
@@ -2697,16 +2820,28 @@ impl GLES for GLES1OnGL2<'_> {
         )
     }
     unsafe fn TexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLint; 4]>().read_unaligned());
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::TexParameteriv(target, pname, params);
     }
     unsafe fn TexParameterfv(&mut self, target: GLenum, pname: GLenum, params: *const GLfloat) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLfloat; 4]>().read_unaligned().map(|value| value as GLint));
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::TexParameterfv(target, pname, params);
     }
     unsafe fn TexParameterxv(&mut self, target: GLenum, pname: GLenum, params: *const GLfixed) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLfixed; 4]>().read_unaligned().map(|value| fixed_to_float(value) as GLint));
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.setxv(
             |params| gl21::TexParameterfv(target, pname, params),

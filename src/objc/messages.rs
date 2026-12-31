@@ -297,6 +297,32 @@ pub fn dump_stall_diag_messages(env: &Environment) {
     }
 }
 
+/// Apple's runtime constructs and destructs C++ instance variables wherever it
+/// creates and frees an object. The built-in classes do that in many places,
+/// but always in a method. ARC also releases instance variables this way.
+/// <https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.mm>
+fn call_host_method(
+    env: &mut Environment,
+    imp: &'static dyn super::HostIMP,
+    receiver: id,
+    selector: SEL,
+) {
+    use crate::frameworks::foundation::ns_object;
+    if env.objc.lookup_selector("dealloc") == Some(selector) {
+        let regs: [u32; 4] = env.cpu.regs()[..4].try_into().unwrap();
+        ns_object::invoke_cxx_destructors(env, receiver);
+        env.cpu.regs_mut()[..4].copy_from_slice(&regs);
+    }
+    imp.call_from_guest(env);
+    while let Some(&object) = env.objc.unconstructed.last() {
+        let mut result: [u32; 2] = env.cpu.regs()[..2].try_into().unwrap();
+        if ns_object::invoke_cxx_constructors(env, object) == nil && result[0] == object.to_bits() {
+            result[0] = 0;
+        }
+        env.cpu.regs_mut()[..2].copy_from_slice(&result);
+    }
+}
+
 #[allow(non_snake_case)]
 fn objc_msgSend_inner(
     env: &mut Environment,
@@ -436,9 +462,9 @@ fn objc_msgSend_inner(
     // round trip goes host -> guest -> host. Without this guard that path
     // SIGSEGVs the whole emulator once the native stack is exhausted.
     //
-    // We use a thread-local counter instead of tracking it in
-    // `Environment`, since `objc_msgSend_inner` is the single chokepoint
-    // through which every dispatch (host or guest) must pass.
+    // Every guest thread has a host stack and a counter of its own, because
+    // all guest threads run on one host thread and switch in the middle of
+    // messages.
     //
     // 128 is a deliberate compromise: real iOS view hierarchies rarely go
     // deeper than ~50 nested `nextResponder`/`hitTest:` levels, and a small
@@ -446,21 +472,15 @@ fn objc_msgSend_inner(
     // (each `objc_msgSend_inner` host frame is several KB once Rust adds
     // local variables, log!() temporaries, and the dispatch trampoline).
     const MAX_DEPTH: usize = 128;
-    thread_local! {
-        static DISPATCH_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    }
-    let depth = DISPATCH_DEPTH.with(|d| {
-        let new = d.get() + 1;
-        d.set(new);
-        new
-    });
-    struct DepthGuard;
+    struct DepthGuard(std::rc::Rc<std::cell::Cell<usize>>);
     impl Drop for DepthGuard {
         fn drop(&mut self) {
-            DISPATCH_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+            self.0.set(self.0.get() - 1);
         }
     }
-    let _guard = DepthGuard;
+    let guard = DepthGuard(env.threads[env.current_thread].dispatch_depth.clone());
+    let depth = guard.0.get() + 1;
+    guard.0.set(depth);
     if depth > MAX_DEPTH {
         let sel_name = selector.as_str(&env.mem).to_string();
 
@@ -488,6 +508,8 @@ fn objc_msgSend_inner(
             sel_name,
             receiver,
         );
+        static TRACED: std::sync::Once = std::sync::Once::new();
+        TRACED.call_once(|| env.stack_trace_current());
         // Special handling for allocWithZone: — if recursion is hit during
         // allocation, perform the allocation directly using NSObject's
         // fallback path rather than returning nil (which causes cascading
@@ -923,7 +945,7 @@ Type mismatch when sending message {} to {:?}!
                                 }
                             }
                         }
-                        host_imp.call_from_guest(env)
+                        call_host_method(env, *host_imp, receiver, selector);
                     }
                     // We can't create a new stack frame, because that would
                     // interfere with pass-through of stack arguments.

@@ -2219,6 +2219,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())setTransform:(CGAffineTransform)transform {
     rotation_diag_eagl_view(env, this, "setTransform: (before)");
+    if let Some((center, bounds)) = super::ui_orientation::replaced_geometry(env, this) {
+        // The app rotates the view itself.
+        if transform.b != 0.0 {
+            env.objc.borrow_mut::<UIViewHostObject>(this).interface_rotation = None;
+            () = msg![env; this setBounds:bounds];
+            () = msg![env; this setCenter:center];
+        }
+    }
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     () = msg![env; layer setAffineTransform:transform];
     rotation_diag_eagl_view(env, this, "setTransform: (after)");
