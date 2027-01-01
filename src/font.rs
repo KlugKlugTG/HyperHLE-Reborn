@@ -138,6 +138,20 @@ fn scale(font_size: f32) -> Scale {
     Scale::uniform(font_size * (2288.0 / 2048.0))
 }
 
+/// The pixels that a glyph covers, or [None] if it has none or is so large or
+/// far away that rusttype's calculation would overflow.
+fn pixel_bounds(glyph: &rusttype::PositionedGlyph) -> Option<rusttype::Rect<i32>> {
+    let (position, scale) = (glyph.position(), glyph.scale());
+    let sensible = |value: f32| value.abs() < 1e7;
+    if ![position.x, position.y, scale.x, scale.y]
+        .into_iter()
+        .all(sensible)
+    {
+        return None;
+    }
+    glyph.pixel_bounding_box()
+}
+
 /// Helper for [Font::draw], used for the `draw_glyph` callback.
 pub struct RasterGlyph<'a> {
     origin: (f32, f32),
@@ -359,7 +373,7 @@ impl Font {
             .glyph(glyph_id)
             .scaled(self.metrics_scale(font_size, em_metrics))
             .positioned(Point { x: 0.0, y: 0.0 });
-        match glyph.pixel_bounding_box() {
+        match pixel_bounds(&glyph) {
             Some(bb) => (
                 bb.min.x as f32,
                 // As in `glyph_bbox`, CoreText returns a baseline-relative
@@ -406,7 +420,7 @@ impl Font {
             .glyph(glyph_id)
             .scaled(self.em_scale(upm))
             .positioned(Point { x: 0.0, y: 0.0 });
-        match g.pixel_bounding_box() {
+        match pixel_bounds(&g) {
             Some(bb) => {
                 let x = bb.min.x as f32;
                 // rusttype's raster bounds use a top-left origin with y
@@ -836,7 +850,7 @@ impl Font {
                     y: baseline,
                 },
             ) {
-                let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
+                let Some(glyph_bounds) = pixel_bounds(&glyph) else {
                     continue;
                 };
 
@@ -938,7 +952,7 @@ impl Font {
                 Some(next)
             });
         for glyph in iter {
-            let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
+            let Some(glyph_bounds) = pixel_bounds(&glyph) else {
                 continue;
             };
             let Some(tmp_glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
@@ -1053,7 +1067,7 @@ impl Font {
                 .scaled(self.em_scale(font_size))
                 .positioned(Point { x, y: 0.0 });
 
-            let Some(glyph_bounds) = g.pixel_bounding_box() else {
+            let Some(glyph_bounds) = pixel_bounds(&g) else {
                 continue;
             };
 
@@ -1108,7 +1122,7 @@ impl Font {
                     y: 0.0,
                 });
 
-            let Some(glyph_bounds) = g.pixel_bounding_box() else {
+            let Some(glyph_bounds) = pixel_bounds(&g) else {
                 // Even if the glyph has no outline, advance the pen.
                 if i < advances.len() {
                     current_x += advances[i].0;
