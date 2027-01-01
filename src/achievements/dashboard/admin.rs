@@ -662,6 +662,7 @@ fn odd(context: &Context) -> Items {
             "burst" => "Very many at once",
             "too_early" => "Too early for the play time",
             "impossible" => "Outside of what the game allows",
+            "too_fast" => "Too many points for the play time",
             "abnormal" => "Far better than everybody else",
             other => other,
         };

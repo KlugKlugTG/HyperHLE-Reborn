@@ -1,6 +1,6 @@
 /** Posts with votes and nested comments, and following their authors. */
 
-import type { Context, Player } from "./context";
+import { type Context, type Player, RANKS } from "./context";
 import { type Row, now } from "./db";
 import {
     GAME,
@@ -205,6 +205,7 @@ route("POST", "/v1/posts", async (c) => {
             me.id,
         ),
     ]);
+    await checkLinks(c, me, "post", id, `${body.title}\n${body.text ?? ""}`);
     return { id };
 });
 
@@ -252,6 +253,7 @@ route("PATCH", "/v1/posts/:", async (c, part) => {
     // The title stays: others voted because of it.
     const query = "UPDATE posts SET text = ?, edited_at = ? WHERE id = ? AND user_id = ? AND NOT removed";
     if (!(await c.db.run(query, body.text, now(), number(part!), me.id))) throw notFound("post");
+    await checkLinks(c, me, "post", number(part!), body.text);
 });
 route("DELETE", "/v1/posts/:", async (c, part) => {
     const me = await c.me();
@@ -324,6 +326,36 @@ async function findComment(c: Context, me: Player, id: number): Promise<Row> {
     return row;
 }
 
+/** What those who spread scams need. Addresses of this project are fine. */
+const LINK = /\bhttps?:\/\/|\bwww\.|\bt\.me\/|\bdiscord\.gg\//i;
+const OWN = /\bhttps?:\/\/github\.com\/KlugKlugTG\/HyperHLE-Reborn\b/gi;
+const NEW = 7 * 24 * 3600;
+
+/** Reports links from new accounts to the moderators. It hides nothing: most
+ * links are harmless. */
+async function checkLinks(
+    c: Context,
+    me: Player,
+    kind: "post" | "comment",
+    id: number,
+    content: string,
+): Promise<void> {
+    if (me.rank > RANKS.user! || me.row.verified || now() - me.row.created_at > NEW) return;
+    if (!LINK.test(content.replace(OWN, ""))) return;
+    await c.db.run(
+        `INSERT INTO reports (reporter, target_kind, target, owner, reason, text, snapshot, at)
+         SELECT NULL, ?1, ?2, ?3, 'spam', ?4, ?5, ?6 WHERE NOT EXISTS (
+             SELECT 1 FROM reports WHERE target_kind = ?1 AND target = ?2 AND reporter IS NULL
+                 AND status = 'open')`,
+        kind,
+        String(id),
+        me.id,
+        "Automatic: a link from a new account. Look whether it's a scam.",
+        { text: content },
+        now(),
+    );
+}
+
 /** To the post, or, with "parent", an answer to a comment. */
 route("POST", "/v1/posts/:/comments", async (c, part) => {
     const me = await c.me();
@@ -355,6 +387,7 @@ route("POST", "/v1/posts/:/comments", async (c, part) => {
             text: body.text.slice(0, 100),
         }),
     ]);
+    await checkLinks(c, me, "comment", id, body.text);
     return { id };
 });
 route("PUT", "/v1/comments/:/vote", async (c, part) => {
@@ -371,6 +404,7 @@ route("PATCH", "/v1/comments/:", async (c, part) => {
     const query = `UPDATE comments SET text = ?, edited_at = ?
         WHERE id = ? AND author = ? AND NOT removed AND NOT deleted`;
     if (!(await c.db.run(query, body.text, now(), number(part!), me.id))) throw notFound("comment");
+    await checkLinks(c, me, "comment", number(part!), body.text);
 });
 /** Only a gap remains, for the answers below it. */
 route("DELETE", "/v1/comments/:", async (c, part) => {

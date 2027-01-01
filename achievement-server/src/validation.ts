@@ -78,12 +78,71 @@ export function status(
     return known && playing && !event.assisted && !event.suspicion ? "validated" : "synchronized";
 }
 
-/** `board` has the rules, and the best score of the others. */
-export function oddScore(event: Event, board?: Row): string {
+/** Points per second only say something after a while. */
+export const PACE_TIME = 120;
+/** How many times better than all others a score has to be to look odd: the
+ * score itself, and the points per second of play. With only one or two others
+ * it has to be extreme, because they may be beginners. */
+const TOO_FAST = { others: 3, best: 2, pace: 10 };
+const TOO_FAST_FEW = { others: 1, best: 100, pace: 100 };
+
+/** `board` has the rules, and the best score of the others. `seconds` is how
+ * long this player has played the game. */
+export function oddScore(event: Event, board: Row | undefined, seconds: number): string {
     if (!board) return "";
     const value = Number(event.value);
     if (board.min_value !== null && value < board.min_value) return "impossible";
     if (board.max_value !== null && value > board.max_value) return "impossible";
     if (board.lowest_first) return value < 0 ? "impossible" : "";
+    const pace = value / Math.max(60, seconds);
+    const isTooFast = [TOO_FAST, TOO_FAST_FEW].some(
+        (rule) =>
+            board.paced >= rule.others &&
+            board.pace > 0 &&
+            value > rule.best * board.best &&
+            pace > rule.pace * board.pace,
+    );
+    if (isTooFast) return "too_fast";
     return board.players >= 4 && board.best > 0 && value > 20 * board.best ? "abnormal" : "";
 }
+
+/** The same as a query, for the best player of each leaderboard with scores
+ * after number ?1. When a score arrives, there may be nobody yet to compare
+ * it with. ?2 is the present time. What a moderator accepted stays. */
+export const HOLD_TOO_FAST = `
+    WITH boards AS (SELECT DISTINCT game, provider, leaderboard FROM (
+             SELECT * FROM scores WHERE id > ?1 ORDER BY id LIMIT 2000)),
+         bests AS (
+             SELECT s.game, s.provider, s.leaderboard, s.user_id, max(s.value) AS best,
+                    coalesce((SELECT sum(seconds) FROM plays p
+                              WHERE p.user_id = s.user_id AND p.game = s.game), 0)
+                    + coalesce((SELECT max(?2 - game_since) FROM sessions n
+                              WHERE n.user_id = s.user_id AND n.game = s.game
+                                  AND n.seen_at > ?2 - 900), 0) AS seconds
+             FROM boards b JOIN scores s ON s.game = b.game AND s.provider = b.provider
+                 AND s.leaderboard = b.leaderboard
+             JOIN leaderboards l ON l.game = b.game AND l.provider = b.provider
+                 AND l.id = b.leaderboard AND NOT l.lowest_first
+             WHERE s.suspicion = '' AND NOT s.removed AND NOT s.assisted
+             GROUP BY s.game, s.provider, s.leaderboard, s.user_id),
+         places AS (SELECT *, CAST(best AS REAL) / max(60, seconds) AS pace, row_number() OVER (
+             PARTITION BY game, provider, leaderboard ORDER BY best DESC) AS place FROM bests),
+         odd AS (
+             SELECT t.game, t.provider, t.leaderboard, t.user_id, max(o.best) AS others
+             FROM places t JOIN places o ON o.game = t.game AND o.provider = t.provider
+                 AND o.leaderboard = t.leaderboard AND o.place > 1
+             WHERE t.place = 1
+             GROUP BY t.game, t.provider, t.leaderboard
+             HAVING ${[TOO_FAST, TOO_FAST_FEW]
+                 .map(
+                     (rule) => `(
+                 sum(o.seconds >= ${PACE_TIME}) >= ${rule.others} AND t.best > ${rule.best} * max(o.best)
+                 AND max(CASE WHEN o.seconds >= ${PACE_TIME} THEN o.pace END) > 0
+                 AND t.pace > ${rule.pace} * max(CASE WHEN o.seconds >= ${PACE_TIME} THEN o.pace END))`,
+                 )
+                 .join(" OR ")})
+    UPDATE scores SET suspicion = 'too_fast' FROM odd
+    WHERE scores.game = odd.game AND scores.provider = odd.provider
+        AND scores.leaderboard = odd.leaderboard AND scores.user_id = odd.user_id
+        AND scores.value > ${TOO_FAST.best} * odd.others AND scores.suspicion = ''
+        AND NOT scores.removed AND NOT scores.assisted AND scores.status <> 'reviewed'`;

@@ -339,6 +339,70 @@ test("a guard tells the administrators about an attack", async () => {
     assert.equal((await warnings()).filter((kind) => /have changed/.test(kind)).length, 1);
 });
 
+test("scores that are too high for the play time are held back", async () => {
+    const board = { subject: "fast" };
+    const play = async (value, seconds, more = {}) => {
+        const person = await server.person();
+        await person.sync([
+            event("session", { value: seconds, at: now() - seconds - 5 }),
+            event("score", { ...board, value, ...more }),
+        ]);
+        return person;
+    };
+    const held = async () =>
+        (await server.sql(
+            "SELECT user_id, CAST(value AS TEXT) AS value, suspicion FROM scores WHERE leaderboard = 'fast' AND suspicion <> ''",
+        )).map((row) => [row.user_id, row.value, row.suspicion]);
+    // The first one: there is nobody to compare it with yet.
+    const first = await play(1_000_000, 300);
+    await play(1_800, 2_000);
+    await play(33_000, 1_200);
+    assert.deepEqual(await held(), []);
+    // Good players, and short visits, are no problem.
+    await play(200_000, 2_200);
+    await play(8_000, 30);
+    await server.cron(1);
+    assert.deepEqual(await held(), [[first.id, "1000000", "too_fast"]]);
+    const warnings = (await owner.get("/notifications")).notifications.map((row) => row.kind);
+    assert.ok(warnings.some((kind) => /^Odd results wait .*: \d+$/.test(kind)));
+    // Now it is seen at once, and not on the leaderboard.
+    const second = await play(1_655_255, 800);
+    assert.deepEqual((await held()).at(-1), [second.id, "1655255", "too_fast"]);
+    const ranking = await owner.get(`/games/${GAME}/leaderboards/game_center/fast`);
+    assert.equal(ranking.scores[0].value, "200000");
+    // The same in many hours is possible.
+    await play(1_500_000, 50_000);
+    assert.equal((await held()).length, 2);
+    // What a moderator accepts stays, also at the next look.
+    const [entry] = (await owner.get("/admin/suspicious")).filter((row) => row.user_id === second.id);
+    const { user_id, game, provider, subject, score } = entry;
+    const reason = "It was a tournament";
+    await owner.post("/admin/judge", { user_id, game, provider, subject, score, verdict: "accept", reason });
+    await server.cron(1);
+    assert.deepEqual((await held()).map(([id]) => id), [first.id]);
+});
+
+test("links from new accounts are shown to the moderators", async () => {
+    const alice = await server.person();
+    const reports = async () =>
+        (await owner.get("/admin/reports")).filter((row) => row.owner === alice.id);
+    await alice.post("/posts", { title: "My record", text: "See https://github.com/KlugKlugTG/HyperHLE-Reborn/issues" });
+    assert.deepEqual(await reports(), []);
+    const { id } = await alice.post("/posts", { title: "Free coins", text: "only here: t.me/somebody" });
+    await alice.post(`/posts/${id}/comments`, { text: "or HTTPS://example.org/login" });
+    await alice.patch(`/posts/${id}`, { text: "www.example.org" });
+    const found = await reports();
+    assert.deepEqual(found.map((row) => [row.target_kind, row.reason, row.reporter]), [
+        ["post", "spam", null],
+        ["comment", "spam", null],
+    ]);
+    await owner.post(`/admin/reports/${found[0].id}`, { status: "dismissed", reason: "Harmless" });
+    // Who has been here for a while isn't checked.
+    await server.sql("UPDATE users SET created_at = created_at - ? WHERE id = ?", 8 * DAY, alice.id);
+    await alice.post("/posts", { title: "Video", text: "https://example.org" });
+    assert.equal((await reports()).length, 1);
+});
+
 test("a watcher outside sees whether the server is well", async () => {
     const health = (status) => server.call("GET", "/health", undefined, { status });
     await server.cron(1);

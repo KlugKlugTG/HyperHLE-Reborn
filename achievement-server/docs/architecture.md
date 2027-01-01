@@ -73,7 +73,12 @@ that an achievement is authentic. It shows how it came there:
   engine was only switched on. The app of the player decides that, so a
   changed app can get around it.
 
-`src/validation.ts` has the rules.
+- A score with far more points per second of play than everybody else has is
+  held back too. Because there is often nobody to compare the first scores
+  with, the server looks at new ones again every hour.
+
+`src/validation.ts` has the rules. A modified app can still lie about the time,
+so this stops the simple ways, not all.
 
 ## Accounts and access
 

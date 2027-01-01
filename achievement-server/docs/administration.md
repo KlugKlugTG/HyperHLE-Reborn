@@ -59,6 +59,8 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
   new accounts, password resets, errors or requests over a limit, and a change
   of who is administrator or moderator (`src/guard.ts`). The administrators get
   a notification. It never locks out anybody itself.
+- Links in posts and comments of accounts from the last 7 days are reported to
+  the moderators by themselves, because of scams. They stay visible.
 - A bot at GitHub asks the server every 15 minutes whether it is well
   (`.github/workflows/achievement-watch.yml`). If not, it opens an issue, and
   closes it when the server works again. GitHub sends an e-mail about it to

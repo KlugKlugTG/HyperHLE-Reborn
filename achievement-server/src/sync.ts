@@ -21,7 +21,7 @@ import {
 import { unread } from "./social";
 import { recount, updateTotals } from "./totals";
 import { economy } from "./usage";
-import { BURST, type Event, oddScore, refusal, status } from "./validation";
+import { BURST, PACE_TIME, type Event, oddScore, refusal, status } from "./validation";
 
 const PAGE = 200;
 export const PROVIDERS = ["game_center", "openfeint", "crystal", "gree", "heyzap", "gameloft_live"] as const;
@@ -126,13 +126,19 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             `WITH s AS (SELECT DISTINCT * FROM (${from("game", "provider", "subject", "kind")})
                         WHERE kind = 'score'),
                  bests AS (
-                     SELECT s.*, x.user_id, max(x.value) AS best FROM s JOIN scores x
+                     SELECT s.*, x.user_id, max(x.value) AS best,
+                            (SELECT sum(seconds) FROM plays p
+                             WHERE p.user_id = x.user_id AND p.game = s.game) AS seconds
+                     FROM s JOIN scores x
                          ON x.game = s.game AND x.provider = s.provider
                          AND x.leaderboard = s.subject AND x.user_id <> ?2
                      WHERE x.suspicion = '' AND NOT x.removed AND NOT x.assisted
                      GROUP BY s.game, s.provider, s.subject, x.user_id)
              SELECT b.game, b.provider, b.id, b.known, b.lowest_first, b.min_value, b.max_value,
-                    count(o.user_id) AS players, max(o.best) AS best
+                    count(o.user_id) AS players, max(o.best) AS best,
+                    sum(o.seconds >= ${PACE_TIME}) AS paced,
+                    max(CASE WHEN o.seconds >= ${PACE_TIME}
+                        THEN CAST(o.best AS REAL) / o.seconds END) AS pace
              FROM s JOIN leaderboards b ON b.game = s.game AND b.provider = s.provider
                  AND b.id = s.subject
              LEFT JOIN bests o ON o.game = s.game AND o.provider = s.provider
@@ -175,19 +181,23 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
     const had = new Set(unlocked!.map(subjectOf));
     const counts = new Map(moments!.map((row) => [`${row.game}\0${row.unlocked_at}`, row.n]));
     const seen = new Set(had);
+    for (const { kind, game, value } of events) {
+        if (kind === "session") seconds.set(game, (seconds.get(game) ?? 0) + Number(value));
+    }
+    const playTime = (game: string) => {
+        const start = since.get(game);
+        return (seconds.get(game) ?? 0) + (start ? time - start : 0);
+    };
     for (const event of events) {
         const definition = known[event.kind]?.get(subjectOf(event));
-        if (event.kind === "score") event.suspicion = oddScore(event, definition);
+        if (event.kind === "score") event.suspicion = oddScore(event, definition, playTime(event.game));
         if (event.kind === "progress" && Number(event.value) >= 100 && !seen.has(subjectOf(event))) {
             seen.add(subjectOf(event));
             const moment = `${event.game}\0${event.at}`;
             counts.set(moment, (counts.get(moment) ?? 0) + 1);
             const near = [-1, 0, 1].map((n) => counts.get(`${event.game}\0${event.at + n}`) ?? 0);
-            const start = since.get(event.game);
-            const playTime =
-                (seconds.get(event.game) ?? 0) + (start ? time - start : 0);
             if (near.reduce((a, b) => a + b) > BURST) event.suspicion = "burst";
-            else if (definition?.min_seconds > playTime) event.suspicion = "too_early";
+            else if (definition?.min_seconds > playTime(event.game)) event.suspicion = "too_early";
         }
         event.status = status(
             event,

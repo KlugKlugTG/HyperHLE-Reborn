@@ -8,6 +8,7 @@
 import { Database, now } from "./db";
 import { route } from "./http";
 import { tellAdministrators } from "./usage";
+import { HOLD_TOO_FAST } from "./validation";
 
 const HOUR = 3600;
 /** The same warning isn't repeated before this time. */
@@ -32,6 +33,9 @@ interface Notes {
     warned: Record<string, number>;
     /** Those with more rights than players, as "account role". */
     staff?: string;
+    /** The last score and event that were looked at. */
+    score?: number;
+    event?: number;
 }
 
 async function note(db: Database, key: string, value: unknown): Promise<void> {
@@ -77,6 +81,16 @@ export async function look(db: Database): Promise<void> {
         messages.push("The administrators or moderators have changed");
     }
     notes.staff = staff ?? "";
+    const held = await db.run(HOLD_TOO_FAST, notes.score ?? 0, now());
+    const newest = (await db.one(
+        `SELECT (SELECT count(*) FROM events WHERE seq > ? AND suspicion <> '') AS odd,
+                (SELECT max(seq) FROM events) AS event, (SELECT max(id) FROM scores) AS score`,
+        notes.event ?? 0,
+    ))!;
+    notes.score = newest.score ?? 0;
+    notes.event = newest.event ?? 0;
+    const odd = held + newest.odd;
+    if (odd) messages.push(`Odd results wait for a decision in Administration: ${odd}`);
     for (const message of messages) await tellAdministrators(db, message, {});
     await note(db, "guard", notes);
 }
