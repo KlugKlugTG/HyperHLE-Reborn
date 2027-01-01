@@ -34,9 +34,8 @@ impl Hooks {
         if !bundle
             .bundle_identifier()
             .eq_ignore_ascii_case("com.gameloft.asphalt8")
-            || bundle.short_version() != "1.0.0"
         {
-            return Err("this option requires Asphalt 8 1.0.0");
+            return Err("this option requires Asphalt 8");
         }
 
         let spend = Self::find_site(executable, mem, SPEND_SITE, &SPEND_ENTRY)?;
