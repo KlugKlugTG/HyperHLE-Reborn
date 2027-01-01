@@ -1,20 +1,20 @@
 # Backups, restoring and moving
 
-Once a week, the server writes a complete backup into your private repository
+Once a day, the server writes a complete backup into your private repository
 at GitHub (see [deployment.md](deployment.md#5-the-repository-for-backups)).
 It contains the databases and all photos. It's independent of Cloudflare: if
 the account there is lost, the backup is still there.
 
 - Everything is encrypted (AES-256-GCM) with the `BACKUP_KEY`. GitHub can't
   read it, and neither can somebody who gets a copy.
-- Each commit is a complete backup, so you can return to any week.
+- Each commit is a complete backup, so you can return to any day.
 - Sessions, sign-in attempts and the like aren't in it. After a restore,
   everybody signs in again.
 - It's made in small steps, one every few minutes. What didn't change isn't
   sent again.
 - "Administration" shows the last ones and has a button for one right now. The
   administrators get a notification if one fails five times in a row, or if
-  there was none for nine days.
+  there was none for three days.
 
 Try once a year whether you can open a backup, with step 1 and 2 below. That is
 also a use of the token: GitHub removes tokens that aren't used for a year.

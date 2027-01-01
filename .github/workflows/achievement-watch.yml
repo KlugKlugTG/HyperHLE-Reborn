@@ -1,0 +1,76 @@
+name: Watch HyperHLE Achievement
+
+# Asks the achievement server from outside whether it is well. If it isn't, an
+# issue is opened here, and closed when it works again. The server itself warns
+# its administrators about attacks: see achievement-server/src/guard.ts.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: achievement-watch
+
+env:
+  SERVER: ${{ vars.HYPERHLE_ACHIEVEMENT_SERVER || 'https://hyperhle-achievement.j92580498.workers.dev' }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TITLE: The achievement server has a problem
+
+jobs:
+  watch:
+    # Not in copies of this repository.
+    if: github.repository == 'KlugKlugTG/HyperHLE-Reborn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the server
+        id: ask
+        run: |
+          # One lost answer is no problem: only four in a row within minutes.
+          for attempt in 1 2 3 4; do
+            code="$(curl -sS -m 20 -o answer.json -w '%{http_code}' "$SERVER/v1/health" 2> error.txt || true)"
+            echo "Attempt $attempt: ${code:-none} $(head -c 300 answer.json 2>/dev/null)"
+            if [ "$code" = 200 ] && jq -e '.ok == true' answer.json > /dev/null 2>&1; then
+              echo "well=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ "$attempt" = 4 ] || sleep 45
+          done
+          echo "well=false" >> "$GITHUB_OUTPUT"
+          # Only fixed texts: nothing from the answer gets into an issue.
+          if jq -e '.error == "quota"' answer.json > /dev/null 2>&1; then
+            reason="The free daily limit is used up. The server continues by itself at 0:00 UTC."
+          elif jq -e '.background == false' answer.json > /dev/null 2>&1; then
+            reason="It answers, but its background work has stopped."
+          elif jq -e '.backup == "late"' answer.json > /dev/null 2>&1; then
+            reason="It works, but there was no backup for three days. The reason is in Administration in HyperHLE."
+          elif [ "$code" = 000 ] || [ -z "$code" ]; then
+            reason="It can't be reached."
+          else
+            reason="It answers with the error ${code}."
+          fi
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the issue
+        env:
+          WELL: ${{ steps.ask.outputs.well }}
+          REASON: ${{ steps.ask.outputs.reason }}
+        run: |
+          # Only issues of this bot: anybody can use the same title.
+          number="$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")"
+          run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          if [ "$WELL" = true ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The server works again."
+            fi
+          elif [ -z "$number" ]; then
+            gh issue create --title "$TITLE" --body "$REASON
+
+          Games and achievements on the devices go on working, and are sent later. This issue closes itself when the server works again. [Details]($run)"
+          fi

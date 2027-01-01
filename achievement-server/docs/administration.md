@@ -56,7 +56,15 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
   replaced at any time (make a new one, `npx wrangler secret put …`, delete the
   old one). With a new `BACKUP_KEY`, older backups still need the old one. A
   new `SECRET_KEY` makes all passwords and second factors invalid.
-- GitHub removes a token that wasn't used for a year. The weekly backup uses
+- Once an hour, the server looks for signs of an attack: many failed sign-ins,
+  new accounts, password resets, errors or requests over a limit, and a change
+  of who is administrator or moderator (`src/guard.ts`). The administrators get
+  a notification. It never locks out anybody itself.
+- A bot at GitHub asks the server every 15 minutes whether it is well
+  (`.github/workflows/achievement-watch.yml`). If not, it opens an issue, and
+  closes it when the server works again. GitHub sends an e-mail about it to
+  those who watch the repository.
+- GitHub removes a token that wasn't used for a year. The daily backup uses
   it, so this only happens if backups have stopped for that long.
 
 Report security problems of the software privately to the administrators, not in

@@ -197,11 +197,11 @@ test("a backup, and a new server from it", async () => {
     }
 });
 
-test("the next week, only changes are sent", async () => {
-    // Not before a week is over.
+test("the next day, only changes are sent", async () => {
+    // Not before a day is over.
     await server.cron(3);
     assert.equal((await server.sql("SELECT count(*) AS n FROM backups"))[0].n, 1);
-    await server.sql("UPDATE backups SET started_at = started_at - 700000");
+    await server.sql("UPDATE backups SET started_at = started_at - 100000");
     github.asked.length = 0;
     const [{ id }] = await server.sql("SELECT id FROM images LIMIT 1");
     await server.sql("UPDATE posts SET image = NULL WHERE image = ?", id);
@@ -218,7 +218,7 @@ test("the next week, only changes are sent", async () => {
 test("problems with the backup are reported", async () => {
     await server.sql("UPDATE users SET role = 'owner' WHERE username = 'Alice'");
     const [{ id: alice }] = await server.sql("SELECT id FROM users WHERE username = 'Alice'");
-    const later = () => server.sql("UPDATE backups SET started_at = started_at - 700000");
+    const later = () => server.sql("UPDATE backups SET started_at = started_at - 100000");
     await later();
     const head = github.head;
     github.private = false;

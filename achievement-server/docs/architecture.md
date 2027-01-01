@@ -7,7 +7,7 @@ game ─► GameKit, OpenFeint, …  ─► engine ─► SQLite on the device
                                     └─► a thread of its own ─► POST /v1/sync
                                                                    │
 the pages in HyperHLE (dashboard) ─► /v1/… ─► Worker ─► D1, or R2 for photos
-                                                 └─► GitHub: weekly backup
+                                                 └─► GitHub: daily backup
 ```
 
 ## In the emulator
@@ -43,7 +43,7 @@ Websites can't use it: it allows no other origin.
 
 Every ten minutes a scheduled task removes what has expired, takes over changes
 of the achievement database, looks at the limits of the free plan, and makes a
-part of the weekly backup when it is due.
+part of the daily backup when it is due.
 
 The tables are in `migrations/`. A change of them is always a new file there:
 see [Updating it](updating.md).

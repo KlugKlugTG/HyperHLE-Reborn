@@ -1,4 +1,4 @@
-/** Weekly backups, in a private repository at GitHub that has nothing to do
+/** Daily backups, in a private repository at GitHub that has nothing to do
  * with the rest: it still exists if this server or its account doesn't.
  *
  * Everything in it is encrypted with a key that GitHub doesn't have. The free
@@ -13,7 +13,7 @@ import { Database, type Row, now } from "./db";
 import { getImage } from "./images";
 import { tellAdministrators } from "./usage";
 
-const WEEK = 7 * 24 * 3600;
+const DAY = 24 * 3600;
 /** For one step. */
 const MAX_FILES = 6;
 const MAX_IMAGES = 4;
@@ -118,11 +118,9 @@ export async function step(env: Env): Promise<boolean> {
     let backup = await db.one("SELECT * FROM backups WHERE finished_at IS NULL ORDER BY id LIMIT 1");
     if (!backup) {
         const last = await db.one("SELECT * FROM backups ORDER BY id DESC LIMIT 1");
-        // After a failure, tomorrow again.
-        const wait = last?.error ? WEEK / 7 : WEEK;
         // The first one begins at once: then mistakes in the configuration
         // are seen early.
-        if (!isConfigured(env) || (last && now() - last.started_at < wait - 3600)) return false;
+        if (!isConfigured(env) || (last && now() - last.started_at < DAY - 3600)) return false;
         await begin(db);
         backup = (await db.one("SELECT * FROM backups WHERE finished_at IS NULL"))!;
     }
@@ -246,7 +244,7 @@ async function finish(env: Env, db: Database, backup: Row): Promise<void> {
 
 const README = `# Backups of HyperHLE Achievement
 
-The server writes here once a week. Everything is encrypted with the
+The server writes here once a day. Everything is encrypted with the
 BACKUP_KEY of the server: without it, nobody can read this, also not GitHub.
 
 To get the data back, see "Restoring" in achievement-server/docs/backups.md of

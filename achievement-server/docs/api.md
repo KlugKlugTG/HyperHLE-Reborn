@@ -1,7 +1,7 @@
 # The API
 
 Requests and answers are JSON, under the address of the Worker. Everything
-except `GET /v1/server`, `/v1/auth/…` and public images needs the header
+except `GET /v1/server`, `/v1/health`, `/v1/auth/…` and public images needs the header
 `Authorization: Bearer <access token>`.
 
 A refusal has a fitting status and `{"error": "code", "message": "text"}`. The
@@ -16,6 +16,7 @@ exact: scores need that, so use a parser that keeps them.
 | | |
 |---|---|
 | `GET /v1/server` | the name, who can register, the rules |
+| `GET /v1/health` | for a watcher: whether the database, the background work and the backups are well. 503 if not |
 | `POST /v1/auth/salt` | what is needed to derive the key from a password |
 | `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout` | |
 | `POST /v1/auth/refresh` | a new access token |

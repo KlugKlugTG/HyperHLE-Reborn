@@ -1562,7 +1562,7 @@ fn notification(context: &Context, entry: &Value) -> Cell {
             ("Close to a limit".to_string(), shares.join(", "))
         }
         "backup_failed" | "backup_late" => (
-            "The weekly backup didn't work".to_string(),
+            "The backup didn't work".to_string(),
             string(&data["error"]),
         ),
         kind => (kind.to_string(), String::new()),

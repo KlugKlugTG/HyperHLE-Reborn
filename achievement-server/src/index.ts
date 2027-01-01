@@ -13,6 +13,7 @@ import "./sync";
 import * as backup from "./backup";
 import { Context, type Env } from "./context";
 import { Database, now, used } from "./db";
+import * as guard from "./guard";
 import { Refused, notFound, route, routes } from "./http";
 import { removeImages } from "./images";
 import * as metadata from "./metadata";
@@ -114,7 +115,7 @@ async function clean(env: Env): Promise<void> {
         ),
     );
     const late = await db.value("SELECT max(finished_at) FROM backups WHERE error = ''");
-    if (late && time - late > 9 * day && time - late < 9 * day + 7200) {
+    if (late && time - late > 3 * day && time - late < 3 * day + 7200) {
         await tellAdministrators(db, "backup_late", { last: late });
     }
 }
@@ -136,11 +137,16 @@ export default {
     /** Every ten minutes. Only one thing at a time: the free plan has 10 ms
      * of computing time for each. */
     async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+        const db = new Database(env.DB);
+        await guard.heartbeat(db);
         await applyRoles(background(env));
         await names.apply(env);
         const turn = Math.floor(controller.scheduledTime / 600_000) % 6;
         if (turn === 0) return clean(env);
-        if (turn === 1) return warn(env);
+        if (turn === 1) {
+            await guard.look(db);
+            return warn(env);
+        }
         if (turn === 2) return metadata.update(env);
         await backup.step(env);
     },

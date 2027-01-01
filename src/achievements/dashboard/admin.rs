@@ -279,7 +279,7 @@ fn overview(context: &Context) -> Items {
         items.push(cell("Back up now", "").does(send(request)));
     }
     items.push(note(if is_configured {
-        "Once a week, encrypted, in a private repository."
+        "Once a day, encrypted, in a private repository."
     } else {
         "Without backups, data can be lost. See docs/backups.md."
     }));

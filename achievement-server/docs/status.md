@@ -56,7 +56,8 @@ Known limits:
 - [x] Reports, sanctions, appeals, suspicious results, an audit log, roles
 - [x] The achievement database with checks for pull requests
 - [x] Limits of the free plan are watched, with an economy mode
-- [x] Weekly backups to a separate private repository, restoring, moving
+- [x] Warnings about attacks and errors, and a bot that asks from outside
+- [x] Daily backups to a separate private repository, restoring, moving
 - [x] All pages in the 12 languages of HyperHLE, except for administration and the
       achievement database, which are in English
 - [ ] No e-mail: a forgotten password needs a recovery code or an administrator

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { GAME, event, gameFile, start, webp } from "./harness.mjs";
+import { DAY, GAME, event, gameFile, now, start, webp } from "./harness.mjs";
 
 let server, owner;
 before(async () => {
@@ -306,6 +306,52 @@ test("what doesn't exist, and errors", async () => {
     const [entry] = await owner.get("/admin/errors");
     assert.match(entry.trace, /announcements/);
     assert.ok(failure.message.includes(entry.request.split(" ")[0]));
+});
+
+test("a guard tells the administrators about an attack", async () => {
+    const warnings = async () =>
+        (await owner.get("/notifications")).notifications
+            .map((row) => row.kind)
+            .filter((kind) => /in an hour|have changed/.test(kind));
+    await server.cron(1);
+    assert.deepEqual(await warnings(), []);
+    const attempts = (count, at) =>
+        server.sql(
+            `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+             INSERT INTO security_events (at, kind) SELECT ?, 'failed_login' FROM n`,
+            count,
+            at,
+        );
+    // Some mistakes, and many from yesterday, are usual.
+    await attempts(10, now());
+    await attempts(500, now() - DAY);
+    await server.cron(1);
+    assert.deepEqual(await warnings(), []);
+    await attempts(70, now());
+    await server.cron(1);
+    await server.cron(1);
+    const [warning, ...others] = await warnings();
+    assert.match(warning, /^Many failed sign-ins: \d+ in an hour$/);
+    assert.deepEqual(others, []);
+    // Somebody got more rights without the knowledge of the others.
+    await server.staff("administrator");
+    await server.cron(1);
+    assert.equal((await warnings()).filter((kind) => /have changed/.test(kind)).length, 1);
+});
+
+test("a watcher outside sees whether the server is well", async () => {
+    const health = (status) => server.call("GET", "/health", undefined, { status });
+    await server.cron(1);
+    const well = { ok: true, database: true, background: true, backup: "none" };
+    assert.deepEqual(await health(200), well);
+    await server.sql("UPDATE settings SET value = ? WHERE key = 'heartbeat'", `${now() - 4000}`);
+    assert.deepEqual(await health(503), { ...well, ok: false, background: false });
+    await server.cron(1);
+    const insert = "INSERT INTO backups (started_at, finished_at, error) VALUES (?1, ?1, '')";
+    await server.sql(insert, now() - 4 * DAY);
+    assert.deepEqual(await health(503), { ...well, ok: false, backup: "late" });
+    await server.sql(insert, now());
+    assert.deepEqual(await health(200), { ...well, backup: "ok" });
 });
 
 test("close to the limits of the free plan", async () => {
