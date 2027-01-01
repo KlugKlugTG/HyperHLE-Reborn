@@ -621,6 +621,12 @@ fn glGetFloatv(env: &mut Environment, pname: GLenum, params: MutPtr<GLfloat>) {
         env.mem.write(params, 0.0);
         return;
     }
+    if let Some(rect) = guest_rect(env, pname) {
+        for (i, value) in (0..).zip(rect) {
+            env.mem.write(params + i, value as GLfloat);
+        }
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| {
         if query_program_binary_formats(gles, mem, pname, params) {
             return;
@@ -695,6 +701,12 @@ fn glGetIntegerv(env: &mut Environment, pname: GLenum, params: MutPtr<GLint>) {
                 .is_none()
             {
                 env.mem.write(params, 1);
+                return;
+            }
+            if let Some(rect) = guest_rect(env, pname) {
+                for (i, value) in (0..).zip(rect) {
+                    env.mem.write(params + i, value);
+                }
                 return;
             }
             with_ctx_and_mem(env, |gles, mem| {
@@ -990,12 +1002,61 @@ fn glScissor(env: &mut Environment, x: GLint, y: GLint, width: GLsizei, height: 
             seen.push(vp);
         }
     }
-    let factor = env.options.scale_hack.get() as GLsizei;
-    let (x, y) = (x * factor, y * factor);
-    let (width, height) = (width * factor, height * factor);
+    let thread = env.current_thread;
+    let state = &mut env.framework_state.opengles;
+    state.set_guest_scissor(thread, (x, y, width, height));
+    let factor = target_scale(env);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
-        gles.Scissor(x, y, width, height)
+        gles.Scissor(x * factor, y * factor, width * factor, height * factor)
     })
+}
+
+/// How much larger than the guest knows the bound framebuffer is, because of
+/// `--scale-hack=`. Textures that an app draws into keep their size.
+fn target_scale(env: &Environment) -> GLsizei {
+    let state = &env.framework_state.opengles;
+    if state.scale_hack_applies(env.current_thread) {
+        env.options.scale_hack.get() as GLsizei
+    } else {
+        1
+    }
+}
+
+/// Apply the guest's viewport and scissor box again, which are global state,
+/// after a change of the framebuffer that [target_scale] depends on.
+fn update_scaled_rects(env: &mut Environment) {
+    // Without the scale hack there is no difference between framebuffers.
+    if env.options.scale_hack.get() == 1 {
+        return;
+    }
+    let factor = target_scale(env);
+    let thread = env.current_thread;
+    let viewport = env.framework_state.opengles.guest_viewport(thread);
+    let scissor = env.framework_state.opengles.guest_scissor(thread);
+    with_ctx_and_mem(env, |gles, _mem| unsafe {
+        if let Some((x, y, width, height)) = viewport {
+            gles.Viewport(x * factor, y * factor, width * factor, height * factor);
+        }
+        if let Some((x, y, width, height)) = scissor {
+            gles.Scissor(x * factor, y * factor, width * factor, height * factor);
+        }
+    })
+}
+
+/// The viewport or scissor box as the guest set it, for queries of it. Apps
+/// save it, draw into a texture and then set it again. None without the scale
+/// hack, or if the guest didn't set it.
+fn guest_rect(env: &Environment, pname: GLenum) -> Option<[GLint; 4]> {
+    if env.options.scale_hack.get() == 1 {
+        return None;
+    }
+    let state = &env.framework_state.opengles;
+    let (x, y, width, height) = match pname {
+        gles11::VIEWPORT => state.guest_viewport(env.current_thread),
+        gles11::SCISSOR_BOX => state.guest_scissor(env.current_thread),
+        _ => None,
+    }?;
+    Some([x, y, width, height])
 }
 pub(crate) fn glViewport(
     env: &mut Environment,
@@ -1078,32 +1139,21 @@ pub(crate) fn glViewport(
             seen.push(vp);
         }
     }
-    let factor = env.options.scale_hack.get() as GLsizei;
     // The scale hack only enlarges the EAGL drawable's renderbuffer, not the
-    // framebuffer objects an app creates for itself. Scaling a viewport aimed
-    // at one of those draws the app's content `factor` times too large inside
-    // an unscaled target, which is why Flappy Bird (which renders through a
-    // 288x512 offscreen buffer at its native art size) appeared hugely zoomed
-    // in at any scale above 1, while apps that draw straight to the drawable
-    // (e.g. Touch & Go) were unaffected.
-    //
-    // GL_FRAMEBUFFER_BINDING_OES and GL_FRAMEBUFFER_BINDING are both 0x8CA6, so
-    // this single query is correct for ES 1.1 and ES 2.0 alike.
+    // textures an app draws into. Scaling a viewport aimed at one of those
+    // draws the app's content `factor` times too large inside an unscaled
+    // target, which is why Flappy Bird (which renders through a 288x512
+    // offscreen buffer at its native art size) appeared hugely zoomed in at any
+    // scale above 1, while apps that draw straight to the drawable (e.g. Touch
+    // & Go) were unaffected.
     let thread = env.current_thread;
     // Remember the request so it can be re-applied if the guest binds a
-    // different framebuffer afterwards (see glBindFramebufferOES).
+    // different framebuffer afterwards (see update_scaled_rects).
     env.framework_state
         .opengles
         .set_guest_viewport(thread, (x, y, width, height));
-    let apply_scale_hack = env
-        .framework_state
-        .opengles
-        .scale_hack_applies_to_viewport(thread);
-    let (x, y, width, height) = if apply_scale_hack {
-        (x * factor, y * factor, width * factor, height * factor)
-    } else {
-        (x, y, width, height)
-    };
+    let factor = target_scale(env);
+    let (x, y, width, height) = (x * factor, y * factor, width * factor, height * factor);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.Viewport(x, y, width, height)
     })
@@ -3773,17 +3823,66 @@ fn glReadPixels(
     type_: GLenum,
     pixels: MutVoidPtr,
 ) {
+    let factor = target_scale(env);
+    let mut scaled_bpp = (factor != 1 && width > 0 && height > 0)
+        .then(|| client_bytes_per_pixel(format, type_))
+        .flatten()
+        .map(|bpp| bpp as usize);
     with_ctx_and_mem(env, |gles, mem| unsafe {
         // The same rule as in upload_pointer(), for the other direction.
         let pixels = if has_pixel_buffer(gles, gles3::PIXEL_PACK_BUFFER_BINDING) {
+            scaled_bpp = None;
             pixels.to_bits() as usize as *mut GLvoid
         } else {
             let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
             let size = image_size_estimate(pixel_count, format, type_);
             mem.ptr_at_mut(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
+        // The framebuffer has `factor` * `factor` pixels for each one that the
+        // guest knows of: read them all, and give it one of each.
+        if let Some(bpp) = scaled_bpp {
+            let mut alignment = 4;
+            gles.GetIntegerv(gles11::PACK_ALIGNMENT, &mut alignment);
+            gles.PixelStorei(gles11::PACK_ALIGNMENT, 1);
+            let mut large = vec![0u8; (width * factor * height * factor) as usize * bpp];
+            gles.ReadPixels(
+                x * factor,
+                y * factor,
+                width * factor,
+                height * factor,
+                format,
+                type_,
+                large.as_mut_ptr().cast(),
+            );
+            gles.PixelStorei(gles11::PACK_ALIGNMENT, alignment);
+            let (width, height, factor) = (width as usize, height as usize, factor as usize);
+            let stride = (width * bpp).next_multiple_of(alignment as usize);
+            let last_row = stride * (height - 1) + width * bpp;
+            let out = std::slice::from_raw_parts_mut(pixels.cast::<u8>(), last_row);
+            pick_pixels(&large, out, width, stride, factor, bpp);
+            return;
+        }
         gles.ReadPixels(x, y, width, height, format, type_, pixels)
     })
+}
+
+/// Copy every `factor`th pixel of every `factor`th row. `width` and `stride`
+/// (in bytes) are those of the smaller image.
+fn pick_pixels(
+    large: &[u8],
+    out: &mut [u8],
+    width: usize,
+    stride: usize,
+    factor: usize,
+    bpp: usize,
+) {
+    for (y, row) in out.chunks_mut(stride).enumerate() {
+        let start = y * factor * width * factor * bpp;
+        for (x, pixel) in row[..width * bpp].chunks_exact_mut(bpp).enumerate() {
+            let offset = start + x * factor * bpp;
+            pixel.copy_from_slice(&large[offset..offset + bpp]);
+        }
+    }
 }
 fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
@@ -4757,30 +4856,10 @@ fn glBindFramebufferOES(env: &mut Environment, target: GLenum, framebuffer: GLui
     env.framework_state
         .opengles
         .set_bound_framebuffer(thread, framebuffer);
-    // The viewport is global GL state, so a viewport the guest set while a
-    // different framebuffer was bound may need different scale-hack treatment
-    // now. Re-apply the guest's last request against the new binding. Without
-    // the scale hack both treatments are identical, so there is nothing to do.
-    let factor = env.options.scale_hack.get() as GLsizei;
-    let viewport = if factor != 1 {
-        env.framework_state.opengles.guest_viewport(thread)
-    } else {
-        None
-    };
-    let apply_scale_hack = env
-        .framework_state
-        .opengles
-        .scale_hack_applies_to_viewport(thread);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
-        gles.BindFramebufferOES(target, framebuffer);
-        if let Some((x, y, width, height)) = viewport {
-            if apply_scale_hack {
-                gles.Viewport(x * factor, y * factor, width * factor, height * factor)
-            } else {
-                gles.Viewport(x, y, width, height)
-            }
-        }
-    })
+        gles.BindFramebufferOES(target, framebuffer)
+    });
+    update_scaled_rects(env);
 }
 fn glBindRenderbufferOES(env: &mut Environment, target: GLenum, renderbuffer: GLuint) {
     fbo_trace!("BindRenderbuffer target={:#x} renderbuffer={}", target, renderbuffer);
@@ -4843,7 +4922,10 @@ fn glFramebufferRenderbufferOES(
     }
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.FramebufferRenderbufferOES(target, attachment, renderbuffertarget, renderbuffer);
-    })
+    });
+    if attachment == gles11::COLOR_ATTACHMENT0_OES {
+        update_scaled_rects(env);
+    }
 }
 fn glFramebufferTexture2DOES(
     env: &mut Environment,
@@ -4861,7 +4943,10 @@ fn glFramebufferTexture2DOES(
     }
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.FramebufferTexture2DOES(target, attachment, textarget, texture, level)
-    })
+    });
+    if attachment == gles11::COLOR_ATTACHMENT0_OES {
+        update_scaled_rects(env);
+    }
 }
 fn glGetFramebufferAttachmentParameterivOES(
     env: &mut Environment,
@@ -4919,7 +5004,14 @@ fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: Cons
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at(framebuffers, n_usize);
         unsafe { gles.DeleteFramebuffersOES(n, framebuffers) }
-    })
+    });
+    let thread = env.current_thread;
+    for i in 0..n as GuestUSize {
+        let framebuffer = env.mem.read(framebuffers + i);
+        let state = &mut env.framework_state.opengles;
+        state.forget_framebuffer(thread, framebuffer);
+    }
+    update_scaled_rects(env);
 }
 fn glDeleteRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: ConstPtr<GLuint>) {
     if !has_object_names(env, n) {
@@ -11322,5 +11414,19 @@ mod native_client_array_tests {
         let mut host = NativeArrays::default();
         assert!(unsafe { guard_native_client_arrays(&mut host, &shadow) }.is_none());
         assert!(host.disabled.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod pick_pixels_tests {
+    use super::pick_pixels;
+
+    #[test]
+    fn picks_one_pixel_of_each_block_and_keeps_the_padding() {
+        // 4x4 pixels of two bytes, read for a 2x2 image with rows of 6 bytes.
+        let large: Vec<u8> = (0..32).collect();
+        let mut out = [0xff; 12];
+        pick_pixels(&large, &mut out, 2, 6, 2, 2);
+        assert_eq!(out, [0, 1, 4, 5, 255, 255, 16, 17, 20, 21, 255, 255]);
     }
 }

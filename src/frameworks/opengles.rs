@@ -31,6 +31,9 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
     function_exports: &[gles_guest::FUNCTIONS, eagl::FUNCTIONS],
 };
 
+/// Position and size of a viewport or scissor box, as the guest gave it.
+pub type GuestRect = (GLint, GLint, GLsizei, GLsizei);
+
 #[derive(Default)]
 pub struct State {
     /// Current EAGLContext for each thread
@@ -69,7 +72,9 @@ pub struct State {
     /// it for (Flappy Bird does). Whether the scale hack applies therefore
     /// cannot be decided when `glViewport` is called — we remember the request
     /// and re-apply it with the right scaling whenever the binding changes.
-    guest_viewports: std::collections::HashMap<crate::ThreadId, (GLint, GLint, GLsizei, GLsizei)>,
+    guest_viewports: std::collections::HashMap<crate::ThreadId, GuestRect>,
+    /// The same for `glScissor`.
+    guest_scissors: std::collections::HashMap<crate::ThreadId, GuestRect>,
     last_direct_present: Option<eagl::DirectPresent>,
     last_present_by_app: Option<std::time::Instant>,
 }
@@ -102,27 +107,39 @@ impl State {
         }
     }
 
-    /// Whether the scale hack should be applied to `glViewport` right now.
+    /// Forget a framebuffer the guest deletes. Its name can be used for
+    /// another one, and if it was bound, framebuffer 0 is bound now.
+    /// <https://registry.khronos.org/OpenGL-Refpages/es2.0/xhtml/glDeleteFramebuffers.xml>
+    pub fn forget_framebuffer(&mut self, thread: crate::ThreadId, framebuffer: GLuint) {
+        self.texture_backed_framebuffers.remove(&framebuffer);
+        if self.bound_framebuffers.get(&thread) == Some(&framebuffer) {
+            self.bound_framebuffers.insert(thread, 0);
+        }
+    }
+
+    pub fn set_guest_viewport(&mut self, thread: crate::ThreadId, viewport: GuestRect) {
+        self.guest_viewports.insert(thread, viewport);
+    }
+
+    pub fn guest_viewport(&self, thread: crate::ThreadId) -> Option<GuestRect> {
+        self.guest_viewports.get(&thread).copied()
+    }
+
+    pub fn set_guest_scissor(&mut self, thread: crate::ThreadId, scissor: GuestRect) {
+        self.guest_scissors.insert(thread, scissor);
+    }
+
+    pub fn guest_scissor(&self, thread: crate::ThreadId) -> Option<GuestRect> {
+        self.guest_scissors.get(&thread).copied()
+    }
+
+    /// Whether the scale hack should be applied to viewports, scissor boxes
+    /// and read pixels right now.
     ///
     /// Defaults to `true` (the historical behaviour) unless we positively know
     /// the bound framebuffer is texture-backed, so anything we failed to track
     /// keeps working exactly as before.
-    pub fn set_guest_viewport(
-        &mut self,
-        thread: crate::ThreadId,
-        viewport: (GLint, GLint, GLsizei, GLsizei),
-    ) {
-        self.guest_viewports.insert(thread, viewport);
-    }
-
-    pub fn guest_viewport(
-        &self,
-        thread: crate::ThreadId,
-    ) -> Option<(GLint, GLint, GLsizei, GLsizei)> {
-        self.guest_viewports.get(&thread).copied()
-    }
-
-    pub fn scale_hack_applies_to_viewport(&self, thread: crate::ThreadId) -> bool {
+    pub fn scale_hack_applies(&self, thread: crate::ThreadId) -> bool {
         let framebuffer = self
             .bound_framebuffers
             .get(&thread)
@@ -178,4 +195,27 @@ fn get_thread_context<'objc>(
     let gles_ctx: &mut (dyn crate::gles::GLESContext + 'static) =
         host_obj.gles_ctx.as_deref_mut()?;
     Some(gles_ctx as &mut dyn crate::gles::GLESContext)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::State;
+
+    #[test]
+    fn scale_hack_leaves_texture_framebuffers_alone() {
+        let thread = 0;
+        let mut state = State::default();
+        assert!(state.scale_hack_applies(thread));
+        state.set_bound_framebuffer(thread, 2);
+        state.set_colour_attachment_is_texture(thread, true);
+        assert!(!state.scale_hack_applies(thread));
+        state.set_bound_framebuffer(thread, 1);
+        assert!(state.scale_hack_applies(thread));
+        // Deleting the bound framebuffer binds 0, and the name is free again.
+        state.set_bound_framebuffer(thread, 2);
+        state.forget_framebuffer(thread, 2);
+        assert!(state.scale_hack_applies(thread));
+        state.set_bound_framebuffer(thread, 2);
+        assert!(state.scale_hack_applies(thread));
+    }
 }
