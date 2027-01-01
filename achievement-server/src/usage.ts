@@ -32,7 +32,7 @@ export const today = () => new Date().toISOString().slice(0, 10);
 /** Writes the numbers down, but not at every request: that would be a use of
  * its own. */
 export async function record(env: Env, always = false): Promise<void> {
-    if (!always && now() - writtenAt < 60 && used.requests < 50 && used.rows_read < 20_000) return;
+    if (!always && now() - writtenAt < 180 && used.requests < 50 && used.rows_read < 20_000) return;
     writtenAt = now();
     const part = { ...used };
     for (const name of Object.keys(used) as (keyof typeof used)[]) used[name] = 0;

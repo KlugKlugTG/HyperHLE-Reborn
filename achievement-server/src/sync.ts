@@ -19,7 +19,7 @@ import {
     text,
 } from "./http";
 import { unread } from "./social";
-import { recount, updateTotals } from "./totals";
+import { recount, updatePlayTime, updateTotals } from "./totals";
 import { economy } from "./usage";
 import { BURST, PACE_TIME, type Event, oddScore, refusal, status } from "./validation";
 
@@ -68,7 +68,7 @@ const from = (...names: string[]) =>
 route("POST", "/v1/sync", async (c) => {
     const me = await c.me();
     const body = checkBody(await c.json(), "body");
-    await c.limit("sync", me.id, 240, 3600);
+    await c.limit("sync", me.id, 240, 3600, 5);
     if (await c.setting("maintenance", false)) {
         throw new Refused(503, "maintenance", "The server is being maintained");
     }
@@ -301,8 +301,16 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             me.id,
         ),
     ]);
-    await c.db.batch(recount(c.db, [...new Set(events.map((event) => event.game))]));
-    await updateTotals(c.db, me.id);
+    const games = (...kinds: string[]) => [
+        ...new Set(events.filter(({ kind }) => kinds.includes(kind)).map(({ game }) => game)),
+    ];
+    const unlocks = games("progress", "reset");
+    // Who has played a game before is counted already.
+    const counted = new Set(played!.map((row) => row.game));
+    const first = games("progress", "reset", "session").filter((game) => !counted.has(game));
+    await c.db.batch(recount(c.db, unlocks, first));
+    if (unlocks.length) await updateTotals(c.db, me.id);
+    else if (games("session").length) await updatePlayTime(c.db, me.id);
 }
 
 /** Tells that the player is there, and what is new for them. Clients ask this
@@ -315,13 +323,13 @@ route("POST", "/v1/presence", async (c) => {
         // The newest notification that the client has.
         notification: maybe(integer(0, Number.MAX_SAFE_INTEGER)),
     });
-    await c.limit("presence", me.id, 900, 3600);
+    await c.limit("presence", me.id, 900, 3600, 20);
     const time = now();
     const session = (await c.db.one("SELECT * FROM sessions WHERE id = ?", me.session))!;
     const game = body.game ?? null;
     const same = session.game === game && time - session.seen_at < 900;
-    // Once a minute is enough to be "online".
-    if (!same || time - session.seen_at >= 60) {
+    // Every two minutes is enough to be "online".
+    if (!same || time - session.seen_at >= 120) {
         await c.db.batch([
             c.db.query(
                 "INSERT INTO games (id, name) SELECT ?1, ?1 WHERE ?1 IS NOT NULL ON CONFLICT DO NOTHING",

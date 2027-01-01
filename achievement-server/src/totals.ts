@@ -13,17 +13,25 @@ export const ENOUGH_PLAYERS = 5;
 export const RARE = `g.players >= ${ENOUGH_PLAYERS} AND d.unlocked <= g.players * 0.2`;
 export const RARITY = "CASE WHEN g.players > 0 THEN CAST(d.unlocked AS REAL) / g.players END";
 
-/** Counts again how many play these games, and have their achievements. */
-export function recount(db: Database, games: string[]): D1PreparedStatement[] {
-    return [
-        db.query(
-            `UPDATE games SET players = (SELECT count(*) FROM (
-                 SELECT user_id FROM progress WHERE game = games.id
-                 UNION SELECT user_id FROM plays WHERE game = games.id))
-             WHERE id IN (SELECT value FROM json_each(?))`,
-            games,
-        ),
-        // Only writes what has changed.
+/** Counts again how many play these games, and have their achievements. Both
+ * only write what has changed. `played` are the games that may have other
+ * players than before: counting them reads much for popular ones. */
+export function recount(
+    db: Database,
+    games: string[],
+    played: string[] = games,
+): D1PreparedStatement[] {
+    const players = db.query(
+        `WITH n AS (
+             SELECT g.id, (SELECT count(*) FROM (
+                 SELECT user_id FROM progress WHERE game = g.id
+                 UNION SELECT user_id FROM plays WHERE game = g.id)) AS n
+             FROM games g WHERE g.id IN (SELECT value FROM json_each(?)))
+         UPDATE games SET players = n.n FROM n
+         WHERE games.id = n.id AND games.players <> n.n`,
+        played,
+    );
+    const counts = [
         db.query(
             `WITH n AS (
                  SELECT d.game, d.provider, d.id, count(p.user_id) AS n FROM definitions d
@@ -36,6 +44,16 @@ export function recount(db: Database, games: string[]): D1PreparedStatement[] {
             games,
         ),
     ];
+    return [...(played.length ? [players] : []), ...(games.length ? counts : [])];
+}
+
+/** After a session, when nothing was unlocked. */
+export async function updatePlayTime(db: Database, user: string): Promise<void> {
+    await db.run(
+        `UPDATE users SET seconds = (SELECT coalesce(sum(seconds), 0) FROM plays
+                                     WHERE user_id = ?1) WHERE id = ?1`,
+        user,
+    );
 }
 
 export async function updateTotals(db: Database, user: string): Promise<void> {

@@ -407,3 +407,34 @@ test("signs of life and news", async () => {
     await alice.post("/presence", { game: "a b" }, { status: 400 });
 });
 
+test("counting only what has changed gives the same numbers", async () => {
+    const game = "org.example.counted";
+    const players = async () =>
+        (await server.sql("SELECT players FROM games WHERE id = ?", game))[0].players;
+    const one = await server.person();
+    const two = await server.person();
+    // Each kind of event can be the first one of a player.
+    await one.sync([event("score", { game })]);
+    assert.equal(await players(), 0);
+    await one.sync([event("session", { game, value: 60 })]);
+    await two.sync([event("progress", { game, subject: "a" })]);
+    assert.equal(await players(), 2);
+    await one.sync([event("session", { game, value: 30 }), event("score", { game })]);
+    await two.sync([event("session", { game, value: 5 })]);
+    assert.equal(await players(), 2);
+    const [first] = await server.sql("SELECT seconds FROM users WHERE id = ?", one.id);
+    assert.equal(first.seconds, 90);
+    const unlocked = "SELECT unlocked FROM definitions WHERE game = ? AND id = 'a'";
+    assert.equal((await server.sql(unlocked, game))[0].unlocked, 1);
+    await two.sync([event("reset", { game, subject: "", value: null, at: now() + 1 })]);
+    assert.equal((await server.sql(unlocked, game))[0].unlocked, 0);
+    assert.equal(await players(), 2);
+});
+
+test("asking for news reads only the news", async () => {
+    const plan = await server.sql(
+        "EXPLAIN QUERY PLAN SELECT * FROM events WHERE user_id = 'x' AND seq > 5 ORDER BY seq LIMIT 9",
+    );
+    assert.match(plan.map((row) => row.detail).join(), /events_user \(user_id=\? AND seq>\?\)/);
+    assert.equal(plan.length, 1);
+});

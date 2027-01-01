@@ -62,6 +62,22 @@ export class Database {
     }
 }
 
+const remembered = new Map<string, { until: number; answer: unknown }>();
+/** For answers that are the same for everybody and may be a little old. Each
+ * process remembers its own. */
+export async function remember<T>(
+    key: string,
+    seconds: number,
+    compute: () => Promise<T>,
+): Promise<T> {
+    const old = remembered.get(key);
+    if (old && old.until > now()) return old.answer as T;
+    const answer = await compute();
+    if (remembered.size > 200) remembered.clear();
+    remembered.set(key, { until: now() + seconds, answer });
+    return answer;
+}
+
 export const now = (): number => Math.floor(Date.now() / 1000);
 
 /** Rows with columns that have JSON. */

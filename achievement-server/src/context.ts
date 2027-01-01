@@ -42,6 +42,9 @@ export interface Player {
     mfa: boolean;
 }
 
+/** Requests that aren't written down yet: see "limit". */
+const pending = new Map<string, number>();
+
 export class Context {
     readonly db: Database;
     readonly url: URL;
@@ -116,20 +119,37 @@ export class Context {
     }
 
     /** Allows something only so often. */
-    async limit(name: string, who: string, count: number, seconds: number): Promise<void> {
+    /** With "step", only each time after so many it is written down. That is
+     * for frequent and harmless requests, and less exact. */
+    async limit(
+        name: string,
+        who: string,
+        count: number,
+        seconds: number,
+        step = 1,
+    ): Promise<void> {
         const time = now();
+        const key = `${name}:${who}`;
+        const waiting = (pending.get(key) ?? 0) + 1;
+        if (waiting < step) {
+            if (pending.size > 10_000) pending.clear();
+            pending.set(key, waiting);
+            return;
+        }
+        pending.delete(key);
         const used = await this.db.value(
-            `INSERT INTO rate_limits VALUES (?1, 1, ?2)
+            `INSERT INTO rate_limits VALUES (?1, ?4, ?2)
              ON CONFLICT (key) DO UPDATE SET
-                 count = CASE WHEN expires <= ?3 THEN 1 ELSE count + 1 END,
+                 count = CASE WHEN expires <= ?3 THEN ?4 ELSE count + ?4 END,
                  expires = CASE WHEN expires <= ?3 THEN excluded.expires ELSE expires END
              RETURNING count`,
-            `${name}:${who}`,
+            key,
             time + seconds,
             time,
+            step,
         );
         // Once is enough for the log.
-        if (used === count + 1) await this.securityEvent("rate_limit", null, { limit: name });
+        if (used > count && used <= count + step) await this.securityEvent("rate_limit", null, { limit: name });
         if (used > count) {
             throw new Refused(429, "too_many_requests", "Too many attempts. Please try again later.");
         }

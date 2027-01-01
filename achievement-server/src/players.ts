@@ -1,7 +1,7 @@
 /** Profiles, games, leaderboards and statistics. */
 
 import { ACTIVE, type Context, ONLINE, type Player } from "./context";
-import { type Row, now, pattern } from "./db";
+import { type Row, now, pattern, remember } from "./db";
 import { badRequest, notFound, route } from "./http";
 import { cards, findUser, may, refuseHidden, withCards } from "./people";
 import { SIZE } from "./social";
@@ -256,14 +256,19 @@ route("GET", "/v1/players/:/scores", async (c, who) => {
 
 route("GET", "/v1/games", async (c) => {
     await c.me();
-    return c.db.all(
-        `SELECT g.id, g.name, g.players, g.known,
-                (SELECT count(*) FROM definitions WHERE game = g.id) AS achievements,
-                (SELECT count(*) FROM leaderboards WHERE game = g.id) AS leaderboards
-         FROM games g WHERE NOT g.hidden AND (g.name LIKE ?1 ESCAPE '\\' OR g.id LIKE ?1 ESCAPE '\\')
-         ORDER BY g.players DESC, g.name LIMIT ${SIZE} OFFSET ?2`,
-        pattern(c.parameter("q")),
-        c.whole("page", 0) * SIZE,
+    const wanted = pattern(c.parameter("q"));
+    const page = c.whole("page", 0);
+    return remember(`games ${page} ${wanted}`, 60, () =>
+        c.db.all(
+            `SELECT g.*, (SELECT count(*) FROM definitions WHERE game = g.id) AS achievements,
+                    (SELECT count(*) FROM leaderboards WHERE game = g.id) AS leaderboards
+             FROM (SELECT id, name, players, known FROM games WHERE NOT hidden
+                       AND (name LIKE ?1 ESCAPE '\\' OR id LIKE ?1 ESCAPE '\\')
+                   ORDER BY players DESC, name LIMIT ${SIZE} OFFSET ?2) g
+             ORDER BY g.players DESC, g.name`,
+            wanted,
+            page * SIZE,
+        ),
     );
 });
 route("GET", "/v1/games/:", async (c, game) => {
@@ -379,19 +384,25 @@ route("GET", "/v1/rankings/:", async (c, kind) => {
     } else {
         throw badRequest("There is only one ranking of completed games");
     }
-    const places = `WITH sums AS (${source}),
-        places AS (SELECT *, rank() OVER (ORDER BY value DESC) AS rank FROM sums)
-        SELECT * FROM places`;
-    const values = [me.id, since(period(c))];
+    // All in one: adding up everything twice would be a waste.
     const page = c.whole("page", 0) * SIZE;
-    const results = await c.db.batch([
-        c.db.query(`${places} ORDER BY rank, user_id LIMIT ${SIZE} OFFSET ?3`, ...values, page),
-        c.db.query(`${places} WHERE user_id = ?1`, ...values),
-    ]);
-    const mine = results[1]!.results[0];
+    const rows = await c.db.all(
+        `WITH sums AS (${source}),
+             places AS (SELECT *, rank() OVER (ORDER BY value DESC) AS rank,
+                            row_number() OVER (ORDER BY value DESC, user_id) AS place FROM sums)
+         SELECT * FROM places WHERE user_id = ?1 OR (place > ?3 AND place <= ?3 + ${SIZE})
+         ORDER BY place`,
+        me.id,
+        since(period(c)),
+        page,
+    );
+    const mine = rows.find((row) => row.user_id === me.id);
+    const listed = rows
+        .filter((row) => row.place > page && row.place <= page + SIZE)
+        .map(({ place: _, ...row }) => row);
     return {
         mine: mine ? { value: mine.value, rank: mine.rank } : null,
-        players: await withCards(c, me, results[0]!.results),
+        players: await withCards(c, me, listed),
     };
 });
 
@@ -400,6 +411,10 @@ route("GET", "/v1/rankings/:", async (c, kind) => {
 /** Only sums: nothing here is about one player. */
 route("GET", "/v1/statistics", async (c) => {
     await c.me();
+    return remember("statistics", 300, () => statistics(c));
+});
+
+async function statistics(c: Context): Promise<Row> {
     const time = now();
     const active = (parameter: string) => `(SELECT count(*) FROM (
         SELECT user_id FROM plays WHERE at > ${parameter}
@@ -434,7 +449,7 @@ route("GET", "/v1/statistics", async (c) => {
     ]);
     const [sums, most_played, rarest] = results.map((result) => result.results);
     return { ...sums![0], most_played, rarest };
-});
+}
 
 route("GET", "/v1/announcements", async (c) => {
     await c.me();
