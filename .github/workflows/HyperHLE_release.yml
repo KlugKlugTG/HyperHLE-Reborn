@@ -1087,8 +1087,6 @@ jobs:
         run: sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq pandoc zip
       - name: Package HyperHLE release files
         env:
-          # Lets the changelog look up each commit author's GitHub username.
-          GH_TOKEN: ${{ github.token }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           VERSION: ${{ needs.check-hyperhle-release.outputs.version }}
           CHANGELOG_FROM: ${{ needs.check-hyperhle-release.outputs.changelog_from }}

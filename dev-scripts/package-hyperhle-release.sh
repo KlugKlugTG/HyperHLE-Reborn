@@ -93,71 +93,34 @@ fi
 rm -rf release
 mkdir -p release
 
-# GitHub username for a commit's author, as "@login", for the changelog.
-# Asks the GitHub API (works in the release job, where GH_TOKEN is set), then
-# falls back to the login inside a GitHub no-reply email, then to the git
-# author name.
-author_mention() {
-    hash="$1"
-    email="$2"
-    name="$3"
-    login=""
-    if [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] &&
-        command -v gh >/dev/null 2>&1; then
-        # On failure gh prints the error body to stdout, so only keep the
-        # output of a successful call, and only if it looks like a login.
-        if api_login="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${hash}" \
-            --jq '.author.login // empty' </dev/null 2>/dev/null)"; then
-            login="$api_login"
-        fi
-    fi
-    case "$login" in
-        *[!A-Za-z0-9[\]-]*) login="" ;;
-    esac
-    if [ -z "$login" ]; then
-        case "$email" in
-            *@users.noreply.github.com)
-                login="${email%@users.noreply.github.com}"
-                login="${login#*+}"
-                ;;
-        esac
-    fi
-    if [ -n "$login" ]; then
-        printf '@%s' "$login"
-    else
-        printf '%s' "$name"
-    fi
-}
-
-# Changelog lines look like: - `abc1234` **@user**: Commit message
+# A release can have a text of its own in release-notes/<version>.md. Without
+# one, the notes are a short list of the latest changes, as the release page is
+# for players: no hashes, merges or "[skip ci]" commits. The link has the rest.
+NOTES_LIMIT=12
 write_changelog() {
-    git log "$@" --reverse --format='%H%x1f%s%x1f%an%x1f%ae' |
-        while IFS="$(printf '\037')" read -r hash subject author email; do
-            [ -z "$hash" ] && continue
-            short_hash="$(printf '%.7s' "$hash")"
-            mention="$(author_mention "$hash" "$email" "$author")"
-            if [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
-                printf -- '- [`%s`](%s/%s/commit/%s) **%s**: %s\n' \
-                    "$short_hash" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$hash" \
-                    "$mention" "$subject"
-            else
-                printf -- '- `%s` **%s**: %s\n' "$short_hash" "$mention" "$subject"
-            fi
-        done
+    git log "$@" --no-merges --format='%s' |
+        grep -v -i -e '\[skip ci\]' -e '^temporary ' |
+        awk -v limit="$NOTES_LIMIT" '!seen[$0]++ && n++ < limit { print "- " $0 }' ||
+        true
 }
 
+own_notes="dev-scripts/release-notes/${VERSION}.md"
 {
-    printf '%s\n\n' "HyperHLE-Reborn ${VERSION}"
-    if [ "${FORCE_HYPERHLE_RELEASE:-}" = "true" ]; then
-        printf '%s\n\n' "_Manual release — changelog shows the latest 6 commits._"
-    fi
-    printf '%s\n\n' "## Changelog"
-    if [ -n "$CHANGELOG_LIMIT" ]; then
-        write_changelog -n "$CHANGELOG_LIMIT" HEAD
-    elif [ -n "$CHANGELOG_FROM" ]; then
-        write_changelog "${CHANGELOG_FROM}..HEAD"
+    if [ -f "$own_notes" ]; then
+        cat "$own_notes"
     else
-        printf '%s\n' "_No commit range available._"
+        printf '%s\n\n' "## What's new"
+        if [ -n "$CHANGELOG_LIMIT" ]; then
+            write_changelog -n "$CHANGELOG_LIMIT" HEAD
+        elif [ -n "$CHANGELOG_FROM" ]; then
+            write_changelog "${CHANGELOG_FROM}..HEAD"
+        else
+            write_changelog -n "$NOTES_LIMIT" HEAD
+        fi
+        if [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+            printf '\n[All changes in detail](%s/%s/blob/%s/CHANGELOG.md)\n' \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$VERSION"
+        fi
     fi
 } >release/RELEASE_NOTES.md
 
