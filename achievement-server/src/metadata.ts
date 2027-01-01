@@ -8,8 +8,23 @@ import schema from "../../achievement-database/schema.json";
 import type { Env } from "./context";
 import { RANKS } from "./context";
 import { Database, type Row, now } from "./db";
-import { Refused, anyObject, badRequest, maybe, notFound, number, route, text } from "./http";
+import {
+    Refused,
+    anyObject,
+    badRequest,
+    choice,
+    flag,
+    integer,
+    list,
+    maybe,
+    notFound,
+    number,
+    route,
+    shape,
+    text,
+} from "./http";
 import { checkMetadata } from "./schema";
+import { PROVIDERS } from "./sync";
 import { recount, updateTotals } from "./totals";
 
 const REPOSITORY = "KlugKlugTG/HyperHLE-Reborn";
@@ -125,6 +140,95 @@ export async function update(env: Env): Promise<void> {
         }
     }
 }
+
+/** What the achievements of one game in one service are worth at most. Apple
+ * allows 1000 points, and OpenFeint did, too. Some games got more later. */
+const MOST_POINTS = 2000;
+
+const checkCatalogue = shape({
+    name: text(0, 200),
+    achievements: list(
+        shape({
+            provider: choice(...PROVIDERS),
+            id: text(1, 200, false),
+            title: text(0, 200),
+            locked_text: text(0, 1000),
+            unlocked_text: text(0, 1000),
+            points: integer(0, 1000),
+            hidden: flag,
+        }),
+        0,
+        500,
+    ),
+    leaderboards: list(
+        shape({
+            provider: choice(...PROVIDERS),
+            id: text(1, 200, false),
+            title: text(0, 200),
+            lowest_first: flag,
+        }),
+        0,
+        500,
+    ),
+});
+
+/** The emulator finds titles and points in the files of many games. The
+ * achievement database is worth more, and otherwise what came first: nobody
+ * can change what others already see. */
+route("POST", "/v1/games/:/catalogue", async (c, game) => {
+    const me = await c.me();
+    const data = checkCatalogue(await c.json(), "body");
+    await c.limit("catalogue", me.id, 120, 3600);
+    const played = await c.db.one(
+        `SELECT 1 FROM games g WHERE id = ?1 AND NOT known AND (
+             EXISTS (SELECT 1 FROM plays WHERE user_id = ?2 AND game = ?1)
+             OR EXISTS (SELECT 1 FROM progress WHERE user_id = ?2 AND game = ?1)
+             OR EXISTS (SELECT 1 FROM scores WHERE user_id = ?2 AND game = ?1))`,
+        game,
+        me.id,
+    );
+    if (!played) return { accepted: false };
+    const sums = new Map<string, number>();
+    for (const { provider, points } of data.achievements) {
+        sums.set(provider, (sums.get(provider) ?? 0) + points);
+    }
+    if (Math.max(0, ...sums.values()) > MOST_POINTS) {
+        throw badRequest("The achievements have too many points");
+    }
+    const numbered = <T>(entries: T[]) => entries.map((entry, position) => ({ ...entry, position }));
+    await c.db.batch([
+        c.db.query("UPDATE games SET name = ?2 WHERE id = ?1 AND name = id AND ?2 <> ''", game, data.name),
+        c.db.query(
+            `INSERT INTO definitions (game, provider, id, position, title, locked_text,
+                 unlocked_text, points, hidden)
+             SELECT ?1, value ->> 'provider', value ->> 'id', value ->> 'position',
+                    value ->> 'title', value ->> 'locked_text', value ->> 'unlocked_text',
+                    value ->> 'points', value ->> 'hidden'
+             FROM json_each(?2) WHERE true
+             ON CONFLICT DO UPDATE SET position = excluded.position, title = excluded.title,
+                 locked_text = excluded.locked_text, unlocked_text = excluded.unlocked_text,
+                 points = excluded.points, hidden = excluded.hidden
+             WHERE NOT known AND definitions.title = '' AND definitions.points = 0`,
+            game,
+            numbered(data.achievements),
+        ),
+        c.db.query(
+            `INSERT INTO leaderboards (game, provider, id, position, title, lowest_first)
+             SELECT ?1, value ->> 'provider', value ->> 'id', value ->> 'position',
+                    value ->> 'title', value ->> 'lowest_first'
+             FROM json_each(?2) WHERE true
+             ON CONFLICT DO UPDATE SET position = excluded.position, title = excluded.title,
+                 lowest_first = excluded.lowest_first
+             WHERE NOT known AND leaderboards.title = ''`,
+            game,
+            numbered(data.leaderboards),
+        ),
+        ...recount(c.db, [game!]),
+    ]);
+    const query = "SELECT DISTINCT user_id FROM progress WHERE game = ?";
+    for (const row of await c.db.all(query, game)) await updateTotals(c.db, row.user_id);
+    return { accepted: true };
+});
 
 /** In the format of the files. Without what players sent themselves. */
 route("GET", "/v1/metadata/:", async (c, game) => {

@@ -81,6 +81,7 @@ in `poll` after how many seconds to ask again.
 | `GET /v1/games`, `GET /v1/games/:` | |
 | `POST /v1/games/:/names` | what a game that you play, its achievements and its leaderboards are called. It only fills gaps |
 | `GET /v1/games/:/leaderboards/:/*` | game, service, leaderboard |
+| `POST /v1/games/:/catalogue` | titles and points from the files of a game that you play. They only fill gaps |
 | `GET /v1/rankings/:` | of all players |
 | `GET /v1/statistics` | |
 | `GET /v1/metadata/:` | what the achievement database has about a game |

@@ -57,6 +57,40 @@ test("two devices", async () => {
     assert.deepEqual([shown.percent, shown.unlocked_at], [100, time - 20]);
 });
 
+test("titles and points from the files of a game", async () => {
+    const [alice, bob] = [await server.person(), await server.person()];
+    const game = "com.example.catalogue";
+    const path = `/games/${game}/catalogue`;
+    const catalogue = (title, points) => ({
+        name: title,
+        achievements: [
+            {
+                provider: "game_center",
+                id: "one",
+                title,
+                locked_text: "",
+                unlocked_text: "",
+                points,
+                hidden: false,
+            },
+        ],
+        leaderboards: [{ provider: "game_center", id: "best", title, lowest_first: false }],
+    });
+    await alice.sync([event("progress", { game, subject: "one", value: 100 })]);
+    const shown = async () => {
+        const data = await alice.get(`/games/${game}`);
+        return [data.name, data.achievements.map((one) => [one.id, one.title, one.points])];
+    };
+    // Not someone who doesn't have the game.
+    assert.deepEqual(await bob.post(path, catalogue("Wrong", 5)), { accepted: false });
+    await alice.post(path, catalogue("Many", 1001), { status: 400 });
+    assert.deepEqual(await alice.post(path, catalogue("First", 50)), { accepted: true });
+    assert.deepEqual(await shown(), ["First", [["one", "First", 50]]]);
+    // What is there stays.
+    await alice.post(path, catalogue("Other", 900));
+    assert.deepEqual(await shown(), ["First", [["one", "First", 50]]]);
+});
+
 test("names from the players' devices", async () => {
     const [alice, bob] = [await server.person(), await server.person()];
     const game = "com.example.unknown";
