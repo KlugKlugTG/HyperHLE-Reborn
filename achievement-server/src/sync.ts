@@ -19,7 +19,7 @@ import {
     text,
 } from "./http";
 import { unread } from "./social";
-import { recount, updatePlayTime, updateTotals } from "./totals";
+import { addPlayTime, recount, updateTotals } from "./totals";
 import { stage } from "./usage";
 import { BURST, PACE_TIME, type Event, oddScore, refusal, status } from "./validation";
 
@@ -213,6 +213,7 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
         );
     }
 
+    const has = (...kinds: string[]) => events.some(({ kind }) => kinds.includes(kind));
     await c.db.batch([
         c.db.query(
             `INSERT OR IGNORE INTO games (id, name)
@@ -259,68 +260,89 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             events,
             me.id,
         ),
-        c.db.query(
-            `INSERT INTO resets
-             SELECT ?2, game, provider, max(CAST(at AS INTEGER))
-             FROM (${from("game", "provider", "kind", "at")}) WHERE kind = 'reset'
-             GROUP BY game, provider
-             ON CONFLICT DO UPDATE SET at = max(at, excluded.at)`,
-            events,
-            me.id,
-        ),
-        // What a moderator removed must not come back through a reset.
-        c.db.query(
-            `DELETE FROM progress WHERE user_id = ?2 AND NOT removed AND (game, provider) IN (
-                 SELECT game, provider FROM (${from("game", "provider", "kind")})
-                 WHERE kind = 'reset')`,
-            events,
-            me.id,
-        ),
-        // Computed from all events, so their order doesn't matter: devices
-        // that were offline send old ones after new ones.
-        c.db.query(
-            `INSERT INTO progress
-             WITH s AS (${from("game", "provider", "subject", "kind")}),
-                  -- Two parts, because each can use the index then.
-                  found AS (
-                      SELECT x.* FROM (SELECT DISTINCT game, provider, subject FROM s
-                                       WHERE kind = 'progress') s
-                      CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
-                          AND x.provider = s.provider AND x.subject = s.subject
-                      UNION
-                      SELECT x.* FROM (SELECT DISTINCT game, provider FROM s
-                                       WHERE kind = 'reset') s
-                      CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
-                          AND x.provider = s.provider),
-                  e AS (SELECT * FROM found WHERE kind = 'progress'
-                        AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = found.user_id
-                            AND r.game = found.game AND r.provider = found.provider), 0)),
-                  -- The event that unlocked it, or else the first one.
-                  f AS (SELECT *, row_number() OVER (PARTITION BY game, provider, subject
-                            ORDER BY value >= 100 DESC, at, seq) AS place FROM e)
-             SELECT ?2, game, provider, subject, max(value), min(CASE WHEN value >= 100 THEN at END),
-                    max(at), max(assisted), max(CASE place WHEN 1 THEN status END),
-                    max(CASE place WHEN 1 THEN suspicion END), 0
-             FROM f WHERE true GROUP BY game, provider, subject
-             ON CONFLICT DO UPDATE SET percent = excluded.percent,
-                 unlocked_at = excluded.unlocked_at, updated_at = excluded.updated_at,
-                 assisted = excluded.assisted,
-                 suspicion = CASE status WHEN 'reviewed' THEN suspicion ELSE excluded.suspicion END,
-                 status = CASE status WHEN 'reviewed' THEN status ELSE excluded.status END`,
-            events,
-            me.id,
-        ),
+        // Most requests are only about scores and play time.
+        ...(has("reset")
+            ? [
+                c.db.query(
+                    `INSERT INTO resets
+                     SELECT ?2, game, provider, max(CAST(at AS INTEGER))
+                     FROM (${from("game", "provider", "kind", "at")}) WHERE kind = 'reset'
+                     GROUP BY game, provider
+                     ON CONFLICT DO UPDATE SET at = max(at, excluded.at)`,
+                    events,
+                    me.id,
+                ),
+                // What a moderator removed must not come back through a reset.
+                c.db.query(
+                    `DELETE FROM progress WHERE user_id = ?2 AND NOT removed AND (game, provider) IN (
+                         SELECT game, provider FROM (${from("game", "provider", "kind")})
+                         WHERE kind = 'reset')`,
+                    events,
+                    me.id,
+                ),
+              ]
+            : []),
+        ...(has("progress", "reset")
+            ? [
+                // Computed from all events, so their order doesn't matter: devices
+                // that were offline send old ones after new ones.
+                c.db.query(
+                    `INSERT INTO progress
+                     WITH s AS (${from("game", "provider", "subject", "kind")}),
+                          -- Two parts, because each can use the index then.
+                          found AS (
+                              SELECT x.* FROM (SELECT DISTINCT game, provider, subject FROM s
+                                               WHERE kind = 'progress') s
+                              CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                                  AND x.provider = s.provider AND x.subject = s.subject
+                              UNION
+                              SELECT x.* FROM (SELECT DISTINCT game, provider FROM s
+                                               WHERE kind = 'reset') s
+                              CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                                  AND x.provider = s.provider),
+                          e AS (SELECT * FROM found WHERE kind = 'progress'
+                                AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = found.user_id
+                                    AND r.game = found.game AND r.provider = found.provider), 0)),
+                          -- The event that unlocked it, or else the first one.
+                          f AS (SELECT *, row_number() OVER (PARTITION BY game, provider, subject
+                                    ORDER BY value >= 100 DESC, at, seq) AS place FROM e)
+                     SELECT ?2, game, provider, subject, max(value), min(CASE WHEN value >= 100 THEN at END),
+                            max(at), max(assisted), max(CASE place WHEN 1 THEN status END),
+                            max(CASE place WHEN 1 THEN suspicion END), 0
+                     FROM f WHERE true GROUP BY game, provider, subject
+                     ON CONFLICT DO UPDATE SET percent = excluded.percent,
+                         unlocked_at = excluded.unlocked_at, updated_at = excluded.updated_at,
+                         assisted = excluded.assisted,
+                         suspicion = CASE status WHEN 'reviewed' THEN suspicion ELSE excluded.suspicion END,
+                         status = CASE status WHEN 'reviewed' THEN status ELSE excluded.status END`,
+                    events,
+                    me.id,
+                ),
+              ]
+            : []),
     ]);
     const games = (...kinds: string[]) => [
         ...new Set(events.filter(({ kind }) => kinds.includes(kind)).map(({ game }) => game)),
     ];
-    const unlocks = games("progress", "reset");
+    // Many games report an achievement again and again. That changes no sum,
+    // unless it is an old event, which can change what came after it.
+    const changes = (event: Event) =>
+        event.kind === "reset" ||
+        (event.kind === "progress" &&
+            (event.assisted ||
+                event.suspicion !== "" ||
+                time - event.at > 600 ||
+                (Number(event.value) >= 100 && !had.has(subjectOf(event)))));
+    const changed = [...new Set(events.filter(changes).map(({ game }) => game))];
     // Who has played a game before is counted already.
     const counted = new Set(played!.map((row) => row.game));
     const first = games("progress", "reset", "session").filter((game) => !counted.has(game));
-    await c.db.batch(recount(c.db, unlocks, first));
-    if (unlocks.length) await updateTotals(c.db, me.id);
-    else if (games("session").length) await updatePlayTime(c.db, me.id);
+    await c.db.batch(recount(c.db, changed, first));
+    const added = events
+        .filter(({ kind }) => kind === "session")
+        .reduce((sum, { value }) => sum + Number(value), 0);
+    if (changed.length) await updateTotals(c.db, me.id);
+    else if (added) await addPlayTime(c.db, me.id, added);
 }
 
 /** After how many seconds clients ask again, for each stage of saving. */

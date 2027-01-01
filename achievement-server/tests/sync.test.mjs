@@ -450,3 +450,35 @@ test("events are found without reading all others", async () => {
     );
     assert.match(odd[0].detail, /scores_odd/);
 });
+
+test("sums stay right when unchanged results are skipped", async () => {
+    const game = "org.example.sums";
+    const [one, two] = [await server.person(), await server.person()];
+    const unlock = (subject, more = {}) => event("progress", { game, subject, ...more });
+    await one.sync([unlock("a"), event("session", { game, value: 50 })]);
+    await one.sync([unlock("a"), unlock("b", { value: 40 }), event("session", { game, value: 7 })]);
+    await two.sync([unlock("a")]);
+    // The same with cheats: it doesn't count anymore.
+    await two.sync([unlock("a", { assisted: true })]);
+    await one.sync([unlock("b")]);
+    const sums = () =>
+        server.sql(
+            `SELECT (SELECT json_group_array(unlocked) FROM (SELECT unlocked FROM definitions
+                     WHERE game = ?1 ORDER BY id)) AS unlocked,
+                 (SELECT achievements || ' ' || seconds FROM users WHERE id = ?2) AS one,
+                 (SELECT achievements || ' ' || seconds FROM users WHERE id = ?3) AS two,
+                 (SELECT players FROM games WHERE id = ?1) AS players`,
+            game,
+            one.id,
+            two.id,
+        );
+    const expected = [{ unlocked: "[1,1]", one: "2 57", two: "0 0", players: 2 }];
+    assert.deepEqual(await sums(), expected);
+    // Sent twice, it counts once.
+    const session = event("session", { game, value: 3 });
+    await one.sync([session]);
+    await one.sync([session]);
+    assert.equal((await sums())[0].one, "2 60");
+    await one.sync([event("reset", { game, subject: "", value: null, at: now() + 1 })]);
+    assert.deepEqual((await sums())[0], { ...expected[0], unlocked: "[0,0]", one: "0 60" });
+});

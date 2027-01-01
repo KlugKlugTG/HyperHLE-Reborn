@@ -47,13 +47,9 @@ export function recount(
     return [...(played.length ? [players] : []), ...(games.length ? counts : [])];
 }
 
-/** After a session, when nothing was unlocked. */
-export async function updatePlayTime(db: Database, user: string): Promise<void> {
-    await db.run(
-        `UPDATE users SET seconds = (SELECT coalesce(sum(seconds), 0) FROM plays
-                                     WHERE user_id = ?1) WHERE id = ?1`,
-        user,
-    );
+/** After a session, when nothing was unlocked. "updateTotals" adds up all. */
+export async function addPlayTime(db: Database, user: string, seconds: number): Promise<void> {
+    await db.run("UPDATE users SET seconds = seconds + ? WHERE id = ?", Math.trunc(seconds), user);
 }
 
 export async function updateTotals(db: Database, user: string): Promise<void> {
