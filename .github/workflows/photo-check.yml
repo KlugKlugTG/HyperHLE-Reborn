@@ -10,8 +10,7 @@ name: Temporary photo check
 # the release APK contains, not a separate port.
 #
 on:
-  push:
-    branches: ["claude/jolly-babbage-fckedg"]
+  workflow_dispatch:
 
 permissions:
   contents: write
