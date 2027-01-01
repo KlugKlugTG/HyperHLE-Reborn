@@ -205,6 +205,7 @@ impl VType {
             return false;
         };
         bytes.copy_from_slice(&bits.to_le_bytes()[..self.size() as usize]);
+        crate::achievements::note_cheat();
         true
     }
 }

@@ -893,6 +893,42 @@ fn touchhle_send_cocos_touch_aliases_to_hierarchy(
 }
 
 
+/// Whether the app handles raw touches for `view` in its view controller.
+///
+/// A plain, transparent view is still a touch target on iOS: the view passes
+/// the touch on to its next responder, which is its view controller. Games
+/// use this to put a full-screen input layer over their OpenGL view.
+/// https://developer.apple.com/documentation/uikit/uiresponder/next
+fn touchhle_controller_handles_touches(env: &mut Environment, view: id) -> bool {
+    let controller = super::ui_view::view_controller(env, view);
+    if controller == nil {
+        return false;
+    }
+    let selectors = [
+        "touchesBegan:withEvent:",
+        "touchesMoved:withEvent:",
+        "touchesEnded:withEvent:",
+    ]
+    .map(|name| env.objc.lookup_selector(name));
+    let mut class: crate::objc::Class = msg![env; controller class];
+    while class != nil {
+        // The implementations from here on only forward the touch.
+        if matches!(
+            env.objc.get_class_name(class),
+            "UIViewController" | "UIResponder" | "NSObject"
+        ) {
+            return false;
+        }
+        for selector in selectors.into_iter().flatten() {
+            if env.objc.class_has_uninherited_method(class, selector) {
+                return true;
+            }
+        }
+        class = env.objc.get_superclass(class);
+    }
+    false
+}
+
 /// Whether a window contains any real content. Empty helper windows left
 /// behind by completed modal flows (age gate, ATT prompt, ...) have only a
 /// bare, childless plain `UIView` root and must not intercept touches meant
@@ -917,6 +953,9 @@ fn touchhle_window_has_content(env: &mut Environment, window: id) -> bool {
         if env.objc.get_class_name(root_class) != "UIView" {
             return true;
         }
+        if touchhle_controller_handles_touches(env, root) {
+            return true;
+        }
         let layer: id = msg![env; root layer];
         if layer != nil {
             let layer_class: crate::objc::Class = msg![env; layer class];
@@ -934,7 +973,8 @@ fn touchhle_window_has_content(env: &mut Environment, window: id) -> bool {
 
 /// Returns true for a view that cannot itself be a meaningful touch target:
 /// a leaf `UIView` or the emulator's navigation container, with no
-/// gesture recognizers, no layer contents, and a clear background.
+/// gesture recognizers, no layer contents, a clear background, and no view
+/// controller that handles touches.
 fn touchhle_is_empty_overlay(env: &mut Environment, view: id) -> bool {
     let class: crate::objc::Class = msg![env; view class];
     match env.objc.get_class_name(class) {
@@ -949,6 +989,9 @@ fn touchhle_is_empty_overlay(env: &mut Environment, view: id) -> bool {
         // first. The transparent wrapper itself has no visible control.
         "TouchHLENavigationControllerView" => {}
         _ => return false,
+    }
+    if touchhle_controller_handles_touches(env, view) {
+        return false;
     }
     let recognizers: id = msg![env; view gestureRecognizers];
     if recognizers != nil {
@@ -1587,6 +1630,8 @@ mod event_dispatch_tests {
         }
     }
 
+    fn controller_touch(_: &mut Environment, _: id, _: SEL, _: id, _: id) {}
+
     fn view_touch(env: &mut Environment, this: id, selector: SEL, touches: id, event: id) {
         let touch: id = msg![env; touches anyObject];
         let view: id = msg![env; touch view];
@@ -1722,6 +1767,53 @@ mod event_dispatch_tests {
         // too late, too far away
         assert_eq!(LastTap::next_count(tap(1), at(100.0, 100.0), 5.5), 1);
         assert_eq!(LastTap::next_count(tap(1), at(200.0, 100.0), 5.1), 1);
+    }
+
+    // The plain view of a view controller is transparent and has no subviews,
+    // but the controller is its next responder and can handle the touch.
+    // https://developer.apple.com/documentation/uikit/uiresponder/next
+    #[test]
+    fn clear_view_is_a_target_if_its_controller_handles_touches() {
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+        let (mut env, pool, _application, window, view, frame) = setup(true);
+        let env = &mut env;
+        let controller_class = subclass(env, "UIViewController", "TouchDispatchController");
+        let overlay: id = msg_class![env; UIView alloc];
+        let overlay: id = msg![env; overlay initWithFrame:frame];
+        let controller: id = msg![env; controller_class alloc];
+        let controller: id = msg![env; controller init];
+        () = msg![env; controller setView:overlay];
+        () = msg![env; window addSubview:overlay];
+
+        let finger = FingerId::Mouse;
+        let mut target = |env: &mut Environment| -> id {
+            let map = HashMap::from([(finger, (20.0, 30.0))]);
+            handle_event(env, Event::TouchesDown(map.clone()));
+            let touch = env.framework_state.uikit.ui_touch.current_touches[&finger];
+            let target = touch_ivars(env, touch, |v| v.view);
+            handle_event(env, Event::TouchesUp(map));
+            target
+        };
+        assert_eq!(target(env), view);
+
+        let types = env.mem.alloc_and_write_cstr(b"v@:@@");
+        let imp = env.dyld.create_guest_function(
+            &mut env.mem,
+            "[test controller touch]",
+            &(controller_touch as fn(&mut Environment, id, SEL, id, id)),
+        );
+        let selector = env
+            .objc
+            .lookup_selector_or_register("touchesBegan:withEvent:", &mut env.mem);
+        assert!(class_addMethod(
+            env,
+            controller_class,
+            selector,
+            imp.to_ptr(),
+            types.cast_const()
+        ));
+        assert_eq!(target(env), overlay);
+        release(env, pool);
     }
 
     // https://developer.apple.com/documentation/uikit/uitouch/tapcount

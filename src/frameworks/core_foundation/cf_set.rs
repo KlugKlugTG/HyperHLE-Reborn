@@ -14,8 +14,9 @@
 
 use super::cf_allocator::{kCFAllocatorDefault, CFAllocatorRef};
 use super::{CFIndex, CFTypeRef};
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
-use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, Ptr};
+use crate::mem::{ConstPtr, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
 
@@ -153,6 +154,21 @@ fn CFSetGetValues(env: &mut Environment, set: CFSetRef, values: MutPtr<ConstVoid
     }
 }
 
+// https://developer.apple.com/documentation/corefoundation/1520508-cfsetapplyfunction
+fn CFSetApplyFunction(
+    env: &mut Environment,
+    set: CFSetRef,
+    applier: GuestFunction, // CFSetApplierFunction: (value, context) -> void
+    context: MutVoidPtr,
+) {
+    let values: id = msg![env; set allObjects];
+    let count: u32 = msg![env; values count];
+    for i in 0..count {
+        let value: id = msg![env; values objectAtIndex:i];
+        () = applier.call_from_host(env, (value, context));
+    }
+}
+
 // MARK: - Mutation
 
 fn CFSetAddValue(env: &mut Environment, set: CFMutableSetRef, value: ConstVoidPtr) {
@@ -251,6 +267,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFSetContainsValue(_, _)),
     export_c_func!(CFSetGetValue(_, _)),
     export_c_func!(CFSetGetValues(_, _)),
+    export_c_func!(CFSetApplyFunction(_, _, _)),
     export_c_func!(CFSetAddValue(_, _)),
     export_c_func!(CFSetReplaceValue(_, _)),
     export_c_func!(CFSetSetValue(_, _)),

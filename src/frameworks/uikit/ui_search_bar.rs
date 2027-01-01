@@ -8,11 +8,13 @@
 use crate::frameworks::core_graphics::CGRect;
 use crate::frameworks::foundation::{ns_string, NSUInteger};
 use crate::objc::{
-    id, msg, msg_super, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, release, retain,
+    ClassExports, NSZonePtr,
 };
 
 #[derive(Default)]
 struct UISearchBarHostObject {
+    superclass: super::ui_view::UIViewHostObject,
     delegate: id,
     /// Per-state overrides for `setSearchFieldBackgroundImage:forState:`,
     /// keyed by `UIControlState` (0 = normal). UIKit reference:
@@ -61,7 +63,7 @@ struct UISearchBarHostObject {
     is_first_responder: bool,
 }
 
-impl HostObject for UISearchBarHostObject {}
+impl_HostObject_with_superclass!(UISearchBarHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 

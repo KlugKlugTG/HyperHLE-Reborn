@@ -169,3 +169,56 @@ int test_pthread_dynamic_tls(void) {
   pthread_mutex_destroy(&probe.mutex);
   return 0;
 }
+
+// The values are a part of the structure `pthread_t` points at. Mono looks for
+// them like this, for other threads too, and gives up without them.
+// https://github.com/mono/mono/blob/main/mono/utils/mach-support-arm.c
+static void *visible_worker(void *argument) {
+  struct deletion_probe *probe = argument;
+  pthread_mutex_lock(&probe->mutex);
+  probe->error = pthread_setspecific(probe->key, (void *)0xabc) ||
+                 (char *)tsd_base() != (char *)pthread_self() + 0x48;
+  probe->stage = 1;
+  pthread_cond_signal(&probe->condition);
+  while (probe->stage != 2)
+    pthread_cond_wait(&probe->condition, &probe->mutex);
+  pthread_mutex_unlock(&probe->mutex);
+  return pthread_getspecific(probe->key);
+}
+
+int test_pthread_values_in_thread_structure(void) {
+  struct deletion_probe probe = {0, PTHREAD_MUTEX_INITIALIZER,
+                                 PTHREAD_COND_INITIALIZER, 0, 0};
+  if (pthread_key_create(&probe.key, 0) ||
+      pthread_setspecific(probe.key, (void *)0x456))
+    return -1;
+  if (((void **)((char *)pthread_self() + 0x48))[probe.key] != (void *)0x456)
+    return -2;
+  pthread_t threads[3];
+  for (int i = 0; i < 3; i++) {
+    probe.stage = 0;
+    if (pthread_create(&threads[i], 0, visible_worker, &probe))
+      return -3;
+    pthread_mutex_lock(&probe.mutex);
+    while (probe.stage != 1)
+      pthread_cond_wait(&probe.condition, &probe.mutex);
+    int visible = ((void **)((char *)threads[i] + 0x48))[probe.key] ==
+                  (void *)0xabc;
+    probe.stage = 2;
+    pthread_cond_signal(&probe.condition);
+    pthread_mutex_unlock(&probe.mutex);
+    void *result = 0;
+    if (pthread_join(threads[i], &result) || result != (void *)0xabc)
+      return -4;
+    if (!visible || probe.error)
+      return -5;
+  }
+  // The handles of finished threads must not be given out again.
+  if (threads[0] == threads[1] || threads[1] == threads[2])
+    return -6;
+  if (pthread_key_delete(probe.key))
+    return -7;
+  pthread_cond_destroy(&probe.condition);
+  pthread_mutex_destroy(&probe.mutex);
+  return 0;
+}

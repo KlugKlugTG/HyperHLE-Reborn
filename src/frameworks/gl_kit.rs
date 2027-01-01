@@ -27,7 +27,7 @@ use crate::frameworks::opengles::{glBindFramebuffer, glViewport, with_ctx_and_me
 use crate::frameworks::uikit::ui_view::UIViewHostObject;
 use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
 use crate::gles::gles11_raw as gl;
-use crate::mem::{ConstVoidPtr, MutPtr, SafeRead};
+use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, SafeRead};
 use crate::objc::{
     id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
     retain, Class, ClassExports, HostObject, NSZonePtr, ObjC,
@@ -90,6 +90,8 @@ pub(super) struct GLKVector3 {
     pub(super) z: f32,
 }
 
+unsafe impl SafeRead for GLKVector3 {}
+impl_GuestRet_for_large_struct!(GLKVector3);
 impl GuestArg for GLKVector3 {
     const REG_COUNT: usize = 3;
 
@@ -227,12 +229,105 @@ pub fn GLKMatrix4Invert(
     inverse
 }
 
+fn transform_vector4(matrix: GLKMatrix4, vector: [f32; 4]) -> [f32; 4] {
+    std::array::from_fn(|row| {
+        (0..4)
+            .map(|column| matrix.m[column * 4 + row] * vector[column])
+            .sum()
+    })
+}
+
+fn multiply_matrix4(left: GLKMatrix4, right: GLKMatrix4) -> GLKMatrix4 {
+    let columns: [[f32; 4]; 4] = std::array::from_fn(|column| {
+        transform_vector4(left, std::array::from_fn(|row| right.m[column * 4 + row]))
+    });
+    GLKMatrix4 {
+        m: std::array::from_fn(|index| columns[index / 4][index % 4]),
+    }
+}
+
+fn project(
+    object: GLKVector3,
+    model: GLKMatrix4,
+    projection: GLKMatrix4,
+    viewport: [i32; 4],
+) -> GLKVector3 {
+    let eye = transform_vector4(model, [object.x, object.y, object.z, 1.0]);
+    let [x, y, z, w] = transform_vector4(projection, eye);
+    let [left, bottom, width, height] = viewport.map(|value| value as f32);
+    GLKVector3 {
+        x: left + width * (x / w + 1.0) / 2.0,
+        y: bottom + height * (y / w + 1.0) / 2.0,
+        z: (z / w + 1.0) / 2.0,
+    }
+}
+
+fn unproject(
+    window: GLKVector3,
+    model: GLKMatrix4,
+    projection: GLKMatrix4,
+    viewport: [i32; 4],
+) -> (GLKVector3, bool) {
+    let (inverse, invertible) = invert_matrix4(multiply_matrix4(projection, model));
+    let [left, bottom, width, height] = viewport.map(|value| value as f32);
+    let [x, y, z, w] = transform_vector4(
+        inverse,
+        [
+            (window.x - left) / width * 2.0 - 1.0,
+            (window.y - bottom) / height * 2.0 - 1.0,
+            window.z * 2.0 - 1.0,
+            1.0,
+        ],
+    );
+    let object = GLKVector3 {
+        x: x / w,
+        y: y / w,
+        z: z / w,
+    };
+    (object, invertible)
+}
+
+/// <https://developer.apple.com/documentation/glkit/glkmathproject(_:_:_:_:)>
+#[allow(non_snake_case)]
+fn GLKMathProject(
+    env: &mut Environment,
+    object: GLKVector3,
+    model: GLKMatrix4,
+    projection: GLKMatrix4,
+    viewport: ConstPtr<i32>,
+) -> GLKVector3 {
+    let viewport = std::array::from_fn(|index| env.mem.read(viewport + index as GuestUSize));
+    project(object, model, projection, viewport)
+}
+
+/// <https://developer.apple.com/documentation/glkit/glkmathunproject(_:_:_:_:_:)>
+#[allow(non_snake_case)]
+fn GLKMathUnproject(
+    env: &mut Environment,
+    window: GLKVector3,
+    model: GLKMatrix4,
+    projection: GLKMatrix4,
+    viewport: ConstPtr<i32>,
+    success: MutPtr<u8>,
+) -> GLKVector3 {
+    let viewport = std::array::from_fn(|index| env.mem.read(viewport + index as GuestUSize));
+    let (object, invertible) = unproject(window, model, projection, viewport);
+    if !success.is_null() {
+        env.mem.write(success, u8::from(invertible));
+    }
+    object
+}
+
 pub const CONSTANTS: ConstantExports = &[(
     "_GLKMatrix4Identity",
     HostConstant::Custom(glk_matrix4_identity),
 )];
 
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(GLKMatrix4Invert(_, _))];
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(GLKMatrix4Invert(_, _)),
+    export_c_func!(GLKMathProject(_, _, _, _)),
+    export_c_func!(GLKMathUnproject(_, _, _, _, _)),
+];
 
 /// `GLKViewDrawableColorFormat` etc. are plain integer enums in GLKit's
 /// headers (`GLKView.h`); `GLKViewDrawableColorFormatRGBA8888` (the
@@ -1081,7 +1176,41 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 
 #[cfg(test)]
 mod tests {
-    use super::{invert_matrix4, matrix4_identity, GLKMatrix4};
+    use super::{invert_matrix4, matrix4_identity, project, unproject, GLKMatrix4, GLKVector3};
+
+    #[test]
+    fn project_and_unproject_are_inverse() {
+        // A perspective projection (column-major) and a moved, scaled model.
+        let projection = GLKMatrix4 {
+            m: [
+                1.5, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, -1.2, -1.0, 0.0, 0.0, -2.2, 0.0,
+            ],
+        };
+        let model = GLKMatrix4 {
+            m: [
+                2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.0, -1.0, -5.0, 1.0,
+            ],
+        };
+        let viewport = [10, 20, 320, 480];
+        let object = GLKVector3 {
+            x: 0.5,
+            y: -0.25,
+            z: 1.0,
+        };
+        let window = project(object, model, projection, viewport);
+        // eye (4, -1.5, -4), clip (6, -3, 2.6, 4)
+        assert!((window.x - (10.0 + 320.0 * 1.25)).abs() < 0.001);
+        assert!((window.y - (20.0 + 480.0 * 0.125)).abs() < 0.001);
+        assert!((window.z - 0.825).abs() < 0.001);
+        let (back, invertible) = unproject(window, model, projection, viewport);
+        assert!(invertible);
+        assert!((back.x - object.x).abs() < 0.001);
+        assert!((back.y - object.y).abs() < 0.001);
+        assert!((back.z - object.z).abs() < 0.001);
+
+        let singular = GLKMatrix4 { m: [0.0; 16] };
+        assert!(!unproject(window, singular, projection, viewport).1);
+    }
 
     #[test]
     fn glk_matrix4_invert_handles_identity_and_translation() {

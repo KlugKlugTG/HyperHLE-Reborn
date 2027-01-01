@@ -543,6 +543,33 @@ fn avcc_to_annex_b(config: &[u8]) -> Result<(usize, Vec<u8>), String> {
     Ok((nal_length_size, parameter_sets))
 }
 
+/// Split at start codes. Those are not supposed to be within a NAL unit, and
+/// never are by accident, since a NAL unit can't contain the bytes 0, 0, 1
+/// (ITU-T H.264 §7.4.1).
+fn split_at_start_codes(mut data: &[u8]) -> impl Iterator<Item = &[u8]> {
+    std::iter::from_fn(move || {
+        if data.is_empty() {
+            return None;
+        }
+        let start_code = data.windows(3).position(|bytes| bytes == [0, 0, 1]);
+        let (unit, rest) = match start_code {
+            Some(position) => (&data[..position], &data[position + 3..]),
+            None => (data, &[][..]),
+        };
+        data = rest;
+        // The last byte of a NAL unit is never zero either.
+        let end = unit.iter().rposition(|&byte| byte != 0);
+        Some(&unit[..end.map_or(0, |end| end + 1)])
+    })
+    .filter(|unit| !unit.is_empty())
+}
+
+/// Convert a sample, i.e. one picture, for the decoder.
+///
+/// Only slices and parameter sets are of use to it. Anything else must not
+/// follow the slices: OpenH264 then finishes the picture before it is asked
+/// for one, and drops it. There are movies where the last NAL unit of each
+/// sample includes a start code and an access unit delimiter.
 fn packet_to_annex_b(packet: &[u8], nal_length_size: usize) -> Result<(Vec<u8>, bool), String> {
     let mut position = 0;
     let mut has_picture = false;
@@ -568,10 +595,17 @@ fn packet_to_annex_b(packet: &[u8], nal_length_size: usize) -> Result<(Vec<u8>, 
         let nal = packet
             .get(position..end)
             .ok_or_else(|| "truncated NAL unit".to_string())?;
-        has_picture |= (1..=5).contains(&(nal[0] & 0x1f));
-        annex_b.extend_from_slice(&[0, 0, 0, 1]);
-        annex_b.extend_from_slice(nal);
         position = end;
+        for unit in split_at_start_codes(nal) {
+            // Table 7-1 in ITU-T H.264
+            let is_slice = matches!(unit[0] & 0x1f, 1..=5);
+            let is_parameter_set = matches!(unit[0] & 0x1f, 7 | 8);
+            has_picture |= is_slice;
+            if is_slice || is_parameter_set {
+                annex_b.extend_from_slice(&[0, 0, 0, 1]);
+                annex_b.extend_from_slice(unit);
+            }
+        }
     }
     Ok((annex_b, has_picture))
 }
@@ -857,12 +891,21 @@ fn decode_cycle(
                     .calc_time(packet.pts)
                     .map_or(fallback, |time| time.as_secs_f64());
                 pending_pts.push(pts);
-                if let Some(yuv) = decoder
-                    .decode(&annex_b)
-                    .map_err(|e| format!("OpenH264 decode failed at {pts:.3}s: {e}"))?
-                {
-                    if !output(yuv, &mut pending_pts)? {
-                        return Ok(false);
+                match decoder.decode(&annex_b) {
+                    Ok(Some(yuv)) => {
+                        if !output(yuv, &mut pending_pts)? {
+                            return Ok(false);
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(error) => {
+                        // One damaged picture doesn't end the movie.
+                        log_once!(
+                            "MPMoviePlayerController video: can't decode at {:.3}s: {}",
+                            pts,
+                            error
+                        );
+                        pending_pts.retain(|&pending| pending != pts);
                     }
                 }
             }
@@ -1069,6 +1112,39 @@ mod tests {
         let packet = [0, 0, 0, 2, 0x65, 0xaa];
         let (annex_b, has_picture) = packet_to_annex_b(&packet, 4).unwrap();
         assert!(has_picture);
+        assert_eq!(annex_b, [0, 0, 0, 1, 0x65, 0xaa]);
+    }
+
+    #[test]
+    fn avcc_samples_keep_only_slices_and_parameter_sets() {
+        // Delimiter, SEI, SPS, PPS, slice, delimiter, filler data
+        let units: [&[u8]; 7] = [
+            &[0x09, 0xf0],
+            &[0x06, 0x01],
+            &[0x67, 0x4d],
+            &[0x68, 0xee],
+            &[0x65, 0xaa],
+            &[0x09, 0xf0],
+            &[0x0c, 0xff],
+        ];
+        let packet = units.map(|unit| [&[2], unit].concat()).concat();
+        let (annex_b, has_picture) = packet_to_annex_b(&packet, 1).unwrap();
+        assert!(has_picture);
+        let expected = [2, 3, 4].map(|i| [&[0, 0, 0, 1], units[i]].concat());
+        assert_eq!(annex_b, expected.concat());
+        let (_, has_picture) = packet_to_annex_b(&[2, 0x09, 0xf0], 1).unwrap();
+        assert!(!has_picture);
+    }
+
+    #[test]
+    fn start_codes_within_samples_separate_nal_units() {
+        // As in OP-DB.mp4 of Liberation Maiden
+        let packet = [10, 0x41, 0, 0, 3, 0, 0, 0, 1, 0x09, 0x30];
+        let (annex_b, has_picture) = packet_to_annex_b(&packet, 1).unwrap();
+        assert!(has_picture);
+        assert_eq!(annex_b, [0, 0, 0, 1, 0x41, 0, 0, 3]);
+        let packet = [9, 0, 0, 0, 1, 0x65, 0xaa, 0, 0, 1];
+        let (annex_b, _) = packet_to_annex_b(&packet, 1).unwrap();
         assert_eq!(annex_b, [0, 0, 0, 1, 0x65, 0xaa]);
     }
 

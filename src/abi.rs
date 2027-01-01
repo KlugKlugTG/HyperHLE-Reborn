@@ -786,9 +786,86 @@ impl GuestRet for f64 {
     }
 }
 
+/// Objective-C type encoding of an argument type, for host methods.
+///
+/// <https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ObjCRuntimeGuide/Articles/ocrtTypeEncodings.html>
+pub fn arg_type_encoding<T: GuestArg>() -> String {
+    type_encoding(std::any::type_name::<T>(), T::REG_COUNT)
+}
+
+/// Like [arg_type_encoding] but for a return type.
+pub fn ret_type_encoding<T: GuestRet>() -> String {
+    let words = T::SIZE_IN_MEM.map_or(1, |size| size.div_ceil(4) as usize);
+    type_encoding(std::any::type_name::<T>(), words)
+}
+
+fn type_encoding(rust_name: &str, words: usize) -> String {
+    let encoding = match rust_name {
+        "()" => "v",
+        "bool" | "i8" => "c",
+        "u8" => "C",
+        "i16" => "s",
+        "u16" => "S",
+        "i32" => "i",
+        "u32" | "usize" => "I",
+        "i64" => "q",
+        "u64" => "Q",
+        "f32" => "f",
+        "f64" => "d",
+        _ if rust_name.contains("::Ptr<") => {
+            if rust_name.contains("::objc_object,") {
+                "@"
+            } else if rust_name.contains("Ptr<u8, false>") {
+                "r*"
+            } else {
+                "^v"
+            }
+        }
+        _ => match rust_name.rsplit("::").next().unwrap() {
+            "SEL" => ":",
+            "GuestFunction" => "^?",
+            "VaList" => "^v",
+            "NSRange" => "{_NSRange=II}",
+            "CGRect" => "{CGRect={CGPoint=ff}{CGSize=ff}}",
+            // An enumeration
+            _ if words == 1 => "i",
+            // What matters for others is the size.
+            name => return format!("{{{name}={}}}", "f".repeat(words)),
+        },
+    };
+    encoding.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rust_types_have_objc_encodings() {
+        use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+        use crate::frameworks::core_graphics::{CGPoint, CGRect};
+        use crate::frameworks::foundation::NSRange;
+        use crate::objc::{id, SEL};
+        assert_eq!(arg_type_encoding::<id>(), "@");
+        assert_eq!(arg_type_encoding::<SEL>(), ":");
+        assert_eq!(arg_type_encoding::<bool>(), "c");
+        assert_eq!(arg_type_encoding::<f64>(), "d");
+        assert_eq!(arg_type_encoding::<ConstPtr<u8>>(), "r*");
+        assert_eq!(arg_type_encoding::<MutVoidPtr>(), "^v");
+        assert_eq!(arg_type_encoding::<GuestFunction>(), "^?");
+        assert_eq!(arg_type_encoding::<CGPoint>(), "{CGPoint=ff}");
+        assert_eq!(
+            arg_type_encoding::<CGRect>(),
+            "{CGRect={CGPoint=ff}{CGSize=ff}}"
+        );
+        assert_eq!(ret_type_encoding::<()>(), "v");
+        assert_eq!(ret_type_encoding::<id>(), "@");
+        assert_eq!(ret_type_encoding::<NSRange>(), "{_NSRange=II}");
+        assert_eq!(
+            ret_type_encoding::<CGAffineTransform>(),
+            "{CGAffineTransform=ffffff}"
+        );
+    }
 
     // AAPCS32 `va_list` is a pointer into memory, so a variadic callee
     // spills r0-r3 and its later calls cannot change its arguments:

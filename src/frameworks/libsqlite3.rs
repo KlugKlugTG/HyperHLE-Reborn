@@ -1,4 +1,5 @@
 use crate::dyld::{export_c_func, FunctionExports, HostDylib};
+use crate::libc::stdlib::float_prefix;
 use crate::mem::{ConstPtr, MutPtr};
 use crate::Environment;
 use rusqlite::Connection;
@@ -656,7 +657,9 @@ pub fn sqlite3_column_double(_env: &mut Environment, stmt_handle: u32, col: i32)
         Some(entry) => match entry.columns.get(col as usize) {
             Some(ColumnValue::Double(v)) => *v,
             Some(ColumnValue::Int(v)) => *v as f64,
-            Some(ColumnValue::Text(v)) => v.parse::<f64>().unwrap_or(0.0),
+            Some(ColumnValue::Text(v)) => {
+                float_prefix(v.trim_start()).map_or(0.0, |(value, _)| value)
+            },
             _ => 0.0,
         },
         None => 0.0,

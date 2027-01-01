@@ -784,7 +784,11 @@ forControlEvents:(UIControlEvents)events {
     } else if label != nil {
         let mut frame = bounds;
         if legacy::enabled(env) {
-            if background == nil { legacy::paint(env, this, Surface::Button(back)); }
+            if background == nil {
+                let style = env.objc.borrow::<UIBarButtonItemHostObject>(this).style;
+                let done = style == UIBarButtonItemStyle::Done;
+                legacy::paint(env, this, Surface::Button { back, done });
+            }
             if back {
                 frame.origin.x += 6.0;
                 frame.size.width = (frame.size.width - 6.0).max(0.0);

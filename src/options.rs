@@ -6,7 +6,7 @@
 //! Parsing and management of user-configurable options, e.g. for input methods.
 
 use crate::gles::GLESImplementation;
-use crate::guest_clock::Speed;
+use crate::guest_clock::{GuestDate, Speed};
 use crate::window::{DeviceFamily, DeviceOrientation};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
@@ -284,6 +284,9 @@ pub struct Options {
     /// is off by default; opt in with `--trainer`.
     pub trainer_disabled: bool,
     pub a8_money: bool,
+    /// `--achievement-server=`: which server the "Account" page of the
+    /// achievements signs in to, unless the player chose another one there.
+    pub achievement_server: Option<String>,
     /// `--quick-menu`: show a pause button in the top-left corner of the
     /// emulated screen while an app runs. It opens a menu with the settings
     /// that are worth changing mid-game (scale hack, trainer, network access,
@@ -363,6 +366,8 @@ pub struct Options {
     pub performance_overlay_corner: PerformanceOverlayCorner,
     pub fps_limit: Option<f64>,
     pub game_speed: Speed,
+    /// The date that apps see at launch, instead of the host's.
+    pub guest_date: Option<GuestDate>,
     /// `--memory-limit=...`: cap on the emulated app's heap (its `malloc`
     /// pool), in MiB. `None` is the default and means "let the Device model
     /// decide": half of its RAM, like iOS's jetsam limit (see
@@ -483,8 +488,8 @@ pub struct Options {
     /// without editing a settings file.
     pub legacy_gles_buffers: bool,
     pub network_access: bool,
-    /// Report a local Game Center player as signed in, without providing
-    /// online Game Center services. Some games require this at startup.
+    /// Report the local player as signed in to Game Center, as on an iPhone
+    /// with an account. Games only send achievements and scores then.
     pub game_center_authenticated: bool,
     pub popup_errors: bool,
     pub dumping_options: DumpingOptions,
@@ -497,6 +502,11 @@ pub struct Options {
     /// a crash in the emulator. Opt-in so emulator behaviour stays faithful by
     /// default.
     pub ignore_main_runloop_stop: bool,
+    /// Report a network route through `SCNetworkReachability` even though
+    /// network access is disabled: connections still fail. This is what an
+    /// iPhone with a working network but a long-dead server looks like, for
+    /// apps that never recover from being told there is no network at all.
+    pub report_network_reachable: bool,
     /// Wrap every guest GL entry point with a `glGetError()` check after the
     /// call and log the source location (in `gles_guest.rs`) of any non-zero
     /// error. Useful when an app silently misrenders (e.g. a black screen
@@ -584,6 +594,7 @@ impl Default for Options {
             preserve_aspect_ratio: true,
             trainer_disabled: true,
             a8_money: false,
+            achievement_server: None,
             quick_menu: false,
             bind_buttons: false,
             device_family: None,
@@ -632,6 +643,7 @@ impl Default for Options {
             performance_overlay_corner: PerformanceOverlayCorner::TopRight,
             fps_limit: Some(60.0),
             game_speed: Speed::Normal,
+            guest_date: None,
             memory_limit_mb: None,
             zero_memory_on_alloc: true,
             force_composition: false,
@@ -669,12 +681,13 @@ impl Default for Options {
                 })
                 .unwrap_or(false),
             network_access: false,
-            game_center_authenticated: false,
+            game_center_authenticated: true,
             popup_errors: true,
             dumping_options: Default::default(),
             dumping_file: crate::paths::user_data_base_path().join("DUMP.txt"),
             ignore_gl_errors: false,
             ignore_main_runloop_stop: false,
+            report_network_reachable: false,
             trace_gl_errors: false,
             verbose_gles: false,
             gles_native: false,
@@ -972,6 +985,13 @@ impl Options {
         } else if let Some(value) = arg.strip_prefix("--game-speed=") {
             self.game_speed = Speed::from_label(value)
                 .ok_or_else(|| "Expected --game-speed=0.25x, 0.5x, 1x, 1.5x, 2x or 4x".to_string())?;
+        } else if let Some(value) = arg.strip_prefix("--date=") {
+            self.guest_date = match value {
+                "default" => None,
+                _ => Some(GuestDate::parse(value).ok_or_else(|| {
+                    "Expected --date=YYYY-MM-DD (2007 to 2037) or --date=default".to_string()
+                })?),
+            };
         } else if let Some(value) = arg.strip_prefix("--fps-limit=") {
             if value == "off" {
                 self.fps_limit = None;
@@ -1078,6 +1098,10 @@ impl Options {
             self.ignore_main_runloop_stop = true;
         } else if arg == "--no-ignore-main-runloop-stop" {
             self.ignore_main_runloop_stop = false;
+        } else if arg == "--report-network-reachable" {
+            self.report_network_reachable = true;
+        } else if arg == "--no-report-network-reachable" {
+            self.report_network_reachable = false;
         } else if arg == "--trace-gl-errors" {
             self.trace_gl_errors = true;
         } else if arg == "--no-trace-gl-errors" {
@@ -1103,6 +1127,8 @@ impl Options {
             self.zero_stack_after_guest_to_host_call = Some(value.parse().map_err(|_| {
                 "Invalid value for --zero-stack-after-guest-to-host-call=".to_string()
             })?);
+        } else if let Some(value) = arg.strip_prefix("--achievement-server=") {
+            self.achievement_server = Some(value.to_string());
         } else if arg == "--a8-money" {
             self.a8_money = true;
         } else if arg == "--no-trainer" {
@@ -1246,6 +1272,17 @@ mod option_parsing_tests {
         assert!(!options.zero_memory_on_alloc);
         assert!(options.parse_argument("--zero-memory-on-alloc").unwrap());
         assert!(options.zero_memory_on_alloc);
+    }
+
+    #[test]
+    fn guest_date_can_be_set_and_reset() {
+        let mut options = Options::default();
+        assert_eq!(options.guest_date, None);
+        assert!(options.parse_argument("--date=2012-12-25").unwrap());
+        assert_eq!(options.guest_date, GuestDate::new(2012, 12, 25));
+        assert!(options.parse_argument("--date=2012-02-30").is_err());
+        assert!(options.parse_argument("--date=default").unwrap());
+        assert_eq!(options.guest_date, None);
     }
 
     #[test]
@@ -1447,13 +1484,13 @@ mod option_parsing_tests {
     }
 
     #[test]
-    fn local_game_center_sign_in_is_opt_in_and_can_be_disabled() {
+    fn local_game_center_sign_in_can_be_disabled() {
         let mut options = Options::default();
-        assert!(!options.game_center_authenticated);
-        assert!(options.parse_argument("--game-center-authenticated").unwrap());
         assert!(options.game_center_authenticated);
         assert!(options.parse_argument("--no-game-center-authenticated").unwrap());
         assert!(!options.game_center_authenticated);
+        assert!(options.parse_argument("--game-center-authenticated").unwrap());
+        assert!(options.game_center_authenticated);
     }
 
     #[test]

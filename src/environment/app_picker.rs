@@ -1,14 +1,20 @@
 //! App picker GUI.
 
 mod access_prompt;
+mod alert;
 mod archive_store;
+mod arrangement;
 mod classic;
-mod localization;
+mod home_screen;
+pub(crate) mod localization;
+mod shortcut;
 mod software_update;
 
+use self::arrangement::Arrangement;
+use self::home_screen::{run_folder, Drag, FolderContext, FolderResult, GridItem};
 use self::localization::{Language, LanguagePreference, LocalizedViews, Text};
 use crate::bundle::Bundle;
-use crate::guest_clock::Speed;
+use crate::guest_clock::{GuestDate, Speed};
 use crate::frameworks::core_graphics::cg_affine_transform::{
     CGAffineTransform, CGAffineTransformIdentity,
 };
@@ -41,7 +47,9 @@ use crate::frameworks::uikit::ui_view::ui_control::{
 use crate::fs::BundleData;
 use crate::image::{Image, load_image_cached};
 use crate::mem::Ptr;
-use crate::objc::{id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject};
+use crate::objc::{
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
+};
 use crate::options::{Options, PerformanceOverlayCorner, PerformanceOverlayMode};
 use crate::paths;
 use crate::window::DeviceOrientation;
@@ -194,8 +202,8 @@ pub fn app_picker(options: Options, show_lock_screen: bool) -> Result<(PathBuf, 
     let apps_dir = paths::user_data_base_path().join(paths::APPS_DIR);
     if let Some(app_path) = auto_launch_app(&apps_dir) {
         echo!("Auto-launching: {}", app_path.display());
-        remember_last_app_path(&app_path);
-        return Ok((app_path, Vec::new()));
+        let option_args = options_for_shortcut(&options, &app_path);
+        return Ok((app_path, option_args));
     }
 
     let apps = if !apps_dir.is_dir() {
@@ -205,6 +213,15 @@ pub fn app_picker(options: Options, show_lock_screen: bool) -> Result<(PathBuf, 
     };
 
     show_app_picker_gui(options, apps, show_lock_screen)
+}
+
+/// Remember the app that a shortcut starts, and get the options for it that the
+/// app picker would use.
+pub fn options_for_shortcut(options: &Options, app: &Path) -> Vec<String> {
+    remember_last_app_path(app);
+    let settings = PickerSettings::load(options, crate::window::angle_backend_available());
+    settings.start_logging();
+    settings.option_args()
 }
 
 #[derive(Debug)]
@@ -633,6 +650,12 @@ struct AppPickerDelegateHostObject {
     memory_limit_custom_key: Option<i32>,
     memory_limit_custom_confirm: bool,
     memory_limit_custom_cancel: bool,
+    date_tag: Option<i32>,
+    date_toggle: bool,
+    /// Like `memory_limit_custom_key`, for the date keypad.
+    date_custom_key: Option<i32>,
+    date_custom_confirm: bool,
+    date_custom_cancel: bool,
     preserve_aspect_ratio: Option<bool>,
     show_lock_screen: Option<bool>,
     force_composition: Option<bool>,
@@ -654,6 +677,18 @@ struct AppPickerDelegateHostObject {
     icon_touch_down: id,
     /// Set when a touch that started on an icon stops being a tap.
     icon_touch_cancelled: bool,
+    /// Where the finger on an icon is in `picker_view`.
+    icon_touch_point: CGPoint,
+    /// Set when a finger that went down on an icon was lifted, wherever it was.
+    icon_released: bool,
+    /// The view that all others of the picker are in.
+    picker_view: id,
+    /// The tag of the button that was tapped in an alert.
+    alert_button: Option<usize>,
+    /// Set when an open folder should close.
+    folder_close: bool,
+    /// Set when the name of a folder has been typed in.
+    folder_named: bool,
     remove_icon: Option<usize>,
     finish_icon_editing: bool,
     delete_cancel: bool,
@@ -804,6 +839,26 @@ fn custom_memory_limit_display(input: &str) -> String {
     }
 }
 
+const DATE_DEFAULT_TAG: i32 = 0;
+const DATE_CUSTOM_TAG: i32 = 1;
+/// The date keypad takes the eight digits of YYYYMMDD.
+const DATE_DIGITS: usize = 8;
+
+fn date_tag(date: Option<GuestDate>) -> i32 {
+    if date.is_some() { DATE_CUSTOM_TAG } else { DATE_DEFAULT_TAG }
+}
+
+fn date_label(language: Language, date: Option<GuestDate>) -> String {
+    date.map_or_else(|| language.text(Text::Default).to_owned(), |date| date.to_string())
+}
+
+/// What the date keypad shows above the digits: the date typed so far, with
+/// the letters of the format in the places of the missing digits.
+fn date_input_display(input: &str) -> String {
+    let digits: String = input.chars().chain("YYYYMMDD".chars().skip(input.len())).collect();
+    format!("{}-{}-{}", &digits[..4], &digits[4..6], &digits[6..])
+}
+
 #[derive(Clone, PartialEq)]
 struct PickerSettings {
     scale_hack: Option<NonZeroU32>,
@@ -847,6 +902,8 @@ struct PickerSettings {
     /// section, which is re-emitted on every later launch.
     fps_limit: Option<FpsLimit>,
     game_speed: Option<Speed>,
+    /// `None` is the date of the host.
+    guest_date: Option<GuestDate>,
     /// `None` is "Default" (the Device model decides, unless an options file
     /// sets the cap).
     /// `Some(..)` is an explicit "RAM Limiter" choice, in MiB.
@@ -865,6 +922,167 @@ struct PickerSettings {
 }
 
 impl PickerSettings {
+    /// Command-line options for an app that is started with these settings
+    fn option_args(&self) -> Vec<String> {
+        let show_fullscreen_row = !crate::window::Window::rotatable_fullscreen();
+        let mut option_args = Vec::new();
+        // Apply user-specified overrides
+        if let Some(scale_hack) = self.scale_hack {
+            option_args.push(format!("--scale-hack={}", scale_hack.get()));
+        }
+        if let Some(orientation) = self.orientation {
+            option_args.push(
+                match orientation {
+                    DeviceOrientation::LandscapeLeft => "--landscape-left",
+                    DeviceOrientation::LandscapeRight => "--landscape-right",
+                    DeviceOrientation::PortraitUpsideDown => "--upside-down",
+                    _ => todo!(),
+                }
+                .to_string(),
+            );
+        }
+        if self.fullscreen {
+            option_args.push("--fullscreen".to_string());
+        } else {
+            option_args.push("--no-fullscreen".to_string());
+        }
+        if show_fullscreen_row {
+            option_args.push(
+                if self.preserve_aspect_ratio {
+                    "--preserve-aspect-ratio"
+                } else {
+                    "--no-preserve-aspect-ratio"
+                }
+                .to_string(),
+            );
+        }
+        if !self.analog_stick_tilt_controls {
+            option_args.push("--disable-analog-stick-tilt-controls".to_string());
+        } else {
+            option_args.push("--enable-analog-stick-tilt-controls".to_string());
+        }
+        if self.network {
+            option_args.push("--allow-network-access".to_string());
+        } else {
+            option_args.push("--no-network-access".to_string());
+        }
+        option_args.push(quick_options_trainer_argument(self.cheat_engine).to_string());
+        option_args.push(
+            if self.dladdr {
+                "--dladdr"
+            } else {
+                "--no-dladdr"
+            }
+            .to_string(),
+        );
+        option_args.push(
+            if self.quick_menu {
+                "--quick-menu"
+            } else {
+                "--no-quick-menu"
+            }
+            .to_string(),
+        );
+        option_args.push(
+            if self.bind_buttons {
+                "--bind-buttons"
+            } else {
+                "--no-bind-buttons"
+            }
+            .to_string(),
+        );
+        option_args.push(
+            if self.game_center_authenticated {
+                "--game-center-authenticated"
+            } else {
+                "--no-game-center-authenticated"
+            }
+            .to_string(),
+        );
+
+        let show_fps = self.show_fps && !crate::gles::perf_overlay::hidden_by_environment();
+        let overlay = if show_fps { "on" } else { "off" };
+        option_args.push(format!("--overlay={overlay}"));
+        option_args.push(format!(
+            "--overlay-mode={}",
+            self.overlay_mode.short_name()
+        ));
+        option_args.push(format!(
+            "--overlay-corner={}",
+            self.overlay_corner.short_name()
+        ));
+
+        let force_composition = quick_options_force_composition_argument(self.force_composition);
+        option_args.push(force_composition.to_string());
+
+        if let Some(speed) = self.game_speed {
+            option_args.push(format!("--game-speed={}", speed.label()));
+        }
+        if let Some(date) = self.guest_date {
+            option_args.push(format!("--date={date}"));
+        }
+        option_args.extend(quick_options_limiter_arguments(
+            self.fps_limit,
+            self.memory_limit_mb,
+        ));
+
+        // The compatibility fixes are only emitted when the Settings screen
+        // actually set them (see `quick_options_fix_arguments`).
+        option_args.extend(quick_options_fix_arguments(
+            self.rotation_fix,
+            self.fix_movie_player,
+            self.fix_text,
+        ));
+        if let Some(enabled) = self.skip_movie_player {
+            option_args.push((if enabled { "--skip-movie-player" } else { "--no-skip-movie-player" }).to_string());
+        }
+        // Like the two fixes above, only emitted once the Settings screen made
+        // an explicit choice, so an app-specific `--no-gles3` in the options
+        // files survives an untouched switch.
+        if let Some(enabled) = self.no_gles3 {
+            option_args.push(quick_options_no_gles3_argument(enabled).to_string());
+        }
+        // Same policy as the switch above: an untouched switch leaves any
+        // per-app `--legacy-gles-buffers` in the options files in charge.
+        if let Some(enabled) = self.legacy_gles_buffers {
+            option_args.push(quick_options_legacy_gles_buffers_argument(enabled).to_string());
+        }
+        // Always emit the global driver preference. The selected app's options
+        // can specify a different driver when required.
+        option_args.push(quick_options_gles_native_argument(self.gles_native).to_string());
+
+        if let Some(tag) = self.device_model_tag {
+            let tag = tag as NSInteger;
+            if tag == DEVICE_TAG_DEFAULT {
+                // No override — fall back to the app bundle / built-in default.
+            } else if tag == DEVICE_TAG_AUTO {
+                option_args.push("--device-family=auto".to_string());
+            } else if let Some(family) = crate::window::DeviceFamily::for_tag(tag as usize) {
+                option_args.push(format!("--device-family={}", family.option_name()));
+            }
+        }
+
+        if let Some(arg) = language_argument(self.language_tag) {
+            option_args.push(arg);
+        }
+
+        if let Some(enabled) = self.debug_log {
+            option_args.push(if enabled { "--debug-log" } else { "--no-debug-log" }.to_string());
+        }
+
+        option_args.push(format!("--log-filter={}", self.log_filter.name()));
+        option_args
+    }
+
+    /// Start logging before an app is opened, not just after the guest
+    /// environment has been constructed.
+    fn start_logging(&self) {
+        if let Some(enabled) = self.debug_log {
+            crate::log::set_debug_log_enabled(enabled);
+        }
+        crate::log::start_log_filter(self.log_filter);
+    }
+
     fn load(options: &Options, angle_backend_available: bool) -> Self {
         let (gles_native, _) = quick_options_gles_native_state(options, angle_backend_available);
         let mut settings = Self {
@@ -895,6 +1113,7 @@ impl PickerSettings {
             // settings file below can make these explicit.
             fps_limit: None,
             game_speed: None,
+            guest_date: None,
             memory_limit_mb: None,
             cheat_engine: quick_options_trainer_enabled(options),
             quick_menu: options.quick_menu,
@@ -959,6 +1178,7 @@ impl PickerSettings {
                     set_bool_override(value, &mut settings.legacy_gles_buffers)
                 }
                 "game_speed" => settings.game_speed = Speed::from_label(value),
+                "guest_date" => settings.guest_date = GuestDate::parse(value),
                 "fps_limit" => {
                     settings.fps_limit = FpsLimit::from_short_name(value);
                 }
@@ -972,7 +1192,9 @@ impl PickerSettings {
                 "quick_menu" => set_bool(value, &mut settings.quick_menu),
                 "bind_buttons" => set_bool(value, &mut settings.bind_buttons),
                 "network" => set_bool(value, &mut settings.network),
-                "game_center_authenticated" => {
+                // Not the name of earlier versions. They saved that it's off
+                // for everybody who saved anything, and it does more now.
+                "game_center_sign_in" => {
                     set_bool(value, &mut settings.game_center_authenticated)
                 }
                 "analog_stick_tilt_controls" => {
@@ -1019,13 +1241,14 @@ impl PickerSettings {
              no_gles3={}\n\
              legacy_gles_buffers={}\n\
              game_speed={}\n\
+             guest_date={}\n\
              fps_limit={}\n\
              memory_limit_mb={}\n\
              cheat_engine={}\n\
              quick_menu={}\n\
              bind_buttons={}\n\
              network={}\n\
-             game_center_authenticated={}\n\
+             game_center_sign_in={}\n\
              analog_stick_tilt_controls={}\n\
              device_model_tag={}\n\
              language_tag={}\n\
@@ -1050,6 +1273,7 @@ impl PickerSettings {
             optional_bool(self.no_gles3),
             optional_bool(self.legacy_gles_buffers),
             self.game_speed.map_or("default", Speed::label),
+            self.guest_date.map_or_else(|| "default".to_string(), |date| date.to_string()),
             self.fps_limit.map_or("default", |limit| limit.short_name()),
             self.memory_limit_mb
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
@@ -1203,6 +1427,8 @@ const CLASSES: ClassExports = objc_classes! {
     let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
     if tag == access_prompt::FIELD_TAG {
         host.access_prompt_submit = true;
+    } else if tag == home_screen::NAME_FIELD_TAG {
+        host.folder_named = true;
     } else {
         host.archive_store_search = true;
     }
@@ -1215,6 +1441,10 @@ const CLASSES: ClassExports = objc_classes! {
 }
 - (())settingsHide {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_hide = true;
+}
+- (())achievementsShow {
+    use crate::achievements::dashboard;
+    dashboard::open(dashboard::Page::Home, None);
 }
 - (())softwareUpdateShow {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).software_update_show = true;
@@ -1389,6 +1619,23 @@ const CLASSES: ClassExports = objc_classes! {
 - (())memoryLimitCustomCancel {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).memory_limit_custom_cancel = true;
 }
+- (())date:(id)sender { // UIButton*
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_tag = Some(tag as i32);
+}
+- (())dateToggle {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_toggle = true;
+}
+- (())dateCustomKey:(id)sender { // UIButton*
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_key = Some(tag as i32);
+}
+- (())dateCustomConfirm {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_confirm = true;
+}
+- (())dateCustomCancel {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).date_custom_cancel = true;
+}
 - (())showFPS:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).show_fps = Some(switch_state);
@@ -1463,8 +1710,26 @@ const CLASSES: ClassExports = objc_classes! {
         env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).ui_language_scroll_to = Some(position);
     }
 }
-- (())iconTouchDown:(id)sender { // UIButton*
-    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).icon_touch_down = sender;
+- (())iconTouchDown:(id)sender // UIButton*
+           forEvent:(id)event { // UIEvent*
+    note_icon_touch(env, this, sender, event);
+    let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(this);
+    host.icon_touch_down = sender;
+    host.icon_released = false;
+}
+- (())iconDragged:(id)sender // UIButton*
+         forEvent:(id)event { // UIEvent*
+    note_icon_touch(env, this, sender, event);
+}
+- (())iconReleased:(id)_sender { // UIButton*
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).icon_released = true;
+}
+- (())alertButton:(id)sender { // UIButton*
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).alert_button = Some(tag as usize);
+}
+- (())folderClose {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).folder_close = true;
 }
 - (())iconTouchCancelled:(id)_sender { // UIButton*
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).icon_touch_cancelled = true;
@@ -1540,7 +1805,6 @@ fn app_picker_inner(
     mut apps: Result<Vec<AppInfo>, AppListError>,
     show_lock_screen: bool,
 ) -> (PathBuf, Vec<String>) {
-    let mut option_args = Vec::new();
     let angle_backend_available = crate::window::angle_backend_available();
     let mut picker_settings = PickerSettings::load(&env.options, angle_backend_available);
     let arabic_available = localization::prepare_arabic_fonts(env);
@@ -1553,6 +1817,7 @@ fn app_picker_inner(
         }
     };
     let mut ui_language = resolve_language(picker_settings.ui_language);
+    crate::achievements::set_language(ui_language);
     let mut localized = LocalizedViews::default();
     let apps_dir = paths::user_data_base_path().join(paths::APPS_DIR);
     // Note that objects are generally not released in this code, because they
@@ -1700,9 +1965,13 @@ fn app_picker_inner(
     let mut apps_error_label = nil;
     let mut icon_grid_stuff = match &mut apps {
         Ok(ref mut apps) => {
+            env.objc
+                .borrow_mut::<AppPickerDelegateHostObject>(delegate)
+                .picker_view = main_view;
             let mut icon_grid_stuff = make_icon_grid(
-                env, delegate, main_view, app_frame, apps.len(), &mut localized, ui_language,
+                env, delegate, main_view, app_frame, &mut localized, ui_language,
             );
+            icon_grid_stuff.arrange(apps, &apps_dir);
             update_icon_grid(env, &mut icon_grid_stuff, apps, 0, 0);
             Some(icon_grid_stuff)
         }
@@ -1805,6 +2074,10 @@ fn app_picker_inner(
         selected: Some(speed_tag(picker_settings.game_speed)),
         ..Default::default()
     };
+    let mut date_state = DropdownState {
+        selected: Some(date_tag(picker_settings.guest_date)),
+        ..Default::default()
+    };
     let mut log_filter_state = DropdownState {
         selected: Some(picker_settings.log_filter as i32),
         ..Default::default()
@@ -1848,13 +2121,17 @@ fn app_picker_inner(
     );
 
     refresh_speed(env, &settings, ui_language, &speed_state);
+    refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
     refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
 
     // Built after the settings screen, so that it is drawn on top of it.
     let delete_dialog = make_delete_dialog(env, delegate, main_view, app_frame.size, &mut localized);
     // Same for the RAM limiter's "Custom…" keypad.
     let custom_limit_dialog =
-        make_custom_limit_dialog(env, delegate, main_view, app_frame.size, &mut localized);
+        make_keypad_dialog(env, delegate, main_view, app_frame.size, &mut localized, &RAM_KEYPAD);
+    let date_dialog =
+        make_keypad_dialog(env, delegate, main_view, app_frame.size, &mut localized, &DATE_KEYPAD);
+    let mut date_input = String::new();
     // What has been typed into the keypad so far, in decimal digits.
     let mut custom_limit_input = String::new();
 
@@ -1874,6 +2151,9 @@ fn app_picker_inner(
     let mut press: Option<(id, Instant)> = None;
     // The icon of the last long press. The release that ends it is not a tap.
     let mut long_pressed_icon: Option<id> = None;
+    // The icon under a finger, and where it went down.
+    let mut icon_touch: Option<(id, CGPoint)> = None;
+    let mut drag: Option<Drag> = None;
     // Resolve the actual path again at confirmation, even if an import refreshed the grid.
     let mut pending_delete: Option<PathBuf> = None;
 
@@ -1916,6 +2196,13 @@ fn app_picker_inner(
             PENDING_ARROW_KEY.store(0, Ordering::Relaxed);
         }
     }
+    let folder_context = FolderContext {
+        run_loop: main_run_loop,
+        delegate,
+        main_view,
+        screen_size: app_frame.size,
+        apps_dir: &apps_dir,
+    };
     // If an app is picked, this loop returns. If the user quits touchHLE, the
     // process exits.
     let app_path = loop {
@@ -1951,7 +2238,7 @@ fn app_picker_inner(
 
         // Left/right arrow keys switch pages, like a swipe does.
         let arrow = PENDING_ARROW_KEY.swap(0, Ordering::Relaxed);
-        if arrow != 0 {
+        if arrow != 0 && drag.is_none() {
             if let Some(grid) = icon_grid_stuff.as_mut() {
                 let settings_view = settings.main_view;
                 let settings_open: bool = !msg![env; settings_view isHidden];
@@ -1985,7 +2272,7 @@ fn app_picker_inner(
                 std::mem::take(&mut host_obj.swipe_right),
             )
         };
-        if swipe_left || swipe_right {
+        if (swipe_left || swipe_right) && drag.is_none() {
             {
                 let host_obj = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
                 host_obj.icon_tapped = nil;
@@ -1997,6 +2284,7 @@ fn app_picker_inner(
             }
             press = None;
             long_pressed_icon = None;
+            icon_touch = None;
             if let Some(grid) = icon_grid_stuff.as_mut() {
                 let settings_view = settings.main_view;
                 let settings_open: bool = !msg![env; settings_view isHidden];
@@ -2024,15 +2312,18 @@ fn app_picker_inner(
             continue;
         }
 
-        let (touch_down_icon, touch_cancelled, icon_tapped) = {
+        let (touch_down_icon, touch_cancelled, released, finger, mut icon_tapped) = {
             let host_obj = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
             (
                 std::mem::take(&mut host_obj.icon_touch_down),
                 std::mem::take(&mut host_obj.icon_touch_cancelled),
+                std::mem::take(&mut host_obj.icon_released),
+                host_obj.icon_touch_point,
                 std::mem::take(&mut host_obj.icon_tapped),
             )
         };
         if touch_down_icon != nil {
+            icon_touch = Some((touch_down_icon, finger));
             press = Some((touch_down_icon, Instant::now()));
             long_pressed_icon = None;
         }
@@ -2051,7 +2342,7 @@ fn app_picker_inner(
                 let host = env.objc.borrow_mut::<AppPickerDelegateHostObject>(delegate);
                 (std::mem::take(&mut host.finish_icon_editing), host.remove_icon.take())
             };
-            if done && pending_delete.is_none() {
+            if done && pending_delete.is_none() && drag.is_none() {
                 grid.set_editing(env, false);
             }
             if grid.editing_since.is_some() && pending_delete.is_none() {
@@ -2067,25 +2358,110 @@ fn app_picker_inner(
                         &app.display_name,
                         ui_language,
                     );
+                } else if let Ok(apps) = apps.as_mut() {
+                    if let (None, Some((icon, from))) = (&drag, icon_touch) {
+                        if let Some(&index) = grid.icon_map.get(&icon) {
+                            drag = Drag::start(env, main_view, icon, index, (from, finger));
+                        }
+                    }
+                    if let Some(dragged) = drag.as_mut() {
+                        let page = current_page;
+                        grid.drag_to(
+                            env,
+                            &folder_context,
+                            apps,
+                            &mut current_page,
+                            dragged,
+                            finger,
+                        );
+                        if released {
+                            let dragged = drag.take().unwrap();
+                            grid.drop_icon(env, &folder_context, apps, &mut current_page, dragged);
+                            // That was not a tap.
+                            icon_tapped = nil;
+                        }
+                        if page != current_page || page_dots.len() != grid.pages.len() {
+                            rebuild_page_dots(
+                                env,
+                                main_view,
+                                app_frame.size,
+                                &mut page_dots,
+                                grid.pages.len(),
+                            );
+                            update_page_dots(env, &page_dots, current_page);
+                        }
+                    }
                 }
             }
+        }
+        if released {
+            icon_touch = None;
         }
         if icon_tapped != nil {
             press = None;
             // The release that ends a long press is not a tap.
-            if long_pressed_icon.take() == Some(icon_tapped)
-                || icon_grid_stuff.as_ref().is_some_and(|grid| grid.editing_since.is_some()) {
+            if long_pressed_icon.take() == Some(icon_tapped) {
                 continue;
             }
-            match icon_grid_stuff
-                .as_ref()
-                .unwrap()
-                .icon_map
-                .get(&icon_tapped)
-                .copied()
-            {
+            let (Some(grid), Ok(apps)) = (icon_grid_stuff.as_mut(), apps.as_mut()) else {
+                continue;
+            };
+            if let Some(folder) = grid.folder_for_icon(icon_tapped) {
+                let result = run_folder(
+                    env,
+                    &folder_context,
+                    grid,
+                    apps,
+                    folder,
+                    &mut current_page,
+                );
+                rebuild_page_dots(
+                    env,
+                    main_view,
+                    app_frame.size,
+                    &mut page_dots,
+                    grid.pages.len(),
+                );
+                update_page_dots(env, &page_dots, current_page);
+                icon_touch = None;
+                match result {
+                    FolderResult::Closed => (),
+                    FolderResult::Launch(app, icon_frame, icon_image) => {
+                        let app_path = apps[app].path.clone();
+                        remember_last_app_path(&app_path);
+                        echo!("Picked: {}", app_path.display());
+                        play_app_launch_animation(
+                            env,
+                            main_run_loop,
+                            delegate,
+                            main_view,
+                            app_frame.size,
+                            icon_frame,
+                            icon_image,
+                        );
+                        break app_path;
+                    }
+                    FolderResult::Delete(app) => {
+                        env.objc
+                            .borrow_mut::<AppPickerDelegateHostObject>(delegate)
+                            .remove_icon = Some(app);
+                    }
+                    FolderResult::Menu(app) => {
+                        shortcut::offer_shortcut(env, &folder_context, &apps[app], ui_language);
+                    }
+                    FolderResult::Drag(dragged) => drag = Some(dragged),
+                }
+                continue;
+            }
+            if grid.editing_since.is_some() {
+                if let Some(app) = grid.app_for_icon(icon_tapped) {
+                    shortcut::offer_shortcut(env, &folder_context, &apps[app], ui_language);
+                }
+                continue;
+            }
+            match grid.app_for_icon(icon_tapped) {
                 Some(app_idx) => {
-                    let app_path = apps.as_ref().unwrap()[app_idx].path.clone();
+                    let app_path = apps[app_idx].path.clone();
                     remember_last_app_path(&app_path);
                     echo!("Picked: {}", app_path.display());
                     // iOS-style launch: the icon travels to the middle of the
@@ -2217,6 +2593,10 @@ fn app_picker_inner(
                 speed_state.open = false;
                 refresh_speed(env, &settings, ui_language, &speed_state);
             }
+            if date_state.open {
+                date_state.open = false;
+                refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+            }
             if log_filter_state.open {
                 log_filter_state.open = false;
                 refresh_log_filter_dropdown(env, &settings, ui_language, picker_settings.log_filter, &log_filter_state);
@@ -2316,6 +2696,39 @@ fn app_picker_inner(
         } else if std::mem::take(&mut host_obj.fps_limit_off) {
             quick_options_fps_limit = Some(FpsLimit::Off);
             update_fps_limit_buttons(env, &settings.fps_limit_buttons, quick_options_fps_limit);
+        } else if let Some(tag) = host_obj.date_tag.take() {
+            date_state.open = false;
+            if tag == DATE_CUSTOM_TAG {
+                date_input = picker_settings
+                    .guest_date
+                    .map(|date| date.to_string().replace('-', ""))
+                    .unwrap_or_default();
+                show_keypad_dialog(env, &date_dialog, &date_input_display(&date_input));
+            } else {
+                picker_settings.guest_date = None;
+            }
+            date_state.selected = Some(date_tag(picker_settings.guest_date));
+            refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+        } else if std::mem::take(&mut host_obj.date_toggle) {
+            date_state.open = !date_state.open;
+            refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+        } else if let Some(key) = host_obj.date_custom_key.take() {
+            if key == CUSTOM_LIMIT_BACKSPACE_KEY {
+                let _ = date_input.pop();
+            } else if (0..=9).contains(&key) && date_input.len() < DATE_DIGITS {
+                date_input.push(char::from(b'0' + key as u8));
+            }
+            set_keypad_dialog_text(env, &date_dialog, &date_input_display(&date_input));
+        } else if std::mem::take(&mut host_obj.date_custom_confirm) {
+            // Anything but a complete, existing date leaves the keypad open.
+            if let Some(date) = GuestDate::parse(&date_input) {
+                picker_settings.guest_date = Some(date);
+                date_state.selected = Some(DATE_CUSTOM_TAG);
+                hide_keypad_dialog(env, &date_dialog);
+                refresh_date(env, &settings, ui_language, picker_settings.guest_date, &date_state);
+            }
+        } else if std::mem::take(&mut host_obj.date_custom_cancel) {
+            hide_keypad_dialog(env, &date_dialog);
         } else if let Some(tag) = std::mem::take(&mut host_obj.memory_limit_tag) {
             memory_limit_state.selected = Some(tag);
             memory_limit_state.open = false;
@@ -2326,7 +2739,11 @@ fn app_picker_inner(
                 custom_limit_input = quick_options_memory_limit_mb
                     .map(|mb| mb.to_string())
                     .unwrap_or_default();
-                show_custom_limit_dialog(env, &custom_limit_dialog, &custom_limit_input);
+                show_keypad_dialog(
+                    env,
+                    &custom_limit_dialog,
+                    &custom_memory_limit_display(&custom_limit_input),
+                );
             } else {
                 quick_options_memory_limit_mb = memory_limit_choice(Some(tag));
                 refresh_dropdown(
@@ -2346,12 +2763,16 @@ fn app_picker_inner(
             {
                 custom_limit_input.push(char::from(b'0' + key as u8));
             }
-            set_custom_limit_dialog_text(env, &custom_limit_dialog, &custom_limit_input);
+            set_keypad_dialog_text(
+                env,
+                &custom_limit_dialog,
+                &custom_memory_limit_display(&custom_limit_input),
+            );
         } else if std::mem::take(&mut host_obj.memory_limit_custom_confirm) {
             if let Some(mb) = custom_memory_limit_mb(&custom_limit_input) {
                 quick_options_memory_limit_mb = Some(mb);
                 memory_limit_state.selected = Some(MEMORY_LIMIT_CUSTOM_TAG);
-                hide_custom_limit_dialog(env, &custom_limit_dialog);
+                hide_keypad_dialog(env, &custom_limit_dialog);
                 refresh_dropdown(
                     env,
                     &settings.memory_limit_dropdown,
@@ -2362,7 +2783,7 @@ fn app_picker_inner(
             // An empty or zero size leaves the dialog open: there is nothing
             // to apply, and closing it would look like it had been applied.
         } else if std::mem::take(&mut host_obj.memory_limit_custom_cancel) {
-            hide_custom_limit_dialog(env, &custom_limit_dialog);
+            hide_keypad_dialog(env, &custom_limit_dialog);
             memory_limit_state.selected = Some(memory_limit_tag(quick_options_memory_limit_mb));
             refresh_dropdown(
                 env,
@@ -2671,6 +3092,7 @@ fn app_picker_inner(
         let language = resolve_language(picker_settings.ui_language);
         if language != ui_language {
             ui_language = language;
+            crate::achievements::set_language(language);
             localized.update(env, language);
             if let (Some(grid), Ok(apps)) = (&mut icon_grid_stuff, &apps) {
                 grid.set_language(env, language, apps);
@@ -2700,6 +3122,8 @@ fn app_picker_inner(
             );
             update_dropdown_titles(env, &settings.speed_dropdown, speed_dropdown_spec(language));
             refresh_speed(env, &settings, language, &speed_state);
+            update_dropdown_titles(env, &settings.date_dropdown, date_dropdown_spec(language));
+            refresh_date(env, &settings, language, picker_settings.guest_date, &date_state);
             update_dropdown_titles(env, &settings.log_filter_dropdown, log_filter_dropdown_spec(language));
             refresh_log_filter_dropdown(env, &settings, language, picker_settings.log_filter, &log_filter_state);
             if let Some(dropdown) = &settings.ui_language_dropdown {
@@ -2741,162 +3165,15 @@ fn app_picker_inner(
         }
     };
 
-    // Apply user-specified overrides
-    if let Some(scale_hack) = quick_options_scale_hack {
-        option_args.push(format!("--scale-hack={}", scale_hack.get()));
-    }
-    if let Some(orientation) = quick_options_orientation {
-        option_args.push(
-            match orientation {
-                DeviceOrientation::LandscapeLeft => "--landscape-left",
-                DeviceOrientation::LandscapeRight => "--landscape-right",
-                DeviceOrientation::PortraitUpsideDown => "--upside-down",
-                _ => todo!(),
-            }
-            .to_string(),
-        );
-    }
-    if quick_options_fullscreen {
-        option_args.push("--fullscreen".to_string());
-    } else {
-        option_args.push("--no-fullscreen".to_string());
-    }
-    if show_fullscreen_row {
-        option_args.push(
-            if quick_options_preserve_aspect_ratio {
-                "--preserve-aspect-ratio"
-            } else {
-                "--no-preserve-aspect-ratio"
-            }
-            .to_string(),
-        );
-    }
-    if !quick_options_analog_stick_tilt_controls {
-        option_args.push("--disable-analog-stick-tilt-controls".to_string());
-    } else {
-        option_args.push("--enable-analog-stick-tilt-controls".to_string());
-    }
-    if quick_options_network {
-        option_args.push("--allow-network-access".to_string());
-    } else {
-        option_args.push("--no-network-access".to_string());
-    }
-    option_args.push(quick_options_trainer_argument(quick_options_cheat_engine).to_string());
-    option_args.push(
-        if quick_options_dladdr {
-            "--dladdr"
-        } else {
-            "--no-dladdr"
-        }
-        .to_string(),
-    );
-    option_args.push(
-        if picker_settings.quick_menu {
-            "--quick-menu"
-        } else {
-            "--no-quick-menu"
-        }
-        .to_string(),
-    );
-    option_args.push(
-        if picker_settings.bind_buttons {
-            "--bind-buttons"
-        } else {
-            "--no-bind-buttons"
-        }
-        .to_string(),
-    );
-    option_args.push(
-        if picker_settings.game_center_authenticated {
-            "--game-center-authenticated"
-        } else {
-            "--no-game-center-authenticated"
-        }
-        .to_string(),
-    );
-
     env.window_mut().set_performance_overlay_settings(
         quick_options_show_fps,
         quick_options_overlay_mode,
         quick_options_overlay_corner,
     );
-    option_args.push(format!(
-        "--overlay={}",
-        if quick_options_show_fps { "on" } else { "off" }
-    ));
-    option_args.push(format!(
-        "--overlay-mode={}",
-        quick_options_overlay_mode.short_name()
-    ));
-    option_args.push(format!(
-        "--overlay-corner={}",
-        quick_options_overlay_corner.short_name()
-    ));
-
-    if let Some(enabled) = quick_options_force_composition_override {
-        option_args.push(quick_options_force_composition_argument(enabled).to_string());
-    }
-
-    if let Some(speed) = picker_settings.game_speed {
-        option_args.push(format!("--game-speed={}", speed.label()));
-    }
-    option_args.extend(quick_options_limiter_arguments(
-        quick_options_fps_limit,
-        quick_options_memory_limit_mb,
-    ));
-
-    // The compatibility fixes are only emitted when the Settings screen
-    // actually set them (see `quick_options_fix_arguments`).
-    option_args.extend(quick_options_fix_arguments(
-        quick_options_rotation_fix,
-        quick_options_fix_movie_player,
-        quick_options_fix_text,
-    ));
-    if let Some(enabled) = quick_options_skip_movie_player {
-        option_args.push((if enabled { "--skip-movie-player" } else { "--no-skip-movie-player" }).to_string());
-    }
-    // Like the two fixes above, only emitted once the Settings screen made an
-    // explicit choice, so an app-specific `--no-gles3` in the options files
-    // survives an untouched switch.
-    if let Some(enabled) = quick_options_no_gles3 {
-        option_args.push(quick_options_no_gles3_argument(enabled).to_string());
-    }
-    // Same policy as the switch above: an untouched switch leaves any
-    // per-app `--legacy-gles-buffers` in the options files in charge.
-    if let Some(enabled) = quick_options_legacy_gles_buffers {
-        option_args.push(quick_options_legacy_gles_buffers_argument(enabled).to_string());
-    }
-    // Always emit the global driver preference. The selected app's options
-    // can specify a different driver when required.
-    option_args.push(quick_options_gles_native_argument(quick_options_gles_native).to_string());
-
-    if let Some(tag) = device_state.selected {
-        let tag = tag as NSInteger;
-        if tag == DEVICE_TAG_DEFAULT {
-            // No override — fall back to the app bundle / built-in default.
-        } else if tag == DEVICE_TAG_AUTO {
-            option_args.push("--device-family=auto".to_string());
-        } else if let Some(family) = crate::window::DeviceFamily::for_tag(tag as usize) {
-            option_args.push(format!("--device-family={}", family.option_name()));
-        }
-    }
-
-    if let Some(arg) = language_argument(language_state.selected) {
-        option_args.push(arg);
-    }
-
-    if let Some(enabled) = picker_settings.debug_log {
-        option_args.push(if enabled { "--debug-log" } else { "--no-debug-log" }.to_string());
-        // Start logging before the selected bundle is opened, not just
-        // after the guest environment has been constructed.
-        crate::log::set_debug_log_enabled(enabled);
-    }
-
-    option_args.push(format!("--log-filter={}", picker_settings.log_filter.name()));
-    crate::log::start_log_filter(picker_settings.log_filter);
+    picker_settings.start_logging();
 
     // Return the environment so some parts of it can be salvaged.
-    (app_path, option_args)
+    (app_path, picker_settings.option_args())
 }
 
 /// Old-iOS home screen layout: a fixed 4×4 icon grid above a row of page dots,
@@ -3144,8 +3421,18 @@ struct IconGridStuff {
     /// Width of the picker screen, used by the page slide animation.
     screen_width: CGFloat,
     placeholder_icon: Option<id>,
+    arrangement: Arrangement,
+    /// What is on the home screen, in the order of `arrangement`.
+    items: Vec<GridItem>,
+    /// The items on each page
     pages: Vec<std::ops::Range<usize>>,
-    /// Maps an on-screen icon cell's button to the app it shows.
+    /// Icons of folders, by the paths of the apps in them.
+    folder_images: HashMap<Vec<PathBuf>, id>,
+    /// The item that a finger drags. It is hidden in the grid.
+    dragged: Option<usize>,
+    /// The item that the dragged one would make a folder with.
+    folder_target: Option<usize>,
+    /// Maps an on-screen icon cell's button to the item it shows.
     icon_map: HashMap<id, usize>,
     badges: HashMap<id, id>,
     edit_done: id,
@@ -3159,7 +3446,6 @@ fn make_icon_grid(
     delegate: id,
     main_view: id,
     app_frame: CGRect,
-    total_app_count: usize,
     localized: &mut LocalizedViews,
     language: Language,
 ) -> IconGridStuff {
@@ -3170,19 +3456,7 @@ fn make_icon_grid(
     let cell_step_y =
         layout.icon_size + APP_PICKER_LABEL_TOP_GAP + layout.label_size.height + layout.icon_gap_y;
 
-    // The icon image view is inset slightly so the rounded corners aren't
-    // clipped.
-    let icon_inset = (layout.icon_size * 0.03).max(0.0);
-
-    let icon_tapped_sel = env.objc.lookup_selector_or_register("iconTapped:", &mut env.mem);
-    let icon_touch_down_sel = env.objc.lookup_selector_or_register("iconTouchDown:", &mut env.mem);
-    let icon_touch_cancelled_sel = env
-        .objc
-        .lookup_selector_or_register("iconTouchCancelled:", &mut env.mem);
-
     let mut badges = HashMap::new();
-    let badge_image = classic::remove_badge_image(env);
-    let remove_selector = env.objc.lookup_selector_or_register("removeIcon:", &mut env.mem);
     let mut containers = Vec::new();
     for container_idx in 0..2 {
         // The container is a full-screen view, so moving it slides all its cells.
@@ -3205,86 +3479,12 @@ fn make_icon_grid(
             let col = i % num_cols;
             let row = i / num_cols;
 
-            // Rounding is needed here to avoid a blurry or offset image.
-            let icon_frame = CGRect {
-                origin: CGPoint {
-                    x: (layout.grid_origin.x + (col as CGFloat) * cell_step_x).round(),
-                    y: (layout.grid_origin.y + (row as CGFloat) * cell_step_y).round(),
-                },
-                size: CGSize {
-                    width: layout.icon_size,
-                    height: layout.icon_size,
-                },
+            let origin = CGPoint {
+                x: layout.grid_origin.x + (col as CGFloat) * cell_step_x,
+                y: layout.grid_origin.y + (row as CGFloat) * cell_step_y,
             };
-            let icon_button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
-            () = msg![env; icon_button setFrame:icon_frame];
-            let image_view: id = msg![env; icon_button imageView];
-            let bounds: CGRect = msg![env; icon_button bounds];
-            () = msg![env; image_view setFrame:(CGRect {
-                origin: CGPoint {
-                    x: icon_inset,
-                    y: icon_inset,
-                },
-                size: CGSize {
-                    width: (bounds.size.width - icon_inset * 2.0).max(1.0),
-                    height: (bounds.size.height - icon_inset * 2.0).max(1.0),
-                },
-            })];
-            let layer: id = msg![env; image_view layer];
-            let gravity = ns_string::get_static_str(env, "resizeAspect");
-            () = msg![env; layer setContentsGravity:gravity];
-            () = msg![env; icon_button addTarget:delegate
-                                          action:icon_tapped_sel
-                                forControlEvents:UIControlEventTouchUpInside];
-            // Finger-down starts a possible long press; leaving the icon or
-            // lifting the finger outside it cancels that.
-            () = msg![env; icon_button addTarget:delegate
-                                          action:icon_touch_down_sel
-                                forControlEvents:UIControlEventTouchDown];
-            () = msg![env; icon_button addTarget:delegate
-                                          action:icon_touch_cancelled_sel
-                                forControlEvents:(UIControlEventTouchDragExit
-                                    | UIControlEventTouchUpOutside
-                                    | UIControlEventTouchCancel)];
-            () = msg![env; container addSubview:icon_button];
-
-            // Rounding is needed here to avoid blurry text.
-            let label_frame = CGRect {
-                origin: CGPoint {
-                    x: (icon_frame.origin.x
-                        - (layout.label_size.width - layout.icon_size) / 2.0)
-                        .round(),
-                    y: (icon_frame.origin.y + layout.icon_size + APP_PICKER_LABEL_TOP_GAP)
-                        .round(),
-                },
-                size: layout.label_size,
-            };
-            let label: id = msg_class![env; UILabel alloc];
-            let label: id = msg![env; label initWithFrame:label_frame];
-            () = msg![env; label setTextAlignment:UITextAlignmentCenter];
-            let font_size: CGFloat = layout.label_size.height - 3.0;
-            let font: id = msg_class![env; UIFont boldSystemFontOfSize:font_size];
-            () = msg![env; label setFont:font];
-            // White with a soft shadow, like the old iOS home screen.
-            let text_color: id = msg_class![env; UIColor whiteColor];
-            () = msg![env; label setTextColor:text_color];
-            let shadow_color = ui_color(env, 0.0, 0.0, 0.0, 0.7);
-            () = msg![env; label setShadowColor:shadow_color];
-            () = msg![env; label setShadowOffset:(CGSize {
-                width: 0.0,
-                height: 1.0,
-            })];
-            let bg_color: id = msg_class![env; UIColor clearColor];
-            () = msg![env; label setBackgroundColor:bg_color];
-            () = msg![env; container addSubview:label];
-
-            // As in FJSpringBoard, center a 44pt hit area on the icon's upper-left corner.
-            let badge: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
-            () = msg![env; badge setFrame:(rect(icon_frame.origin.x - 19.0, icon_frame.origin.y - 19.0, 44.0, 44.0))];
-            () = msg![env; badge setImage:badge_image forState:UIControlStateNormal];
-            () = msg![env; badge addTarget:delegate action:remove_selector forControlEvents:UIControlEventTouchUpInside];
-            () = msg![env; badge setHidden:true];
-            () = msg![env; container addSubview:badge];
+            let (icon_button, label, badge) =
+                make_icon_cell(env, delegate, container, &layout, origin);
             badges.insert(icon_button, badge);
             cells.push((icon_button, label));
         }
@@ -3293,9 +3493,6 @@ fn make_icon_grid(
             cells,
         });
     }
-
-    let total_slots = containers[0].cells.len();
-    let pages = compute_pages(total_slots, total_app_count);
 
     let edit_done = make_alert_button(
         env,
@@ -3321,10 +3518,123 @@ fn make_icon_grid(
         visible: 0,
         screen_width: app_frame.size.width,
         placeholder_icon: None,
-        pages,
+        arrangement: Arrangement::load(),
+        items: Vec::new(),
+        pages: Vec::new(),
+        folder_images: HashMap::new(),
+        dragged: None,
+        folder_target: None,
         icon_map: HashMap::new(),
         language,
     }
+}
+
+/// Makes an app icon at `origin`, its name below, and the badge that deletes
+/// the app.
+fn make_icon_cell(
+    env: &mut Environment,
+    delegate: id,
+    parent: id,
+    layout: &AppPickerLayout,
+    origin: CGPoint,
+) -> (id, id, id) {
+    // The icon image view is inset slightly so the rounded corners aren't
+    // clipped.
+    let icon_inset = (layout.icon_size * 0.03).max(0.0);
+
+    // Rounding is needed here to avoid a blurry or offset image.
+    let icon_frame = rect(
+        origin.x.round(),
+        origin.y.round(),
+        layout.icon_size,
+        layout.icon_size,
+    );
+    let icon_button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+    () = msg![env; icon_button setFrame:icon_frame];
+    let image_view: id = msg![env; icon_button imageView];
+    let bounds: CGRect = msg![env; icon_button bounds];
+    () = msg![env; image_view setFrame:(CGRect {
+        origin: CGPoint {
+            x: icon_inset,
+            y: icon_inset,
+        },
+        size: CGSize {
+            width: (bounds.size.width - icon_inset * 2.0).max(1.0),
+            height: (bounds.size.height - icon_inset * 2.0).max(1.0),
+        },
+    })];
+    let layer: id = msg![env; image_view layer];
+    let gravity = ns_string::get_static_str(env, "resizeAspect");
+    () = msg![env; layer setContentsGravity:gravity];
+    // Finger-down starts a possible long press; leaving the icon or
+    // lifting the finger outside it cancels that.
+    for (selector, events) in [
+        ("iconTapped:", UIControlEventTouchUpInside),
+        ("iconTouchDown:forEvent:", UIControlEventTouchDown),
+        (
+            "iconTouchCancelled:",
+            UIControlEventTouchDragExit
+                | UIControlEventTouchUpOutside
+                | UIControlEventTouchCancel,
+        ),
+        (
+            "iconDragged:forEvent:",
+            UIControlEventTouchDragInside | UIControlEventTouchDragOutside,
+        ),
+        (
+            "iconReleased:",
+            UIControlEventTouchUpInside
+                | UIControlEventTouchUpOutside
+                | UIControlEventTouchCancel,
+        ),
+    ] {
+        let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
+        () = msg![env; icon_button addTarget:delegate
+                                      action:selector
+                            forControlEvents:events];
+    }
+    () = msg![env; parent addSubview:icon_button];
+
+    // Rounding is needed here to avoid blurry text.
+    let label_frame = CGRect {
+        origin: CGPoint {
+            x: (icon_frame.origin.x
+                - (layout.label_size.width - layout.icon_size) / 2.0)
+                .round(),
+            y: (icon_frame.origin.y + layout.icon_size + APP_PICKER_LABEL_TOP_GAP)
+                .round(),
+        },
+        size: layout.label_size,
+    };
+    let label: id = msg_class![env; UILabel alloc];
+    let label: id = msg![env; label initWithFrame:label_frame];
+    () = msg![env; label setTextAlignment:UITextAlignmentCenter];
+    let font_size: CGFloat = layout.label_size.height - 3.0;
+    let font: id = msg_class![env; UIFont boldSystemFontOfSize:font_size];
+    () = msg![env; label setFont:font];
+    // White with a soft shadow, like the old iOS home screen.
+    let text_color: id = msg_class![env; UIColor whiteColor];
+    () = msg![env; label setTextColor:text_color];
+    let shadow_color = ui_color(env, 0.0, 0.0, 0.0, 0.7);
+    () = msg![env; label setShadowColor:shadow_color];
+    () = msg![env; label setShadowOffset:(CGSize {
+        width: 0.0,
+        height: 1.0,
+    })];
+    let bg_color: id = msg_class![env; UIColor clearColor];
+    () = msg![env; label setBackgroundColor:bg_color];
+    () = msg![env; parent addSubview:label];
+
+    // As in FJSpringBoard, center a 44pt hit area on the icon's upper-left corner.
+    let badge: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+    () = msg![env; badge setFrame:(rect(icon_frame.origin.x - 19.0, icon_frame.origin.y - 19.0, 44.0, 44.0))];
+    let badge_image = classic::remove_badge_image(env);
+    () = msg![env; badge setImage:badge_image forState:UIControlStateNormal];
+    let remove_selector = env.objc.lookup_selector_or_register("removeIcon:", &mut env.mem);
+    () = msg![env; badge addTarget:delegate action:remove_selector forControlEvents:UIControlEventTouchUpInside];
+    () = msg![env; badge setHidden:true];
+    () = msg![env; parent addSubview:badge];
+    (icon_button, label, badge)
 }
 
 /// Work out which apps go on each page of the icon grid. Every page is a full
@@ -3347,6 +3657,15 @@ fn compute_pages(total_slots: usize, total_app_count: usize) -> Vec<std::ops::Ra
 fn make_icon(
     env: &mut Environment,
     bg_color: (CGFloat, CGFloat, CGFloat, CGFloat),
+    draw: impl FnOnce(&mut Environment, id),
+) -> id {
+    make_icon_with_sheen(env, bg_color, true, draw)
+}
+
+fn make_icon_with_sheen(
+    env: &mut Environment,
+    bg_color: (CGFloat, CGFloat, CGFloat, CGFloat),
+    add_sheen: bool,
     draw: impl FnOnce(&mut Environment, id),
 ) -> id {
     let ui_scale = env.options.ui_scale.get() as CGFloat;
@@ -3392,7 +3711,7 @@ fn make_icon(
     let cg_image = CGBitmapContextCreateImage(env, context);
     // Same gloss and (resolution-scaled) corner radius as `Bundle::load_icon()`.
     cg_image::borrow_image_mut(&mut env.objc, cg_image)
-        .round_icon_corners(/* add_sheen: */ true);
+        .round_icon_corners(add_sheen);
     CGContextRelease(env, context);
 
     let ui_image: id = msg_class![env; UIImage imageWithCGImage:cg_image];
@@ -3441,43 +3760,30 @@ fn update_icon_grid(
         icon_grid_stuff.icon_map.remove(&icon_button);
     }
 
-    let app_idx_range = icon_grid_stuff.pages[page_idx].clone();
+    let item_range = icon_grid_stuff.pages[page_idx].clone();
     let mut icon_iter = cells.iter();
 
-    for app_idx in app_idx_range {
-        let app = &mut apps[app_idx];
-
+    for index in item_range {
         let &(icon_button, label) = icon_iter.next().unwrap();
-
-        if let Some(icon) = app.icon.take() {
-            let image = cg_image::from_image(env, icon);
-            let image: id = msg_class![env; UIImage imageWithCGImage:image];
-            app.icon_ui_image = Some(image);
-        }
-
-        let image = app.icon_ui_image.unwrap_or_else(|| {
-            *icon_grid_stuff.placeholder_icon.get_or_insert_with(|| {
-                make_icon_from_text(env, "?", 40.0, 0.0, (0.5, 0.5, 0.5, 1.0))
-            })
-        });
+        let (image, text) = icon_grid_stuff.item_content(env, apps, index, label);
         () = msg![env; icon_button setImage:image forState:UIControlStateNormal];
-
-        let text = *app
-            .display_name_ns_string
-            .get_or_insert_with(|| {
-                let font: id = msg![env; label font];
-                let frame: CGRect = msg![env; label frame];
-                let truncated =
-                    truncate_label_text(env, &app.display_name, font, frame.size.width);
-                ns_string::from_rust_string(env, truncated)
-            });
         () = msg![env; label setText:text];
+        let dragged = icon_grid_stuff.dragged == Some(index);
+        let alpha: CGFloat = if dragged { 0.0 } else { 1.0 };
+        () = msg![env; icon_button setAlpha:alpha];
+        () = msg![env; label setAlpha:alpha];
 
         let badge = icon_grid_stuff.badges[&icon_button];
-        () = msg![env; badge setTag:(app_idx as NSInteger)];
-        set_delete_badge_label(env, badge, icon_grid_stuff.language, &app.display_name);
-        () = msg![env; badge setHidden:(icon_grid_stuff.editing_since.is_none())];
-        icon_grid_stuff.icon_map.insert(icon_button, app_idx);
+        let mut show_badge = false;
+        // Folders can only be deleted by emptying them.
+        if let GridItem::App(app) = icon_grid_stuff.items[index] {
+            () = msg![env; badge setTag:(app as NSInteger)];
+            let name = &apps[app].display_name;
+            set_delete_badge_label(env, badge, icon_grid_stuff.language, name);
+            show_badge = icon_grid_stuff.editing_since.is_some() && !dragged;
+        }
+        () = msg![env; badge setHidden:(!show_badge)];
+        icon_grid_stuff.icon_map.insert(icon_button, index);
     }
 
     // Blank the unused cells at the end of the last page.
@@ -3489,6 +3795,25 @@ fn update_icon_grid(
     }
 }
 
+/// Name for below an icon, as an autoreleased `NSString*`
+fn label_text(env: &mut Environment, name: &str, label: id) -> id {
+    let font: id = msg![env; label font];
+    let frame: CGRect = msg![env; label frame];
+    let truncated = truncate_label_text(env, name, font, frame.size.width);
+    let text = ns_string::from_rust_string(env, truncated);
+    autorelease(env, text)
+}
+
+fn app_label_text(env: &mut Environment, app: &mut AppInfo, label: id) -> id {
+    if let Some(text) = app.display_name_ns_string {
+        return text;
+    }
+    let text = label_text(env, &app.display_name, label);
+    let text = retain(env, text);
+    app.display_name_ns_string = Some(text);
+    text
+}
+
 fn set_delete_badge_label(env: &mut Environment, badge: id, language: Language, name: &str) {
     let label = ns_string::from_rust_string(env, language.format(Text::DeleteApp, &[name]));
     () = msg![env; badge setAccessibilityLabel:label];
@@ -3498,8 +3823,9 @@ fn set_delete_badge_label(env: &mut Environment, badge: id, language: Language, 
 impl IconGridStuff {
     fn set_language(&mut self, env: &mut Environment, language: Language, apps: &[AppInfo]) {
         self.language = language;
-        for (&button, &index) in &self.icon_map {
-            if let Some(app) = apps.get(index) {
+        for &button in self.icon_map.keys() {
+            let app = self.app_for_icon(button);
+            if let Some(app) = app.and_then(|app| apps.get(app)) {
                 set_delete_badge_label(env, self.badges[&button], language, &app.display_name);
             }
         }
@@ -3512,7 +3838,7 @@ impl IconGridStuff {
         for container in &self.containers {
             for &(icon, _) in &container.cells {
                 let badge = self.badges[&icon];
-                () = msg![env; badge setHidden:(!editing || !self.icon_map.contains_key(&icon))];
+                () = msg![env; badge setHidden:(!editing || self.app_for_icon(icon).is_none())];
                 if !editing {
                     () = msg![env; icon setTransform:CGAffineTransformIdentity];
                 }
@@ -3526,17 +3852,27 @@ impl IconGridStuff {
     }
 
     fn animate_editing(&mut self, env: &mut Environment) {
+        let cells = self.containers[self.visible].cells.clone();
+        self.animate_icons(env, &cells);
+    }
+
+    /// Make the icons of an array of cells jiggle.
+    fn animate_icons(&mut self, env: &mut Environment, cells: &[(id, id)]) {
         let Some(since) = self.editing_since else { return };
         let elapsed = since.elapsed().as_secs_f32();
         let frame = (elapsed * 30.0) as u64;
         if self.jiggle_frame == frame { return; }
         self.jiggle_frame = frame;
-        for &(icon, _) in &self.containers[self.visible].cells {
-            if let Some(&index) = self.icon_map.get(&icon) {
-                let phase = std::f32::consts::TAU * elapsed / 0.30 + index as f32 * 1.7;
-                let transform = CGAffineTransform::make_rotation(2.0f32.to_radians() * phase.sin());
-                () = msg![env; icon setTransform:transform];
+        for (index, &(icon, _)) in cells.iter().enumerate() {
+            let phase = std::f32::consts::TAU * elapsed / 0.30 + index as f32 * 1.7;
+            let mut transform = CGAffineTransform::make_rotation(2.0f32.to_radians() * phase.sin());
+            // An icon grows when another one is about to go into it.
+            if self.folder_target.is_some()
+                && self.folder_target == self.icon_map.get(&icon).copied()
+            {
+                transform = transform.concat(CGAffineTransform::make_scale(1.2, 1.2));
             }
+            () = msg![env; icon setTransform:transform];
         }
     }
 }
@@ -5461,6 +5797,8 @@ enum SettingsRow {
     UiLanguageDropdown,
     SpeedDropdown,
     LogFilterDropdown,
+    /// The date that apps see.
+    DateDropdown,
     /// The "RAM Limiter" row (its dropdown is a root-level overlay).
     MemoryLimitDropdown,
     /// Label and switch: (label, selector, initial state, enabled).
@@ -5514,6 +5852,7 @@ struct SettingsStuff {
     language_dropdown: SettingsDropdown,
     ui_language_dropdown: Option<SettingsDropdown>,
     log_filter_dropdown: SettingsDropdown,
+    date_dropdown: SettingsDropdown,
     /// The "RAM Limiter" dropdown.
     memory_limit_dropdown: SettingsDropdown,
 }
@@ -5645,6 +5984,23 @@ fn update_dropdown_titles(env: &mut Environment, dropdown: &SettingsDropdown, sp
 /// The largest scroll offset for a list of `item_count` entries.
 fn dropdown_max_scroll(item_count: usize) -> isize {
     (item_count as isize - DEVICE_MENU_VISIBLE_ITEMS as isize).max(0)
+}
+
+/// Remember where the finger on an icon is.
+fn note_icon_touch(env: &mut Environment, delegate: id, icon: id, event: id) {
+    let touches: id = msg![env; event touchesForView:icon];
+    let touch: id = msg![env; touches anyObject];
+    if touch == nil {
+        return;
+    }
+    let view = env
+        .objc
+        .borrow::<AppPickerDelegateHostObject>(delegate)
+        .picker_view;
+    let point: CGPoint = msg![env; touch locationInView:view];
+    env.objc
+        .borrow_mut::<AppPickerDelegateHostObject>(delegate)
+        .icon_touch_point = point;
 }
 
 fn dropdown_scroll_position(env: &mut Environment, sender: id, event: id) -> Option<CGFloat> {
@@ -5814,6 +6170,14 @@ fn setup_settings(
         picker_settings.rotation_fix.unwrap_or(false),
         true,
     ));
+    sections.push((
+        Text::Achievements,
+        vec![SettingsRow::Navigation(
+            Text::Achievements,
+            Text::OpenAchievements,
+            "achievementsShow",
+        )],
+    ));
     sections.push((Text::Display, display_rows));
     let overlay_mode_options: &'static [(Text, &'static str)] =
         if cfg!(any(target_os = "android", target_os = "ios")) {
@@ -5910,6 +6274,7 @@ fn setup_settings(
         vec![
             SettingsRow::DeviceDropdown,
             SettingsRow::LanguageDropdown,
+            SettingsRow::DateDropdown,
         ],
     ));
     sections.push((
@@ -5965,6 +6330,7 @@ fn setup_settings(
     let mut ui_language_dropdown = None;
     let mut speed_dropdown = None;
     let mut log_filter_dropdown = None;
+    let mut date_dropdown = None;
     let mut memory_limit_dropdown: Option<SettingsDropdown> = None;
     let mut overlay_mode_buttons = Vec::new();
     let mut overlay_corner_buttons = Vec::new();
@@ -6043,6 +6409,7 @@ fn setup_settings(
                 | SettingsRow::MemoryLimitDropdown
                 | SettingsRow::UiLanguageDropdown
                 | SettingsRow::SpeedDropdown
+                | SettingsRow::DateDropdown
                 | SettingsRow::LogFilterDropdown => {
                     let (key, spec, dropdown) = match *row {
                         SettingsRow::DeviceDropdown => (
@@ -6064,6 +6431,11 @@ fn setup_settings(
                             Text::GameSpeed,
                             speed_dropdown_spec(language),
                             &mut speed_dropdown,
+                        ),
+                        SettingsRow::DateDropdown => (
+                            Text::Date,
+                            date_dropdown_spec(language),
+                            &mut date_dropdown,
                         ),
                         SettingsRow::LogFilterDropdown => (
                             Text::SelectLog,
@@ -6217,6 +6589,7 @@ fn setup_settings(
         ui_language_dropdown,
         speed_dropdown: speed_dropdown.expect("Display has a game speed row"),
         log_filter_dropdown: log_filter_dropdown.expect("Emulation has a Select log row"),
+        date_dropdown: date_dropdown.expect("Device has a date row"),
         memory_limit_dropdown: memory_limit_dropdown
             .expect("the settings screen always has a RAM limiter row"),
     }
@@ -6265,9 +6638,8 @@ fn device_model_dropdown_spec(language: Language) -> DropdownSpec {
 
 /// The languages offered by the "Language" dropdown, as `(title, value)`.
 /// `value` is what `--preferred-languages=` gets. `None` means "Auto": no
-/// override, so the game sees the host's own language settings. Only codes
-/// that ns_bundle.rs maps to `.lproj` folders are listed, with English as a
-/// fallback.
+/// override, so the game sees the host's own language settings. English is
+/// the fallback.
 const LANGUAGE_CHOICES: &[(Text, Option<&str>)] = &[
     (Text::Auto, None),
     (Text::English, Some("en")),
@@ -6321,6 +6693,28 @@ fn speed_dropdown_spec(language: Language) -> DropdownSpec {
         item_selector: "gameSpeed:",
         scroll_selector: Some("gameSpeedScroll:forEvent:"),
     }
+}
+
+fn date_dropdown_spec(language: Language) -> DropdownSpec {
+    DropdownSpec {
+        entries: vec![
+            (language.text(Text::Default).to_owned(), DATE_DEFAULT_TAG as NSInteger),
+            (language.text(Text::Custom).to_owned(), DATE_CUSTOM_TAG as NSInteger),
+        ],
+        toggle_selector: "dateToggle",
+        item_selector: "date:",
+        scroll_selector: None,
+    }
+}
+
+fn refresh_date(
+    env: &mut Environment,
+    settings: &SettingsStuff,
+    language: Language,
+    date: Option<GuestDate>,
+    state: &DropdownState,
+) {
+    refresh_dropdown(env, &settings.date_dropdown, &date_label(language, date), state);
 }
 
 fn refresh_speed(
@@ -6661,7 +7055,7 @@ fn reload_app_grid(
             return grid.pages.len();
         }
     };
-    grid.pages = compute_pages(grid.containers[0].cells.len(), new_apps.len());
+    grid.arrange(&new_apps, apps_dir);
     if *current_page >= grid.pages.len() {
         *current_page = grid.pages.len() - 1;
     }
@@ -6889,26 +7283,50 @@ const CUSTOM_LIMIT_ACTION_HEIGHT: CGFloat = 40.0;
 /// Where the keypad starts inside the card: below the title, hint and value.
 const CUSTOM_LIMIT_KEYPAD_TOP: CGFloat = 84.0;
 
-/// The "Custom…" size keypad: a dimmed screen and a white card showing the
-/// size being typed above a tray of digit keys, in the style of the delete
-/// dialog below. It is hidden until [show_custom_limit_dialog].
-struct CustomLimitDialog {
+/// The texts of a [KeypadDialog] and the delegate selectors its buttons call.
+struct KeypadSpec {
+    title: Text,
+    hint: Text,
+    key_selector: &'static str,
+    cancel_selector: &'static str,
+    confirm_selector: &'static str,
+}
+const RAM_KEYPAD: KeypadSpec = KeypadSpec {
+    title: Text::RamLimiter,
+    hint: Text::RamSizeHint,
+    key_selector: "memoryLimitCustomKey:",
+    cancel_selector: "memoryLimitCustomCancel",
+    confirm_selector: "memoryLimitCustomConfirm",
+};
+const DATE_KEYPAD: KeypadSpec = KeypadSpec {
+    title: Text::Date,
+    hint: Text::DateHint,
+    key_selector: "dateCustomKey:",
+    cancel_selector: "dateCustomCancel",
+    confirm_selector: "dateCustomConfirm",
+};
+
+/// The "Custom…" keypad: a dimmed screen and a card showing the value being
+/// typed above a tray of digit keys, in the style of the delete dialog below.
+/// It is hidden until [show_keypad_dialog].
+struct KeypadDialog {
     /// Covers the picker. Tapping it cancels.
     dimmer: id,
     /// The card with the digits and the value.
     panel: id,
-    /// Shows what the typed digits currently mean ("10 MB", "3 GB").
+    /// Shows what the typed digits currently mean ("10 MB", "2012-12-25").
     value: id,
 }
 
-/// Builds one key of the custom-size keypad.
-fn make_custom_limit_key(
+/// Builds one key of a keypad.
+fn make_keypad_key(
     env: &mut Environment,
     delegate: id,
     frame: CGRect,
     title: &str,
     tag: NSInteger,
     color: id,
+    selector: &'static str,
 ) -> id {
     let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; button setFrame:frame];
@@ -6926,26 +7344,27 @@ fn make_custom_limit_key(
     // The key's meaning travels as the button's tag, so one delegate method
     // handles every digit plus Delete.
     () = msg![env; button setTag:tag];
-    let sel = env.objc.lookup_selector_or_register("memoryLimitCustomKey:", &mut env.mem);
+    let sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
     () = msg![env; button addTarget:delegate
                              action:sel
                    forControlEvents:UIControlEventTouchUpInside];
     button
 }
 
-/// Builds the custom-size keypad (see [CustomLimitDialog]).
-fn make_custom_limit_dialog(
+/// Builds a keypad (see [KeypadDialog]).
+fn make_keypad_dialog(
     env: &mut Environment,
     delegate: id,
     main_view: id,
     screen_size: CGSize,
     localized: &mut LocalizedViews,
-) -> CustomLimitDialog {
+    spec: &KeypadSpec,
+) -> KeypadDialog {
     let dimmer: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; dimmer setFrame:(rect(0.0, 0.0, screen_size.width, screen_size.height))];
     let dim_color = ui_color(env, 0.0, 0.0, 0.0, 0.4);
     () = msg![env; dimmer setBackgroundColor:dim_color];
-    let cancel_sel = env.objc.lookup_selector_or_register("memoryLimitCustomCancel", &mut env.mem);
+    let cancel_sel = env.objc.lookup_selector_or_register(spec.cancel_selector, &mut env.mem);
     () = msg![env; dimmer addTarget:delegate
                              action:cancel_sel
                    forControlEvents:UIControlEventTouchUpInside];
@@ -6977,7 +7396,7 @@ fn make_custom_limit_dialog(
     let title = localized.label(
         env,
         rect(10.0, 8.0, width - 20.0, 22.0),
-        Text::RamLimiter,
+        spec.title,
         16.0,
         true,
         black,
@@ -6989,7 +7408,7 @@ fn make_custom_limit_dialog(
     let hint = localized.label(
         env,
         rect(10.0, 30.0, width - 20.0, 16.0),
-        Text::RamSizeHint,
+        spec.hint,
         11.0,
         false,
         hint_color,
@@ -7031,7 +7450,7 @@ fn make_custom_limit_dialog(
             } else {
                 key.parse::<NSInteger>().unwrap_or(0)
             };
-            let button = make_custom_limit_key(
+            let button = make_keypad_key(
                 env,
                 delegate,
                 rect(
@@ -7043,6 +7462,7 @@ fn make_custom_limit_dialog(
                 key,
                 tag,
                 blue,
+                spec.key_selector,
             );
             if backspace {
                 localized.button(button, Text::Backspace);
@@ -7069,7 +7489,7 @@ fn make_custom_limit_dialog(
         "",
         classic::Finish::BarButton,
         false,
-        "memoryLimitCustomCancel",
+        spec.cancel_selector,
     );
     localized.button(cancel, Text::Cancel);
     () = msg![env; panel addSubview:cancel];
@@ -7080,34 +7500,34 @@ fn make_custom_limit_dialog(
         "",
         classic::Finish::Selected,
         true,
-        "memoryLimitCustomConfirm",
+        spec.confirm_selector,
     );
     localized.button(set, Text::Set);
     () = msg![env; panel addSubview:set];
 
-    CustomLimitDialog {
+    KeypadDialog {
         dimmer,
         panel,
         value,
     }
 }
 
-/// Shows the keypad with `input` already in it.
-fn show_custom_limit_dialog(env: &mut Environment, dialog: &CustomLimitDialog, input: &str) {
-    set_custom_limit_dialog_text(env, dialog, input);
+/// Shows the keypad with `text` as its value line.
+fn show_keypad_dialog(env: &mut Environment, dialog: &KeypadDialog, text: &str) {
+    set_keypad_dialog_text(env, dialog, text);
     () = msg![env; (dialog.dimmer) setHidden:false];
     () = msg![env; (dialog.panel) setHidden:false];
 }
 
-/// Hides the keypad without changing the cap.
-fn hide_custom_limit_dialog(env: &mut Environment, dialog: &CustomLimitDialog) {
+/// Hides the keypad without changing the setting.
+fn hide_keypad_dialog(env: &mut Environment, dialog: &KeypadDialog) {
     () = msg![env; (dialog.dimmer) setHidden:true];
     () = msg![env; (dialog.panel) setHidden:true];
 }
 
-/// Updates the value line of the keypad to match `input`.
-fn set_custom_limit_dialog_text(env: &mut Environment, dialog: &CustomLimitDialog, input: &str) {
-    let text = ns_string::from_rust_string(env, custom_memory_limit_display(input));
+/// Updates the value line of the keypad.
+fn set_keypad_dialog_text(env: &mut Environment, dialog: &KeypadDialog, text: &str) {
+    let text = ns_string::from_rust_string(env, text.to_owned());
     () = msg![env; (dialog.value) setText:text];
     release(env, text);
 }
@@ -7636,5 +8056,20 @@ mod pop_dialog_animation_tests {
         assert!(mid_open_scale > 0.95 && mid_open_alpha > 0.85);
         assert!((mid_open_alpha + mid_close_alpha - 1.0).abs() < 1e-5);
         assert!(mid_close_scale < 0.85);
+    }
+}
+
+#[cfg(test)]
+mod date_setting_tests {
+    use super::*;
+
+    #[test]
+    fn date_keypad_shows_the_missing_digits() {
+        assert_eq!(date_input_display(""), "YYYY-MM-DD");
+        assert_eq!(date_input_display("20121"), "2012-1M-DD");
+        assert_eq!(date_input_display("20121225"), "2012-12-25");
+        let date = GuestDate::parse("20121225");
+        assert_eq!(date_label(Language::English, date), "2012-12-25");
+        assert_eq!(date_label(Language::English, None), "Default");
     }
 }

@@ -43,6 +43,47 @@ impl Default for Font {
     }
 }
 
+/// Characters that take no space and have no glyph. UIKit draws strings with
+/// WebKit, which calls them zero-width spaces:
+/// https://github.com/apple-oss-distributions/WebKit/blob/main/Source/WebCore/platform/graphics/FontCascade.h
+pub(crate) fn is_invisible_char(c: char) -> bool {
+    matches!(
+        c,
+        '\0'..='\x08'
+            | '\x0b'..='\x1f'
+            | '\x7f'..='\u{9f}'
+            | '\u{ad}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{feff}'
+            | '\u{fffc}'
+    )
+}
+
+/// The characters to draw for a line of text, from left to right. Our fonts
+/// would show a box for control characters.
+fn displayed_line(line: &str) -> std::borrow::Cow<'_, str> {
+    // This needs the zero-width joiners.
+    let shaped = arabic::shape_line_for_display(line);
+    if !shaped.contains(|c| matches!(c, '\t' | '\n') || is_invisible_char(c)) {
+        return shaped;
+    }
+    shaped
+        .chars()
+        .filter(|&c| !is_invisible_char(c))
+        .map(|c| if matches!(c, '\t' | '\n') { ' ' } else { c })
+        .collect()
+}
+
+/// The dimensions of a glyph's bitmap, if there is something to draw. Fonts
+/// with a negative size have inverted bounds.
+fn bitmap_size(bounds: rusttype::Rect<i32>) -> Option<(usize, usize)> {
+    let width = usize::try_from(bounds.max.x.checked_sub(bounds.min.x)?).ok()?;
+    let height = usize::try_from(bounds.max.y.checked_sub(bounds.min.y)?).ok()?;
+    // Much larger than any screen: the size of the font isn't sensible.
+    (width > 0 && height > 0 && width.checked_mul(height)? <= 1 << 26).then_some((width, height))
+}
+
 impl Font {
     /// Panic with a clear message if someone tries to use a phantom/default
     /// `Font` (one without an actual `rusttype::Font` loaded) — this
@@ -54,6 +95,27 @@ impl Font {
             "tried to use methods on an uninitialised Font \
              (likely a phantom-fallback host object)",
         )
+    }
+
+    /// As [displayed_line], with the characters this font has in place of
+    /// some it lacks. Helvetica had the arrowheads that are common on buttons.
+    fn displayed_line<'a>(&self, line: &'a str) -> std::borrow::Cow<'a, str> {
+        let line = displayed_line(line);
+        let replacement = |c| match c {
+            '\u{25c0}' | '\u{25c2}' => Some('\u{25c4}'),
+            '\u{25b6}' | '\u{25b8}' => Some('\u{25ba}'),
+            _ => None,
+        };
+        if !line.contains(|c| replacement(c).is_some()) {
+            return line;
+        }
+        let has_glyph = |c| self.glyph_id_for_unicode(c).0 != 0;
+        line.chars()
+            .map(|c| match replacement(c) {
+                Some(other) if !has_glyph(c) && has_glyph(other) => other,
+                _ => c,
+            })
+            .collect()
     }
 }
 
@@ -70,10 +132,32 @@ pub enum WrapMode {
 }
 
 fn scale(font_size: f32) -> Scale {
-    // iPhone OS's interpretation of font size is slightly different, reason
-    // unknown. This is not the same as the Windows pt vs Mac pt issue.
-    // This scale factor has been eyeball'd, it's not exact.
-    Scale::uniform(font_size * 1.125)
+    // A font size is the size of the em square, but rusttype's scale is the
+    // distance from the ascent to the descent. That's 2288 of the 2048 units
+    // of an em in Liberation Sans, which has the widths of Helvetica.
+    uniform_scale(font_size * (2288.0 / 2048.0))
+}
+
+/// The scale for a size, or zero (nothing is drawn) if it is so absurd that
+/// rusttype's calculations would overflow.
+fn uniform_scale(size: f32) -> Scale {
+    Scale::uniform(if size.abs() < 1e6 { size } else { 0.0 })
+}
+
+/// A position that rusttype can add the size of a glyph to without overflow.
+/// It does so as soon as a glyph gets a position.
+fn glyph_position(x: f32, y: f32) -> Point<f32> {
+    let limit = |value: f32| {
+        if value.is_nan() {
+            0.0
+        } else {
+            value.clamp(-1e8, 1e8)
+        }
+    };
+    Point {
+        x: limit(x),
+        y: limit(y),
+    }
 }
 
 /// Helper for [Font::draw], used for the `draw_glyph` callback.
@@ -222,7 +306,7 @@ impl Font {
     fn em_scale(&self, font_size: f32) -> Scale {
         let v_metrics = self.rt().v_metrics_unscaled();
         let height_per_em = (v_metrics.ascent - v_metrics.descent) / self.units_per_em() as f32;
-        Scale::uniform(font_size * height_per_em)
+        uniform_scale(font_size * height_per_em)
     }
 
     /// Returns the ascent, descent and line gap in design units.
@@ -240,7 +324,7 @@ impl Font {
 
     /// The scale used for glyph metrics. `em_metrics` follows Core Text,
     /// where a font size is a number of points per em (the `--fix-text`
-    /// behavior); otherwise the historical 1.125x fudge factor is kept so
+    /// behavior); otherwise the factor for Liberation Sans is used for all fonts, so
     /// apps that were laid out against it do not move or disappear.
     fn metrics_scale(&self, font_size: f32, em_metrics: bool) -> Scale {
         if em_metrics {
@@ -314,13 +398,9 @@ impl Font {
     /// Advance of a simple, horizontal glyph sequence in Core Text points.
     /// With `em_metrics` it measures the way Core Text does; otherwise the
     /// historical scale is used (see [Self::metrics_scale]).
-    pub(crate) fn text_advance_at_size(
-        &self,
-        font_size: f32,
-        text: &str,
-        em_metrics: bool,
-    ) -> f32 {
-        let glyphs: Vec<_> = text
+    pub(crate) fn text_advance_at_size(&self, font_size: f32, text: &str, em_metrics: bool) -> f32 {
+        let glyphs: Vec<_> = self
+            .displayed_line(text)
             .chars()
             .map(|ch| self.glyph_id_for_unicode(ch))
             .collect();
@@ -493,6 +573,12 @@ impl Font {
     pub fn sans_bold_zh() -> Font {
         Self::from_resource_file("NotoSansSC-Bold.otf")
     }
+    pub fn sans_regular_ko() -> Font {
+        Self::from_resource_file("NotoSansKR-Regular.ttf")
+    }
+    pub fn sans_bold_ko() -> Font {
+        Self::from_resource_file("NotoSansKR-Bold.ttf")
+    }
 
     pub fn ascent(&self, font_size: f32) -> f32 {
         let v_metrics = self.rt().v_metrics(scale(font_size));
@@ -519,8 +605,8 @@ impl Font {
         let mut line_x_max: f32 = 0.0;
 
         // Apply Arabic shaping/reordering so the measured width matches what
-        // will actually be drawn (see [arabic::shape_line_for_display]).
-        let line = arabic::shape_line_for_display(line);
+        // will actually be drawn (see [displayed_line]).
+        let line = self.displayed_line(line);
 
         for glyph in self
             .rt()
@@ -763,15 +849,12 @@ impl Font {
                 + layout_ascent;
 
             // Reshape/reorder Arabic text into visual order before layout.
-            let shaped_line = arabic::shape_line_for_display(line_text);
+            let shaped_line = self.displayed_line(line_text);
 
             for glyph in self.rt().layout(
                 &shaped_line,
                 scale(layout_font_size),
-                Point {
-                    x: (origin.0 + line_x_offset) * raster_scale,
-                    y: baseline,
-                },
+                glyph_position((origin.0 + line_x_offset) * raster_scale, baseline),
             ) {
                 let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
                     continue;
@@ -789,10 +872,9 @@ impl Font {
                     }
                 }
 
-                let glyph_bitmap_bounds = (
-                    glyph_bounds.width() as usize,
-                    glyph_bounds.height() as usize,
-                );
+                let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                    continue;
+                };
                 glyph_bitmap.clear();
                 glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -879,6 +961,9 @@ impl Font {
             let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
                 continue;
             };
+            let Some(tmp_glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             let rect = CGRect {
                 origin: CGPoint {
                     x: glyph_bounds.min.x as f32 / tmp_font_scale,
@@ -904,10 +989,6 @@ impl Font {
             let x_offset = (origin.0 + transformed.origin.x).round() as i32;
             let y_offset = (origin.1 + transformed.origin.y).round() as i32;
 
-            let tmp_glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
             log_dbg!("tmp_glyph_bitmap_bounds {:?}", tmp_glyph_bitmap_bounds);
             tmp_glyph_bitmap.clear();
             tmp_glyph_bitmap.resize(tmp_glyph_bitmap_bounds.0 * tmp_glyph_bitmap_bounds.1, 0.0);
@@ -990,7 +1071,7 @@ impl Font {
             let g = self
                 .glyph(*glyph_id)
                 .scaled(self.em_scale(font_size))
-                .positioned(Point { x, y: 0.0 });
+                .positioned(glyph_position(x, 0.0));
 
             let Some(glyph_bounds) = g.pixel_bounding_box() else {
                 continue;
@@ -999,10 +1080,9 @@ impl Font {
             let x_offset = glyph_bounds.min.x;
             let y_offset = (y.round() as i32) - glyph_bounds.max.y;
 
-            let glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
+            let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             glyph_bitmap.clear();
             glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -1043,10 +1123,7 @@ impl Font {
             let g = self
                 .glyph(*glyph_id)
                 .scaled(self.em_scale(font_size))
-                .positioned(Point {
-                    x: current_x,
-                    y: 0.0,
-                });
+                .positioned(glyph_position(current_x, 0.0));
 
             let Some(glyph_bounds) = g.pixel_bounding_box() else {
                 // Even if the glyph has no outline, advance the pen.
@@ -1060,10 +1137,9 @@ impl Font {
             let x_offset = glyph_bounds.min.x;
             let y_offset = (current_y.round() as i32) - glyph_bounds.max.y;
 
-            let glyph_bitmap_bounds = (
-                glyph_bounds.width() as usize,
-                glyph_bounds.height() as usize,
-            );
+            let Some(glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
+                continue;
+            };
             glyph_bitmap.clear();
             glyph_bitmap.resize(glyph_bitmap_bounds.0 * glyph_bitmap_bounds.1, 0.0);
 
@@ -1602,6 +1678,68 @@ mod tests {
     use super::*;
 
     #[test]
+    fn korean_text_has_glyphs() {
+        // From a message of Cookie Run for Kakao, with a Chinese character.
+        for font in [Font::sans_regular_ko(), Font::sans_bold_ko()] {
+            for c in "정말로 게스트 로그인을 하시겠습니까? 大 ㅋ ABC".chars() {
+                assert_ne!(font.glyph_id_for_unicode(c).0, 0, "{c}");
+            }
+        }
+    }
+
+    #[test]
+    fn arrowheads_of_buttons_are_not_boxes() {
+        for font in [Font::sans_regular(), Font::sans_bold()] {
+            let line = font.displayed_line("\u{25c0} Previous Next \u{25b6}");
+            assert!(line.chars().all(|c| font.glyph_id_for_unicode(c).0 != 0));
+        }
+        // This font has them.
+        let text = "\u{25b6}";
+        assert_eq!(Font::sans_regular_ko().displayed_line(text), text);
+    }
+
+    #[test]
+    fn fonts_of_a_size_that_makes_no_sense_draw_nothing() {
+        let font = Font::sans_regular();
+        for size in [-35.0, 0.0, 1e9, f32::NAN] {
+            let left = TextAlignment::Left;
+            font.draw(size, "Loading", (0.0, 0.0), None, left, |_| {
+                panic!("{size}")
+            });
+        }
+    }
+
+    #[test]
+    fn control_characters_are_invisible() {
+        let font = Font::sans_regular();
+        let glyphs = |text: &str| {
+            let mut glyphs = Vec::new();
+            let left = TextAlignment::Left;
+            font.draw(20.0, text, (0.0, 0.0), None, left, |glyph| {
+                glyphs.push((glyph.origin(), glyph.dimensions()));
+            });
+            glyphs
+        };
+        // Sword & Poker splits its texts at "\n", but they end with "\r\n".
+        for (text, same) in [
+            ("a village. \r", "a village. "),
+            ("\u{feff}a\u{200b}b\u{ad}\x03", "ab"),
+            ("a\tb", "a b"),
+        ] {
+            assert_eq!(glyphs(text), glyphs(same));
+            assert_eq!(
+                font.calculate_text_size(20.0, text, None),
+                font.calculate_text_size(20.0, same, None)
+            );
+            assert_eq!(
+                font.text_advance_at_size(20.0, text, true),
+                font.text_advance_at_size(20.0, same, true)
+            );
+        }
+        assert_eq!(glyphs("\r"), []);
+    }
+
+    #[test]
     fn invalid_glyph_metrics_use_notdef() {
         let font = Font::sans_regular();
         let count = font.glyph_count();
@@ -1706,8 +1844,8 @@ mod tests {
         assert_eq!(positions[0], 0.0);
         assert!(kerning < 0.0);
         assert!((positions[1] - (first_advance + kerning)).abs() < 0.001);
-        // The legacy metric uses the historical 1.125x scale instead.
-        assert!((legacy_positions[1] - positions[1]).abs() > 0.001);
+        // Text without these metrics has Helvetica's em too.
+        assert!((legacy_positions[1] - positions[1]).abs() < 0.01);
     }
 }
 

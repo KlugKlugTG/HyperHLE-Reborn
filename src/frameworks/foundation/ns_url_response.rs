@@ -13,7 +13,8 @@
 use crate::frameworks::foundation::ns_string::{from_rust_string, to_rust_string};
 use crate::frameworks::foundation::NSInteger;
 use crate::objc::{
-    id, msg, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_super, nil, objc_classes, release, retain,
+    ClassExports, HostObject, NSZonePtr,
 };
 
 /// Host object for NSURLResponse
@@ -33,17 +34,13 @@ impl HostObject for NSURLResponseHostObject {}
 /// Host object for NSHTTPURLResponse (extends NSURLResponse)
 #[derive(Default)]
 struct NSHTTPURLResponseHostObject {
-    /// Base response fields
-    url: id,
-    mime_type: id,
-    expected_content_length: i64,
-    text_encoding_name: id,
+    superclass: NSURLResponseHostObject,
     /// HTTP status code
     status_code: NSInteger,
     /// HTTP header fields (NSDictionary*, retained)
     all_header_fields: id,
 }
-impl HostObject for NSHTTPURLResponseHostObject {}
+impl_HostObject_with_superclass!(NSHTTPURLResponseHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -109,10 +106,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host = Box::new(NSHTTPURLResponseHostObject {
-        url: nil,
-        mime_type: nil,
-        expected_content_length: -1,
-        text_encoding_name: nil,
+        superclass: NSURLResponseHostObject {
+            url: nil,
+            mime_type: nil,
+            expected_content_length: -1,
+            text_encoding_name: nil,
+        },
         status_code: 0,
         all_header_fields: nil,
     });
@@ -162,10 +161,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
 
     let host = env.objc.borrow_mut::<NSHTTPURLResponseHostObject>(this);
-    host.url = url;
-    host.mime_type = mime_type;
-    host.expected_content_length = content_length;
-    host.text_encoding_name = nil;
+    host.superclass.url = url;
+    host.superclass.mime_type = mime_type;
+    host.superclass.expected_content_length = content_length;
     host.status_code = status_code;
     host.all_header_fields = header_fields;
     this
@@ -203,33 +201,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
-- (id)URL {
-    env.objc.borrow::<NSHTTPURLResponseHostObject>(this).url
-}
-
-- (id)MIMEType {
-    env.objc.borrow::<NSHTTPURLResponseHostObject>(this).mime_type
-}
-
-- (i64)expectedContentLength {
-    env.objc.borrow::<NSHTTPURLResponseHostObject>(this).expected_content_length
-}
-
-- (id)textEncodingName {
-    env.objc.borrow::<NSHTTPURLResponseHostObject>(this).text_encoding_name
-}
-
 - (())dealloc {
-    let host = env.objc.borrow::<NSHTTPURLResponseHostObject>(this);
-    let url = host.url;
-    let mime = host.mime_type;
-    let enc = host.text_encoding_name;
-    let headers = host.all_header_fields;
-    release(env, url);
-    release(env, mime);
-    release(env, enc);
+    let headers = env.objc.borrow::<NSHTTPURLResponseHostObject>(this).all_header_fields;
     release(env, headers);
-    env.objc.dealloc_object(this, &mut env.mem);
+    msg_super![env; this dealloc]
 }
 
 @end

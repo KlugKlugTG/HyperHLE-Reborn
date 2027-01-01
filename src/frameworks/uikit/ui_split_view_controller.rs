@@ -5,15 +5,19 @@
  */
 //! `UISplitViewController`.
 
-use crate::objc::{id, nil, objc_classes, ClassExports, HostObject, NSZonePtr};
+use crate::objc::{
+    id, impl_HostObject_with_superclass, msg_super, nil, objc_classes, release, retain, ClassExports,
+    NSZonePtr,
+};
 
 // Структура для хранения состояния нашего контроллера
 #[derive(Default)]
 struct UISplitViewControllerHostObject {
+    superclass: super::ui_view_controller::UIViewControllerHostObject,
     view_controllers: id,
     delegate: id,
 }
-impl HostObject for UISplitViewControllerHostObject {}
+impl_HostObject_with_superclass!(UISplitViewControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -24,10 +28,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // Переопределяем аллокацию, чтобы привязать наш HostObject с состоянием
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(UISplitViewControllerHostObject {
-        view_controllers: nil,
-        delegate: nil,
-    });
+    let host_object = Box::<UISplitViewControllerHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
@@ -38,9 +39,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setViewControllers:(id)view_controllers {
-    // В реальном iOS тут был бы retain старого и release нового массива,
-    // но в рамках эмуляции пока достаточно просто сохранить ссылку.
-    env.objc.borrow_mut::<UISplitViewControllerHostObject>(this).view_controllers = view_controllers;
+    retain(env, view_controllers);
+    let host_object = env.objc.borrow_mut::<UISplitViewControllerHostObject>(this);
+    let old = std::mem::replace(&mut host_object.view_controllers, view_controllers);
+    release(env, old);
+}
+
+- (())dealloc {
+    let view_controllers =
+        env.objc.borrow::<UISplitViewControllerHostObject>(this).view_controllers;
+    release(env, view_controllers);
+    msg_super![env; this dealloc]
 }
 
 - (id)delegate {

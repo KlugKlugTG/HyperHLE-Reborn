@@ -8,6 +8,7 @@
 //! `MFMessageComposeViewControllerDelegate`.
 
 use crate::frameworks::foundation::ns_string;
+use crate::frameworks::uikit::ui_view_controller::ui_navigation_controller::UINavigationControllerHostObject;
 use crate::objc::{
     id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
 };
@@ -37,6 +38,7 @@ pub const MF_MESSAGE_COMPOSE_RESULT_FAILED: MFMessageComposeResult = 2;
 
 #[derive(Default)]
 struct MFMailComposeViewControllerHostObject {
+    superclass: UINavigationControllerHostObject,
     mail_compose_delegate: id,
     subject: id,
     to_recipients: id,
@@ -47,7 +49,7 @@ struct MFMailComposeViewControllerHostObject {
     /// NSArray* of NSDictionary* — preferred sending account (iOS 11+)
     preferred_send_account: id,
 }
-impl HostObject for MFMailComposeViewControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(MFMailComposeViewControllerHostObject);
 
 // =========================================================================
 // MARK: - MFMessageComposeViewController host object
@@ -55,6 +57,7 @@ impl HostObject for MFMailComposeViewControllerHostObject {}
 
 #[derive(Default)]
 struct MFMessageComposeViewControllerHostObject {
+    superclass: UINavigationControllerHostObject,
     message_compose_delegate: id,
     /// NSArray* of NSString* recipients (phone numbers / email addresses)
     recipients: id,
@@ -65,7 +68,7 @@ struct MFMessageComposeViewControllerHostObject {
     /// Whether to disable user body editing (iOS 7+)
     disables_user_attachments: bool,
 }
-impl HostObject for MFMessageComposeViewControllerHostObject {}
+crate::objc::impl_HostObject_with_superclass!(MFMessageComposeViewControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -84,6 +87,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(MFMailComposeViewControllerHostObject {
+        superclass: Default::default(),
         mail_compose_delegate: nil,
         subject: nil,
         to_recipients: nil,
@@ -116,7 +120,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, bcc);
     release(env, body);
     release(env, psa);
-    env.objc.dealloc_object(this, &mut env.mem)
+    crate::objc::msg_super![env; this dealloc]
 }
 
 // MARK: Delegate
@@ -306,6 +310,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(MFMessageComposeViewControllerHostObject {
+        superclass: Default::default(),
         message_compose_delegate: nil,
         recipients: nil,
         body: nil,
@@ -329,7 +334,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, recipients);
     release(env, body);
     release(env, subject);
-    env.objc.dealloc_object(this, &mut env.mem)
+    crate::objc::msg_super![env; this dealloc]
 }
 
 // MARK: Delegate

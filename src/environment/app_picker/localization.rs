@@ -9,7 +9,7 @@ use super::{id, msg, new_label, ns_string, CGFloat, CGRect, Environment, UIContr
 use crate::frameworks::uikit::ui_font::is_arabic_char;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum Language {
+pub(crate) enum Language {
     #[default]
     English,
     Arabic,
@@ -190,7 +190,7 @@ pub(super) fn prepare_arabic_fonts(_env: &mut Environment) -> bool {
 macro_rules! english {
     ($($key:ident = $value:literal,)+) => {
         #[derive(Clone, Copy, Debug)]
-        pub(super) enum Text { $($key),+ }
+        pub(crate) enum Text { $($key),+ }
 
         impl Text {
             #[cfg(test)]
@@ -222,7 +222,20 @@ include!("strings/ar.rs");
 include!("strings/european.rs");
 
 impl Language {
-    pub(super) fn text(self, key: Text) -> &'static str {
+    /// The ISO 639-1 code.
+    pub(crate) fn code(self) -> &'static str {
+        LanguagePreference::ALL
+            .into_iter()
+            .find(|preference| *preference != LanguagePreference::Auto && preference.resolve(Self::English) == self)
+            .unwrap_or_default()
+            .saved()
+    }
+
+    pub(crate) fn from_code(code: &str) -> Self {
+        LanguagePreference::from_saved(code).resolve(Self::English)
+    }
+
+    pub(crate) fn text(self, key: Text) -> &'static str {
         // The interface language row uses the same translated name as
         // Language, without the old bilingual "Language / Arabic" label.
         let key = match key {
@@ -253,7 +266,7 @@ impl Language {
     }
 
     /// Inserts values at successive `{}` markers in a localized template.
-    pub(super) fn format(self, key: Text, values: &[&str]) -> String {
+    pub(crate) fn format(self, key: Text, values: &[&str]) -> String {
         let mut parts = self.text(key).split("{}");
         let mut text = parts.next().unwrap().to_owned();
         for (value, suffix) in values.iter().zip(parts) {

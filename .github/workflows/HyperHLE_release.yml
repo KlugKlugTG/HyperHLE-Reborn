@@ -21,6 +21,9 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # The achievement server that builds use. Not a secret. A variable of the
+  # repository can replace it: see achievement-server/docs/deployment.md.
+  HYPERHLE_ACHIEVEMENT_SERVER: ${{ vars.HYPERHLE_ACHIEVEMENT_SERVER || 'https://hyperhle-achievement.j92580498.workers.dev' }}
   # A [release] commit on trunk requests the same release as a manual dispatch.
   FORCE_HYPERHLE_RELEASE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.publish_hyperhle_release) || (github.event_name == 'push' && github.ref == 'refs/heads/trunk' && startsWith(github.event.head_commit.message, '[release] '))) && 'true' || '' }}
 
@@ -47,8 +50,12 @@ jobs:
             runner: macos-15-intel
             arch: x86_64
             artifact: HyperHLE_macOS_x86_64
+          # Built on an Intel runner as well: the SDK contains both
+          # architectures, and jobs for the Apple Silicon runners are often
+          # cancelled after 15 minutes because none was free.
+          # https://developer.apple.com/documentation/apple-silicon/building-a-universal-macos-binary
           - target: aarch64-apple-darwin
-            runner: macos-15
+            runner: macos-15-intel
             arch: arm64
             artifact: HyperHLE_macOS_AArch64
     runs-on: ${{ matrix.runner }}
@@ -220,8 +227,10 @@ jobs:
   # The full test suite, TestApp included. Its own job so it runs alongside the
   # release builds instead of before them on the same runner.
   test-macos:
-    runs-on: macos-15
-    timeout-minutes: 90
+    # LLVM 12 and the test executable are x86_64, so this is the native runner
+    # for them. It is also easier to get than an Apple Silicon one.
+    runs-on: macos-15-intel
+    timeout-minutes: 120
     env:
       # The C/C++ libraries (dynarmic, SDL2, OpenAL Soft, libxml2) live in path
       # crates, which rust-cache does not keep, so CMake rebuilt them from
@@ -347,10 +356,8 @@ jobs:
           key: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-${{ github.run_id }}
           restore-keys: incremental-test-macos-${{ steps.toolchain.outputs.rustc }}-
 
-      # LLVM 12 and the test executable both need Rosetta on Apple Silicon.
       - name: Prepare x86_64 test tools
         run: |
-          arch -x86_64 /usr/bin/true
           rustup target add x86_64-apple-darwin
 
       - name: Test
@@ -1093,7 +1100,7 @@ jobs:
           tag_name: ${{ needs.check-hyperhle-release.outputs.version }}
           # Tag the commit that was built, not whatever trunk points at by now.
           target_commitish: ${{ github.sha }}
-          name: HyperHLE ${{ needs.check-hyperhle-release.outputs.version }}
+          name: HyperHLE-Reborn ${{ needs.check-hyperhle-release.outputs.version }}
           body_path: release/RELEASE_NOTES.md
           files: |
             release/HyperHLE_*.zip

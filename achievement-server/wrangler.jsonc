@@ -1,0 +1,44 @@
+// The server. docs/deployment.md explains how to publish it, step by step.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hyperhle-achievement",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // HyperHLE reaches it at https://hyperhle-achievement.….workers.dev
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hyperhle-achievement",
+      // From "npx wrangler d1 create hyperhle-achievement". Not a secret.
+      "database_id": "cf4e888d-fa05-4501-841a-48485d007de0",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "IMAGES_DB",
+      "database_name": "hyperhle-images",
+      "database_id": "305e79a7-8f0a-4438-842d-a450ed0f80d2",
+      "migrations_dir": "image-migrations"
+    }
+  ],
+  // Photos can also be in R2. Cloudflare wants a payment method for it, and
+  // charges for what goes beyond the free part: see docs/costs.md first.
+  // "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyperhle-images" }],
+  "vars": {
+    // Account numbers at GitHub, from https://api.github.com/users/NAME
+    // Without an owner, the administrators do what they can do, and nobody
+    // makes other administrators or moderators.
+    "OWNER_GITHUB_ID": "",
+    "ADMIN_GITHUB_IDS": "236117407",
+    // The same for accounts without GitHub: their permanent numbers here,
+    // never names. Nekono.
+    "ADMIN_ACCOUNT_IDS": "6a553ad2-e7b8-440d-b2cf-18780dd71104",
+    "GITHUB_CLIENT_ID": "Ov23li1EPdT6gLFoWCSt",
+    // "name/repository", a private one.
+    "BACKUP_REPOSITORY": ""
+  }
+}

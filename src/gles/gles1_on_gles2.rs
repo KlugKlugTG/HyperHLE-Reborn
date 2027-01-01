@@ -15,12 +15,29 @@ use super::gles11_raw as es1;
 use super::gles2_raw as gl;
 use super::gles2_raw::types::*;
 use super::gles_generic::{GLchar, GLES};
-use super::util::{fixed_to_float, float_to_fixed, try_decode_pvrtc};
+use super::util::{
+    draw_tex_coordinates, draw_tex_rectangle, fixed_to_float, float_to_fixed, try_decode_pvrtc,
+};
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::{CStr, CString};
 use std::marker::PhantomData;
+use std::sync::Mutex;
+
+/// Capabilities that OpenGL ES 2.0 doesn't know. Passing them on would leave an
+/// error for the app's next `glGetError()`.
+const UNSUPPORTED_CAPS: [GLenum; 5] = [
+    es1::POINT_SMOOTH,
+    es1::LINE_SMOOTH,
+    es1::MULTISAMPLE,
+    es1::SAMPLE_ALPHA_TO_ONE,
+    es1::RESCALE_NORMAL,
+];
+
+// https://registry.khronos.org/OpenGL/extensions/OES/OES_point_sprite.txt
+const POINT_SPRITE_OES: GLenum = 0x8861;
+const COORD_REPLACE_OES: GLenum = 0x8862;
 
 const ATTR_POSITION: GLuint = 0;
 const ATTR_COLOR: GLuint = 1;
@@ -177,13 +194,15 @@ struct TranslatorState {
     clip_plane_enabled: [bool; 6],
     point_distance_attenuation: [GLfloat; 3],
     point_fade_threshold: GLfloat,
-    texture_crop_rect: [GLint; 4],
+    point_sprite_enabled: bool,
+    coord_replace: [bool; MAX_TEXTURE_UNITS],
     viewport: [GLint; 4],
-    program: Option<GLuint>,
+    program: Option<Program>,
     program_creation_failed: bool,
     logic_op_enabled: bool,
     logic_op: GLenum,
     gles3: bool,
+    share_group: u32,
 }
 
 impl TranslatorState {
@@ -257,13 +276,15 @@ impl TranslatorState {
             clip_plane_enabled: [false; 6],
             point_distance_attenuation: [1.0, 0.0, 0.0],
             point_fade_threshold: 1.0,
-            texture_crop_rect: [0, 0, 0, 0],
+            point_sprite_enabled: false,
+            coord_replace: [false; MAX_TEXTURE_UNITS],
             viewport: [0, 0, 0, 0],
             program: None,
             program_creation_failed: false,
             logic_op_enabled: false,
             logic_op: es1::COPY,
             gles3: false,
+            share_group: 0,
         }
     }
 
@@ -313,13 +334,16 @@ pub struct GLES1OnGLES2Context {
 impl GLES1OnGLES2Context {
     pub fn new_with_gl_version(window: &mut Window, version: GLVersion) -> Result<Self, String> {
         let gles3 = matches!(version, GLVersion::GLES30);
+        let gl_ctx = window.create_gl_context(version)?;
+        let share_group = gl_ctx.share_group();
         Ok(Self {
-            gl_ctx: window.create_gl_context(version)?,
+            gl_ctx,
             is_loaded: false,
             proc_addresses: ProcAddresses::default(),
             gles3,
             state: TranslatorState {
                 gles3,
+                share_group,
                 ..TranslatorState::new()
             },
         })
@@ -376,6 +400,14 @@ impl GLESContext for GLES1OnGLES2Context {
 pub struct GLES1OnGLES2<'a> {
     state: &'a mut TranslatorState,
     _gl_lifetime: PhantomData<&'a ()>,
+}
+
+/// A buffer of our own in the app's context.
+unsafe fn gen_private_vbo() -> GLuint {
+    super::util::gen_private_name(
+        |n, names| unsafe { gl::GenBuffers(n, names) },
+        |n, names| unsafe { gl::DeleteBuffers(n, names) },
+    )
 }
 
 fn multiply(a: &[GLfloat; 16], b: &[GLfloat; 16]) -> [GLfloat; 16] {
@@ -491,7 +523,7 @@ fn frustum(
 
 fn translate_fixed_function_shader(source: &str, kind: GLenum, gles3: bool) -> String {
     if !gles3 {
-        return source.to_owned();
+        return source.replace("//OUTPUT\n", "");
     }
 
     let mut translated = source.replacen("#version 100", "#version 300 es", 1);
@@ -501,13 +533,8 @@ fn translate_fixed_function_shader(source: &str, kind: GLenum, gles3: bool) -> S
     } else {
         translated = translated.replace("varying ", "in ");
         translated = translated.replace("texture2D(", "texture(");
-        translated = translated.replace("texture2DProj(", "textureProj(");
         translated = translated.replace("gl_FragColor", "frag_color");
-        translated = translated.replacen(
-            "precision mediump float;",
-            "precision mediump float;\nout vec4 frag_color;",
-            1,
-        );
+        translated = translated.replacen("//OUTPUT", "out vec4 frag_color;", 1);
     }
     translated
 }
@@ -543,12 +570,161 @@ fn compile_shader(kind: GLenum, source: &str, gles3: bool) -> Result<GLuint, Str
     }
 }
 
-fn create_program(gles3: bool) -> Result<GLuint, String> {
+macro_rules! uniform_locations {
+    ($($name:ident,)*) => {
+        /// Looking these up by name for each draw call is slow.
+        #[derive(Clone, Copy)]
+        struct UniformLocations {
+            $($name: GLint,)*
+        }
+        impl UniformLocations {
+            unsafe fn new(program: GLuint) -> Self {
+                Self {
+                    $($name: gl::GetUniformLocation(
+                        program,
+                        concat!(stringify!($name), "\0").as_ptr().cast(),
+                    ),)*
+                }
+            }
+        }
+    };
+}
+uniform_locations! {
+    u_mvp,
+    u_modelview,
+    u_projection,
+    u_texture_matrix,
+    u_color,
+    u_point_size,
+    u_point_size_array_enabled,
+    u_palette_matrices,
+    u_matrix_palette_units,
+    u_lighting_enabled,
+    u_light_enabled,
+    u_light_ambient,
+    u_light_diffuse,
+    u_light_specular,
+    u_light_position,
+    u_light_spot_direction,
+    u_light_spot_cutoff,
+    u_light_spot_exponent,
+    u_light_constant_attenuation,
+    u_light_linear_attenuation,
+    u_light_quadratic_attenuation,
+    u_color_material_enabled,
+    u_normalize_enabled,
+    u_light_model_local_viewer,
+    u_material_ambient,
+    u_material_diffuse,
+    u_material_specular,
+    u_material_shininess,
+    u_model_ambient,
+    u_material_emission,
+    u_clip_planes,
+    u_clip_enabled,
+    u_point_distance_attenuation,
+    u_tex0,
+    u_tex1,
+    u_tex2,
+    u_tex3,
+    u_env_color,
+    u_tex_enabled,
+    u_tex_mode,
+    u_tex_format,
+    u_coord_replace,
+    u_combine_rgb,
+    u_combine_alpha,
+    u_src_rgb,
+    u_src_alpha,
+    u_operand_rgb,
+    u_operand_alpha,
+    u_rgb_scale,
+    u_alpha_scale,
+    u_alpha_test_enabled,
+    u_alpha_func,
+    u_alpha_ref,
+    u_fog_enabled,
+    u_fog_color,
+    u_fog_density,
+    u_fog_start,
+    u_fog_end,
+    u_fog_mode,
+    u_clipping,
+    u_logic_op_enabled,
+    u_logic_op,
+}
+
+#[derive(Clone, Copy)]
+struct Program {
+    id: GLuint,
+    uniforms: UniformLocations,
+}
+
+/// What the fixed-function pipeline has to know about a texture.
+#[derive(Clone, Copy, Default)]
+struct TextureInfo {
+    /// Size of the image at level 0, if there is one.
+    size: Option<(GLsizei, GLsizei)>,
+    /// `u_tex_format` in the shader
+    format: GLint,
+    generate_mipmap: bool,
+    crop_rect: [GLint; 4],
+}
+
+/// The key is the share group ([GLContext::share_group]) and the name.
+static TEXTURES: Mutex<BTreeMap<(u32, GLuint), TextureInfo>> = Mutex::new(BTreeMap::new());
+
+/// `u_tex_format` in the shader for an `internalformat`
+/// Whether a parameter takes an enumerant or a boolean. The fixed-point calls
+/// take those unscaled (OpenGL ES 1.1.12 specification, section 2.3).
+fn is_enum_parameter(pname: GLenum) -> bool {
+    matches!(
+        pname,
+        es1::TEXTURE_MIN_FILTER
+            | es1::TEXTURE_MAG_FILTER
+            | es1::TEXTURE_WRAP_S
+            | es1::TEXTURE_WRAP_T
+            | es1::GENERATE_MIPMAP
+            | es1::TEXTURE_ENV_MODE
+            | es1::COMBINE_RGB
+            | es1::COMBINE_ALPHA
+            | es1::SRC0_RGB..=es1::SRC2_RGB
+            | es1::SRC0_ALPHA..=es1::SRC2_ALPHA
+            | es1::OPERAND0_RGB..=es1::OPERAND2_RGB
+            | es1::OPERAND0_ALPHA..=es1::OPERAND2_ALPHA
+            | COORD_REPLACE_OES
+            | es1::FOG_MODE
+            | es1::LIGHT_MODEL_TWO_SIDE
+    )
+}
+
+fn fixed_parameter(pname: GLenum, param: GLfixed) -> GLfloat {
+    if is_enum_parameter(pname) {
+        param as GLfloat
+    } else {
+        fixed_to_float(param)
+    }
+}
+
+fn texture_format(internal_format: GLenum) -> GLint {
+    match internal_format {
+        es1::ALPHA => 1,
+        es1::RGB
+        | es1::LUMINANCE
+        | es1::COMPRESSED_RGB_PVRTC_4BPPV1_IMG
+        | es1::COMPRESSED_RGB_PVRTC_2BPPV1_IMG
+        | ETC1_RGB8_OES => 2,
+        _ => 0,
+    }
+}
+const ETC1_RGB8_OES: GLenum = 0x8D64;
+
+fn create_program(gles3: bool) -> Result<Program, String> {
     let vertex = compile_shader(
         gl::VERTEX_SHADER,
         r#"#version 100
-precision mediump float;
-precision mediump int;
+precision highp float;
+precision highp int;
 attribute vec4 a_position;
 attribute vec4 a_color;
 attribute vec3 a_normal;
@@ -562,10 +738,7 @@ attribute float a_point_size;
 uniform mat4 u_mvp;
 uniform mat4 u_modelview;
 uniform mat4 u_projection;
-uniform mat4 u_texture_matrix0;
-uniform mat4 u_texture_matrix1;
-uniform mat4 u_texture_matrix2;
-uniform mat4 u_texture_matrix3;
+uniform mat4 u_texture_matrix[4];
 uniform vec4 u_color;
 uniform float u_point_size;
 uniform int u_point_size_array_enabled;
@@ -586,7 +759,6 @@ uniform float u_light_quadratic_attenuation[8];
 uniform int u_color_material_enabled;
 uniform int u_normalize_enabled;
 uniform int u_light_model_local_viewer;
-uniform int u_light_model_two_side;
 uniform vec4 u_material_ambient;
 uniform vec4 u_material_diffuse;
 uniform vec4 u_material_specular;
@@ -596,7 +768,6 @@ uniform vec4 u_material_emission;
 uniform vec4 u_clip_planes[6];
 uniform int u_clip_enabled[6];
 uniform vec3 u_point_distance_attenuation;
-uniform float u_point_fade_threshold;
 varying vec4 v_color;
 varying vec2 v_tex0;
 varying vec2 v_tex1;
@@ -605,16 +776,26 @@ varying vec2 v_tex3;
 varying float v_fog_coord;
 varying vec4 v_clip_distances0;
 varying vec2 v_clip_distances1;
+vec2 texture_coordinate(mat4 matrix, vec4 coordinate) {
+    vec4 result = matrix * coordinate;
+    return result.w == 0.0 ? result.xy : result.xy / result.w;
+}
+float clip_distance(int enabled, vec4 plane, vec4 eye_position) {
+    return enabled != 0 ? dot(plane, eye_position) : 1.0;
+}
 void main() {
     vec4 transformed_position = a_position;
+    vec4 blended_normal = vec4(a_normal, 0.0);
     if (u_matrix_palette_units != 0) {
         transformed_position = vec4(0.0);
+        blended_normal = vec4(0.0);
         for (int i = 0; i < 4; i++) {
             if (i >= u_matrix_palette_units) break;
             int matrix_index = int(a_matrix_index[i]);
             matrix_index = matrix_index < 0 ? 0 : matrix_index;
             matrix_index = matrix_index > 8 ? 8 : matrix_index;
             transformed_position += a_weight[i] * (u_palette_matrices[matrix_index] * a_position);
+            blended_normal += a_weight[i] * (u_palette_matrices[matrix_index] * vec4(a_normal, 0.0));
         }
     }
     vec4 eye_position;
@@ -628,7 +809,9 @@ void main() {
     float point_distance = length(eye_position.xyz);
     float point_attenuation = sqrt(max(u_point_distance_attenuation.x + u_point_distance_attenuation.y * point_distance + u_point_distance_attenuation.z * point_distance * point_distance, 0.0001));
     gl_PointSize = (u_point_size_array_enabled != 0 ? a_point_size : u_point_size) / point_attenuation;
-    vec3 transformed_normal = (u_modelview * vec4(a_normal, 0.0)).xyz;
+    vec3 transformed_normal = u_matrix_palette_units != 0
+        ? blended_normal.xyz
+        : (u_modelview * blended_normal).xyz;
     if (u_normalize_enabled != 0) transformed_normal = normalize(transformed_normal);
     vec4 base_color = a_color * u_color;
     if (u_lighting_enabled != 0) {
@@ -641,29 +824,45 @@ void main() {
         for (int i = 0; i < 8; i++) {
             if (u_light_enabled[i] == 0) continue;
             vec3 light_direction = u_light_position[i].w == 0.0 ? normalize(u_light_position[i].xyz) : normalize(u_light_position[i].xyz - eye_position.xyz);
-            float distance_to_light = u_light_position[i].w == 0.0 ? 1.0 : length(u_light_position[i].xyz - eye_position.xyz);
-            float attenuation = 1.0 / max(u_light_constant_attenuation[i] + u_light_linear_attenuation[i] * distance_to_light + u_light_quadratic_attenuation[i] * distance_to_light * distance_to_light, 0.0001);
+            // Attenuation is only for lights with a position.
+            float attenuation = 1.0;
+            if (u_light_position[i].w != 0.0) {
+                float distance_to_light = length(u_light_position[i].xyz - eye_position.xyz);
+                attenuation = 1.0 / max(u_light_constant_attenuation[i] + u_light_linear_attenuation[i] * distance_to_light + u_light_quadratic_attenuation[i] * distance_to_light * distance_to_light, 0.0001);
+            }
             float spot_factor = 1.0;
             if (u_light_position[i].w != 0.0 && u_light_spot_cutoff[i] < 180.0) {
                 float spot_cos = dot(normalize(u_light_spot_direction[i]), normalize(eye_position.xyz - u_light_position[i].xyz));
-                spot_factor = spot_cos < cos(radians(u_light_spot_cutoff[i])) ? 0.0 : pow(max(spot_cos, 0.0), u_light_spot_exponent[i]);
+                spot_factor = spot_cos < cos(radians(u_light_spot_cutoff[i])) ? 0.0 : (u_light_spot_exponent[i] == 0.0 ? 1.0 : pow(max(spot_cos, 0.0), u_light_spot_exponent[i]));
             }
-            float diffuse_factor = max(dot(normalize(transformed_normal), light_direction), 0.0) * attenuation * spot_factor;
-            vec3 half_vector = normalize(light_direction + view_direction);
-            float specular_factor = pow(max(dot(normalize(transformed_normal), half_vector), 0.0), u_material_shininess);
-            lit_rgb += u_light_ambient[i].rgb * material_ambient.rgb + u_light_diffuse[i].rgb * material_diffuse.rgb * diffuse_factor + u_light_specular[i].rgb * u_material_specular.rgb * specular_factor * attenuation * spot_factor;
+            attenuation *= spot_factor;
+            float diffuse_factor = max(dot(transformed_normal, light_direction), 0.0);
+            // pow(0.0, 0.0) is undefined in GLSL, but 1 for a light.
+            float specular_factor = 0.0;
+            if (diffuse_factor > 0.0) {
+                float highlight = max(dot(transformed_normal, normalize(light_direction + view_direction)), 0.0);
+                specular_factor = u_material_shininess == 0.0 ? 1.0 : pow(highlight, u_material_shininess);
+            }
+            lit_rgb += attenuation * (u_light_ambient[i].rgb * material_ambient.rgb + u_light_diffuse[i].rgb * material_diffuse.rgb * diffuse_factor + u_light_specular[i].rgb * u_material_specular.rgb * specular_factor);
         }
         v_color = vec4(lit_rgb, material_diffuse.a);
     } else {
         v_color = base_color;
     }
-    v_tex0 = (u_texture_matrix0 * a_tex0).xy;
-    v_tex1 = (u_texture_matrix1 * a_tex1).xy;
-    v_tex2 = (u_texture_matrix2 * a_tex2).xy;
-    v_tex3 = (u_texture_matrix3 * a_tex3).xy;
+    v_color = clamp(v_color, 0.0, 1.0);
+    v_tex0 = texture_coordinate(u_texture_matrix[0], a_tex0);
+    v_tex1 = texture_coordinate(u_texture_matrix[1], a_tex1);
+    v_tex2 = texture_coordinate(u_texture_matrix[2], a_tex2);
+    v_tex3 = texture_coordinate(u_texture_matrix[3], a_tex3);
     v_fog_coord = abs(eye_position.z);
-    v_clip_distances0 = vec4(dot(u_clip_planes[0], eye_position), dot(u_clip_planes[1], eye_position), dot(u_clip_planes[2], eye_position), dot(u_clip_planes[3], eye_position));
-    v_clip_distances1 = vec2(dot(u_clip_planes[4], eye_position), dot(u_clip_planes[5], eye_position));
+    v_clip_distances0 = vec4(
+        clip_distance(u_clip_enabled[0], u_clip_planes[0], eye_position),
+        clip_distance(u_clip_enabled[1], u_clip_planes[1], eye_position),
+        clip_distance(u_clip_enabled[2], u_clip_planes[2], eye_position),
+        clip_distance(u_clip_enabled[3], u_clip_planes[3], eye_position));
+    v_clip_distances1 = vec2(
+        clip_distance(u_clip_enabled[4], u_clip_planes[4], eye_position),
+        clip_distance(u_clip_enabled[5], u_clip_planes[5], eye_position));
 }
 "#,
         gles3,
@@ -671,8 +870,14 @@ void main() {
     let fragment = compile_shader(
         gl::FRAGMENT_SHADER,
         r#"#version 100
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+precision highp int;
+#else
 precision mediump float;
 precision mediump int;
+#endif
+//OUTPUT
 varying vec4 v_color;
 varying vec2 v_tex0;
 varying vec2 v_tex1;
@@ -685,50 +890,20 @@ uniform sampler2D u_tex0;
 uniform sampler2D u_tex1;
 uniform sampler2D u_tex2;
 uniform sampler2D u_tex3;
-uniform vec4 u_env_color0;
-uniform vec4 u_env_color1;
-uniform vec4 u_env_color2;
-uniform vec4 u_env_color3;
-uniform int u_tex_enabled0;
-uniform int u_tex_enabled1;
-uniform int u_tex_enabled2;
-uniform int u_tex_enabled3;
-uniform int u_tex_mode0;
-uniform int u_tex_mode1;
-uniform int u_tex_mode2;
-uniform int u_tex_mode3;
-uniform int u_combine_rgb0;
-uniform int u_combine_rgb1;
-uniform int u_combine_rgb2;
-uniform int u_combine_rgb3;
-uniform int u_combine_alpha0;
-uniform int u_combine_alpha1;
-uniform int u_combine_alpha2;
-uniform int u_combine_alpha3;
-uniform int u_src_rgb0[3];
-uniform int u_src_rgb1[3];
-uniform int u_src_rgb2[3];
-uniform int u_src_rgb3[3];
-uniform int u_src_alpha0[3];
-uniform int u_src_alpha1[3];
-uniform int u_src_alpha2[3];
-uniform int u_src_alpha3[3];
-uniform int u_operand_rgb0[3];
-uniform int u_operand_rgb1[3];
-uniform int u_operand_rgb2[3];
-uniform int u_operand_rgb3[3];
-uniform int u_operand_alpha0[3];
-uniform int u_operand_alpha1[3];
-uniform int u_operand_alpha2[3];
-uniform int u_operand_alpha3[3];
-uniform float u_rgb_scale0;
-uniform float u_rgb_scale1;
-uniform float u_rgb_scale2;
-uniform float u_rgb_scale3;
-uniform float u_alpha_scale0;
-uniform float u_alpha_scale1;
-uniform float u_alpha_scale2;
-uniform float u_alpha_scale3;
+uniform vec4 u_env_color[4];
+uniform int u_tex_enabled[4];
+uniform int u_tex_mode[4];
+// 0: RGBA, 1: only alpha, 2: only colors
+uniform int u_tex_format[4];
+uniform int u_coord_replace[4];
+uniform int u_combine_rgb[4];
+uniform int u_combine_alpha[4];
+uniform ivec3 u_src_rgb[4];
+uniform ivec3 u_src_alpha[4];
+uniform ivec3 u_operand_rgb[4];
+uniform ivec3 u_operand_alpha[4];
+uniform float u_rgb_scale[4];
+uniform float u_alpha_scale[4];
 uniform int u_alpha_test_enabled;
 uniform int u_alpha_func;
 uniform float u_alpha_ref;
@@ -738,12 +913,12 @@ uniform float u_fog_density;
 uniform float u_fog_start;
 uniform float u_fog_end;
 uniform int u_fog_mode;
-uniform int u_clip_enabled[6];
+uniform int u_clipping;
 uniform int u_logic_op_enabled;
 uniform int u_logic_op;
-vec4 combine_source(int source, vec4 previous, vec4 texel, vec4 primary, vec4 constant_value) {
+vec4 combine_source(int source, vec4 previous, vec4 texel, vec4 constant_value) {
     if (source == 0x8576) return constant_value;
-    if (source == 0x8577) return primary;
+    if (source == 0x8577) return v_color;
     if (source == 0x8578) return previous;
     return texel;
 }
@@ -757,129 +932,53 @@ float combine_alpha_operand(vec4 value, int operand) {
     if (operand == 0x0303) return 1.0 - value.a;
     return value.a;
 }
-vec4 combine_stage0(vec4 previous, vec4 texel, vec4 primary) {
-    vec4 constant_value = u_env_color0;
-    vec4 rgb0 = combine_source(u_src_rgb0[0], previous, texel, primary, constant_value);
-    vec4 rgb1 = combine_source(u_src_rgb0[1], previous, texel, primary, constant_value);
-    vec4 rgb2 = combine_source(u_src_rgb0[2], previous, texel, primary, constant_value);
-    vec3 a = combine_rgb_operand(rgb0, u_operand_rgb0[0]);
-    vec3 b = combine_rgb_operand(rgb1, u_operand_rgb0[1]);
-    vec3 c = combine_rgb_operand(rgb2, u_operand_rgb0[2]);
+vec4 combine(int mode_rgb, int mode_alpha, ivec3 src_rgb, ivec3 src_alpha, ivec3 operand_rgb, ivec3 operand_alpha, float rgb_scale, float alpha_scale, vec4 previous, vec4 texel, vec4 constant_value) {
+    vec3 a = combine_rgb_operand(combine_source(src_rgb.x, previous, texel, constant_value), operand_rgb.x);
+    vec3 b = combine_rgb_operand(combine_source(src_rgb.y, previous, texel, constant_value), operand_rgb.y);
+    vec3 c = combine_rgb_operand(combine_source(src_rgb.z, previous, texel, constant_value), operand_rgb.z);
     vec3 rgb;
-    if (u_combine_rgb0 == 0x1E01) rgb = a;
-    else if (u_combine_rgb0 == 0x0104) rgb = a + b;
-    else if (u_combine_rgb0 == 0x8574) rgb = a + b - 0.5;
-    else if (u_combine_rgb0 == 0x84E7) rgb = a - b;
-    else if (u_combine_rgb0 == 0x8575) rgb = a * c + b * (vec3(1.0) - c);
-    else if (u_combine_rgb0 == 0x86AE) rgb = vec3(4.0 * dot(a * 2.0 - 1.0, b * 2.0 - 1.0));
+    if (mode_rgb == 0x1E01) rgb = a;
+    else if (mode_rgb == 0x0104) rgb = a + b;
+    else if (mode_rgb == 0x8574) rgb = a + b - 0.5;
+    else if (mode_rgb == 0x84E7) rgb = a - b;
+    else if (mode_rgb == 0x8575) rgb = a * c + b * (vec3(1.0) - c);
+    else if (mode_rgb == 0x86AE || mode_rgb == 0x86AF) rgb = vec3(4.0 * dot(a - 0.5, b - 0.5));
     else rgb = a * b;
-    vec4 alpha0 = combine_source(u_src_alpha0[0], previous, texel, primary, constant_value);
-    vec4 alpha1 = combine_source(u_src_alpha0[1], previous, texel, primary, constant_value);
-    vec4 alpha2 = combine_source(u_src_alpha0[2], previous, texel, primary, constant_value);
-    float aa = combine_alpha_operand(alpha0, u_operand_alpha0[0]);
-    float ab = combine_alpha_operand(alpha1, u_operand_alpha0[1]);
-    float ac = combine_alpha_operand(alpha2, u_operand_alpha0[2]);
+    float aa = combine_alpha_operand(combine_source(src_alpha.x, previous, texel, constant_value), operand_alpha.x);
+    float ab = combine_alpha_operand(combine_source(src_alpha.y, previous, texel, constant_value), operand_alpha.y);
+    float ac = combine_alpha_operand(combine_source(src_alpha.z, previous, texel, constant_value), operand_alpha.z);
     float alpha;
-    if (u_combine_alpha0 == 0x1E01) alpha = aa;
-    else if (u_combine_alpha0 == 0x0104) alpha = aa + ab;
-    else if (u_combine_alpha0 == 0x8574) alpha = aa + ab - 0.5;
-    else if (u_combine_alpha0 == 0x84E7) alpha = aa - ab;
-    else if (u_combine_alpha0 == 0x8575) alpha = aa * ac + ab * (1.0 - ac);
+    if (mode_alpha == 0x1E01) alpha = aa;
+    else if (mode_alpha == 0x0104) alpha = aa + ab;
+    else if (mode_alpha == 0x8574) alpha = aa + ab - 0.5;
+    else if (mode_alpha == 0x84E7) alpha = aa - ab;
+    else if (mode_alpha == 0x8575) alpha = aa * ac + ab * (1.0 - ac);
     else alpha = aa * ab;
-    return vec4(clamp(rgb * u_rgb_scale0, 0.0, 1.0), clamp(alpha * u_alpha_scale0, 0.0, 1.0));
+    rgb *= rgb_scale;
+    // DOT3_RGBA puts the dot product into all components.
+    alpha = mode_rgb == 0x86AF ? rgb.r : alpha * alpha_scale;
+    return vec4(rgb, alpha);
 }
-vec4 combine_stage1(vec4 previous, vec4 texel, vec4 primary) {
-    vec4 constant_value = u_env_color1;
-    vec4 rgb0 = combine_source(u_src_rgb1[0], previous, texel, primary, constant_value);
-    vec4 rgb1 = combine_source(u_src_rgb1[1], previous, texel, primary, constant_value);
-    vec4 rgb2 = combine_source(u_src_rgb1[2], previous, texel, primary, constant_value);
-    vec3 a = combine_rgb_operand(rgb0, u_operand_rgb1[0]);
-    vec3 b = combine_rgb_operand(rgb1, u_operand_rgb1[1]);
-    vec3 c = combine_rgb_operand(rgb2, u_operand_rgb1[2]);
-    vec3 rgb;
-    if (u_combine_rgb1 == 0x1E01) rgb = a;
-    else if (u_combine_rgb1 == 0x0104) rgb = a + b;
-    else if (u_combine_rgb1 == 0x8574) rgb = a + b - 0.5;
-    else if (u_combine_rgb1 == 0x84E7) rgb = a - b;
-    else if (u_combine_rgb1 == 0x8575) rgb = a * c + b * (vec3(1.0) - c);
-    else if (u_combine_rgb1 == 0x86AE) rgb = vec3(4.0 * dot(a * 2.0 - 1.0, b * 2.0 - 1.0));
-    else rgb = a * b;
-    vec4 alpha0 = combine_source(u_src_alpha1[0], previous, texel, primary, constant_value);
-    vec4 alpha1 = combine_source(u_src_alpha1[1], previous, texel, primary, constant_value);
-    vec4 alpha2 = combine_source(u_src_alpha1[2], previous, texel, primary, constant_value);
-    float aa = combine_alpha_operand(alpha0, u_operand_alpha1[0]);
-    float ab = combine_alpha_operand(alpha1, u_operand_alpha1[1]);
-    float ac = combine_alpha_operand(alpha2, u_operand_alpha1[2]);
-    float alpha;
-    if (u_combine_alpha1 == 0x1E01) alpha = aa;
-    else if (u_combine_alpha1 == 0x0104) alpha = aa + ab;
-    else if (u_combine_alpha1 == 0x8574) alpha = aa + ab - 0.5;
-    else if (u_combine_alpha1 == 0x84E7) alpha = aa - ab;
-    else if (u_combine_alpha1 == 0x8575) alpha = aa * ac + ab * (1.0 - ac);
-    else alpha = aa * ab;
-    return vec4(clamp(rgb * u_rgb_scale1, 0.0, 1.0), clamp(alpha * u_alpha_scale1, 0.0, 1.0));
-}
-vec4 combine_stage2(vec4 previous, vec4 texel, vec4 primary) {
-    vec4 constant_value = u_env_color2;
-    vec4 rgb0 = combine_source(u_src_rgb2[0], previous, texel, primary, constant_value);
-    vec4 rgb1 = combine_source(u_src_rgb2[1], previous, texel, primary, constant_value);
-    vec4 rgb2 = combine_source(u_src_rgb2[2], previous, texel, primary, constant_value);
-    vec3 a = combine_rgb_operand(rgb0, u_operand_rgb2[0]);
-    vec3 b = combine_rgb_operand(rgb1, u_operand_rgb2[1]);
-    vec3 c = combine_rgb_operand(rgb2, u_operand_rgb2[2]);
-    vec3 rgb;
-    if (u_combine_rgb2 == 0x1E01) rgb = a;
-    else if (u_combine_rgb2 == 0x0104) rgb = a + b;
-    else if (u_combine_rgb2 == 0x8574) rgb = a + b - 0.5;
-    else if (u_combine_rgb2 == 0x84E7) rgb = a - b;
-    else if (u_combine_rgb2 == 0x8575) rgb = a * c + b * (vec3(1.0) - c);
-    else if (u_combine_rgb2 == 0x86AE) rgb = vec3(4.0 * dot(a * 2.0 - 1.0, b * 2.0 - 1.0));
-    else rgb = a * b;
-    vec4 alpha0 = combine_source(u_src_alpha2[0], previous, texel, primary, constant_value);
-    vec4 alpha1 = combine_source(u_src_alpha2[1], previous, texel, primary, constant_value);
-    vec4 alpha2 = combine_source(u_src_alpha2[2], previous, texel, primary, constant_value);
-    float aa = combine_alpha_operand(alpha0, u_operand_alpha2[0]);
-    float ab = combine_alpha_operand(alpha1, u_operand_alpha2[1]);
-    float ac = combine_alpha_operand(alpha2, u_operand_alpha2[2]);
-    float alpha;
-    if (u_combine_alpha2 == 0x1E01) alpha = aa;
-    else if (u_combine_alpha2 == 0x0104) alpha = aa + ab;
-    else if (u_combine_alpha2 == 0x8574) alpha = aa + ab - 0.5;
-    else if (u_combine_alpha2 == 0x84E7) alpha = aa - ab;
-    else if (u_combine_alpha2 == 0x8575) alpha = aa * ac + ab * (1.0 - ac);
-    else alpha = aa * ab;
-    return vec4(clamp(rgb * u_rgb_scale2, 0.0, 1.0), clamp(alpha * u_alpha_scale2, 0.0, 1.0));
-}
-vec4 combine_stage3(vec4 previous, vec4 texel, vec4 primary) {
-    vec4 constant_value = u_env_color3;
-    vec4 rgb0 = combine_source(u_src_rgb3[0], previous, texel, primary, constant_value);
-    vec4 rgb1 = combine_source(u_src_rgb3[1], previous, texel, primary, constant_value);
-    vec4 rgb2 = combine_source(u_src_rgb3[2], previous, texel, primary, constant_value);
-    vec3 a = combine_rgb_operand(rgb0, u_operand_rgb3[0]);
-    vec3 b = combine_rgb_operand(rgb1, u_operand_rgb3[1]);
-    vec3 c = combine_rgb_operand(rgb2, u_operand_rgb3[2]);
-    vec3 rgb;
-    if (u_combine_rgb3 == 0x1E01) rgb = a;
-    else if (u_combine_rgb3 == 0x0104) rgb = a + b;
-    else if (u_combine_rgb3 == 0x8574) rgb = a + b - 0.5;
-    else if (u_combine_rgb3 == 0x84E7) rgb = a - b;
-    else if (u_combine_rgb3 == 0x8575) rgb = a * c + b * (vec3(1.0) - c);
-    else if (u_combine_rgb3 == 0x86AE) rgb = vec3(4.0 * dot(a * 2.0 - 1.0, b * 2.0 - 1.0));
-    else rgb = a * b;
-    vec4 alpha0 = combine_source(u_src_alpha3[0], previous, texel, primary, constant_value);
-    vec4 alpha1 = combine_source(u_src_alpha3[1], previous, texel, primary, constant_value);
-    vec4 alpha2 = combine_source(u_src_alpha3[2], previous, texel, primary, constant_value);
-    float aa = combine_alpha_operand(alpha0, u_operand_alpha3[0]);
-    float ab = combine_alpha_operand(alpha1, u_operand_alpha3[1]);
-    float ac = combine_alpha_operand(alpha2, u_operand_alpha3[2]);
-    float alpha;
-    if (u_combine_alpha3 == 0x1E01) alpha = aa;
-    else if (u_combine_alpha3 == 0x0104) alpha = aa + ab;
-    else if (u_combine_alpha3 == 0x8574) alpha = aa + ab - 0.5;
-    else if (u_combine_alpha3 == 0x84E7) alpha = aa - ab;
-    else if (u_combine_alpha3 == 0x8575) alpha = aa * ac + ab * (1.0 - ac);
-    else alpha = aa * ab;
-    return vec4(clamp(rgb * u_rgb_scale3, 0.0, 1.0), clamp(alpha * u_alpha_scale3, 0.0, 1.0));
+// Tables 3.15 and 3.16 of the OpenGL ES 1.1 specification: a texture without
+// colors or without alpha leaves the incoming ones as they are.
+// https://registry.khronos.org/OpenGL/specs/es/1.1/es_full_spec_1.1.pdf
+vec4 texture_function(int mode, int format, vec4 color, vec4 texel, vec4 env) {
+    bool has_rgb = format != 1;
+    bool has_alpha = format != 2;
+    vec3 rgb = color.rgb;
+    float alpha = has_alpha ? color.a * texel.a : color.a;
+    if (mode == 1) {
+        if (has_rgb) rgb = texel.rgb;
+        if (has_alpha) alpha = texel.a;
+    } else if (mode == 4) {
+        rgb = has_alpha ? mix(color.rgb, texel.rgb, texel.a) : texel.rgb;
+        alpha = color.a;
+    } else if (has_rgb) {
+        if (mode == 3) rgb = color.rgb + texel.rgb;
+        else if (mode == 5) rgb = mix(color.rgb, env.rgb, texel.rgb);
+        else rgb = color.rgb * texel.rgb;
+    }
+    return vec4(rgb, alpha);
 }
 float fog_factor() {
     if (u_fog_mode == 2048) return exp(-u_fog_density * v_fog_coord);
@@ -901,57 +1000,44 @@ bool alpha_pass(float alpha) {
 }
 void main() {
     vec4 color = v_color;
-    if (u_tex_enabled0 != 0) {
-        vec4 texel = texture2D(u_tex0, v_tex0);
-        if (u_tex_mode0 == 1) color = vec4(texel.rgb * v_color.rgb, texel.a * v_color.a);
-        else if (u_tex_mode0 == 2) color = color * texel;
-        else if (u_tex_mode0 == 3) color = vec4(color.rgb + texel.rgb, color.a * texel.a);
-        else if (u_tex_mode0 == 4) color = vec4(mix(color.rgb, texel.rgb, texel.a), color.a);
-        else if (u_tex_mode0 == 5) color = vec4(mix(color.rgb, u_env_color0.rgb, texel.rgb), color.a * texel.a);
-        else if (u_tex_mode0 == 0) color = combine_stage0(color, texel, v_color);
+    if (u_tex_enabled[0] != 0) {
+        vec4 texel = texture2D(u_tex0, u_coord_replace[0] != 0 ? gl_PointCoord : v_tex0);
+        color = u_tex_mode[0] != 0
+            ? texture_function(u_tex_mode[0], u_tex_format[0], color, texel, u_env_color[0])
+            : combine(u_combine_rgb[0], u_combine_alpha[0], u_src_rgb[0], u_src_alpha[0], u_operand_rgb[0], u_operand_alpha[0], u_rgb_scale[0], u_alpha_scale[0], color, texel, u_env_color[0]);
+        color = clamp(color, 0.0, 1.0);
     }
-    if (u_tex_enabled1 != 0) {
-        vec4 texel = texture2D(u_tex1, v_tex1);
-        if (u_tex_mode1 == 1) color = vec4(texel.rgb * color.rgb, texel.a * color.a);
-        else if (u_tex_mode1 == 2) color = color * texel;
-        else if (u_tex_mode1 == 3) color = vec4(color.rgb + texel.rgb, color.a * texel.a);
-        else if (u_tex_mode1 == 4) color = vec4(mix(color.rgb, texel.rgb, texel.a), color.a);
-        else if (u_tex_mode1 == 5) color = vec4(mix(color.rgb, u_env_color1.rgb, texel.rgb), color.a * texel.a);
-        else if (u_tex_mode1 == 0) color = combine_stage1(color, texel, v_color);
+    if (u_tex_enabled[1] != 0) {
+        vec4 texel = texture2D(u_tex1, u_coord_replace[1] != 0 ? gl_PointCoord : v_tex1);
+        color = u_tex_mode[1] != 0
+            ? texture_function(u_tex_mode[1], u_tex_format[1], color, texel, u_env_color[1])
+            : combine(u_combine_rgb[1], u_combine_alpha[1], u_src_rgb[1], u_src_alpha[1], u_operand_rgb[1], u_operand_alpha[1], u_rgb_scale[1], u_alpha_scale[1], color, texel, u_env_color[1]);
+        color = clamp(color, 0.0, 1.0);
     }
-    if (u_tex_enabled2 != 0) {
-        vec4 texel = texture2D(u_tex2, v_tex2);
-        if (u_tex_mode2 == 1) color = vec4(texel.rgb * color.rgb, texel.a * color.a);
-        else if (u_tex_mode2 == 2) color = color * texel;
-        else if (u_tex_mode2 == 3) color = vec4(color.rgb + texel.rgb, color.a * texel.a);
-        else if (u_tex_mode2 == 4) color = vec4(mix(color.rgb, texel.rgb, texel.a), color.a);
-        else if (u_tex_mode2 == 5) color = vec4(mix(color.rgb, u_env_color2.rgb, texel.rgb), color.a * texel.a);
-        else if (u_tex_mode2 == 0) color = combine_stage2(color, texel, v_color);
+    if (u_tex_enabled[2] != 0) {
+        vec4 texel = texture2D(u_tex2, u_coord_replace[2] != 0 ? gl_PointCoord : v_tex2);
+        color = u_tex_mode[2] != 0
+            ? texture_function(u_tex_mode[2], u_tex_format[2], color, texel, u_env_color[2])
+            : combine(u_combine_rgb[2], u_combine_alpha[2], u_src_rgb[2], u_src_alpha[2], u_operand_rgb[2], u_operand_alpha[2], u_rgb_scale[2], u_alpha_scale[2], color, texel, u_env_color[2]);
+        color = clamp(color, 0.0, 1.0);
     }
-    if (u_tex_enabled3 != 0) {
-        vec4 texel = texture2D(u_tex3, v_tex3);
-        if (u_tex_mode3 == 1) color = vec4(texel.rgb * color.rgb, texel.a * color.a);
-        else if (u_tex_mode3 == 2) color = color * texel;
-        else if (u_tex_mode3 == 3) color = vec4(color.rgb + texel.rgb, color.a * texel.a);
-        else if (u_tex_mode3 == 4) color = vec4(mix(color.rgb, texel.rgb, texel.a), color.a);
-        else if (u_tex_mode3 == 5) color = vec4(mix(color.rgb, u_env_color3.rgb, texel.rgb), color.a * texel.a);
-        else if (u_tex_mode3 == 0) color = combine_stage3(color, texel, v_color);
+    if (u_tex_enabled[3] != 0) {
+        vec4 texel = texture2D(u_tex3, u_coord_replace[3] != 0 ? gl_PointCoord : v_tex3);
+        color = u_tex_mode[3] != 0
+            ? texture_function(u_tex_mode[3], u_tex_format[3], color, texel, u_env_color[3])
+            : combine(u_combine_rgb[3], u_combine_alpha[3], u_src_rgb[3], u_src_alpha[3], u_operand_rgb[3], u_operand_alpha[3], u_rgb_scale[3], u_alpha_scale[3], color, texel, u_env_color[3]);
+        color = clamp(color, 0.0, 1.0);
     }
     if (u_alpha_test_enabled != 0 && !alpha_pass(color.a)) discard;
-    if (u_clip_enabled[0] != 0 && v_clip_distances0.x < 0.0) discard;
-    if (u_clip_enabled[1] != 0 && v_clip_distances0.y < 0.0) discard;
-    if (u_clip_enabled[2] != 0 && v_clip_distances0.z < 0.0) discard;
-    if (u_clip_enabled[3] != 0 && v_clip_distances0.w < 0.0) discard;
-    if (u_clip_enabled[4] != 0 && v_clip_distances1.x < 0.0) discard;
-    if (u_clip_enabled[5] != 0 && v_clip_distances1.y < 0.0) discard;
-    if (u_fog_enabled != 0) {
-        float factor = clamp(fog_factor(), 0.0, 1.0);
-        color = mix(u_fog_color, color, factor);
-    }
+    if (u_clipping != 0
+        && (any(lessThan(v_clip_distances0, vec4(0.0))) || any(lessThan(v_clip_distances1, vec2(0.0)))))
+        discard;
+    if (u_fog_enabled != 0) color.rgb = mix(u_fog_color.rgb, color.rgb, clamp(fog_factor(), 0.0, 1.0));
+    // The operations that need the old color of the pixel can't be done here.
     if (u_logic_op_enabled != 0) {
-        vec4 rounded = floor(color * 255.0 + 0.5) / 255.0;
-        if (u_logic_op == 538) color = vec4(1.0) - rounded;
-        else if (u_logic_op == 539) color = rounded;
+        if (u_logic_op == 0x1500) color = vec4(0.0);
+        else if (u_logic_op == 0x150C) color = vec4(1.0) - color;
+        else if (u_logic_op == 0x150F) color = vec4(1.0);
     }
     gl_FragColor = color;
 }
@@ -1016,7 +1102,16 @@ void main() {
         }
         gl::DeleteShader(vertex);
         gl::DeleteShader(fragment);
-        Ok(program)
+        let uniforms = UniformLocations::new(program);
+        gl::UseProgram(program);
+        gl::Uniform1i(uniforms.u_tex0, 0);
+        gl::Uniform1i(uniforms.u_tex1, 1);
+        gl::Uniform1i(uniforms.u_tex2, 2);
+        gl::Uniform1i(uniforms.u_tex3, 3);
+        Ok(Program {
+            id: program,
+            uniforms,
+        })
     }
 }
 
@@ -1471,8 +1566,15 @@ impl GLES for GLES1OnGLES2<'_> {
         }
         let mut values = [0.0; 4];
         self.GetTexEnvfv(target, pname, values.as_mut_ptr());
-        for (index, value) in values.iter().enumerate() {
-            *params.add(index) = float_to_fixed(*value);
+        // Only the color has more than one value.
+        if is_enum_parameter(pname) {
+            *params = values[0] as GLfixed;
+        } else if pname == es1::TEXTURE_ENV_COLOR {
+            for (index, value) in values.iter().enumerate() {
+                *params.add(index) = float_to_fixed(*value);
+            }
+        } else {
+            *params = float_to_fixed(values[0]);
         }
     }
     unsafe fn GetLightfv(&mut self, light: GLenum, pname: GLenum, params: *mut GLfloat) {
@@ -1541,20 +1643,31 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn GetTexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *mut GLint) {
-        gl::GetTexParameteriv(target, pname, params);
+        match pname {
+            es1::TEXTURE_CROP_RECT_OES => {
+                params.copy_from(self.bound_texture_info().crop_rect.as_ptr(), 4)
+            }
+            es1::GENERATE_MIPMAP => *params = self.bound_texture_info().generate_mipmap as GLint,
+            _ => gl::GetTexParameteriv(target, pname, params),
+        }
     }
     unsafe fn GetTexParameterfv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfloat) {
-        gl::GetTexParameterfv(target, pname, params);
+        match pname {
+            es1::TEXTURE_CROP_RECT_OES => params.copy_from(
+                self.bound_texture_info().crop_rect.map(|value| value as GLfloat).as_ptr(),
+                4,
+            ),
+            es1::GENERATE_MIPMAP => {
+                *params = self.bound_texture_info().generate_mipmap as i32 as GLfloat
+            }
+            _ => gl::GetTexParameterfv(target, pname, params),
+        }
     }
     unsafe fn GetTexParameterxv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfixed) {
         if params.is_null() {
             return;
         }
-        let is_enum = pname == es1::TEXTURE_MIN_FILTER
-            || pname == es1::TEXTURE_MAG_FILTER
-            || pname == es1::TEXTURE_WRAP_S
-            || pname == es1::TEXTURE_WRAP_T;
-        if is_enum {
+        if is_enum_parameter(pname) {
             let mut value = 0;
             gl::GetTexParameteriv(target, pname, &mut value);
             *params = value as GLfixed;
@@ -1585,7 +1698,9 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.matrix_palette_enabled = true;
         } else if (es1::CLIP_PLANE0..=es1::CLIP_PLANE5).contains(&cap) {
             self.state.clip_plane_enabled[(cap - es1::CLIP_PLANE0) as usize] = true;
-        } else {
+        } else if cap == POINT_SPRITE_OES {
+            self.state.point_sprite_enabled = true;
+        } else if !UNSUPPORTED_CAPS.contains(&cap) {
             gl::Enable(cap);
         }
     }
@@ -1610,7 +1725,9 @@ impl GLES for GLES1OnGLES2<'_> {
             self.state.matrix_palette_enabled = false;
         } else if (es1::CLIP_PLANE0..=es1::CLIP_PLANE5).contains(&cap) {
             self.state.clip_plane_enabled[(cap - es1::CLIP_PLANE0) as usize] = false;
-        } else {
+        } else if cap == POINT_SPRITE_OES {
+            self.state.point_sprite_enabled = false;
+        } else if !UNSUPPORTED_CAPS.contains(&cap) {
             gl::Disable(cap);
         }
     }
@@ -1621,6 +1738,12 @@ impl GLES for GLES1OnGLES2<'_> {
             } else {
                 gl::FALSE
             };
+        }
+        if cap == POINT_SPRITE_OES {
+            return self.state.point_sprite_enabled as GLboolean;
+        }
+        if UNSUPPORTED_CAPS.contains(&cap) {
+            return gl::FALSE;
         }
         if cap == es1::TEXTURE_2D {
             return if self.state.texture_enabled[self.state.active_texture] {
@@ -1974,7 +2097,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn LightModelx(&mut self, pname: GLenum, param: GLfixed) {
-        self.LightModelf(pname, fixed_to_float(param));
+        self.LightModelf(pname, fixed_parameter(pname, param));
     }
     unsafe fn LightModelfv(&mut self, pname: GLenum, params: *const GLfloat) {
         if params.is_null() {
@@ -1998,7 +2121,7 @@ impl GLES for GLES1OnGLES2<'_> {
                 .try_into()
                 .unwrap();
         } else {
-            self.LightModelf(pname, fixed_to_float(*params));
+            self.LightModelx(pname, *params);
         }
     }
     unsafe fn Materialf(&mut self, face: GLenum, pname: GLenum, param: GLfloat) {
@@ -2265,50 +2388,58 @@ impl GLES for GLES1OnGLES2<'_> {
     }
     unsafe fn GenTextures(&mut self, n: GLsizei, textures: *mut GLuint) {
         gl::GenTextures(n, textures);
+        if n > 0 && !textures.is_null() {
+            let mut infos = TEXTURES.lock().unwrap();
+            for texture in std::slice::from_raw_parts(textures, n as usize) {
+                infos.remove(&(self.state.share_group, *texture));
+            }
+        }
     }
     unsafe fn DeleteTextures(&mut self, n: GLsizei, textures: *const GLuint) {
         gl::DeleteTextures(n, textures);
+        if n > 0 && !textures.is_null() {
+            let mut infos = TEXTURES.lock().unwrap();
+            for texture in std::slice::from_raw_parts(textures, n as usize) {
+                infos.remove(&(self.state.share_group, *texture));
+                for bound in &mut self.state.bound_textures {
+                    if bound == texture {
+                        *bound = 0;
+                    }
+                }
+            }
+        }
     }
     unsafe fn TexParameteri(&mut self, target: GLenum, pname: GLenum, param: GLint) {
         if pname == es1::GENERATE_MIPMAP {
-            if param != 0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, param != 0);
             return;
         }
         gl::TexParameteri(target, pname, param);
     }
     unsafe fn TexParameterf(&mut self, target: GLenum, pname: GLenum, param: GLfloat) {
         if pname == es1::GENERATE_MIPMAP {
-            if param != 0.0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, param != 0.0);
             return;
         }
         gl::TexParameterf(target, pname, param);
     }
     unsafe fn TexParameterx(&mut self, target: GLenum, pname: GLenum, param: GLfixed) {
         if pname == es1::GENERATE_MIPMAP {
-            if param != 0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, param != 0);
             return;
         }
-        gl::TexParameterf(target, pname, fixed_to_float(param));
+        gl::TexParameterf(target, pname, fixed_parameter(pname, param));
     }
     unsafe fn TexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
         if params.is_null() {
             return;
         }
         if pname == es1::GENERATE_MIPMAP {
-            if *params != 0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, *params != 0);
             return;
         }
         if pname == es1::TEXTURE_CROP_RECT_OES {
-            self.state.texture_crop_rect =
-                std::slice::from_raw_parts(params, 4).try_into().unwrap();
+            self.texture_info_mut(|info| info.crop_rect = std::slice::from_raw_parts(params, 4).try_into().unwrap());
             return;
         }
         gl::TexParameteriv(target, pname, params);
@@ -2318,18 +2449,16 @@ impl GLES for GLES1OnGLES2<'_> {
             return;
         }
         if pname == es1::GENERATE_MIPMAP {
-            if *params != 0.0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, *params != 0.0);
             return;
         }
         if pname == es1::TEXTURE_CROP_RECT_OES {
-            self.state.texture_crop_rect = std::slice::from_raw_parts(params, 4)
+            self.texture_info_mut(|info| info.crop_rect = std::slice::from_raw_parts(params, 4)
                 .iter()
                 .map(|v| *v as GLint)
                 .collect::<Vec<_>>()
                 .try_into()
-                .unwrap();
+                .unwrap());
             return;
         }
         gl::TexParameterfv(target, pname, params);
@@ -2339,25 +2468,19 @@ impl GLES for GLES1OnGLES2<'_> {
             return;
         }
         if pname == es1::GENERATE_MIPMAP {
-            if *params != 0 {
-                gl::GenerateMipmap(target);
-            }
+            self.set_generate_mipmap(target, *params != 0);
             return;
         }
         if pname == es1::TEXTURE_CROP_RECT_OES {
-            self.state.texture_crop_rect = std::slice::from_raw_parts(params, 4)
+            self.texture_info_mut(|info| info.crop_rect = std::slice::from_raw_parts(params, 4)
                 .iter()
                 .map(|v| fixed_to_float(*v) as GLint)
                 .collect::<Vec<_>>()
                 .try_into()
-                .unwrap();
+                .unwrap());
             return;
         }
-        let is_enum = pname == es1::TEXTURE_MIN_FILTER
-            || pname == es1::TEXTURE_MAG_FILTER
-            || pname == es1::TEXTURE_WRAP_S
-            || pname == es1::TEXTURE_WRAP_T;
-        if is_enum {
+        if is_enum_parameter(pname) {
             gl::TexParameteri(target, pname, *params as GLint);
         } else {
             gl::TexParameterf(target, pname, fixed_to_float(*params));
@@ -2449,88 +2572,44 @@ impl GLES for GLES1OnGLES2<'_> {
         width: GLfloat,
         height: GLfloat,
     ) {
-        let program = match self.state.program {
-            Some(program) => program,
-            None => {
-                let Ok(program) = create_program(self.state.gles3) else {
-                    return;
-                };
-                self.state.program = Some(program);
-                program
-            }
+        let rectangle = [x, y, z, width, height];
+        let Some([x0, y0, x1, y1, z]) = draw_tex_rectangle(self.state.viewport, rectangle) else {
+            return;
         };
-        let crop = self.state.texture_crop_rect;
-        let viewport = self.state.viewport;
-        if width <= 0.0 || height <= 0.0 || viewport[2] <= 0 || viewport[3] <= 0 {
+        let positions = [x0, y0, z, x1, y0, z, x0, y1, z, x1, y1, z];
+        let array = |data: &[GLfloat], size| ArrayState {
+            size,
+            type_: gl::FLOAT,
+            pointer: data.as_ptr().cast(),
+            enabled: true,
+            ..Default::default()
+        };
+        if !self.prepare_uniforms(gl::TRIANGLE_STRIP, true) {
             return;
         }
-        let sx = 2.0 / viewport[2] as GLfloat;
-        let sy = 2.0 / viewport[3] as GLfloat;
-        let x0 = (x - viewport[0] as GLfloat) * sx - 1.0;
-        let y0 = (y - viewport[1] as GLfloat) * sy - 1.0;
-        let x1 = (x + width - viewport[0] as GLfloat) * sx - 1.0;
-        let y1 = (y + height - viewport[1] as GLfloat) * sy - 1.0;
-        let vertices = [
-            x0, y0, z, 1.0, x1, y0, z, 1.0, x0, y1, z, 1.0, x1, y1, z, 1.0,
-        ];
-        let tex_w = crop[2].max(1) as GLfloat;
-        let tex_h = crop[3].max(1) as GLfloat;
-        let u0 = crop[0] as GLfloat / tex_w;
-        let v0 = crop[1] as GLfloat / tex_h;
-        let u1 = (crop[0] + crop[2]) as GLfloat / tex_w;
-        let v1 = (crop[1] + crop[3]) as GLfloat / tex_h;
-        let texcoords = [u0, v1, u1, v1, u0, v0, u1, v0];
-        gl::UseProgram(program);
-        gl::UniformMatrix4fv(
-            gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _),
-            1,
-            gl::FALSE,
-            MATRIX_IDENTITY.as_ptr(),
-        );
-        gl::Uniform4f(
-            gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _),
-            1.0,
-            1.0,
-            1.0,
-            1.0,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex_enabled0\0".as_ptr() as *const _),
-            1,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex_mode0\0".as_ptr() as *const _),
-            1,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_tex0\0".as_ptr() as *const _),
-            0,
-        );
-        gl::DisableVertexAttribArray(ATTR_COLOR);
-        gl::VertexAttrib4f(ATTR_COLOR, 1.0, 1.0, 1.0, 1.0);
-        gl::DisableVertexAttribArray(ATTR_NORMAL);
-        gl::DisableVertexAttribArray(ATTR_TEX0);
-        gl::EnableVertexAttribArray(ATTR_POSITION);
-        gl::EnableVertexAttribArray(ATTR_TEX0);
-        gl::VertexAttribPointer(
-            ATTR_POSITION,
-            4,
-            gl::FLOAT,
-            gl::FALSE,
-            0,
-            vertices.as_ptr().cast(),
-        );
-        gl::VertexAttribPointer(
-            ATTR_TEX0,
-            2,
-            gl::FLOAT,
-            gl::FALSE,
-            0,
-            texcoords.as_ptr().cast(),
-        );
+        // The rectangle has the current color, and each texture unit shows the
+        // crop rectangle of its own texture.
+        for attribute in [
+            ATTR_COLOR,
+            ATTR_NORMAL,
+            ATTR_MATRIX_INDEX,
+            ATTR_WEIGHT,
+            ATTR_POINT_SIZE,
+        ] {
+            self.bind_array(attribute, &ArrayState::default());
+        }
+        self.bind_array_range(ATTR_POSITION, &array(&positions, 3), 0, 4);
+        for (unit, attribute) in [ATTR_TEX0, ATTR_TEX1, ATTR_TEX2, ATTR_TEX3]
+            .into_iter()
+            .enumerate()
+        {
+            let info = self.texture_info(unit);
+            let [left, bottom, right, top] = draw_tex_coordinates(info.size, info.crop_rect);
+            let coordinates = [left, bottom, right, bottom, left, top, right, top];
+            self.bind_array_range(attribute, &array(&coordinates, 2), 0, 4);
+        }
         gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
-        gl::DisableVertexAttribArray(ATTR_POSITION);
-        gl::DisableVertexAttribArray(ATTR_TEX0);
+        gl::BindBuffer(gl::ARRAY_BUFFER, self.state.array_buffer_binding);
     }
     unsafe fn TexImage2D(
         &mut self,
@@ -2558,6 +2637,7 @@ impl GLES for GLES1OnGLES2<'_> {
             type_,
             pixels,
         );
+        self.texture_image_changed(target, level, Some((format, width, height)));
     }
     unsafe fn TexSubImage2D(
         &mut self,
@@ -2572,6 +2652,7 @@ impl GLES for GLES1OnGLES2<'_> {
         pixels: *const GLvoid,
     ) {
         gl::TexSubImage2D(target, level, x, y, width, height, format, type_, pixels);
+        self.texture_image_changed(target, level, None);
     }
     unsafe fn CompressedTexSubImage2D(
         &mut self,
@@ -2619,7 +2700,22 @@ impl GLES for GLES1OnGLES2<'_> {
             .map(|(mapped_target, _)| mapped_target)
             == Some(target)
         {
-            self.state.mapped_buffer = None;
+            let (_, buffer) = self.state.mapped_buffer.take().unwrap();
+            let store = if target == gl::ARRAY_BUFFER {
+                &self.state.array_buffer_data
+            } else {
+                &self.state.element_array_buffer_data
+            };
+            if let Some(bytes) = store.get(&buffer) {
+                gl::BindBuffer(target, buffer);
+                gl::BufferSubData(target, 0, bytes.len() as GLsizeiptr, bytes.as_ptr().cast());
+                let binding = if target == gl::ARRAY_BUFFER {
+                    self.state.array_buffer_binding
+                } else {
+                    self.state.element_array_buffer_binding
+                };
+                gl::BindBuffer(target, binding);
+            }
             gl::TRUE
         } else {
             gl::FALSE
@@ -2637,6 +2733,7 @@ impl GLES for GLES1OnGLES2<'_> {
         border: GLint,
     ) {
         gl::CopyTexImage2D(target, level, internalformat, x, y, width, height, border);
+        self.texture_image_changed(target, level, Some((internalformat, width, height)));
     }
     unsafe fn CopyTexSubImage2D(
         &mut self,
@@ -2650,6 +2747,7 @@ impl GLES for GLES1OnGLES2<'_> {
         height: GLsizei,
     ) {
         gl::CopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+        self.texture_image_changed(target, level, None);
     }
     unsafe fn CompressedTexImage2D(
         &mut self,
@@ -2674,6 +2772,8 @@ impl GLES for GLES1OnGLES2<'_> {
                 border,
                 payload,
             ) {
+                // It was uploaded as RGBA.
+                self.texture_image_changed(target, level, Some((internalformat, width, height)));
                 return;
             }
         }
@@ -2687,8 +2787,12 @@ impl GLES for GLES1OnGLES2<'_> {
             image_size,
             data,
         );
+        self.texture_image_changed(target, level, Some((internalformat, width, height)));
     }
     unsafe fn TexEnvi(&mut self, target: GLenum, pname: GLenum, param: GLint) {
+        if target == POINT_SPRITE_OES && pname == COORD_REPLACE_OES {
+            self.state.coord_replace[self.state.active_texture] = param != 0;
+        }
         if target != es1::TEXTURE_ENV {
             return;
         }
@@ -2725,7 +2829,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn TexEnvx(&mut self, target: GLenum, pname: GLenum, param: GLfixed) {
-        self.TexEnvf(target, pname, fixed_to_float(param));
+        self.TexEnvf(target, pname, fixed_parameter(pname, param));
     }
     unsafe fn TexEnviv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
         if params.is_null() {
@@ -2934,7 +3038,7 @@ impl GLES for GLES1OnGLES2<'_> {
         }
     }
     unsafe fn Fogx(&mut self, pname: GLenum, param: GLfixed) {
-        self.Fogf(pname, fixed_to_float(param));
+        self.Fogf(pname, fixed_parameter(pname, param));
     }
     unsafe fn Fogfv(&mut self, pname: GLenum, params: *const GLfloat) {
         if pname == es1::FOG_COLOR {
@@ -2986,7 +3090,7 @@ impl GLES for GLES1OnGLES2<'_> {
         match pname {
             es1::VIEWPORT => params.copy_from(self.state.viewport.as_ptr(), 4),
             es1::TEXTURE_CROP_RECT_OES => {
-                params.copy_from(self.state.texture_crop_rect.as_ptr(), 4)
+                params.copy_from(self.bound_texture_info().crop_rect.as_ptr(), 4)
             }
             es1::ACTIVE_TEXTURE => {
                 *params = es1::TEXTURE0 as GLint + self.state.active_texture as GLint
@@ -3289,362 +3393,10 @@ impl GLES for GLES1OnGLES2<'_> {
         self.state.palette_weight_array.fixed = type_ == es1::FIXED;
     }
     unsafe fn DrawArrays(&mut self, mode: GLenum, first: GLint, count: GLsizei) {
-        let program = match self.ensure_program() {
-            Some(program) => program,
-            None => return,
-        };
-        gl::UseProgram(program);
-        self.upload_matrix_palette(program);
-        let mvp = unsafe { self.state.mvp() };
-        let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
-        let modelview_loc = gl::GetUniformLocation(program, b"u_modelview\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            modelview_loc,
-            1,
-            gl::FALSE,
-            self.state.modelview.current.as_ptr(),
-        );
-        let projection_loc =
-            gl::GetUniformLocation(program, b"u_projection\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            projection_loc,
-            1,
-            gl::FALSE,
-            self.state.projection.current.as_ptr(),
-        );
-        let texture_matrix_loc =
-            gl::GetUniformLocation(program, b"u_texture_matrix0\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            texture_matrix_loc,
-            1,
-            gl::FALSE,
-            self.state.texture[0].current.as_ptr(),
-        );
-        for unit in 1..MAX_TEXTURE_UNITS {
-            let name = format!("u_texture_matrix{}\0", unit);
-            gl::UniformMatrix4fv(
-                gl::GetUniformLocation(program, name.as_ptr() as *const _),
-                1,
-                gl::FALSE,
-                self.state.texture[unit].current.as_ptr(),
-            );
+        if !self.prepare_uniforms(mode, false) {
+            return;
         }
-        let color_loc = gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _);
-        let color_uniform = if self.state.arrays[1].enabled {
-            [1.0; 4]
-        } else {
-            self.state.color
-        };
-        gl::Uniform4fv(color_loc, 1, color_uniform.as_ptr());
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_lighting_enabled\0".as_ptr() as *const _),
-            self.state.lighting_enabled as GLint,
-        );
-        let mut light_enabled = [0; 8];
-        let mut light_ambient = [[0.0; 4]; 8];
-        let mut light_diffuse = [[0.0; 4]; 8];
-        let mut light_specular = [[0.0; 4]; 8];
-        let mut light_position = [[0.0; 4]; 8];
-        let mut light_spot_direction = [[0.0; 3]; 8];
-        let mut light_spot_cutoff = [0.0; 8];
-        let mut light_spot_exponent = [0.0; 8];
-        let mut light_constant_attenuation = [0.0; 8];
-        let mut light_linear_attenuation = [0.0; 8];
-        let mut light_quadratic_attenuation = [0.0; 8];
-        for index in 0..8 {
-            let light = self.state.lights[index];
-            light_enabled[index] = self.state.light_enabled[index] as GLint;
-            light_ambient[index] = light.ambient;
-            light_diffuse[index] = light.diffuse;
-            light_specular[index] = light.specular;
-            light_position[index] = light.position;
-            light_spot_direction[index] = light.spot_direction;
-            light_spot_cutoff[index] = light.spot_cutoff;
-            light_spot_exponent[index] = light.spot_exponent;
-            light_constant_attenuation[index] = light.constant_attenuation;
-            light_linear_attenuation[index] = light.linear_attenuation;
-            light_quadratic_attenuation[index] = light.quadratic_attenuation;
-        }
-        gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_light_enabled\0".as_ptr() as *const _),
-            8,
-            light_enabled.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_ambient\0".as_ptr() as *const _),
-            8,
-            light_ambient.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_diffuse\0".as_ptr() as *const _),
-            8,
-            light_diffuse.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_specular\0".as_ptr() as *const _),
-            8,
-            light_specular.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_position\0".as_ptr() as *const _),
-            8,
-            light_position.as_ptr().cast(),
-        );
-        gl::Uniform3fv(
-            gl::GetUniformLocation(program, b"u_light_spot_direction\0".as_ptr() as *const _),
-            8,
-            light_spot_direction.as_ptr().cast(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_cutoff\0".as_ptr() as *const _),
-            8,
-            light_spot_cutoff.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_exponent\0".as_ptr() as *const _),
-            8,
-            light_spot_exponent.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_constant_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_constant_attenuation.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_linear_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_linear_attenuation.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_quadratic_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_quadratic_attenuation.as_ptr(),
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_color_material_enabled\0".as_ptr() as *const _),
-            self.state.color_material_enabled as GLint,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_normalize_enabled\0".as_ptr() as *const _),
-            self.state.normalize_enabled as GLint,
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_ambient\0".as_ptr() as *const _),
-            1,
-            self.state.material_ambient.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_diffuse\0".as_ptr() as *const _),
-            1,
-            self.state.material_diffuse.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_specular\0".as_ptr() as *const _),
-            1,
-            self.state.material_specular.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_emission\0".as_ptr() as *const _),
-            1,
-            self.state.material_emission.as_ptr(),
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_model_local_viewer\0".as_ptr() as *const _,
-            ),
-            self.state.light_model_local_viewer as GLint,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_light_model_two_side\0".as_ptr() as *const _),
-            self.state.light_model_two_side as GLint,
-        );
-        gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_material_shininess\0".as_ptr() as *const _),
-            self.state.material_shininess,
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_model_ambient\0".as_ptr() as *const _),
-            1,
-            self.state.model_ambient.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_clip_planes\0".as_ptr() as *const _),
-            6,
-            self.state.clip_planes.as_ptr().cast(),
-        );
-        gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_clip_enabled\0".as_ptr() as *const _),
-            6,
-            self.state.clip_plane_enabled.map(GLint::from).as_ptr(),
-        );
-        gl::Uniform3fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_point_distance_attenuation\0".as_ptr() as *const _,
-            ),
-            1,
-            self.state.point_distance_attenuation.as_ptr(),
-        );
-        gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_point_fade_threshold\0".as_ptr() as *const _),
-            self.state.point_fade_threshold,
-        );
-        let alpha_test_loc =
-            gl::GetUniformLocation(program, b"u_alpha_test_enabled\0".as_ptr() as *const _);
-        gl::Uniform1i(
-            alpha_test_loc,
-            if self.state.alpha_test_enabled { 1 } else { 0 },
-        );
-        let alpha_func_loc =
-            gl::GetUniformLocation(program, b"u_alpha_func\0".as_ptr() as *const _);
-        gl::Uniform1i(alpha_func_loc, self.state.alpha_func as GLint);
-        let alpha_ref_loc = gl::GetUniformLocation(program, b"u_alpha_ref\0".as_ptr() as *const _);
-        gl::Uniform1f(alpha_ref_loc, self.state.alpha_ref);
-        let fog_enabled_loc =
-            gl::GetUniformLocation(program, b"u_fog_enabled\0".as_ptr() as *const _);
-        gl::Uniform1i(fog_enabled_loc, if self.state.fog_enabled { 1 } else { 0 });
-        let fog_color_loc = gl::GetUniformLocation(program, b"u_fog_color\0".as_ptr() as *const _);
-        gl::Uniform4fv(fog_color_loc, 1, self.state.fog_color.as_ptr());
-        let fog_density_loc =
-            gl::GetUniformLocation(program, b"u_fog_density\0".as_ptr() as *const _);
-        gl::Uniform1f(fog_density_loc, self.state.fog_density);
-        let fog_start_loc = gl::GetUniformLocation(program, b"u_fog_start\0".as_ptr() as *const _);
-        gl::Uniform1f(fog_start_loc, self.state.fog_start);
-        let fog_end_loc = gl::GetUniformLocation(program, b"u_fog_end\0".as_ptr() as *const _);
-        gl::Uniform1f(fog_end_loc, self.state.fog_end);
-        let fog_mode_loc = gl::GetUniformLocation(program, b"u_fog_mode\0".as_ptr() as *const _);
-        gl::Uniform1i(fog_mode_loc, self.state.fog_mode as GLint);
-        let point_size_loc =
-            gl::GetUniformLocation(program, b"u_point_size\0".as_ptr() as *const _);
-        gl::Uniform1f(point_size_loc, self.state.point_size);
-        gl::Uniform1i(
-            gl::GetUniformLocation(
-                program,
-                b"u_point_size_array_enabled\0".as_ptr() as *const _,
-            ),
-            if self.state.point_size_array.enabled {
-                1
-            } else {
-                0
-            },
-        );
-        for unit in 0..MAX_TEXTURE_UNITS {
-            let enabled_name = format!("u_tex_enabled{}\0", unit);
-            let mode_name = format!("u_tex_mode{}\0", unit);
-            let env_name = format!("u_env_color{}\0", unit);
-            let sampler_name = format!("u_tex{}\0", unit);
-            gl::ActiveTexture(gl::TEXTURE0 + unit as GLenum);
-            gl::BindTexture(gl::TEXTURE_2D, self.state.bound_textures[unit]);
-            let mode = match self.state.texture_env_mode[unit] as GLenum {
-                es1::REPLACE => 1,
-                es1::ADD => 3,
-                es1::DECAL => 4,
-                es1::BLEND => 5,
-                es1::COMBINE => 0,
-                _ => 2,
-            };
-            let combine_name = format!("u_combine_rgb{}\0", unit);
-            let combine_alpha_name = format!("u_combine_alpha{}\0", unit);
-            let src_rgb_name = format!("u_src_rgb{}\0", unit);
-            let src_alpha_name = format!("u_src_alpha{}\0", unit);
-            let operand_rgb_name = format!("u_operand_rgb{}\0", unit);
-            let operand_alpha_name = format!("u_operand_alpha{}\0", unit);
-            let rgb_scale_name = format!("u_rgb_scale{}\0", unit);
-            let alpha_scale_name = format!("u_alpha_scale{}\0", unit);
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, combine_name.as_ptr() as *const _),
-                self.state.texture_combine_rgb[unit] as GLint,
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, combine_alpha_name.as_ptr() as *const _),
-                self.state.texture_combine_alpha[unit] as GLint,
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, src_rgb_name.as_ptr() as *const _),
-                3,
-                self.state.texture_src_rgb[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, src_alpha_name.as_ptr() as *const _),
-                3,
-                self.state.texture_src_alpha[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, operand_rgb_name.as_ptr() as *const _),
-                3,
-                self.state.texture_operand_rgb[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, operand_alpha_name.as_ptr() as *const _),
-                3,
-                self.state.texture_operand_alpha[unit].as_ptr().cast(),
-            );
-            gl::Uniform1f(
-                gl::GetUniformLocation(program, rgb_scale_name.as_ptr() as *const _),
-                self.state.texture_rgb_scale[unit],
-            );
-            gl::Uniform1f(
-                gl::GetUniformLocation(program, alpha_scale_name.as_ptr() as *const _),
-                self.state.texture_alpha_scale[unit],
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, enabled_name.as_ptr() as *const _),
-                self.state.texture_enabled[unit] as GLint,
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, mode_name.as_ptr() as *const _),
-                mode,
-            );
-            gl::Uniform4fv(
-                gl::GetUniformLocation(program, env_name.as_ptr() as *const _),
-                1,
-                self.state.texture_env_color[unit].as_ptr(),
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, sampler_name.as_ptr() as *const _),
-                unit as GLint,
-            );
-        }
-        gl::ActiveTexture(gl::TEXTURE0 + self.state.active_texture as GLenum);
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_logic_op_enabled\0".as_ptr() as *const _),
-            self.state.logic_op_enabled as GLint,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_logic_op\0".as_ptr() as *const _),
-            self.state.logic_op as GLint,
-        );
-        let position = self.state.arrays[0];
-        let color = self.state.arrays[1];
-        let normal = self.state.arrays[2];
-        let tex0 = self.state.texcoord_arrays[0];
-        let tex1 = self.state.texcoord_arrays[1];
-        let tex2 = self.state.texcoord_arrays[2];
-        let tex3 = self.state.texcoord_arrays[3];
-        self.bind_array_range(ATTR_POSITION, &position, first, count);
-        self.bind_array_range(ATTR_COLOR, &color, first, count);
-        self.bind_array_range(ATTR_NORMAL, &normal, first, count);
-        self.bind_array_range(ATTR_TEX0, &tex0, first, count);
-        self.bind_array_range(ATTR_TEX1, &tex1, first, count);
-        self.bind_array_range(ATTR_TEX2, &tex2, first, count);
-        self.bind_array_range(ATTR_TEX3, &tex3, first, count);
-        let palette_index = self.state.palette_index_array;
-        let palette_weight = self.state.palette_weight_array;
-        let point_size_array = self.state.point_size_array;
-        self.bind_array_range(ATTR_MATRIX_INDEX, &palette_index, first, count);
-        self.bind_array_range(ATTR_WEIGHT, &palette_weight, first, count);
-        self.bind_array_range(ATTR_POINT_SIZE, &point_size_array, first, count);
+        self.bind_arrays(first, count);
         gl::DrawArrays(mode, first, count);
         gl::BindBuffer(gl::ARRAY_BUFFER, self.state.array_buffer_binding);
     }
@@ -3655,331 +3407,20 @@ impl GLES for GLES1OnGLES2<'_> {
         type_: GLenum,
         indices: *const GLvoid,
     ) {
-        let program = match self.ensure_program() {
-            Some(program) => program,
-            None => return,
-        };
-        gl::UseProgram(program);
-        self.upload_matrix_palette(program);
-        let mvp = self.state.mvp();
-        let mvp_loc = gl::GetUniformLocation(program, b"u_mvp\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(mvp_loc, 1, gl::FALSE, mvp.as_ptr());
-        let modelview_loc = gl::GetUniformLocation(program, b"u_modelview\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            modelview_loc,
-            1,
-            gl::FALSE,
-            self.state.modelview.current.as_ptr(),
-        );
-        let projection_loc =
-            gl::GetUniformLocation(program, b"u_projection\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            projection_loc,
-            1,
-            gl::FALSE,
-            self.state.projection.current.as_ptr(),
-        );
-        let texture_matrix_loc =
-            gl::GetUniformLocation(program, b"u_texture_matrix0\0".as_ptr() as *const _);
-        gl::UniformMatrix4fv(
-            texture_matrix_loc,
-            1,
-            gl::FALSE,
-            self.state.texture[0].current.as_ptr(),
-        );
-        for unit in 1..MAX_TEXTURE_UNITS {
-            let name = format!("u_texture_matrix{}\0", unit);
-            gl::UniformMatrix4fv(
-                gl::GetUniformLocation(program, name.as_ptr() as *const _),
-                1,
-                gl::FALSE,
-                self.state.texture[unit].current.as_ptr(),
-            );
+        if !self.prepare_uniforms(mode, false) {
+            return;
         }
-        let color_loc = gl::GetUniformLocation(program, b"u_color\0".as_ptr() as *const _);
-        let color_uniform = if self.state.arrays[1].enabled {
-            [1.0; 4]
+        // Only arrays that have to be copied need the highest index.
+        let copies_array = |array: &ArrayState| {
+            array.enabled && (array.buffer_binding == 0 || array.type_ == gl::FIXED)
+        };
+        let (first, vertex_count) = if self.arrays().iter().any(|(_, array)| copies_array(array)) {
+            self.indexed_vertex_range(type_, indices, count)
+                .unwrap_or((0, count))
         } else {
-            self.state.color
+            (0, 0)
         };
-        gl::Uniform4fv(color_loc, 1, color_uniform.as_ptr());
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_lighting_enabled\0".as_ptr() as *const _),
-            self.state.lighting_enabled as GLint,
-        );
-        let mut light_enabled = [0; 8];
-        let mut light_ambient = [[0.0; 4]; 8];
-        let mut light_diffuse = [[0.0; 4]; 8];
-        let mut light_specular = [[0.0; 4]; 8];
-        let mut light_position = [[0.0; 4]; 8];
-        let mut light_spot_direction = [[0.0; 3]; 8];
-        let mut light_spot_cutoff = [0.0; 8];
-        let mut light_spot_exponent = [0.0; 8];
-        let mut light_constant_attenuation = [0.0; 8];
-        let mut light_linear_attenuation = [0.0; 8];
-        let mut light_quadratic_attenuation = [0.0; 8];
-        for index in 0..8 {
-            let light = self.state.lights[index];
-            light_enabled[index] = self.state.light_enabled[index] as GLint;
-            light_ambient[index] = light.ambient;
-            light_diffuse[index] = light.diffuse;
-            light_specular[index] = light.specular;
-            light_position[index] = light.position;
-            light_spot_direction[index] = light.spot_direction;
-            light_spot_cutoff[index] = light.spot_cutoff;
-            light_spot_exponent[index] = light.spot_exponent;
-            light_constant_attenuation[index] = light.constant_attenuation;
-            light_linear_attenuation[index] = light.linear_attenuation;
-            light_quadratic_attenuation[index] = light.quadratic_attenuation;
-        }
-        gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_light_enabled\0".as_ptr() as *const _),
-            8,
-            light_enabled.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_ambient\0".as_ptr() as *const _),
-            8,
-            light_ambient.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_diffuse\0".as_ptr() as *const _),
-            8,
-            light_diffuse.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_specular\0".as_ptr() as *const _),
-            8,
-            light_specular.as_ptr().cast(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_light_position\0".as_ptr() as *const _),
-            8,
-            light_position.as_ptr().cast(),
-        );
-        gl::Uniform3fv(
-            gl::GetUniformLocation(program, b"u_light_spot_direction\0".as_ptr() as *const _),
-            8,
-            light_spot_direction.as_ptr().cast(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_cutoff\0".as_ptr() as *const _),
-            8,
-            light_spot_cutoff.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(program, b"u_light_spot_exponent\0".as_ptr() as *const _),
-            8,
-            light_spot_exponent.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_constant_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_constant_attenuation.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_linear_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_linear_attenuation.as_ptr(),
-        );
-        gl::Uniform1fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_quadratic_attenuation\0".as_ptr() as *const _,
-            ),
-            8,
-            light_quadratic_attenuation.as_ptr(),
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_color_material_enabled\0".as_ptr() as *const _),
-            self.state.color_material_enabled as GLint,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_normalize_enabled\0".as_ptr() as *const _),
-            self.state.normalize_enabled as GLint,
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_ambient\0".as_ptr() as *const _),
-            1,
-            self.state.material_ambient.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_diffuse\0".as_ptr() as *const _),
-            1,
-            self.state.material_diffuse.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_specular\0".as_ptr() as *const _),
-            1,
-            self.state.material_specular.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_material_emission\0".as_ptr() as *const _),
-            1,
-            self.state.material_emission.as_ptr(),
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(
-                program,
-                b"u_light_model_local_viewer\0".as_ptr() as *const _,
-            ),
-            self.state.light_model_local_viewer as GLint,
-        );
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_light_model_two_side\0".as_ptr() as *const _),
-            self.state.light_model_two_side as GLint,
-        );
-        gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_material_shininess\0".as_ptr() as *const _),
-            self.state.material_shininess,
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_model_ambient\0".as_ptr() as *const _),
-            1,
-            self.state.model_ambient.as_ptr(),
-        );
-        gl::Uniform4fv(
-            gl::GetUniformLocation(program, b"u_clip_planes\0".as_ptr() as *const _),
-            6,
-            self.state.clip_planes.as_ptr().cast(),
-        );
-        gl::Uniform1iv(
-            gl::GetUniformLocation(program, b"u_clip_enabled\0".as_ptr() as *const _),
-            6,
-            self.state.clip_plane_enabled.map(GLint::from).as_ptr(),
-        );
-        gl::Uniform3fv(
-            gl::GetUniformLocation(
-                program,
-                b"u_point_distance_attenuation\0".as_ptr() as *const _,
-            ),
-            1,
-            self.state.point_distance_attenuation.as_ptr(),
-        );
-        gl::Uniform1f(
-            gl::GetUniformLocation(program, b"u_point_fade_threshold\0".as_ptr() as *const _),
-            self.state.point_fade_threshold,
-        );
-        let point_size_loc =
-            gl::GetUniformLocation(program, b"u_point_size\0".as_ptr() as *const _);
-        gl::Uniform1f(point_size_loc, self.state.point_size);
-        for unit in 0..MAX_TEXTURE_UNITS {
-            let enabled_name = format!("u_tex_enabled{}\0", unit);
-            let mode_name = format!("u_tex_mode{}\0", unit);
-            let env_name = format!("u_env_color{}\0", unit);
-            let sampler_name = format!("u_tex{}\0", unit);
-            gl::ActiveTexture(gl::TEXTURE0 + unit as GLenum);
-            gl::BindTexture(gl::TEXTURE_2D, self.state.bound_textures[unit]);
-            let mode = match self.state.texture_env_mode[unit] as GLenum {
-                es1::REPLACE => 1,
-                es1::ADD => 3,
-                es1::DECAL => 4,
-                es1::BLEND => 5,
-                es1::COMBINE => 0,
-                _ => 2,
-            };
-            let combine_name = format!("u_combine_rgb{}\0", unit);
-            let combine_alpha_name = format!("u_combine_alpha{}\0", unit);
-            let src_rgb_name = format!("u_src_rgb{}\0", unit);
-            let src_alpha_name = format!("u_src_alpha{}\0", unit);
-            let operand_rgb_name = format!("u_operand_rgb{}\0", unit);
-            let operand_alpha_name = format!("u_operand_alpha{}\0", unit);
-            let rgb_scale_name = format!("u_rgb_scale{}\0", unit);
-            let alpha_scale_name = format!("u_alpha_scale{}\0", unit);
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, combine_name.as_ptr() as *const _),
-                self.state.texture_combine_rgb[unit] as GLint,
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, combine_alpha_name.as_ptr() as *const _),
-                self.state.texture_combine_alpha[unit] as GLint,
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, src_rgb_name.as_ptr() as *const _),
-                3,
-                self.state.texture_src_rgb[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, src_alpha_name.as_ptr() as *const _),
-                3,
-                self.state.texture_src_alpha[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, operand_rgb_name.as_ptr() as *const _),
-                3,
-                self.state.texture_operand_rgb[unit].as_ptr().cast(),
-            );
-            gl::Uniform1iv(
-                gl::GetUniformLocation(program, operand_alpha_name.as_ptr() as *const _),
-                3,
-                self.state.texture_operand_alpha[unit].as_ptr().cast(),
-            );
-            gl::Uniform1f(
-                gl::GetUniformLocation(program, rgb_scale_name.as_ptr() as *const _),
-                self.state.texture_rgb_scale[unit],
-            );
-            gl::Uniform1f(
-                gl::GetUniformLocation(program, alpha_scale_name.as_ptr() as *const _),
-                self.state.texture_alpha_scale[unit],
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, enabled_name.as_ptr() as *const _),
-                self.state.texture_enabled[unit] as GLint,
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, mode_name.as_ptr() as *const _),
-                mode,
-            );
-            gl::Uniform4fv(
-                gl::GetUniformLocation(program, env_name.as_ptr() as *const _),
-                1,
-                self.state.texture_env_color[unit].as_ptr(),
-            );
-            gl::Uniform1i(
-                gl::GetUniformLocation(program, sampler_name.as_ptr() as *const _),
-                unit as GLint,
-            );
-        }
-        gl::ActiveTexture(gl::TEXTURE0 + self.state.active_texture as GLenum);
-        let array_range = self
-            .indexed_vertex_range(type_, indices, count)
-            .unwrap_or((0, count));
-        let position = self.state.arrays[0];
-        let color = self.state.arrays[1];
-        let normal = self.state.arrays[2];
-        let tex0 = self.state.texcoord_arrays[0];
-        let tex1 = self.state.texcoord_arrays[1];
-        let tex2 = self.state.texcoord_arrays[2];
-        let tex3 = self.state.texcoord_arrays[3];
-        self.bind_array_range(ATTR_POSITION, &position, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_COLOR, &color, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_NORMAL, &normal, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_TEX0, &tex0, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_TEX1, &tex1, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_TEX2, &tex2, array_range.0, array_range.1);
-        self.bind_array_range(ATTR_TEX3, &tex3, array_range.0, array_range.1);
-        let palette_index = self.state.palette_index_array;
-        let palette_weight = self.state.palette_weight_array;
-        let point_size_array = self.state.point_size_array;
-        self.bind_array_range(
-            ATTR_MATRIX_INDEX,
-            &palette_index,
-            array_range.0,
-            array_range.1,
-        );
-        self.bind_array_range(ATTR_WEIGHT, &palette_weight, array_range.0, array_range.1);
-        self.bind_array_range(
-            ATTR_POINT_SIZE,
-            &point_size_array,
-            array_range.0,
-            array_range.1,
-        );
+        self.bind_arrays(first, vertex_count);
         let (draw_indices, restore_element_buffer) =
             self.stage_client_indices(type_, indices, count);
         gl::DrawElements(mode, count, type_, draw_indices);
@@ -3994,29 +3435,293 @@ impl GLES for GLES1OnGLES2<'_> {
 }
 
 impl GLES1OnGLES2<'_> {
-    unsafe fn upload_matrix_palette(&self, program: GLuint) {
-        let indices = &self.state.palette_index_array;
-        let weights = &self.state.palette_weight_array;
+    fn texture_info(&self, unit: usize) -> TextureInfo {
+        let key = (self.state.share_group, self.state.bound_textures[unit]);
+        TEXTURES.lock().unwrap().get(&key).copied().unwrap_or_default()
+    }
+
+    fn bound_texture_info(&self) -> TextureInfo {
+        self.texture_info(self.state.active_texture)
+    }
+
+    fn texture_info_mut(&self, change: impl FnOnce(&mut TextureInfo)) {
+        let texture = self.state.bound_textures[self.state.active_texture];
+        let key = (self.state.share_group, texture);
+        change(TEXTURES.lock().unwrap().entry(key).or_default());
+    }
+
+    /// `GL_GENERATE_MIPMAP` applies whenever the image at level 0 changes, so
+    /// it usually gets set before there is an image.
+    unsafe fn set_generate_mipmap(&mut self, target: GLenum, generate: bool) {
+        self.texture_info_mut(|info| info.generate_mipmap = generate);
+        if generate && self.bound_texture_info().size.is_some() {
+            gl::GenerateMipmap(target);
+        }
+    }
+
+    unsafe fn texture_image_changed(
+        &mut self,
+        target: GLenum,
+        level: GLint,
+        image: Option<(GLenum, GLsizei, GLsizei)>,
+    ) {
+        if level != 0 {
+            return;
+        }
+        if let Some((format, width, height)) = image {
+            self.texture_info_mut(|info| {
+                info.size = Some((width, height));
+                info.format = texture_format(format);
+            });
+        }
+        if self.bound_texture_info().generate_mipmap {
+            gl::GenerateMipmap(target);
+        }
+    }
+
+    fn arrays(&self) -> [(GLuint, ArrayState); 10] {
+        let state = &self.state;
+        [
+            (ATTR_POSITION, state.arrays[0]),
+            (ATTR_COLOR, state.arrays[1]),
+            (ATTR_NORMAL, state.arrays[2]),
+            (ATTR_TEX0, state.texcoord_arrays[0]),
+            (ATTR_TEX1, state.texcoord_arrays[1]),
+            (ATTR_TEX2, state.texcoord_arrays[2]),
+            (ATTR_TEX3, state.texcoord_arrays[3]),
+            (ATTR_MATRIX_INDEX, state.palette_index_array),
+            (ATTR_WEIGHT, state.palette_weight_array),
+            (ATTR_POINT_SIZE, state.point_size_array),
+        ]
+    }
+
+    unsafe fn bind_arrays(&mut self, first: GLint, count: GLsizei) {
+        for (attribute, array) in self.arrays() {
+            self.bind_array_range(attribute, &array, first, count);
+        }
+    }
+
+    /// Select the program and give it the state of the fixed-function pipeline.
+    /// With `window_coordinates`, vertices don't get transformed or lit, for
+    /// `glDrawTexOES`. Returns whether there is something to draw with.
+    unsafe fn prepare_uniforms(&mut self, mode: GLenum, window_coordinates: bool) -> bool {
+        let Some(Program { id, uniforms }) = self.ensure_program() else {
+            return false;
+        };
+        gl::UseProgram(id);
+        self.upload_vertex_uniforms(&uniforms, window_coordinates);
+        self.upload_texture_uniforms(&uniforms, mode, window_coordinates);
+        let state = &*self.state;
+        gl::Uniform1i(uniforms.u_alpha_test_enabled, state.alpha_test_enabled as GLint);
+        if state.alpha_test_enabled {
+            gl::Uniform1i(uniforms.u_alpha_func, state.alpha_func as GLint);
+            gl::Uniform1f(uniforms.u_alpha_ref, state.alpha_ref);
+        }
+        gl::Uniform1i(uniforms.u_fog_enabled, state.fog_enabled as GLint);
+        if state.fog_enabled {
+            gl::Uniform4fv(uniforms.u_fog_color, 1, state.fog_color.as_ptr());
+            gl::Uniform1f(uniforms.u_fog_density, state.fog_density);
+            gl::Uniform1f(uniforms.u_fog_start, state.fog_start);
+            gl::Uniform1f(uniforms.u_fog_end, state.fog_end);
+            gl::Uniform1i(uniforms.u_fog_mode, state.fog_mode as GLint);
+        }
+        gl::Uniform1i(uniforms.u_logic_op_enabled, state.logic_op_enabled as GLint);
+        gl::Uniform1i(uniforms.u_logic_op, state.logic_op as GLint);
+        true
+    }
+
+    unsafe fn upload_vertex_uniforms(&self, uniforms: &UniformLocations, window_coordinates: bool) {
+        let state = &*self.state;
+        let matrix = |location, matrix: &[GLfloat; 16]| {
+            gl::UniformMatrix4fv(location, 1, gl::FALSE, matrix.as_ptr())
+        };
+        if window_coordinates {
+            matrix(uniforms.u_mvp, &MATRIX_IDENTITY);
+            matrix(uniforms.u_modelview, &MATRIX_IDENTITY);
+        } else {
+            matrix(uniforms.u_mvp, &state.mvp());
+            matrix(uniforms.u_modelview, &state.modelview.current);
+        }
+
         // GL supplies a default fourth attribute component of 1. Only the
         // actual weights in the array contribute to the skinning equation.
-        let units = if self.state.matrix_palette_enabled && indices.enabled && weights.enabled {
+        let (indices, weights) = (&state.palette_index_array, &state.palette_weight_array);
+        let palette_units = if state.matrix_palette_enabled
+            && indices.enabled
+            && weights.enabled
+            && !window_coordinates
+        {
             indices.size.min(weights.size).clamp(0, 4)
         } else {
             0
         };
-        gl::Uniform1i(
-            gl::GetUniformLocation(program, b"u_matrix_palette_units\0".as_ptr().cast()),
-            units,
-        );
-        if units != 0 {
-            let matrices = self.state.palette_matrices.each_ref().map(|matrix| matrix.current);
+        gl::Uniform1i(uniforms.u_matrix_palette_units, palette_units);
+        if palette_units != 0 {
+            matrix(uniforms.u_projection, &state.projection.current);
+            let matrices = state.palette_matrices.each_ref().map(|matrix| matrix.current);
             gl::UniformMatrix4fv(
-                gl::GetUniformLocation(program, b"u_palette_matrices[0]\0".as_ptr().cast()),
+                uniforms.u_palette_matrices,
                 MAX_PALETTE_MATRICES as GLsizei,
                 gl::FALSE,
                 matrices.as_ptr().cast(),
             );
         }
+
+        let color = if state.arrays[1].enabled && !window_coordinates {
+            [1.0; 4]
+        } else {
+            state.color
+        };
+        gl::Uniform4fv(uniforms.u_color, 1, color.as_ptr());
+        gl::Uniform1f(uniforms.u_point_size, state.point_size);
+        gl::Uniform1i(
+            uniforms.u_point_size_array_enabled,
+            state.point_size_array.enabled as GLint,
+        );
+        gl::Uniform3fv(
+            uniforms.u_point_distance_attenuation,
+            1,
+            state.point_distance_attenuation.as_ptr(),
+        );
+
+        let clipping = !window_coordinates && state.clip_plane_enabled.contains(&true);
+        gl::Uniform1i(uniforms.u_clipping, clipping as GLint);
+        let clip_enabled = state.clip_plane_enabled.map(|enabled| (enabled && clipping) as GLint);
+        gl::Uniform1iv(uniforms.u_clip_enabled, 6, clip_enabled.as_ptr());
+        if clipping {
+            gl::Uniform4fv(uniforms.u_clip_planes, 6, state.clip_planes.as_ptr().cast());
+        }
+
+        let lighting = state.lighting_enabled && !window_coordinates;
+        gl::Uniform1i(uniforms.u_lighting_enabled, lighting as GLint);
+        if !lighting {
+            return;
+        }
+        let vec4s = |location, value: fn(&LightState) -> [GLfloat; 4]| {
+            let values = state.lights.each_ref().map(value);
+            gl::Uniform4fv(location, 8, values.as_ptr().cast());
+        };
+        let floats = |location, value: fn(&LightState) -> GLfloat| {
+            let values = state.lights.each_ref().map(value);
+            gl::Uniform1fv(location, 8, values.as_ptr());
+        };
+        let enabled = state.light_enabled.map(GLint::from);
+        gl::Uniform1iv(uniforms.u_light_enabled, 8, enabled.as_ptr());
+        vec4s(uniforms.u_light_ambient, |light| light.ambient);
+        vec4s(uniforms.u_light_diffuse, |light| light.diffuse);
+        vec4s(uniforms.u_light_specular, |light| light.specular);
+        vec4s(uniforms.u_light_position, |light| light.position);
+        let directions = state.lights.each_ref().map(|light| light.spot_direction);
+        gl::Uniform3fv(uniforms.u_light_spot_direction, 8, directions.as_ptr().cast());
+        floats(uniforms.u_light_spot_cutoff, |light| light.spot_cutoff);
+        floats(uniforms.u_light_spot_exponent, |light| light.spot_exponent);
+        floats(uniforms.u_light_constant_attenuation, |light| light.constant_attenuation);
+        floats(uniforms.u_light_linear_attenuation, |light| light.linear_attenuation);
+        floats(uniforms.u_light_quadratic_attenuation, |light| light.quadratic_attenuation);
+        gl::Uniform1i(
+            uniforms.u_color_material_enabled,
+            state.color_material_enabled as GLint,
+        );
+        gl::Uniform1i(uniforms.u_normalize_enabled, state.normalize_enabled as GLint);
+        gl::Uniform1i(
+            uniforms.u_light_model_local_viewer,
+            state.light_model_local_viewer as GLint,
+        );
+        gl::Uniform4fv(uniforms.u_material_ambient, 1, state.material_ambient.as_ptr());
+        gl::Uniform4fv(uniforms.u_material_diffuse, 1, state.material_diffuse.as_ptr());
+        gl::Uniform4fv(uniforms.u_material_specular, 1, state.material_specular.as_ptr());
+        gl::Uniform4fv(uniforms.u_material_emission, 1, state.material_emission.as_ptr());
+        gl::Uniform1f(uniforms.u_material_shininess, state.material_shininess);
+        gl::Uniform4fv(uniforms.u_model_ambient, 1, state.model_ambient.as_ptr());
+    }
+
+    unsafe fn upload_texture_uniforms(
+        &self,
+        uniforms: &UniformLocations,
+        mode: GLenum,
+        window_coordinates: bool,
+    ) {
+        let state = &*self.state;
+        // Texturing is off for a unit without a complete texture. There is
+        // never an image for the default texture until the app sets one.
+        // Textures that didn't get their image through this context are RGBA.
+        let infos: [TextureInfo; MAX_TEXTURE_UNITS] = std::array::from_fn(|unit| self.texture_info(unit));
+        let enabled: [bool; MAX_TEXTURE_UNITS] = std::array::from_fn(|unit| {
+            state.texture_enabled[unit]
+                && (state.bound_textures[unit] != 0 || infos[unit].size.is_some())
+        });
+        gl::Uniform1iv(
+            uniforms.u_tex_enabled,
+            MAX_TEXTURE_UNITS as GLsizei,
+            enabled.map(GLint::from).as_ptr(),
+        );
+        if !enabled.contains(&true) {
+            return;
+        }
+        for unit in 0..MAX_TEXTURE_UNITS {
+            if enabled[unit] {
+                gl::ActiveTexture(gl::TEXTURE0 + unit as GLenum);
+                gl::BindTexture(gl::TEXTURE_2D, state.bound_textures[unit]);
+            }
+        }
+        gl::ActiveTexture(gl::TEXTURE0 + state.active_texture as GLenum);
+
+        const UNITS: GLsizei = MAX_TEXTURE_UNITS as GLsizei;
+        let matrices: [[GLfloat; 16]; MAX_TEXTURE_UNITS] = std::array::from_fn(|unit| {
+            if window_coordinates {
+                MATRIX_IDENTITY
+            } else {
+                state.texture[unit].current
+            }
+        });
+        gl::UniformMatrix4fv(
+            uniforms.u_texture_matrix,
+            UNITS,
+            gl::FALSE,
+            matrices.as_ptr().cast(),
+        );
+        let modes = state.texture_env_mode.map(|mode| match mode as GLenum {
+            es1::COMBINE => 0,
+            es1::REPLACE => 1,
+            es1::ADD => 3,
+            es1::DECAL => 4,
+            es1::BLEND => 5,
+            _ => 2,
+        });
+        gl::Uniform1iv(uniforms.u_tex_mode, UNITS, modes.as_ptr());
+        let formats = infos.map(|info| info.format);
+        gl::Uniform1iv(uniforms.u_tex_format, UNITS, formats.as_ptr());
+        let sprites = state.point_sprite_enabled && mode == gl::POINTS;
+        let coord_replace = state.coord_replace.map(|replace| (replace && sprites) as GLint);
+        gl::Uniform1iv(uniforms.u_coord_replace, UNITS, coord_replace.as_ptr());
+        gl::Uniform4fv(
+            uniforms.u_env_color,
+            UNITS,
+            state.texture_env_color.as_ptr().cast(),
+        );
+        if !modes.contains(&0) {
+            return;
+        }
+        gl::Uniform1iv(
+            uniforms.u_combine_rgb,
+            UNITS,
+            state.texture_combine_rgb.as_ptr().cast(),
+        );
+        gl::Uniform1iv(
+            uniforms.u_combine_alpha,
+            UNITS,
+            state.texture_combine_alpha.as_ptr().cast(),
+        );
+        for (location, values) in [
+            (uniforms.u_src_rgb, &state.texture_src_rgb),
+            (uniforms.u_src_alpha, &state.texture_src_alpha),
+            (uniforms.u_operand_rgb, &state.texture_operand_rgb),
+            (uniforms.u_operand_alpha, &state.texture_operand_alpha),
+        ] {
+            gl::Uniform3iv(location, UNITS, values.as_ptr().cast());
+        }
+        gl::Uniform1fv(uniforms.u_rgb_scale, UNITS, state.texture_rgb_scale.as_ptr());
+        gl::Uniform1fv(uniforms.u_alpha_scale, UNITS, state.texture_alpha_scale.as_ptr());
     }
 
     fn transform_vec4(matrix: &[GLfloat; 16], value: [GLfloat; 4]) -> [GLfloat; 4] {
@@ -4046,7 +3751,7 @@ impl GLES1OnGLES2<'_> {
             .then(|| (light - es1::LIGHT0) as usize)
     }
 
-    fn ensure_program(&mut self) -> Option<GLuint> {
+    fn ensure_program(&mut self) -> Option<Program> {
         if let Some(program) = self.state.program {
             return Some(program);
         }
@@ -4171,7 +3876,7 @@ impl GLES1OnGLES2<'_> {
             return (indices, false);
         }
         if self.state.client_element_vbo == 0 {
-            gl::GenBuffers(1, &mut self.state.client_element_vbo);
+            self.state.client_element_vbo = gen_private_vbo();
         }
         gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, self.state.client_element_vbo);
         gl::BufferData(
@@ -4276,7 +3981,7 @@ impl GLES1OnGLES2<'_> {
             let _ = end;
             let vbo_slot = (index as usize).min(self.state.client_array_vbos.len() - 1);
             if self.state.client_array_vbos[vbo_slot] == 0 {
-                gl::GenBuffers(1, &mut self.state.client_array_vbos[vbo_slot]);
+                self.state.client_array_vbos[vbo_slot] = gen_private_vbo();
             }
             let vbo = self.state.client_array_vbos[vbo_slot];
             gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
@@ -4329,7 +4034,7 @@ impl GLES1OnGLES2<'_> {
             .saturating_add(components * component_size);
         let vbo_slot = (index as usize).min(self.state.client_array_vbos.len() - 1);
         if self.state.client_array_vbos[vbo_slot] == 0 {
-            gl::GenBuffers(1, &mut self.state.client_array_vbos[vbo_slot]);
+            self.state.client_array_vbos[vbo_slot] = gen_private_vbo();
         }
         let vbo = self.state.client_array_vbos[vbo_slot];
         gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
@@ -4400,6 +4105,42 @@ mod tests {
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT0), Some(0));
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7), Some(7));
         assert_eq!(GLES1OnGLES2::light_index(es1::LIGHT7 + 1), None);
+    }
+
+    #[test]
+    fn fixed_point_calls_take_enumerants_unscaled() {
+        for (pname, value) in [
+            (es1::TEXTURE_MIN_FILTER, es1::LINEAR),
+            (es1::TEXTURE_WRAP_T, es1::CLAMP_TO_EDGE),
+            (es1::TEXTURE_ENV_MODE, es1::REPLACE),
+            (es1::SRC1_ALPHA, es1::PREVIOUS),
+            (es1::FOG_MODE, es1::LINEAR),
+        ] {
+            assert_eq!(fixed_parameter(pname, value as GLfixed), value as GLfloat);
+        }
+        assert_eq!(fixed_parameter(es1::RGB_SCALE, 2 << 16), 2.0);
+        assert_eq!(fixed_parameter(es1::FOG_DENSITY, 1 << 15), 0.5);
+    }
+
+    #[test]
+    fn textures_without_colors_or_alpha_are_recognized() {
+        assert_eq!(texture_format(es1::RGBA), 0);
+        assert_eq!(texture_format(es1::BGRA_EXT), 0);
+        assert_eq!(texture_format(es1::LUMINANCE_ALPHA), 0);
+        assert_eq!(texture_format(es1::ALPHA), 1);
+        assert_eq!(texture_format(es1::RGB), 2);
+        assert_eq!(texture_format(es1::LUMINANCE), 2);
+    }
+
+    #[test]
+    fn draw_tex_coordinates_use_the_texture_size() {
+        let info = TextureInfo {
+            size: Some((256, 128)),
+            crop_rect: [64, 128, 32, -64],
+            ..Default::default()
+        };
+        // Apps flip an image with a negative height.
+        assert_eq!(draw_tex_coordinates(info.size, info.crop_rect), [0.25, 1.0, 0.375, 0.5]);
     }
 
     #[test]

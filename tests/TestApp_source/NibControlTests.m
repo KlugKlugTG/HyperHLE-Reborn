@@ -253,3 +253,155 @@ int test_table_touch_and_progress(void) {
   [pool drain];
   return result;
 }
+
+@interface UIView (WebViewTests)
+- (void)loadRequest:(id)request;
+- (void)loadHTMLString:(NSString *)html baseURL:(NSURL *)url;
+- (void)stopLoading;
+- (id)request;
+- (NSString *)stringByEvaluatingJavaScriptFromString:(NSString *)script;
+@end
+
+@interface NSObject (WebViewTests)
++ (id)requestWithURL:(NSURL *)url;
+- (NSURL *)URL;
+@end
+
+@interface WebViewProbe : NSObject {
+@public
+  BOOL allows;
+  int type;
+  int starts;
+  int finishes;
+  int failures;
+  NSString *address;
+}
+@end
+
+@implementation WebViewProbe
+- (BOOL)webView:(id)web
+    shouldStartLoadWithRequest:(id)request
+                navigationType:(int)navigationType {
+  [address release];
+  address = [[[request URL] absoluteString] retain];
+  type = navigationType;
+  return allows;
+}
+- (void)webViewDidStartLoad:(id)web {
+  starts++;
+}
+- (void)webViewDidFinishLoad:(id)web {
+  finishes++;
+}
+- (void)webView:(id)web didFailLoadWithError:(id)error {
+  failures++;
+}
+- (void)dealloc {
+  [address release];
+  [super dealloc];
+}
+@end
+
+// The delegate decides about every load, which is how logins see that they are
+// done, and is told about nothing else if it refuses one.
+// https://developer.apple.com/documentation/uikit/uiwebviewdelegate/webview(_:shouldstartloadwith:navigationtype:)
+int test_web_view_delegate_decides(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  int result = 0;
+  WebViewProbe *probe = [WebViewProbe new];
+  UIView *web = [[objc_getClass("UIWebView") alloc]
+      initWithFrame:CGRectMake(0, 0, 200, 120)];
+  [web setDelegate:probe];
+  NSString *address = @"fbconnect://success#access_token=1&expires_in=0";
+  id request = [objc_getClass("NSURLRequest")
+      requestWithURL:[NSURL URLWithString:address]];
+  [web loadRequest:request];
+  if (![probe->address isEqualToString:address] || probe->type != 5)
+    result = -1;
+  if (probe->starts || probe->finishes || probe->failures || [web request])
+    result = -2;
+  [web stopLoading];
+  if (probe->failures)
+    result = -3;
+  probe->allows = YES;
+  [web loadHTMLString:@"" baseURL:nil];
+  if (![probe->address isEqualToString:@"about:blank"] || probe->type != 5)
+    result = -4;
+  NSString *agent =
+      [web stringByEvaluatingJavaScriptFromString:@"navigator.userAgent"];
+  if (![agent hasPrefix:@"Mozilla/5.0 (iP"])
+    result = -5;
+  [web setDelegate:nil];
+  [web release];
+  [probe release];
+  [pool drain];
+  return result;
+}
+
+@interface UIView (ArchivedProperties)
+- (BOOL)adjustsFontSizeToFitWidth;
+- (float)minimumFontSize;
+- (float)minimumScaleFactor;
+- (int)baselineAdjustment;
+- (CGSize)shadowOffset;
+- (BOOL)isEnabled;
+- (BOOL)isHighlighted;
+- (BOOL)isSelected;
+- (BOOL)showsTouchWhenHighlighted;
+- (CGSize)contentSize;
+- (BOOL)isPagingEnabled;
+- (BOOL)isScrollEnabled;
+- (BOOL)bounces;
+- (float)maximumZoomScale;
+- (NSString *)placeholder;
+- (BOOL)isSecureTextEntry;
+- (int)returnKeyType;
+- (NSString *)titleForSegmentAtIndex:(unsigned)index;
+- (int)selectedSegmentIndex;
+- (int)numberOfPages;
+- (int)currentPage;
+@end
+
+// The settings made in Interface Builder. The segments of S-Mind have titles,
+// and its labels shrink their text.
+// https://developer.apple.com/documentation/uikit/uilabel/adjustsfontsizetofitwidth
+int test_archived_view_properties(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  NSArray *views = [[NSBundle mainBundle] loadNibNamed:@"ArchivedProperties"
+                                                 owner:nil
+                                               options:nil];
+  if ([views count] != 6)
+    return -1;
+  UIView *label = [views objectAtIndex:0];
+  if (![label adjustsFontSizeToFitWidth] || [label minimumFontSize] != 10 ||
+      [label minimumScaleFactor] != 0.5 || [label baselineAdjustment] != 1)
+    return -2;
+  CGSize offset = [label shadowOffset];
+  if (offset.width != 2 || offset.height != 3 || ![label isHighlighted] ||
+      [label isEnabled])
+    return -3;
+  UIView *scrollView = [views objectAtIndex:1];
+  CGSize size = [scrollView contentSize];
+  if (size.width != 300 || size.height != 400 ||
+      ![scrollView isPagingEnabled] || [scrollView isScrollEnabled] ||
+      ![scrollView bounces] || [scrollView maximumZoomScale] != 4)
+    return -4;
+  UIView *button = [views objectAtIndex:2];
+  if ([button isEnabled] || ![button isSelected] ||
+      ![button showsTouchWhenHighlighted])
+    return -5;
+  UIView *field = [views objectAtIndex:3];
+  if (![field isEnabled] || ![[field placeholder] isEqualToString:@"Name"] ||
+      ![field isSecureTextEntry] || [field returnKeyType] != 9)
+    return -6;
+  UIView *segments = [views objectAtIndex:4];
+  if (![[segments titleForSegmentAtIndex:0] isEqualToString:@"Easy"] ||
+      ![[segments titleForSegmentAtIndex:1] isEqualToString:@"Hard"] ||
+      [segments selectedSegmentIndex] != 1)
+    return -7;
+  UIView *pages = [views objectAtIndex:5];
+  if ([pages numberOfPages] != 5 || [pages currentPage] != 2)
+    return -8;
+  [pool drain];
+  return 0;
+}

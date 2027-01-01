@@ -375,16 +375,39 @@ fn network_disabled_error() -> HttpError {
     )
 }
 
+/// The answer of a service that is gone, and that [crate::achievements] takes
+/// the place of. Nothing is sent to where the app wanted it, so this also works
+/// for apps without network access.
+fn replaced_service(request: &HttpRequest) -> Option<HttpResponse> {
+    let body = crate::achievements::kiloo::answer(&request.url, &request.body)?;
+    Some(HttpResponse {
+        url: request.url.clone(),
+        status_code: 200,
+        headers: vec![
+            ("Content-Type".to_string(), "text/html".to_string()),
+            ("Content-Length".to_string(), body.len().to_string()),
+        ],
+        body,
+    })
+}
+
+fn perform(request: HttpRequest, network_access: bool) -> HttpResult {
+    if let Some(response) = replaced_service(&request) {
+        return Ok(response);
+    }
+    if !network_access {
+        return Err(network_disabled_error());
+    }
+    perform_http_request(request)
+}
+
 /// Execute a request on the current guest thread (for synchronous Foundation
 /// APIs). As with the real synchronous APIs, this blocks until the response or
 /// timeout is received.
 pub fn send(request: Result<HttpRequest, HttpError>, network_access: bool) -> HttpResult {
     let request = request?;
-    if !network_access {
-        return Err(network_disabled_error());
-    }
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        perform_http_request(request)
+        perform(request, network_access)
     })) {
         Ok(result) => result,
         Err(_) => Err(http_error(
@@ -406,7 +429,7 @@ pub fn send_async(request: Result<HttpRequest, HttpError>, network_access: bool)
             return receiver;
         }
     };
-    if !network_access {
+    if !network_access && !crate::achievements::kiloo::is_for(&request.url) {
         let _ = sender.send(Err(network_disabled_error()));
         return receiver;
     }
@@ -436,7 +459,7 @@ pub fn send_async(request: Result<HttpRequest, HttpError>, network_access: bool)
         .name("HyperHLE HTTP request".to_string())
         .spawn(move || {
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                perform_http_request(request)
+                perform(request, network_access)
             })) {
                 Ok(result) => result,
                 Err(_) => Err(http_error(

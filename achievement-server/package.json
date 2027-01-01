@@ -1,0 +1,21 @@
+{
+  "name": "hyperhle-achievement",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc && node scripts/check-migrations.mjs",
+    "test": "node --test --test-concurrency=4 tests/*.test.mjs",
+    "dev": "node scripts/dev.mjs",
+    "new-key": "node scripts/new-key.mjs",
+    "check-config": "node scripts/check-config.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "@types/node": "^22.20.8",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261217.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
+  }
+}

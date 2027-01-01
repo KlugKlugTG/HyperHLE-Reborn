@@ -163,6 +163,33 @@ pub(super) fn from_cg_image(env: &mut Environment, cg_image: CGImageRef) -> CGDa
     )
 }
 
+/// Whether the bytes can change behind the back of the provider.
+pub(super) fn is_backed_by_app_memory(env: &Environment, provider: CGDataProviderRef) -> bool {
+    matches!(
+        env.objc.borrow(provider),
+        CGDataProviderHostObject::DataWithSize { .. } | CGDataProviderHostObject::Direct { .. }
+    )
+}
+
+/// The first `length` bytes of an image. Early iPhone OS versions read the
+/// memory of a provider directly, and never compared its size with the image.
+/// Released apps pass the number of pixels as the number of bytes, for example.
+pub(super) fn borrow_image_bytes(
+    env: &mut Environment,
+    provider: CGDataProviderRef,
+    length: usize,
+) -> Option<&[u8]> {
+    match *env.objc.borrow(provider) {
+        CGDataProviderHostObject::DataWithSize { data, size, .. }
+        | CGDataProviderHostObject::Direct { data, size, .. }
+            if (size as usize) < length && !data.is_null() =>
+        {
+            env.mem.get_bytes_fallible(data.cast(), length.try_into().ok()?)
+        }
+        _ => borrow_bytes(env, provider).get(..length),
+    }
+}
+
 /// Generic interface for host code.
 pub(super) fn borrow_bytes(env: &mut Environment, provider: CGDataProviderRef) -> &[u8] {
     match *env.objc.borrow(provider) {

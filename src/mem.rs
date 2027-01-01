@@ -1541,6 +1541,11 @@ impl Mem {
         new_ptr
     }
 
+    /// Shorten an allocation smaller than a page without moving it.
+    pub fn shrink_in_place(&mut self, ptr: MutVoidPtr, size: GuestUSize) {
+        self.allocator.shrink_in_place(ptr.to_bits(), size);
+    }
+
     /// Free an allocation made with one of the `alloc` methods on this type.
     pub fn free(&mut self, ptr: MutVoidPtr) {
         if ptr.is_null() {

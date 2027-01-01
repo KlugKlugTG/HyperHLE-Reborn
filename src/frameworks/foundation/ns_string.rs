@@ -20,21 +20,24 @@ use super::{
 };
 use crate::abi::{CallFromHost, GuestFunction, VaList};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
+use crate::frameworks::core_foundation::cf_allocator::{kCFAllocatorDefault, OwnedBuffer};
 use crate::frameworks::foundation::ns_string;
+use crate::frameworks::core_text::string_and_font_from_attr_string;
 use crate::frameworks::uikit::ui_font::{
     self, UILineBreakMode, UILineBreakModeWordWrap, UITextAlignment, UITextAlignmentLeft,
 };
 use crate::fs::GuestPath;
 use crate::mach_o::MachO;
+use crate::libc::stdlib::float_prefix;
 use crate::mem::{
     guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, objc_exception_throw, release, retain,
-    Class, ClassExports, HostObject, NSZonePtr, ObjC,
+    autorelease, id, impl_HostObject_with_superclass, msg, msg_class, nil, objc_classes,
+    objc_exception_throw, release, retain, Class, ClassExports, HostObject, NSZonePtr, ObjC,
 };
 use crate::{fs, Environment};
-use encoding_rs::{EUC_KR, SHIFT_JIS, WINDOWS_1252};
+use encoding_rs::{EUC_KR, WINDOWS_1252};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Write;
@@ -61,7 +64,7 @@ pub const NSWindowsCP1250StringEncoding: NSUInteger = 15;
 pub const NSISO2022JPStringEncoding: NSUInteger = 21;
 pub const NSMacOSRomanStringEncoding: NSUInteger = 30;
 pub const NSUTF16StringEncoding: NSUInteger = NSUnicodeStringEncoding;
-pub const NSNextStepLatinStringEncoding: NSUInteger = 0x422;
+pub const NSNextStepLatinStringEncoding: NSUInteger = 0x8000_0b01;
 pub const NSUTF16BigEndianStringEncoding: NSUInteger = 0x90000100;
 pub const NSUTF16LittleEndianStringEncoding: NSUInteger = 0x94000100;
 pub const NSUTF32LittleEndianStringEncoding: NSUInteger = 0x9c000100;
@@ -73,6 +76,8 @@ pub const NSCaseInsensitiveSearch: NSUInteger = 1;
 pub const NSLiteralSearch: NSUInteger = 2;
 pub const NSBackwardsSearch: NSUInteger = 4;
 pub const NSNumericSearch: NSUInteger = 64;
+pub const NSDiacriticInsensitiveSearch: NSUInteger = 128;
+pub const NSWidthInsensitiveSearch: NSUInteger = 256;
 
 /// Encodings that C strings (null-terminated byte strings) can use.
 ///
@@ -119,23 +124,129 @@ const NEXTSTEP_UPPER_TO_UNICODE: [u16; 128] = [
     0x0142, 0x00F8, 0x0153, 0x00DF, 0x00FE, 0x00FF, 0xFFFD, 0xFFFD,
 ];
 
-/// Map an [NSStringEncoding] to the corresponding [`encoding_rs::Encoding`],
-/// for the single-/multi-byte legacy encodings that `encoding_rs` implements
-/// directly. Returns `None` for encodings handled by bespoke code paths
-/// (ASCII, the Unicode transformation formats, NeXTSTEP, ISO Latin-1, ...).
+/// A legacy encoding that `encoding_rs` implements.
+pub(crate) struct LegacyEncoding {
+    /// The `CFStringEncoding`.
+    pub cf: u32,
+    pub ns: NSStringEncoding,
+    pub iana_name: &'static str,
+    codec: &'static encoding_rs::Encoding,
+}
+
+/// The identifiers come from `CFStringEncodingExt.h`. The ones without an
+/// `NSString` constant have bit 31 set there.
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFStringEncodingExt.h>
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFStringEncodings.c>
+#[rustfmt::skip]
+pub(crate) const LEGACY_ENCODINGS: &[LegacyEncoding] = {
+    use encoding_rs::*;
+    const fn entry(
+        cf: u32,
+        ns: NSStringEncoding,
+        iana_name: &'static str,
+        codec: &'static Encoding,
+    ) -> LegacyEncoding {
+        LegacyEncoding { cf, ns, iana_name, codec }
+    }
+    const fn only_cf(
+        cf: u32,
+        iana_name: &'static str,
+        codec: &'static Encoding,
+    ) -> LegacyEncoding {
+        entry(cf, 0x8000_0000 | cf, iana_name, codec)
+    }
+    &[
+        entry(0x0202, NSISOLatin2StringEncoding, "iso-8859-2", ISO_8859_2),
+        entry(0x0500, NSWindowsCP1252StringEncoding, "windows-1252", WINDOWS_1252),
+        entry(0x0501, NSWindowsCP1250StringEncoding, "windows-1250", WINDOWS_1250),
+        entry(0x0502, NSWindowsCP1251StringEncoding, "windows-1251", WINDOWS_1251),
+        entry(0x0503, NSWindowsCP1253StringEncoding, "windows-1253", WINDOWS_1253),
+        entry(0x0504, NSWindowsCP1254StringEncoding, "windows-1254", WINDOWS_1254),
+        entry(0x0820, NSISO2022JPStringEncoding, "iso-2022-jp", ISO_2022_JP),
+        entry(0x0920, NSJapaneseEUCStringEncoding, "euc-jp", EUC_JP),
+        entry(0x0a01, NSShiftJISStringEncoding, "shift_jis", SHIFT_JIS),
+        only_cf(0x0203, "iso-8859-3", ISO_8859_3),
+        only_cf(0x0204, "iso-8859-4", ISO_8859_4),
+        only_cf(0x0205, "iso-8859-5", ISO_8859_5),
+        only_cf(0x0206, "iso-8859-6", ISO_8859_6),
+        only_cf(0x0207, "iso-8859-7", ISO_8859_7),
+        only_cf(0x0208, "iso-8859-8", ISO_8859_8),
+        only_cf(0x020a, "iso-8859-10", ISO_8859_10),
+        only_cf(0x020d, "iso-8859-13", ISO_8859_13),
+        only_cf(0x020e, "iso-8859-14", ISO_8859_14),
+        only_cf(0x020f, "iso-8859-15", ISO_8859_15),
+        only_cf(0x0210, "iso-8859-16", ISO_8859_16),
+        only_cf(0x0420, "cp932", SHIFT_JIS),
+        only_cf(0x0421, "cp936", GBK),
+        only_cf(0x0422, "cp949", EUC_KR),
+        only_cf(0x0423, "cp950", BIG5),
+        only_cf(0x041d, "windows-874", WINDOWS_874),
+        only_cf(0x0505, "windows-1255", WINDOWS_1255),
+        only_cf(0x0506, "windows-1256", WINDOWS_1256),
+        only_cf(0x0507, "windows-1257", WINDOWS_1257),
+        only_cf(0x0508, "windows-1258", WINDOWS_1258),
+        only_cf(0x0631, "gbk", GBK),
+        only_cf(0x0632, "gb18030", GB18030),
+        only_cf(0x0930, "gb2312", GBK),
+        only_cf(0x0a02, "koi8-r", KOI8_R),
+        only_cf(0x0a03, "big5", BIG5),
+        only_cf(0x0a08, "koi8-u", KOI8_U),
+    ]
+};
+
 fn encoding_rs_for(encoding: NSStringEncoding) -> Option<&'static encoding_rs::Encoding> {
-    Some(match encoding {
-        NSShiftJISStringEncoding => encoding_rs::SHIFT_JIS,
-        NSJapaneseEUCStringEncoding => encoding_rs::EUC_JP,
-        NSISO2022JPStringEncoding => encoding_rs::ISO_2022_JP,
-        NSISOLatin2StringEncoding => encoding_rs::ISO_8859_2,
-        NSWindowsCP1250StringEncoding => encoding_rs::WINDOWS_1250,
-        NSWindowsCP1251StringEncoding => encoding_rs::WINDOWS_1251,
-        NSWindowsCP1252StringEncoding => encoding_rs::WINDOWS_1252,
-        NSWindowsCP1253StringEncoding => encoding_rs::WINDOWS_1253,
-        NSWindowsCP1254StringEncoding => encoding_rs::WINDOWS_1254,
-        _ => return None,
-    })
+    LEGACY_ENCODINGS
+        .iter()
+        .find(|entry| entry.ns == encoding)
+        .map(|entry| entry.codec)
+}
+
+/// Encode with `encoding_rs`, whose own substitution for characters outside
+/// the repertoire is an HTML character reference. iOS uses the loss byte.
+fn encode_legacy(
+    string: &str,
+    codec: &'static encoding_rs::Encoding,
+    loss_byte: u8,
+) -> Option<Vec<u8>> {
+    let (bytes, _, had_errors) = codec.encode(string);
+    if !had_errors {
+        return Some(bytes.into_owned());
+    }
+    if loss_byte == 0 {
+        return None;
+    }
+    let mut result = Vec::with_capacity(string.len());
+    for c in string.chars() {
+        let mut buffer = [0; 4];
+        let (bytes, _, had_errors) = codec.encode(c.encode_utf8(&mut buffer));
+        if had_errors {
+            result.push(loss_byte);
+        } else {
+            result.extend_from_slice(&bytes);
+        }
+    }
+    Some(result)
+}
+
+#[test]
+fn legacy_encodings_round_trip_and_use_the_loss_byte() {
+    for (encoding, text, bytes) in [
+        (0x8000_0422, "각A", &b"\xb0\xa2A"[..]),
+        (0x8000_0631, "中", b"\xd6\xd0"),
+        (0x8000_0a03, "中", b"\xa4\xa4"),
+        (NSWindowsCP1252StringEncoding, "é€", b"\xe9\x80"),
+    ] {
+        assert_eq!(encode_string(text, encoding, false).unwrap(), bytes);
+        let decoded = StringHostObject::decode(Cow::Borrowed(bytes), encoding).unwrap();
+        assert_eq!(decoded.to_utf8().unwrap(), text);
+    }
+    assert!(encode_string("🙂", 0x8000_0422, false).is_none());
+    assert_eq!(encode_string("a🙂", 0x8000_0422, true).unwrap(), b"a?");
+    assert_eq!(encode_string_with_loss_byte("a🙂", 0x8000_0422, b'*').unwrap(), b"a*");
+    for (i, entry) in LEGACY_ENCODINGS.iter().enumerate() {
+        let rest = &LEGACY_ENCODINGS[i + 1..];
+        assert!(rest.iter().all(|other| other.ns != entry.ns && other.cf != entry.cf));
+    }
 }
 
 /// Decode bytes in the NeXTSTEP encoding to a Rust `String`. Bytes in the
@@ -156,9 +267,8 @@ fn decode_nextstep(bytes: &[u8]) -> String {
 }
 
 /// Encode a Rust string to the NeXTSTEP encoding. Characters that have no
-/// NeXTSTEP representation are replaced with `?` (matching Apple's lossy
-/// fallback for byte encodings).
-fn encode_nextstep(string: &str) -> Vec<u8> {
+/// NeXTSTEP representation are replaced with the loss byte.
+fn encode_nextstep(string: &str, loss_byte: u8) -> Vec<u8> {
     string
         .chars()
         .map(|c| {
@@ -169,7 +279,7 @@ fn encode_nextstep(string: &str) -> Vec<u8> {
                     .iter()
                     .position(|&u| u as u32 == c as u32)
                     .map(|i| (i as u8) + 0x80)
-                    .unwrap_or(b'?')
+                    .unwrap_or(loss_byte)
             }
         })
         .collect()
@@ -264,9 +374,26 @@ pub(crate) fn encode_string(
     encoding: NSStringEncoding,
     lossy: bool,
 ) -> Option<Vec<u8>> {
+    encode_string_with_loss_byte(string, encoding, if lossy { b'?' } else { 0 })
+}
+
+/// An autoreleased `NSAttributedString*` with the same attributes everywhere.
+fn attributed_string(env: &mut Environment, string: id, attributes: id) -> id {
+    let result: id = msg_class![env; NSAttributedString alloc];
+    let result: id = msg![env; result initWithString:string attributes:attributes];
+    autorelease(env, result)
+}
+
+/// Like [encode_string], with the substitute that Core Foundation lets the
+/// caller choose. Zero means that nothing may be lost.
+pub(crate) fn encode_string_with_loss_byte(
+    string: &str,
+    encoding: NSStringEncoding,
+    loss_byte: u8,
+) -> Option<Vec<u8>> {
+    let lossy = loss_byte != 0;
     match encoding {
         NSKoreanEUCStringEncoding => {
-            let loss_byte = if lossy { b'?' } else { 0 };
             let (bytes, count) = encode_euc_kr_prefix(string.encode_utf16(), usize::MAX, loss_byte);
             (count as usize == string.encode_utf16().count()).then_some(bytes)
         }
@@ -276,7 +403,7 @@ pub(crate) fn encode_string(
                 if (c as u32) <= 0x7F {
                     out.push(c as u8);
                 } else if lossy {
-                    out.push(b'?');
+                    out.push(loss_byte);
                 } else {
                     return None;
                 }
@@ -289,7 +416,7 @@ pub(crate) fn encode_string(
                 if (c as u32) <= 0xFF {
                     out.push(c as u8);
                 } else if lossy {
-                    out.push(b'?');
+                    out.push(loss_byte);
                 } else {
                     return None;
                 }
@@ -298,12 +425,7 @@ pub(crate) fn encode_string(
         }
         NSUTF8StringEncoding => Some(string.as_bytes().to_vec()),
         NSMacOSRomanStringEncoding => {
-            let (cow, _, had_errors) = encoding_rs::MACINTOSH.encode(string);
-            if had_errors && !lossy {
-                None
-            } else {
-                Some(cow.into_owned())
-            }
+            encode_legacy(string, encoding_rs::MACINTOSH, loss_byte)
         }
         NSNEXTSTEPStringEncoding | NSNextStepLatinStringEncoding => {
             if !lossy {
@@ -318,7 +440,7 @@ pub(crate) fn encode_string(
                     }
                 }
             }
-            Some(encode_nextstep(string))
+            Some(encode_nextstep(string, loss_byte))
         }
         NSUTF16LittleEndianStringEncoding | NSUTF16StringEncoding => {
             Some(string.encode_utf16().flat_map(u16::to_le_bytes).collect())
@@ -340,12 +462,7 @@ pub(crate) fn encode_string(
         ),
         _ => {
             if let Some(enc) = encoding_rs_for(encoding) {
-                let (cow, _, had_errors) = enc.encode(string);
-                if had_errors && !lossy {
-                    None
-                } else {
-                    Some(cow.into_owned())
-                }
+                encode_legacy(string, enc, loss_byte)
             } else {
                 log!(
                     "Warning: NSString encode with unimplemented encoding {:#x}; using UTF-8 fallback.",
@@ -392,6 +509,35 @@ impl Default for StringHostObject {
     }
 }
 impl HostObject for StringHostObject {}
+
+/// Host object of `_touchHLE_NSString_NoCopy`.
+#[derive(Default)]
+struct BufferStringHostObject {
+    superclass: StringHostObject,
+    buffer: OwnedBuffer,
+}
+impl_HostObject_with_superclass!(BufferStringHostObject);
+
+/// Hand the buffer that an immutable `string` was made from over to it.
+///
+/// Like CoreFoundation, keep the buffer until the string is deallocated, even
+/// though we only need our own copy: Fast & Furious Adrenaline frees such a
+/// buffer itself while the string exists. A buffer that had to be converted
+/// isn't `kept`, but freed at once.
+/// See `__CFStringCreateImmutableFunnel3` in
+/// <https://github.com/apple-oss-distributions/CF/blob/CF-744/CFString.c>.
+pub fn keep_buffer(env: &mut Environment, string: id, buffer: OwnedBuffer, kept: bool) -> id {
+    if string == nil || !kept {
+        buffer.free(env);
+        return string;
+    }
+    let superclass = std::mem::take(env.objc.borrow_mut::<StringHostObject>(string));
+    release(env, string);
+    let class = env.objc.get_known_class("_touchHLE_NSString_NoCopy", &mut env.mem);
+    let host_object = Box::new(BufferStringHostObject { superclass, buffer });
+    env.objc.alloc_object(class, host_object, &mut env.mem)
+}
+
 impl StringHostObject {
     fn decode(bytes: Cow<[u8]>, encoding: NSStringEncoding) -> Option<Self> {
         if bytes.is_empty() {
@@ -959,7 +1105,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // initialisers are only meaningful for encodings whose ASCII bytes never
     // contain an embedded NUL, but we still decode best-effort for any other
     // value rather than crashing the whole emulator.
-    if !C_STRING_FRIENDLY_ENCODINGS.contains(&encoding) {
+    if !C_STRING_FRIENDLY_ENCODINGS.contains(&encoding) && encoding_rs_for(encoding).is_none() {
         log!(
             "Warning: [NSString initWithCString:encoding:] called with non-C-string encoding {:#x}; decoding best-effort.",
             encoding
@@ -1184,6 +1330,31 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; this compare:other options:NSLiteralSearch]
 }
 
+// https://developer.apple.com/documentation/foundation/nsstring/folding(options:locale:)
+- (id)stringByFoldingWithOptions:(NSStringCompareOptions)options
+                          locale:(id)_locale { // NSLocale*
+    let mut text = to_rust_string(env, this).into_owned();
+    if options & NSDiacriticInsensitiveSearch != 0 {
+        text = crate::frameworks::core_foundation::cf_string::strip_diacritics(&text);
+    }
+    if options & NSWidthInsensitiveSearch != 0 {
+        // The full-width forms of the ASCII characters
+        text = text
+            .chars()
+            .map(|c| match c {
+                '\u{3000}' => ' ',
+                '\u{ff01}'..='\u{ff5e}' => char::from_u32(c as u32 - 0xfee0).unwrap(),
+                _ => c,
+            })
+            .collect();
+    }
+    if options & NSCaseInsensitiveSearch != 0 {
+        text = text.to_lowercase();
+    }
+    let result = from_rust_string(env, text);
+    autorelease(env, result)
+}
+
 - (NSComparisonResult)caseInsensitiveCompare:(id)other {
     msg![env; this compare:other options:NSCaseInsensitiveSearch]
 }
@@ -1219,6 +1390,12 @@ pub const CLASSES: ClassExports = objc_classes! {
             mask
         );
         return NSOrderedDescending;
+    }
+    let folding = mask & (NSDiacriticInsensitiveSearch | NSWidthInsensitiveSearch);
+    if folding != 0 {
+        let ours: id = msg![env; this stringByFoldingWithOptions:folding locale:nil];
+        let theirs: id = msg![env; other stringByFoldingWithOptions:folding locale:nil];
+        return msg![env; ours compare:theirs options:(mask & !folding)];
     }
     let mut a_iter = env.objc.borrow::<StringHostObject>(this).iter_code_units().peekable();
     let mut b_iter = env.objc.borrow::<StringHostObject>(other).iter_code_units().peekable();
@@ -1362,13 +1539,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             NSUTF32LittleEndianStringEncoding
             | NSUTF32BigEndianStringEncoding
             | NSUTF32StringEncoding => 4,
-            NSShiftJISStringEncoding => {
+            _ => {
                 let mut buf = [0u8; 4];
                 let temp = ch.encode_utf8(&mut buf);
-                let (cow, _, _) = SHIFT_JIS.encode(temp);
-                cow.len()
+                encode_string(temp, encoding, true).map_or(0, |bytes| bytes.len())
             }
-            _ => ch.len_utf8(),
         }
     };
 
@@ -1405,6 +1580,16 @@ pub const CLASSES: ClassExports = objc_classes! {
         env.mem
             .bytes_at_mut(buffer.cast::<u8>(), copy_len as u32)
             .copy_from_slice(&slice[..copy_len]);
+    }
+    // CoreFoundation doesn't check the range, so it also copies the zero that
+    // ends the string's characters. Some apps rely on this for a C string.
+    // https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/CoreFoundation/CFStringEncodings.c
+    if suffix_start_unit > units_seen
+        && copy_len == slice.len()
+        && copy_len < max_buffer_count as usize
+        && !buffer.is_null()
+    {
+        env.mem.write(buffer.cast::<u8>() + copy_len as GuestUSize, 0);
     }
 
     if !used_length.is_null() {
@@ -1451,14 +1636,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)componentsSeparatedByString:(id)separator {
     if separator == nil {
-        let res = ns_array::from_vec(env, vec![this]);
+        let whole: id = msg![env; this copy];
+        let res = ns_array::from_vec(env, vec![whole]);
         return autorelease(env, res);
     }
 
     let mut main_iter = env.objc.borrow::<StringHostObject>(this).iter_code_units();
     let sep_iter = env.objc.borrow::<StringHostObject>(separator).iter_code_units();
     if sep_iter.clone().next().is_none() {
-        let res = ns_array::from_vec(env, vec![this]);
+        let whole: id = msg![env; this copy];
+        let res = ns_array::from_vec(env, vec![whole]);
         return autorelease(env, res);
     }
 
@@ -1481,7 +1668,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         let host_object = Box::new(StringHostObject::Utf16(utf16));
         env.objc.alloc_object(class, host_object, &mut env.mem)
     }).collect();
-    let array = ns_array::from_vec(env, component_ns_strings);
+    // The array is mutable, and some apps depend on that, for example Blosics
+    // when it reads a level.
+    // https://github.com/apple-oss-distributions/CF/blob/CF-1153.18/CFString.c
+    // (CFStringCreateArrayBySeparatingStrings)
+    let array = ns_array::mutable_from_vec(env, component_ns_strings);
     autorelease(env, array)
 }
 
@@ -2007,15 +2198,39 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (CGSize)sizeWithAttributes:(id)attributes {
+    // The font can be a CTFont, too.
+    let string = attributed_string(env, this, attributes);
+    let (_, font, _) = string_and_font_from_attr_string(env, string);
     let text = to_rust_string(env, this);
-    let font_key = get_static_str(env, "NSFont");
-    let font: id = msg![env; attributes objectForKey:font_key];
-    let font: id = if font == nil {
-        msg_class![env; UIFont systemFontOfSize:12.0f32]
-    } else {
-        font
-    };
     ui_font::size_with_font(env, font, &text, None)
+}
+
+// NSStringDrawing.h: the same as for an attributed string with one run.
+// https://developer.apple.com/documentation/foundation/nsstring/1524729-boundingrectwithsize
+- (CGRect)boundingRectWithSize:(CGSize)size
+                       options:(NSUInteger)options
+                    attributes:(id)attributes // NSDictionary*
+                       context:(id)context {
+    let string = attributed_string(env, this, attributes);
+    msg![env; string boundingRectWithSize:size options:options context:context]
+}
+
+- (())drawWithRect:(CGRect)rect
+           options:(NSUInteger)options
+        attributes:(id)attributes // NSDictionary*
+           context:(id)context {
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawWithRect:rect options:options context:context]
+}
+
+- (())drawInRect:(CGRect)rect withAttributes:(id)attributes { // NSDictionary*
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawInRect:rect]
+}
+
+- (())drawAtPoint:(CGPoint)point withAttributes:(id)attributes { // NSDictionary*
+    let string = attributed_string(env, this, attributes);
+    msg![env; string drawAtPoint:point]
 }
 
 // UIStringDrawing.h pairs the returned point size with the fontSize:
@@ -2120,18 +2335,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)writeToFile:(id)path atomically:(bool)use_aux_file encoding:(NSStringEncoding)encoding error:(MutPtr<id>)_error {
     let string = to_rust_string(env, this);
-    let bytes: Vec<u8> = match encoding {
-        NSKoreanEUCStringEncoding => {
-            let Some(bytes) = encode_string(&string, encoding, false) else {
-                return false;
-            };
-            bytes
-        }
-        NSUTF16StringEncoding | NSUTF16LittleEndianStringEncoding => string.encode_utf16().flat_map(u16::to_le_bytes).collect(),
-        NSUTF16BigEndianStringEncoding => string.encode_utf16().flat_map(u16::to_be_bytes).collect(),
-        NSUTF32LittleEndianStringEncoding => string.chars().flat_map(|c| (c as u32).to_le_bytes()).collect(),
-        NSUTF32BigEndianStringEncoding | NSUTF32StringEncoding => string.chars().flat_map(|c| (c as u32).to_be_bytes()).collect(),
-        _ => string.as_bytes().to_vec(),
+    let Some(bytes) = encode_string(&string, encoding, false) else {
+        return false;
     };
     let length: NSUInteger = bytes.len().try_into().unwrap();
     let buf_ptr: MutPtr<u8> = env.mem.alloc(length as u32).cast();
@@ -2141,7 +2346,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     success
 }
 
-- (f32)floatValue { float_value_common(env, this) }
+- (f32)floatValue { float_value_common(env, this) as f32 }
 
 - (f64)doubleValue { float_value_common(env, this) }
 
@@ -2607,8 +2812,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
                    length:(NSUInteger)len
                  encoding:(NSStringEncoding)encoding
-             freeWhenDone:(bool)_free {
-    msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding]
+             freeWhenDone:(bool)free_when_done {
+    let new: id = msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding];
+    if !free_when_done {
+        return new;
+    }
+    let kept = len != 0
+        && (encoding == NSUnicodeStringEncoding
+            || env.mem.bytes_at(bytes.cast_const(), len).is_ascii());
+    let buffer = OwnedBuffer::new(env, bytes.cast_const().cast(), kCFAllocatorDefault);
+    keep_buffer(env, new, buffer, kept)
 }
 
 - (id)initWithCharacters:(ConstPtr<unichar>)characters length:(NSUInteger)len {
@@ -2638,12 +2851,11 @@ pub const CLASSES: ClassExports = objc_classes! {
             .collect()
     };
     *env.objc.borrow_mut(this) = StringHostObject::Utf16(code_units);
-    // The buffer belongs to the receiver when freeWhenDone is YES; we copied
-    // it into `StringHostObject`, so it can be released immediately.
-    if free_when_done {
-        env.mem.free(characters.cast_mut().cast());
+    if !free_when_done {
+        return this;
     }
-    this
+    let buffer = OwnedBuffer::new(env, characters.cast(), kCFAllocatorDefault);
+    keep_buffer(env, this, buffer, len != 0)
 }
 
 // Not a Foundation selector: some apps (Dolphin's phone port among them) send
@@ -2860,19 +3072,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         NSUTF32StringEncoding | NSUTF32BigEndianStringEncoding | NSUTF32LittleEndianStringEncoding => {
             (s.chars().count() * 4) as NSUInteger
         }
-        NSISOLatin1StringEncoding | NSWindowsCP1252StringEncoding => {
-            s.chars().filter(|c| (*c as u32) <= 0xFF).count() as NSUInteger
-        }
-        NSShiftJISStringEncoding => {
-            let (cow, _, _) = SHIFT_JIS.encode(&s);
-            cow.len() as NSUInteger
-        }
-        NSKoreanEUCStringEncoding =>
-            encode_string(&s, encoding, false).map_or(0, |bytes| bytes.len() as NSUInteger),
-        _ => {
-            println!("NSString lengthOfBytesUsingEncoding: unknown encoding {}, falling back to UTF-8", encoding);
-            s.len() as NSUInteger
-        }
+        _ => encode_string(&s, encoding, false).map_or(0, |bytes| bytes.len() as NSUInteger),
     }
 }
 
@@ -2884,6 +3084,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         NSUTF32StringEncoding | NSUTF32BigEndianStringEncoding | NSUTF32LittleEndianStringEncoding => (s.chars().count() * 4) as NSUInteger,
         NSShiftJISStringEncoding => (s.chars().count() * 2) as NSUInteger,
         NSKoreanEUCStringEncoding => (s.encode_utf16().count() * 2) as NSUInteger,
+        _ if encoding_rs_for(encoding).is_some() => {
+            // Some GB 18030 characters take four bytes.
+            (s.encode_utf16().count() * 4) as NSUInteger
+        }
         _ => msg![env; this lengthOfBytesUsingEncoding:encoding]
     }
 }
@@ -2933,7 +3137,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     let substrings: Vec<&[u16]> = { string.split(|&c| msg![env; cset characterIsMember:c]).collect() };
     let substrings: Vec<id> = substrings.into_iter().map(|substr| from_u16_vec(env, substr.to_vec())).collect();
-    let res = ns_array::from_vec(env, substrings);
+    let res = ns_array::mutable_from_vec(env, substrings);
     autorelease(env, res)
 }
 
@@ -2988,6 +3192,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     if !end_ptr.is_null() { env.mem.write(end_ptr, end); }
     if !contents_end_ptr.is_null() { env.mem.write(contents_end_ptr, contents_end); }
 }
+@end
+
+// A string that has to free the buffer it was made from.
+@implementation _touchHLE_NSString_NoCopy: _touchHLE_NSString
+
+- (())dealloc {
+    let string = env.objc.borrow_mut::<BufferStringHostObject>(this);
+    std::mem::take(&mut string.buffer).free(env);
+    env.objc.dealloc_object(this, &mut env.mem)
+}
+
 @end
 
 @implementation _touchHLE_NSString_Static: _touchHLE_NSString
@@ -3087,11 +3302,27 @@ pub const CLASSES: ClassExports = objc_classes! {
     StringHostObject::init_decoded(env, this, decoded)
 }
 
+// A mutable string copies the buffer, so it doesn't keep it.
 - (id)initWithBytesNoCopy:(MutPtr<u8>)bytes
                    length:(NSUInteger)len
                  encoding:(NSStringEncoding)encoding
-             freeWhenDone:(bool)_free {
-    msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding]
+             freeWhenDone:(bool)free_when_done {
+    let new: id = msg![env; this initWithBytes:(bytes.cast_const()) length:len encoding:encoding];
+    if free_when_done {
+        env.mem.free(bytes.cast());
+    }
+    new
+}
+
+- (id)initWithCharactersNoCopy:(ConstPtr<unichar>)characters
+                        length:(NSUInteger)len
+                  freeWhenDone:(bool)free_when_done {
+    let bytes: MutPtr<u8> = characters.cast_mut().cast();
+    let size = len * 2;
+    msg![env; this initWithBytesNoCopy:bytes
+                                length:size
+                              encoding:NSUTF16LittleEndianStringEncoding
+                          freeWhenDone:free_when_done]
 }
 
 - (id)initWithFormat:(id)format, ...args {
@@ -3485,17 +3716,10 @@ fn decimal_prefix_value(s: &str) -> i64 {
     value
 }
 
-fn float_value_common<F: std::str::FromStr + Default>(env: &mut Environment, string: id) -> F {
-    let st = to_rust_string(env, string);
-    let st = st.trim_start();
-    let mut cutoff = st.len();
-    for (i, c) in st.char_indices() {
-        if !c.is_ascii_digit() && c != '.' && c != '+' && c != '-' {
-            cutoff = i;
-            break;
-        }
-    }
-    st[..cutoff].parse().unwrap_or(Default::default())
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFStringScanner.c>
+fn float_value_common(env: &mut Environment, string: id) -> f64 {
+    let string = to_rust_string(env, string);
+    float_prefix(string.trim_start()).map_or(0.0, |(value, _)| value)
 }
 
 fn line_range_helper(
@@ -3595,6 +3819,20 @@ mod ns_string_tests {
         assert_eq!(decimal_prefix_value("-9223372036854775808"), i64::MIN);
         assert_eq!(decimal_prefix_value("99999999999999999999"), i64::MAX);
         assert_eq!(decimal_prefix_value("-99999999999999999999"), i64::MIN);
+    }
+    #[test]
+    fn number_at_the_start_of_a_string() {
+        assert_eq!(float_prefix("10.0.0"), Some((10.0, 4)));
+        assert_eq!(float_prefix("4.3.1"), Some((4.3, 3)));
+        assert_eq!(float_prefix("-.5x"), Some((-0.5, 3)));
+        assert_eq!(float_prefix("7."), Some((7.0, 2)));
+        assert_eq!(float_prefix("1e3 "), Some((1000.0, 3)));
+        assert_eq!(float_prefix("12em"), Some((12.0, 2)));
+        assert_eq!(float_prefix("2e+"), Some((2.0, 1)));
+        assert_eq!(float_prefix("1-2"), Some((1.0, 1)));
+        assert_eq!(float_prefix("é1"), None);
+        assert_eq!(float_prefix("."), None);
+        assert_eq!(float_prefix(""), None);
     }
     #[test]
     fn linerange_tests() {

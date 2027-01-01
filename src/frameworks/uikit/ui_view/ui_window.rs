@@ -9,7 +9,7 @@
 //! - [Technical Q&A QA1588: Automatic orientation support for iPhone and iPad apps](https://developer.apple.com/library/archive/qa/qa1588/_index.html)
 //! - [Technical Q&A QA1688: Why won't my UIViewController rotate with the device?](https://developer.apple.com/library/archive/qa/qa1688/_index.html)
 
-use super::UIViewHostObject;
+use super::{ControllerAppearance, UIViewHostObject};
 use crate::dyld::{ConstantExports, HostConstant};
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string;
@@ -25,8 +25,11 @@ use std::collections::HashMap;
 pub struct State {
     /// List of visible windows for internal purposes. Non-retaining!
     ///
-    /// This is public because Core Animation also uses it.
+    /// This is public because Core Animation also uses it. The topmost window
+    /// is the last one: they are sorted by their level.
     pub windows: Vec<id>,
+    /// The windows whose `windowLevel` isn't `UIWindowLevelNormal`.
+    levels: HashMap<id, f32>,
     /// The most recent window which received `makeKeyAndVisible` message.
     /// Non-retaining!
     pub key_window: Option<id>,
@@ -43,6 +46,39 @@ pub struct State {
     /// Hidden windows that don't show the view of their root view controller
     /// yet, with the number of subviews they had when it was set.
     pending_root_views: HashMap<id, usize>,
+    /// The `undoManager` of the windows it was requested from.
+    undo_managers: HashMap<id, id>,
+    /// Weak references to the windows that came from a nib.
+    decoded_windows: std::collections::HashSet<id>,
+}
+
+impl State {
+    fn level(&self, window: id) -> f32 {
+        self.levels.get(&window).copied().unwrap_or(0.0)
+    }
+
+    /// Put a window above the others of its level, but below higher levels.
+    /// <https://developer.apple.com/documentation/uikit/uiwindow/windowlevel>
+    fn bring_to_front(&mut self, window: id) {
+        self.windows.retain(|&other| other != window);
+        let level = self.level(window);
+        let index = self
+            .windows
+            .iter()
+            .rposition(|&other| self.level(other) <= level)
+            .map_or(0, |index| index + 1);
+        self.windows.insert(index, window);
+    }
+}
+
+/// The app's own windows, without those of alerts.
+pub(crate) fn app_windows(env: &Environment) -> Vec<id> {
+    let windows = &env.framework_state.uikit.ui_view.ui_window.windows;
+    windows
+        .iter()
+        .copied()
+        .filter(|&window| !super::ui_alert_panel::is_alert_window(env, window))
+        .collect()
 }
 
 /// Load the root view controller's view, if necessary, and fill the window
@@ -86,12 +122,34 @@ fn window_frame_before_autorotation(frame: CGRect, screen: CGRect) -> CGRect {
     }
 }
 
+/// Show the window of the main nib if the app is launched and showed none.
+///
+/// Apple doesn't document this. Real Football 2010 for iPad shipped without
+/// a `makeKeyAndVisible` or any other call that shows its window, and its nib
+/// doesn't list the window as visible either.
+pub(in crate::frameworks::uikit) fn show_nib_window_after_launch(env: &mut Environment) {
+    let windows = app_windows(env);
+    for &window in &windows {
+        if !msg![env; window isHidden] {
+            return;
+        }
+    }
+    let state = &env.framework_state.uikit.ui_view.ui_window;
+    let window = windows
+        .into_iter()
+        .find(|window| state.decoded_windows.contains(window));
+    if let Some(window) = window {
+        log!("The app is launched but shows no window, showing {window:?} of its nib");
+        () = msg![env; window makeKeyAndVisible];
+    }
+}
+
 pub(crate) fn key_or_visible_window(env: &mut Environment) -> id {
     let state = &env.framework_state.uikit.ui_view.ui_window;
     if let Some(window) = state.key_window {
         return window;
     }
-    state.windows.clone().into_iter().rev().find(|&window| {
+    app_windows(env).into_iter().rev().find(|&window| {
         let hidden: bool = msg![env; window isHidden];
         !hidden
     }).unwrap_or(nil)
@@ -192,6 +250,7 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     let (mut bounds, center, transform) =
         ui_orientation::oriented_view_geometry(window_bounds, layout_pose);
     let old_bounds: CGRect = msg![env; view bounds];
+    let old_center: CGPoint = msg![env; view center];
     bounds.origin = old_bounds.origin;
     env.objc.borrow_mut::<UIViewHostObject>(view).interface_rotation = Some(pose);
     if !interface_space {
@@ -207,6 +266,16 @@ pub(in crate::frameworks::uikit) fn layout_oriented_view(
     () = msg![env; view layoutIfNeeded];
     if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
         log!("ROTATION-DIAG root view {view:?} orientation={pose:?} bounds={bounds:?} transform={transform:?}");
+    }
+    if previous_pose.is_none() && !interface_space && !ui_orientation::uses_modern_rotation(env) {
+        let subviews = &env.objc.borrow::<UIViewHostObject>(window).subviews;
+        let is_second = subviews.iter().any(|&other| {
+            let vc = env.objc.borrow::<UIViewHostObject>(other).view_controller;
+            other != view && vc != nil && ui_view_controller::is_legacy_root(env, vc)
+        });
+        if is_second {
+            ui_orientation::remember_geometry(env, view, old_center, old_bounds);
+        }
     }
     release(env, view);
 }
@@ -226,11 +295,19 @@ pub const CLASSES: ClassExports = objc_classes! {
     crate::frameworks::uikit::ui_touch::send_event_to_views(env, this, event);
 }
 
-// UIWindow levels are only relevant when multiple windows overlap. The
-// compositor already draws windows in insertion order, so retain the value
-// for API compatibility without changing the single-screen ordering.
-- (())setWindowLevel:(f32)_level { }
-- (f32)windowLevel { 0.0 }
+- (())setWindowLevel:(f32)level {
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    if level.is_nan() || state.level(this) == level {
+        return;
+    }
+    state.levels.insert(this, level);
+    if state.windows.contains(&this) {
+        state.bring_to_front(this);
+    }
+}
+- (f32)windowLevel {
+    env.framework_state.uikit.ui_view.ui_window.level(this)
+}
 
 // Early UIKit paired this initializer with setContentView:.
 - (id)initWithContentRect:(CGRect)rect {
@@ -244,12 +321,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     // a notification.
     () = msg_super![env; this setHidden:true];
 
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    list.push(this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.bring_to_front(this);
     log_dbg!(
         "New window: {:?}. New list of all windows: {:?}",
         this,
-        list,
+        state.windows,
     );
 
     this
@@ -286,25 +363,42 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this setFrame:screen_bounds];
     }
 
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    list.push(this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.decoded_windows.insert(this);
+    state.bring_to_front(this);
     log_dbg!(
         "New window: {:?}. New list of all windows: {:?}",
         this,
-        list,
+        state.windows,
     );
 
     this
 }
 
+- (id)undoManager {
+    if let Some(&manager) = env.framework_state.uikit.ui_view.ui_window.undo_managers.get(&this) {
+        return manager;
+    }
+    let manager: id = msg_class![env; NSUndoManager new];
+    env.framework_state.uikit.ui_view.ui_window.undo_managers.insert(this, manager);
+    manager
+}
+
 - (())dealloc {
     ui_orientation::window_removed(env, this);
+    let undo_managers = &mut env.framework_state.uikit.ui_view.ui_window.undo_managers;
+    if let Some(manager) = undo_managers.remove(&this) {
+        release(env, manager);
+    }
     if let Some(key_window) = env.framework_state.uikit.ui_view.ui_window.key_window {
         if key_window == this {
             env.framework_state.uikit.ui_view.ui_window.key_window = None;
         }
     }
-    env.framework_state.uikit.ui_view.ui_window.pending_root_views.remove(&this);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    state.pending_root_views.remove(&this);
+    state.decoded_windows.remove(&this);
+    env.framework_state.uikit.ui_view.ui_window.levels.remove(&this);
     // Release the strong `rootViewController` reference, if any.
     if let Some(root_vc) = env
         .framework_state
@@ -445,10 +539,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     // Bump the window to the top of the touch list (was a FIXME upstream).
-    let list = &mut env.framework_state.uikit.ui_view.ui_window.windows;
-    if let Some(idx) = list.iter().position(|&w| w == this) {
-        let w = list.remove(idx);
-        list.push(w);
+    let state = &mut env.framework_state.uikit.ui_view.ui_window;
+    if state.windows.contains(&this) {
+        state.bring_to_front(this);
     }
 
     () = msg![env; this makeKeyWindow];
@@ -533,6 +626,13 @@ pub const CLASSES: ClassExports = objc_classes! {
         // https://developer.apple.com/documentation/uikit/uiviewcontroller/view
         if hidden {
             state.pending_root_views.insert(this, subview_count);
+            // UIKit doesn't wait with a window that was made by a nib. It asks
+            // for the orientations first: 2K Drive computes its frame there,
+            // and needs the OpenGL context of the view right after this call.
+            if state.decoded_windows.contains(&this) {
+                ui_orientation::controller_attached(env, this);
+                let _: id = msg![env; view_controller view];
+            }
         } else {
             install_root_view(env, this);
         }
@@ -561,6 +661,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_class![env; UIApplication sharedApplication]
 }
 
+- (id)window {
+    this
+}
+
 - (())addSubview:(id)view {
     log_dbg!("[(UIWindow*){:?} addSubview:{:?}] => ()", this, view);
 
@@ -573,8 +677,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     let view_hidden: bool = msg![env; view isHidden];
     // Full-screen presentation runs its own appearance callbacks.
     let is_presenting = ui_view_controller::is_presenting(env, vc);
-    let notify_appearance = !view_hidden && !is_presenting;
+    let notify_appearance = !view_hidden && !is_presenting
+        && super::controller_appearance(env, view) == ControllerAppearance::Disappeared;
     if notify_appearance {
+        super::set_controller_appearance(env, view, ControllerAppearance::Appeared);
         () = msg![env; vc viewWillAppear:false];
     }
     () = msg_super![env; this addSubview:view];
@@ -735,3 +841,25 @@ pub const CONSTANTS: ConstantExports = &[
     // _UIKeyboardBoundsUserInfoKey are exported from
     // uikit::ui_keyboard::CONSTANTS; not duplicated here.
 ];
+
+#[cfg(test)]
+mod level_tests {
+    use super::*;
+
+    // https://developer.apple.com/documentation/uikit/uiwindow/windowlevel
+    #[test]
+    fn windows_are_sorted_by_level_and_then_by_age() {
+        let mut state = State::default();
+        let [game, overlay, alert] = [16u32, 32, 48].map(id::from_bits);
+        state.bring_to_front(game);
+        state.levels.insert(alert, 2000.0);
+        state.bring_to_front(alert);
+        state.bring_to_front(overlay);
+        assert_eq!(state.windows, [game, overlay, alert]);
+        state.bring_to_front(game);
+        assert_eq!(state.windows, [overlay, game, alert]);
+        state.levels.insert(game, -1.0);
+        state.bring_to_front(game);
+        assert_eq!(state.windows, [game, overlay, alert]);
+    }
+}

@@ -7,7 +7,7 @@
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::mem::MutPtr;
+use crate::mem::{MutPtr, MutVoidPtr};
 use crate::Environment;
 
 fn qsort(
@@ -20,6 +20,44 @@ fn qsort(
     sort_guest(env, base, nitems, size, |env, a, b| {
         compar.call_from_host(env, (a, b))
     });
+}
+
+// The context comes before the comparator, and is its first argument. That's
+// the order of BSD, not the one of GNU.
+// https://github.com/apple-oss-distributions/Libc/blob/main/stdlib/FreeBSD/qsort.3
+fn qsort_r(
+    env: &mut Environment,
+    base: MutPtr<u8>,
+    nitems: u32,
+    size: u32,
+    context: MutVoidPtr,
+    compar: GuestFunction, // int (*compar)(void *, const void *, const void *)
+) {
+    sort_guest(env, base, nitems, size, |env, a, b| {
+        compar.call_from_host(env, (context, a, b))
+    });
+}
+
+// These two can fail for lack of memory, which this sort doesn't need.
+fn heapsort(
+    env: &mut Environment,
+    base: MutPtr<u8>,
+    nitems: u32,
+    size: u32,
+    compar: GuestFunction,
+) -> i32 {
+    qsort(env, base, nitems, size, compar);
+    0 // success
+}
+fn mergesort(
+    env: &mut Environment,
+    base: MutPtr<u8>,
+    nitems: u32,
+    size: u32,
+    compar: GuestFunction,
+) -> i32 {
+    qsort(env, base, nitems, size, compar);
+    0 // success
 }
 
 // https://github.com/apple-oss-distributions/Libc/blob/main/stdlib/qsort_b.c
@@ -324,5 +362,8 @@ mod tests {
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(qsort(_, _, _, _)),
+    export_c_func!(qsort_r(_, _, _, _, _)),
+    export_c_func!(heapsort(_, _, _, _)),
+    export_c_func!(mergesort(_, _, _, _)),
     export_c_func!(qsort_b(_, _, _, _)),
 ];

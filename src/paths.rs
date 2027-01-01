@@ -164,6 +164,12 @@ pub const PICKER_SETTINGS_FILE: &str = "HyperHLE_picker_settings.txt";
 /// `auto_launch_app` in `environment::app_picker`.
 pub const AUTO_LAUNCH_FILE: &str = "HyperHLE_auto_launch.txt";
 
+/// The order of the apps in the app picker, and their folders.
+pub const HOME_SCREEN_FILE: &str = "HyperHLE_home_screen.json";
+
+/// Icons for the shortcuts that the app picker makes.
+pub const SHORTCUT_ICONS_DIR: &str = "shortcut_icons";
+
 /// Name of the file recording the most recently launched app.
 pub const LAST_APP_FILE: &str = "HyperHLE_last_app.txt";
 
@@ -191,6 +197,17 @@ pub const SANDBOX_DIR: &str = "HyperHLE_sandbox";
 
 /// Name of the directory where redirected/exported SQLite databases live.
 pub const SQLITE_DIR: &str = "HyperHLE_sqlite";
+
+/// The player's achievements, scores and statistics (see
+/// `crate::achievements`).
+pub const ACHIEVEMENTS_FILE: &str = "HyperHLE_achievements.sqlite3";
+
+/// Photos from the achievement server, so that they aren't asked for again.
+/// Everything in it can be deleted.
+pub const ACHIEVEMENT_PHOTOS_DIR: &str = "HyperHLE_achievement_photos";
+
+/// Titles of achievements, from the community's database.
+pub const ACHIEVEMENT_DATA_DIR: &str = "HyperHLE_achievement_data";
 
 /// Name of the directory where HyperHLE will store IMG_####.PNG files saved to
 /// the Photo Album.

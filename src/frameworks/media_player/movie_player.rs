@@ -329,6 +329,9 @@ struct MPMoviePlayerControllerHostObject {
 
     scaling_mode: MPMovieScalingMode,
     fullscreen: bool,
+    /// Fullscreen mode was requested while the view wasn't in a window. It then
+    /// has no effect on iOS, where only a visible view can be expanded.
+    fullscreen_outside_window: bool,
     fullscreen_original_geometry: Option<(CGRect, CGPoint, CGAffineTransform)>,
     requested_orientation: Option<DeviceOrientation>,
     last_movie_layout: Option<(CGRect, CGPoint, CGAffineTransform)>,
@@ -446,9 +449,10 @@ fn playback_position(host: &MPMoviePlayerControllerHostObject) -> f64 {
 }
 
 /// Whether to use the opt-in movie-player behavior that fixes GTA III while
-/// preserving the legacy lifecycle for other games by default.
+/// preserving the legacy lifecycle for other games by default. That behavior
+/// is of the embeddable player, which is newer than some apps.
 fn fix_movie_player_enabled(env: &Environment) -> bool {
-    env.options.fix_movie_player
+    env.options.fix_movie_player && !is_built_for_fullscreen_api(env)
 }
 
 /// Ensure the player has a valid dummy view, creating one lazily if needed.
@@ -494,10 +498,13 @@ fn ensure_background_view(env: &mut Environment, this: id) -> id {
     view
 }
 
+/// Before iPhone OS 3.2, movies could only be played on the full screen.
+fn is_built_for_fullscreen_api(env: &Environment) -> bool {
+    env.bundle.build_sdk_version().is_some_and(|sdk| sdk < (3, 2))
+}
+
 fn uses_movie_window(env: &Environment) -> bool {
-    !fix_movie_player_enabled(env)
-        && !env.options.skip_movie_player
-        && env.bundle.build_sdk_version().is_some_and(|sdk| sdk < (3, 2))
+    !env.options.skip_movie_player && is_built_for_fullscreen_api(env)
 }
 
 struct MovieWindow {
@@ -523,7 +530,8 @@ fn present_movie_window(env: &mut Environment, player: id, view: id) {
     let previous_key: id = msg![env; app keyWindow];
     let screen: id = msg_class![env; UIScreen mainScreen];
     let bounds: CGRect = msg![env; screen bounds];
-    let window: id = msg_class![env; UIWindow alloc];
+    // Apps look for this class to put their own controls above the movie.
+    let window: id = msg_class![env; UIEventObservableWindow alloc];
     let window: id = msg![env; window initWithFrame:bounds];
     retain(env, previous_key);
     env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player).legacy_window =
@@ -553,7 +561,7 @@ fn present_unparented_movie_view(env: &mut Environment, player: id, view: id) {
     let app: id = msg_class![env; UIApplication sharedApplication];
     let mut window: id = msg![env; app keyWindow];
     if window == nil {
-        let windows = env.framework_state.uikit.ui_view.ui_window.windows.clone();
+        let windows = crate::frameworks::uikit::ui_view::ui_window::app_windows(env);
         for candidate in windows.into_iter().rev() {
             let hidden: bool = msg![env; candidate isHidden];
             if !hidden {
@@ -1020,6 +1028,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
+// The window of a movie before iPhone OS 3.2.
+// https://github.com/iMokhles/MyTheosHeaders/blob/master/include/MediaPlayer/UIEventObservableWindow.h
+@implementation UIEventObservableWindow: UIWindow
+@end
+
 @implementation MPMoviePlayerController: NSObject
 
 + (id)allocWithZone:(NSZonePtr)_zone {
@@ -1035,6 +1048,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
         scaling_mode: MPMovieScalingModeAspectFit,
         fullscreen: false,
+        fullscreen_outside_window: false,
         fullscreen_original_geometry: None,
         requested_orientation: None,
         last_movie_layout: None,
@@ -1083,6 +1097,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     if !fix_movie_player_enabled(env) {
         // Legacy behavior: loading starts as soon as the controller is created.
+        // Apps wait for its notification before they call -play.
+        // https://github.com/cokecoffe/ios-demo/blob/master/MoviePlayer_iPhone/Classes/MyViewController.m
         schedule_preload_sequence(env, this);
     }
 
@@ -1818,6 +1834,7 @@ fn set_movie_fullscreen(env: &mut Environment, player: id, fullscreen: bool) {
         view = ensure_view(env, player);
     }
     if was_fullscreen != fullscreen {
+        let window: id = msg![env; view window];
         let original = if fullscreen && view != nil {
             let parent: id = msg![env; view superview];
             (parent != nil).then(|| movie_view_geometry(env, view))
@@ -1826,6 +1843,7 @@ fn set_movie_fullscreen(env: &mut Environment, player: id, fullscreen: bool) {
         };
         let host = env.objc.borrow_mut::<MPMoviePlayerControllerHostObject>(player);
         host.fullscreen = fullscreen;
+        host.fullscreen_outside_window = fullscreen && window == nil;
         host.last_movie_layout = None;
         if fullscreen {
             host.fullscreen_original_geometry = original;
@@ -1876,8 +1894,13 @@ fn movie_geometry_in_parent(
     )
 }
 
+/// An app may turn a movie which is stored sideways itself.
+fn is_rotated(transform: CGAffineTransform) -> bool {
+    transform.b.abs() > 0.01 || transform.c.abs() > 0.01 || transform.a < 0.0
+}
+
 fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: id) {
-    let (fullscreen, automatic, requested, last_layout) = {
+    let (fullscreen, outside_window, automatic, requested, last_layout) = {
         let host = env.objc.borrow::<MPMoviePlayerControllerHostObject>(player);
         // Legacy movies used a fixed +90° landscape rotation. The app
         // could then transform the movie window, including its controls.
@@ -1888,6 +1911,7 @@ fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: i
             .or(legacy.then_some(DeviceOrientation::LandscapeLeft));
         (
             host.fullscreen,
+            host.fullscreen_outside_window,
             legacy || host.presentation_view_controller != nil,
             orientation,
             host.last_movie_layout,
@@ -1927,6 +1951,21 @@ fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: i
         }
         None => return,
     };
+    // Older engines may use an upright landscape framebuffer in a fixed
+    // portrait UIWindow. In that case the compositor already has swapped
+    // its canvas dimensions, so an unattached fullscreen movie must too.
+    let upright_canvas = parent == window
+        && pose.is_landscape()
+        && screen_angle.abs() < 0.01
+        && parent_bounds.size.width < parent_bounds.size.height;
+    if !automatic
+        && !upright_canvas
+        && (!fullscreen || outside_window)
+        && last_layout != Some(old_geometry)
+        && is_rotated(old_geometry.2)
+    {
+        return;
+    }
     let origin = CGPoint::default();
     let unit_x = CGPoint { x: 1.0, y: 0.0 };
     let unit_y = CGPoint { x: 0.0, y: 1.0 };
@@ -1947,11 +1986,7 @@ fn update_fullscreen_movie_view_frame(env: &mut Environment, player: id, view: i
         return;
     }
     let mut target_bounds = parent_bounds;
-    // Older engines may use an upright landscape framebuffer in a fixed
-    // portrait UIWindow. In that case the compositor already has swapped
-    // its canvas dimensions, so an unattached fullscreen movie must too.
-    if parent == window && pose.is_landscape() && screen_angle.abs() < 0.01
-        && target_bounds.size.width < target_bounds.size.height {
+    if upright_canvas {
         target_bounds.size = CGSize {
             width: parent_bounds.size.height,
             height: parent_bounds.size.width,
@@ -2175,6 +2210,15 @@ fn post_finish(env: &mut Environment, player: id, reason: NSInteger) {
 mod movie_player_tests {
     use super::*;
     use std::f32::consts::FRAC_PI_2;
+
+    #[test]
+    fn only_an_app_rotated_movie_counts_as_rotated() {
+        for angle in [FRAC_PI_2, -FRAC_PI_2, 2.0 * FRAC_PI_2] {
+            assert!(is_rotated(CGAffineTransform::make_rotation(angle)));
+        }
+        assert!(!is_rotated(CGAffineTransform::make_rotation(0.0)));
+        assert!(!is_rotated(CGAffineTransform::make_scale(2.0, 2.0)));
+    }
 
     #[test]
     fn play_preserves_a_failed_preloads_single_error_notification() {

@@ -12,6 +12,13 @@
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::{ns_string, ns_url, NSUInteger};
+use super::av_capture::{
+    AVLayerVideoGravityResize, AVLayerVideoGravityResizeAspect, AVLayerVideoGravityResizeAspectFill,
+};
+use crate::frameworks::core_animation::ca_layer::{
+    contents_rect_for_gravity, kCAGravityResize, kCAGravityResizeAspect,
+    kCAGravityResizeAspectFill,
+};
 use crate::frameworks::media_player::movie_video::{
     media_tracks, MovieMediaTrackInfo, MovieMediaType, MovieVideo, MovieVideoInfo,
 };
@@ -1172,6 +1179,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, layer)
 }
 
+- (id)init {
+    let this: id = msg_super![env; this init];
+    let gravity = ns_string::get_static_str(env, AVLayerVideoGravityResizeAspect);
+    () = msg![env; this setVideoGravity:gravity];
+    this
+}
+
 - (id)player {
     env.framework_state
         .avfoundation
@@ -1228,10 +1242,26 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_super![env; this dealloc]
 }
 
+// The gravities have the same meaning as those for the contents of layers.
+// https://developer.apple.com/documentation/avfoundation/avplayerlayer/videogravity
 - (id)videoGravity {
-    ns_string::get_static_str(env, "AVLayerVideoGravityResizeAspect")
+    let gravity: id = msg![env; this contentsGravity];
+    let gravity = match ns_string::to_rust_string(env, gravity).as_ref() {
+        kCAGravityResize => AVLayerVideoGravityResize,
+        kCAGravityResizeAspectFill => AVLayerVideoGravityResizeAspectFill,
+        _ => AVLayerVideoGravityResizeAspect,
+    };
+    ns_string::get_static_str(env, gravity)
 }
-- (())setVideoGravity:(id)_gravity {}
+- (())setVideoGravity:(id)gravity {
+    let gravity = match ns_string::to_rust_string(env, gravity).as_ref() {
+        AVLayerVideoGravityResize => kCAGravityResize,
+        AVLayerVideoGravityResizeAspectFill => kCAGravityResizeAspectFill,
+        _ => kCAGravityResizeAspect,
+    };
+    let gravity = ns_string::get_static_str(env, gravity);
+    () = msg![env; this setContentsGravity:gravity];
+}
 
 - (bool)isReadyForDisplay {
     env.framework_state
@@ -1266,26 +1296,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     if video.width == 0 || video.height == 0 || bounds.size.width <= 0.0 || bounds.size.height <= 0.0 {
         return bounds;
     }
-    let video_aspect = video.width as f32 / video.height as f32;
-    let bounds_aspect = bounds.size.width / bounds.size.height;
-    let size = if video_aspect > bounds_aspect {
-        CGSize {
-            width: bounds.size.width,
-            height: bounds.size.width / video_aspect,
-        }
-    } else {
-        CGSize {
-            width: bounds.size.height * video_aspect,
-            height: bounds.size.height,
-        }
+    let gravity: id = msg![env; this contentsGravity];
+    let gravity = ns_string::to_rust_string(env, gravity);
+    let size = CGSize {
+        width: video.width as f32,
+        height: video.height as f32,
     };
-    CGRect {
-        origin: CGPoint {
-            x: bounds.origin.x + (bounds.size.width - size.width) * 0.5,
-            y: bounds.origin.y + (bounds.size.height - size.height) * 0.5,
-        },
-        size,
-    }
+    contents_rect_for_gravity(&gravity, bounds, size)
 }
 
 @end

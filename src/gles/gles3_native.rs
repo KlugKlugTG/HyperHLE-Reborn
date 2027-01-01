@@ -243,6 +243,22 @@ unsafe fn detect_pvrtc_support() -> bool {
     false
 }
 
+/// Whether the driver has `GL_OES_mapbuffer`. Without it, EGL may still give
+/// a function, which doesn't return anything: the address is then garbage.
+/// <https://registry.khronos.org/EGL/sdk/docs/man/html/eglGetProcAddress.xhtml>
+unsafe fn has_oes_mapbuffer() -> bool {
+    static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        let extensions = gles30::GetString(gles30::EXTENSIONS);
+        let supported = !extensions.is_null()
+            && CStr::from_ptr(extensions.cast())
+                .to_bytes()
+                .split(|b| b.is_ascii_whitespace())
+                .any(|extension| extension == b"GL_OES_mapbuffer");
+        supported && gles30::MapBufferOES::is_loaded() && gles30::UnmapBufferOES::is_loaded()
+    })
+}
+
 pub struct GLES3Native<'gl_ctx> {
     _gl_lifetime: PhantomData<&'gl_ctx ()>,
     pvrtc_native: bool,
@@ -790,7 +806,7 @@ impl GLES for GLES3Native<'_> {
     // they asked EAGL for an ES 1.1 context — combined with
     // `--prefer-gles2-context`, they end up here.
     unsafe fn MapBufferOES(&mut self, target: GLenum, access: GLenum) -> *mut GLvoid {
-        if gles30::MapBufferOES::is_loaded() {
+        if has_oes_mapbuffer() {
             let mapped = gles30::MapBufferOES(target, access);
             if !mapped.is_null() {
                 return mapped;
@@ -847,7 +863,7 @@ impl GLES for GLES3Native<'_> {
                 }
             }
         }
-        if gles30::UnmapBufferOES::is_loaded() {
+        if has_oes_mapbuffer() {
             gles30::UnmapBufferOES(target)
         } else {
             // Caller will fall back to its own write-through copy.

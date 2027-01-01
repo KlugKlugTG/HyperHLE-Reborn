@@ -20,7 +20,7 @@ use crate::frameworks::core_audio_types::{
 };
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
-use crate::fs::GuestPathBuf;
+use crate::fs::{Fs, GuestPathBuf};
 use crate::mem::{guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 use std::collections::HashMap;
@@ -137,10 +137,6 @@ const kAudioFileEndOfFileError: OSStatus = eofErr;
 const kAudioFilePositionError: OSStatus = -40;
 #[allow(dead_code)]
 const kAudioFileFileNotFoundError: OSStatus = -43;
-
-fn audiofile_soft_eof_enabled() -> bool {
-    std::env::var_os("TOUCHHLE_AUDIOFILE_SOFT_EOF").is_some()
-}
 
 /// When set, restores the legacy behaviour of substituting a two-second
 /// silent dummy `AudioFile` when the data handed to us cannot be decoded,
@@ -485,12 +481,48 @@ pub fn AudioFileInitializeWithCallbacks(
 // MARK: - Opening and Closing Audio Files
 // =========================================================================
 
-pub fn AudioFileOpenURL(
+fn AudioFileOpenURL(
     env: &mut Environment,
     in_file_ref: CFURLRef,
     in_permissions: AudioFilePermissions,
     in_file_type_hint: AudioFileTypeID,
     out_audio_file: MutPtr<AudioFileID>,
+) -> OSStatus {
+    open_url(
+        env,
+        in_file_ref,
+        in_permissions,
+        in_file_type_hint,
+        out_audio_file,
+        audio::AudioFile::open_for_guest,
+    )
+}
+
+/// `AudioFileOpenURL` for our own frameworks, which read PCM.
+pub fn open_url_for_host(
+    env: &mut Environment,
+    in_file_ref: CFURLRef,
+    in_permissions: AudioFilePermissions,
+    in_file_type_hint: AudioFileTypeID,
+    out_audio_file: MutPtr<AudioFileID>,
+) -> OSStatus {
+    open_url(
+        env,
+        in_file_ref,
+        in_permissions,
+        in_file_type_hint,
+        out_audio_file,
+        audio::AudioFile::open_for_reading,
+    )
+}
+
+fn open_url(
+    env: &mut Environment,
+    in_file_ref: CFURLRef,
+    in_permissions: AudioFilePermissions,
+    in_file_type_hint: AudioFileTypeID,
+    out_audio_file: MutPtr<AudioFileID>,
+    open: fn(GuestPathBuf, &Fs) -> Result<audio::AudioFile, audio::AudioFileOpenError>,
 ) -> OSStatus {
     return_if_null!(in_file_ref);
 
@@ -521,7 +553,7 @@ pub fn AudioFileOpenURL(
     }
 
     let path = to_rust_path(env, in_file_ref);
-    let host_object = match audio::AudioFile::open_for_reading(path.clone(), &env.fs) {
+    let host_object = match open(path.clone().into_owned(), &env.fs) {
         Ok(audio_file) => AudioFileHostObject::Real(audio_file),
         Err(error) => {
             let status = match &error {
@@ -651,7 +683,7 @@ pub fn AudioFileOpenWithCallbacks(
     // every AudioFile.
     let opened = match audio::AudioFile::read_mp3_packets_from_vec(data_vec.clone()) {
         Some(file) => Ok(file),
-        None => audio::AudioFile::read_from_vec(data_vec),
+        None => audio::AudioFile::read_for_guest(data_vec),
     };
     let host_object = match opened {
         Ok(file) => AudioFileHostObject::Real(file),
@@ -882,15 +914,16 @@ pub fn AudioFileReadPackets(
     )
 }
 
-// AudioFileReadPacketData clients read until the returned packet count
-// reaches zero. Keep the older AudioFileReadPackets EOF convention separate.
-// https://developer.apple.com/documentation/audiotoolbox/encoding-and-decoding-audio
-fn packet_read_status(byte_capacity: Option<u32>, short_read: bool) -> OSStatus {
-    if short_read && byte_capacity.is_none() {
-        eofErr
-    } else {
-        kAudioFileSuccess
-    }
+/// The whole packets in what was read, and their size in bytes. The count
+/// tells the app that the file has ended: neither function that reads packets
+/// reports an error there. Apple's SoundEngine sample, which many games use
+/// for their music, starts the file again when it gets no packets and gives
+/// up on an error.
+/// <https://github.com/thehtb/AppleCoreAudioUtilityClasses/blob/master/CoreAudio/AudioFile/AFPublic/AudioFileObject.cpp>
+/// <https://developer.apple.com/documentation/audiotoolbox/encoding-and-decoding-audio>
+fn whole_packets(bytes_read: u32, packet_size: u32) -> (u32, u32) {
+    let packets = bytes_read / packet_size;
+    (packets, packets * packet_size)
 }
 
 fn fixed_packet_bytes(count: u32, size: u32, capacity: Option<u32>) -> Option<u32> {
@@ -1028,8 +1061,12 @@ fn read_packets(
             env.mem
                 .write(out_num_bytes, written.try_into().unwrap_or(0));
         }
-        // A partial VBR read still delivered usable packets.
-        return packet_read_status(byte_capacity, packets_read == 0);
+        // The packet count tells the app that the file has ended, also when
+        // there is nothing left: "ioNumPackets less than requested indicates
+        // end of file." An error here would make the input callbacks from
+        // Apple's older ConvertFile sample fail the whole conversion.
+        // https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.6.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioFile.h
+        return kAudioFileSuccess;
     }
 
     // Leave `outPacketDescriptions` alone: "Packet descriptions are ignored for
@@ -1079,40 +1116,12 @@ fn read_packets(
         }
     };
 
-    let short_read = (bytes_read as u32) < bytes_to_read;
-    let packets_read = (bytes_read as u32) / packet_size;
-
-    if short_read && byte_capacity.is_none() && audiofile_soft_eof_enabled() {
-        // Do NOT pretend EOF produced a full buffer. That can make games loop
-        // forever because they think audio data still exists.
-        //
-        // Compatibility mode: report the actual amount read and return success.
-        // At true EOF this means 0 bytes / 0 packets / noErr, which lets many
-        // CoreAudio clients stop cleanly without printing eofErr forever.
-        if !out_num_bytes.is_null() {
-            env.mem
-                .write(out_num_bytes, bytes_read.try_into().unwrap_or(0));
-        }
-        env.mem.write(io_num_packets, packets_read);
-
-        log!(
-            "AudioFileReadPackets: TOUCHHLE_AUDIOFILE_SOFT_EOF=1,              softened EOF short read ({} < {} bytes), reporting {} packet(s) without eofErr",
-            bytes_read,
-            bytes_to_read,
-            packets_read
-        );
-
-        return kAudioFileSuccess;
-    }
-
+    let (packets_read, bytes_read) = whole_packets(bytes_read as u32, packet_size);
     if !out_num_bytes.is_null() {
-        env.mem
-            .write(out_num_bytes, bytes_read.try_into().unwrap_or(0));
+        env.mem.write(out_num_bytes, bytes_read);
     }
-
     env.mem.write(io_num_packets, packets_read);
-
-    packet_read_status(byte_capacity, short_read)
+    kAudioFileSuccess
 }
 
 pub fn AudioFileWritePackets(
@@ -1358,6 +1367,17 @@ pub fn AudioFileGetProperty(
                         audio::AudioFormat::MpegLayer3 => AudioStreamBasicDescription {
                             sample_rate,
                             format_id: fourcc(b".mp3"),
+                            format_flags: 0,
+                            bytes_per_packet,
+                            frames_per_packet,
+                            bytes_per_frame: 0,
+                            channels_per_frame,
+                            bits_per_channel,
+                            _reserved: 0,
+                        },
+                        audio::AudioFormat::AppleIma4 => AudioStreamBasicDescription {
+                            sample_rate,
+                            format_id: kAudioFormatAppleIMA4,
                             format_flags: 0,
                             bytes_per_packet,
                             frames_per_packet,
@@ -2350,14 +2370,10 @@ mod packet_read_tests {
     use super::*;
 
     #[test]
-    fn packet_data_finishes_with_a_short_buffer_then_zero_packets() {
-        let capacity = Some(4096);
-        let request = fixed_packet_bytes(2048, 2, capacity).unwrap();
-        for available in [4096, 1438, 0] {
-            assert_eq!(packet_read_status(capacity, available < request), 0);
-        }
-        assert_eq!(packet_read_status(None, true), eofErr);
-        assert_eq!(packet_read_status(None, false), 0);
+    fn packets_finish_with_a_short_buffer_then_zero_packets() {
+        assert_eq!(whole_packets(4096, 4), (1024, 4096));
+        assert_eq!(whole_packets(1438, 4), (359, 1436));
+        assert_eq!(whole_packets(0, 4), (0, 0));
     }
 
     #[test]

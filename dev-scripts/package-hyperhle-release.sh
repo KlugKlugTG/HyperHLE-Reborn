@@ -147,7 +147,7 @@ write_changelog() {
 }
 
 {
-    printf '%s\n\n' "HyperHLE ${VERSION}"
+    printf '%s\n\n' "HyperHLE-Reborn ${VERSION}"
     if [ "${FORCE_HYPERHLE_RELEASE:-}" = "true" ]; then
         printf '%s\n\n' "_Manual release — changelog shows the latest 6 commits._"
     fi

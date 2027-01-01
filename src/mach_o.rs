@@ -523,6 +523,7 @@ impl MachO {
         let armv6 = device.is_some_and(crate::window::DeviceFamily::is_armv6);
         log_dbg!("Reading {:?}", name);
 
+        let bytes = &*with_whole_last_name(bytes);
         let mut cursor = Cursor::new(bytes);
 
         let file = OFile::parse(&mut cursor).map_err(|_| "Could not parse Mach-O file")?;
@@ -583,7 +584,7 @@ impl MachO {
                     // missing segment bytes. Validate before ranking candidates,
                     // and before any guest memory is reserved for a candidate.
                     let subslice = &bytes[off..off + size];
-                    let usable = match OFile::parse(&mut Cursor::new(subslice)) {
+                    let usable = match OFile::parse(&mut Cursor::new(&*with_whole_last_name(subslice))) {
                         Ok(OFile::MachFile { header, commands }) => {
                             header.cputype == mach_object::CPU_TYPE_ARM
                                 && header.cpusubtype == arch.cpusubtype
@@ -1685,9 +1686,91 @@ fn read_signed_leb128<'a>(bytes: &mut impl Iterator<Item = &'a u8>) -> Result<i6
     Err("Lazy binding addend overflow")
 }
 
+/// Some tools add a library to an app and declare less space for its load
+/// command than its name needs. The kernel and dyld accept that: dyld uses the
+/// name as a C string without looking at `cmdsize`. See `doGetDependentLibraries`
+/// in <https://github.com/apple-oss-distributions/dyld/blob/dyld-195.5/src/ImageLoaderMachO.cpp>
+///
+/// Only the last command can be like that, because the others have a command
+/// behind them. This returns the file with the right sizes then.
+fn with_whole_last_name(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    const HEADER: usize = 28;
+    let whole = |bytes: &[u8]| -> Option<(usize, u32, u32)> {
+        let word = |at: usize| {
+            let word = bytes.get(at..at.checked_add(4)?)?;
+            Some(u32::from_le_bytes(word.try_into().unwrap()))
+        };
+        if word(0)? != mach_object::MH_MAGIC {
+            return None;
+        }
+        let (count, all) = (word(16)?, word(20)?);
+        let mut last = HEADER;
+        for _ in 1..count {
+            let size = word(last + 4)? as usize;
+            if size < 8 {
+                return None;
+            }
+            last = last.checked_add(size)?;
+        }
+        let is_library = [
+            mach_object::LC_LOAD_DYLIB,
+            mach_object::LC_LOAD_WEAK_DYLIB,
+            mach_object::LC_REEXPORT_DYLIB,
+        ]
+        .contains(&word(last)?);
+        let size = word(last + 4)?;
+        let end = last.checked_add(size as usize)?;
+        if !is_library || end != HEADER + all as usize {
+            return None;
+        }
+        let name = last.checked_add(word(last + 8)? as usize)?;
+        let length = bytes.get(name..)?.iter().take(1024).position(|&byte| byte == 0)?;
+        let missing = (name + length + 1).checked_sub(end)?.next_multiple_of(4) as u32;
+        (missing > 0).then_some((last, size + missing, all + missing))
+    };
+    let Some((last, size, all)) = whole(bytes) else {
+        return bytes.into();
+    };
+    log!("The name of the last library is longer than its load command, using all of it.");
+    let mut bytes = bytes.to_vec();
+    bytes[last + 4..last + 8].copy_from_slice(&size.to_le_bytes());
+    bytes[20..24].copy_from_slice(&all.to_le_bytes());
+    bytes.into()
+}
+
 #[cfg(test)]
 mod segment_validation_tests {
     use super::*;
+
+    #[test]
+    fn the_last_library_can_have_a_longer_name_than_declared() {
+        let file = |size: u32| {
+            let words = [mach_object::MH_MAGIC, 12, 9, 2, 1, size, 0];
+            let command = [mach_object::LC_LOAD_DYLIB, size, 24, 2, 0, 0];
+            let mut bytes: Vec<u8> = words
+                .iter()
+                .chain(&command)
+                .flat_map(|word| word.to_le_bytes())
+                .collect();
+            bytes.extend(b"@executable_path/A.dylib\0");
+            bytes.resize(120, 0);
+            bytes
+        };
+        assert!(OFile::parse(&mut Cursor::new(&file(32))).is_err());
+        let fixed = with_whole_last_name(&file(32)).into_owned();
+        assert_eq!(fixed, file(52));
+        let Ok(OFile::MachFile { commands, .. }) = OFile::parse(&mut Cursor::new(&fixed)) else {
+            panic!();
+        };
+        let LoadCommand::LoadDyLib(library) = &commands[0].0 else {
+            panic!();
+        };
+        assert_eq!(library.name.as_str(), "@executable_path/A.dylib");
+        // Nothing else is touched.
+        for bytes in [file(52), file(32)[..40].to_vec(), vec![], vec![0; 64]] {
+            assert_eq!(*with_whole_last_name(&bytes), *bytes);
+        }
+    }
 
     #[test]
     fn classic_defined_pointers_preserve_offsets_and_thumb_state() {

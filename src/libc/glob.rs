@@ -3,33 +3,36 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-//! glob? glob. glob-glob
+//! `glob.h`
+//!
+//! Resources:
+//! - Apple's [glob(3)](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/glob.3.html)
+//! - [glob.c of FreeBSD](https://github.com/freebsd/freebsd-src/blob/release/8.0.0/lib/libc/gen/glob.c),
+//!   which Darwin's is based on
 
-use super::dirent::{closedir, dirent, opendir, readdir, DIR};
-use super::fnmatch::fnmatch;
-use super::string::strlen;
+use super::fnmatch::{matches, FNM_NOESCAPE, FNM_PERIOD};
 use crate::abi::GuestFunction;
 use crate::dyld::{export_c_func, FunctionExports};
-use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, SafeRead};
+use crate::fs::{Fs, GuestPath};
+use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, Ptr, SafeRead};
 use crate::Environment;
 
-// Our internal type.
 type GlobFlagType = i32;
+const GLOB_APPEND: GlobFlagType = 0x1;
 const GLOB_DOOFFS: GlobFlagType = 0x2;
+const GLOB_ERR: GlobFlagType = 0x4;
+const GLOB_MARK: GlobFlagType = 0x8;
+const GLOB_NOCHECK: GlobFlagType = 0x10;
 const GLOB_NOSORT: GlobFlagType = 0x20;
+const GLOB_BRACE: GlobFlagType = 0x80;
 const GLOB_MAGCHAR: GlobFlagType = 0x100;
+const GLOB_NOMAGIC: GlobFlagType = 0x200;
+const GLOB_QUOTE: GlobFlagType = 0x400;
+const GLOB_TILDE: GlobFlagType = 0x800;
 const GLOB_NOESCAPE: GlobFlagType = 0x2000;
 
-// POSIX glob() flags
-const GLOB_APPEND: GlobFlagType = 0x1;
-const GLOB_MARK: GlobFlagType = 0x4;
-const GLOB_NOCHECK: GlobFlagType = 0x10;
-
-// Error codes follow the BSD/Darwin glob.h convention (touchHLE targets
-// iOS): GLOB_NOSPACE (-1), GLOB_ABORTED (-2), GLOB_NOMATCH (-3).
-// (-4 is GLOB_NOSYS on Darwin, not GLOB_NOSPACE.)
-const GLOB_NOMATCH: i32 = -3;
 const GLOB_NOSPACE: i32 = -1;
+const GLOB_NOMATCH: i32 = -3;
 
 /// Sanity cap on the size of the results list (reserved slots included).
 /// A guest-supplied `gl_offs` (with GLOB_DOOFFS) or a garbage `gl_pathc`
@@ -53,6 +56,102 @@ struct glob_t {
 }
 unsafe impl SafeRead for glob_t {}
 
+fn is_magic(pattern: &str) -> bool {
+    pattern.contains(['*', '?', '['])
+}
+
+/// The patterns that `{a,b}` stands for.
+fn expand_braces(pattern: &str) -> Vec<String> {
+    let bytes = pattern.as_bytes();
+    // "{}" is left alone, for `find`.
+    let Some(start) = (0..bytes.len()).find(|&i| bytes[i] == b'{' && bytes.get(i + 1) != Some(&b'}'))
+    else {
+        return vec![pattern.to_owned()];
+    };
+    let (mut depth, mut from, mut choices) = (0, start + 1, Vec::new());
+    for i in start..bytes.len() {
+        match bytes[i] {
+            b'{' => depth += 1,
+            b',' if depth == 1 => {
+                choices.push(&pattern[from..i]);
+                from = i + 1;
+            }
+            b'}' if depth == 1 => {
+                choices.push(&pattern[from..i]);
+                let (before, after) = (&pattern[..start], &pattern[i + 1..]);
+                return choices
+                    .iter()
+                    .flat_map(|choice| expand_braces(&format!("{before}{choice}{after}")))
+                    .collect();
+            }
+            b'}' => depth -= 1,
+            _ => (),
+        }
+    }
+    vec![pattern.to_owned()]
+}
+
+/// The existing paths that match a pattern without braces.
+fn find_paths(fs: &Fs, pattern: &str, flags: GlobFlagType) -> Vec<String> {
+    let match_flags = match flags & GLOB_NOESCAPE {
+        0 => FNM_PERIOD,
+        _ => FNM_PERIOD | FNM_NOESCAPE,
+    };
+    let mut paths = vec![String::new()];
+    let mut segments = pattern.split('/').enumerate().peekable();
+    while let Some((i, segment)) = segments.next() {
+        if i > 0 {
+            paths.iter_mut().for_each(|path| path.push('/'));
+        }
+        if !is_magic(segment) {
+            let mut chars = segment.chars();
+            while let Some(c) = chars.next() {
+                let c = match c {
+                    '\\' if flags & GLOB_NOESCAPE == 0 => chars.next().unwrap_or(c),
+                    _ => c,
+                };
+                paths.iter_mut().for_each(|path| path.push(c));
+            }
+            continue;
+        }
+        let is_last = segments.peek().is_none();
+        let mut found = Vec::new();
+        for path in &paths {
+            let directory = if path.is_empty() { "." } else { path };
+            let Ok(names) = fs.enumerate(GuestPath::new(directory)) else {
+                continue;
+            };
+            for name in [".", ".."].into_iter().chain(names) {
+                if !matches(segment.as_bytes(), name.as_bytes(), match_flags) {
+                    continue;
+                }
+                let path = format!("{path}{name}");
+                if is_last || fs.is_dir(GuestPath::new(&path)) {
+                    found.push(path);
+                }
+            }
+        }
+        paths = found;
+    }
+    paths.retain(|path| {
+        let guest_path = GuestPath::new(path);
+        !path.is_empty()
+            && fs.exists(guest_path)
+            && (!path.ends_with('/') || fs.is_dir(guest_path))
+    });
+    if flags & GLOB_NOSORT == 0 {
+        paths.sort();
+    }
+    if flags & GLOB_MARK != 0 {
+        for path in &mut paths {
+            if !path.ends_with('/') && fs.is_dir(GuestPath::new(path)) {
+                path.push('/');
+            }
+        }
+    }
+    paths
+}
+
 fn glob(
     env: &mut Environment,
     pattern: ConstPtr<u8>,
@@ -60,249 +159,109 @@ fn glob(
     err_func: GuestFunction,
     pglob: MutPtr<glob_t>,
 ) -> i32 {
-    let pattern_str = env.mem.cstr_at_utf8(pattern);
-    log_dbg!(
-        "glob({:?}, {}, {:?}, {:?})",
-        pattern_str,
-        flags,
-        err_func,
-        pglob
-    );
-    if !err_func.to_ptr().is_null() {
-        // POSIX: errfunc is only consulted for directory-open failures, which
-        // our implementation cannot hit (opendir of the literal directory
-        // prefix). Accept non-NULL values instead of asserting so apps that
-        // pass one keep working.
-        log_dbg!("glob(): ignoring non-NULL errfunc");
-    }
-    let do_offs = flags & GLOB_DOOFFS != 0;
-
-    // Reject (with a warning) flag combinations that change the meaning of
-    // results in ways we do not implement, per POSIX these would be honored.
+    let pattern = String::from_utf8_lossy(env.mem.cstr_at(pattern)).into_owned();
+    log_dbg!("glob({:?}, {:#x}, {:?}, {:?})", pattern, flags, err_func, pglob);
+    // GLOB_ERR and the error function are for directories that can't be read,
+    // which the emulated file system doesn't have.
     let unsupported = flags
-        & !(GLOB_DOOFFS | GLOB_NOSORT | GLOB_NOESCAPE | GLOB_APPEND | GLOB_NOCHECK | GLOB_MARK);
+        & !(GLOB_APPEND
+            | GLOB_DOOFFS
+            | GLOB_ERR
+            | GLOB_MARK
+            | GLOB_NOCHECK
+            | GLOB_NOSORT
+            | GLOB_BRACE
+            | GLOB_NOMAGIC
+            | GLOB_QUOTE
+            | GLOB_TILDE
+            | GLOB_NOESCAPE);
     if unsupported != 0 {
-        log!(
-            "glob(): unsupported flags {:#x}, results may be incomplete",
-            unsupported
-        );
-    }
-    let no_check = flags & GLOB_NOCHECK != 0;
-
-    // Guest-reachable: a pattern that is not valid UTF-8 must not crash the
-    // host. Degrade to a lossy conversion, which at worst fails to match.
-    let pattern_str: String = match pattern_str {
-        Ok(s) => s.to_owned(),
-        Err(bytes) => {
-            log!("glob(): pattern is not valid UTF-8, using lossy conversion");
-            String::from_utf8_lossy(bytes).into_owned()
-        }
-    };
-    // Backslash escaping is not supported; treat a backslash literally, like
-    // GLOB_NOESCAPE does, rather than panicking.
-    let (directory, subpattern) = match pattern_str.rsplit_once('/') {
-        Some(parts) => parts,
-        None => ("", pattern_str.as_str()),
-    };
-    // The last path segment holds the pattern; everything before it is a
-    // literal directory. Support '*' only in the final segment, which covers
-    // the app-bundle scanning patterns seen in practice.
-    let has_star_wildcard = subpattern.contains('*');
-
-    let directory_c_str = env.mem.alloc_and_write_cstr(directory.as_bytes());
-    let dirp: MutPtr<DIR> = opendir(env, directory_c_str.cast_const());
-    env.mem.free(directory_c_str.cast());
-    if dirp.is_null() {
-        // The directory could not be opened (e.g. it does not exist). POSIX
-        // says glob() returns GLOB_NOMATCH in this case rather than failing.
-        if no_check {
-            return glob_no_check(env, pglob, flags, do_offs, &pattern_str);
-        }
-        return GLOB_NOMATCH;
+        log!("glob(): unsupported flags {:#x}, results may be incomplete", unsupported);
     }
 
-    let subpattern_c_str: ConstPtr<u8> = env
-        .mem
-        .alloc_and_write_cstr(subpattern.as_bytes())
-        .cast_const();
-
-    let dirent_name_offset = std::mem::offset_of!(dirent, d_name) as GuestUSize;
-
-    let mut next_dir_entry = readdir(env, dirp);
-    let mut tmp_vec: Vec<MutPtr<u8>> = vec![];
-    while !next_dir_entry.is_null() {
-        let name_c_str: ConstPtr<u8> = next_dir_entry.cast().cast_const() + dirent_name_offset;
-
-        // POSIX: glob() never returns "." or ".." entries (unless explicitly
-        // included in the pattern, which we don't support — leading dots also
-        // require GLOB_PERIOD, which is not honored here).
-        {
-            let name: &[u8] = &env.mem.cstr_at(name_c_str);
-            if name == b"." || name == b".." {
-                next_dir_entry = readdir(env, dirp);
-                continue;
-            }
+    // Apps call globfree() also if there is no match, so this has to be valid
+    // in any case.
+    let mut result = env.mem.read(pglob);
+    if flags & GLOB_APPEND == 0 {
+        result.gl_pathc = 0;
+        result.gl_pathv = Ptr::null();
+        if flags & GLOB_DOOFFS == 0 {
+            result.gl_offs = 0;
         }
-
-        // TODO: should we match on the whole path or just the filename?
-        if fnmatch(env, subpattern_c_str, name_c_str, 0) == 0 {
-            // TODO: use `lstat` and/or `stat` to get information on names found
-            let name_len: GuestUSize = strlen(env, name_c_str);
-            let dir_len = directory.len() as GuestUSize;
-            let size = dir_len + 1 + name_len + 1;
-
-            let buf = env.mem.calloc(size).cast::<u8>();
-            env.mem
-                .bytes_at_mut(buf, dir_len)
-                .copy_from_slice(directory.as_bytes());
-            env.mem.bytes_at_mut(buf + dir_len, 1).copy_from_slice(b"/");
-            let name_bytes = env.mem.bytes_at(name_c_str, name_len).to_vec();
-            env.mem
-                .bytes_at_mut(buf + dir_len + 1, name_len)
-                .copy_from_slice(&name_bytes);
-
-            tmp_vec.push(buf);
-        }
-
-        next_dir_entry = readdir(env, dirp);
     }
-
-    env.mem.free(subpattern_c_str.cast_mut().cast());
-    closedir(env, dirp);
-
-    if tmp_vec.is_empty() && no_check {
-        // GLOB_NOCHECK: return the pattern itself instead of an empty list.
-        // Do not build the (empty) result list first so that nothing leaks.
-        return glob_no_check(env, pglob, flags, do_offs, &pattern_str);
+    result.gl_matchc = 0;
+    result.gl_errfunc = err_func;
+    result.gl_flags = flags & !GLOB_MAGCHAR;
+    if is_magic(&pattern) {
+        result.gl_flags |= GLOB_MAGCHAR;
     }
+    env.mem.write(pglob, result);
 
-    let mut tmp_glob = env.mem.read(pglob);
-    tmp_glob.gl_matchc = tmp_vec.len() as GuestUSize as i32;
-    tmp_glob.gl_flags = if has_star_wildcard {
-        flags | GLOB_MAGCHAR
+    let patterns = if flags & GLOB_BRACE != 0 {
+        expand_braces(&pattern)
     } else {
-        flags & !GLOB_MAGCHAR
+        vec![pattern.clone()]
     };
-    env.mem.write(pglob, tmp_glob);
-
-    let res = write_glob_results(env, pglob, flags, do_offs, &tmp_vec);
-    if res != 0 {
-        // The results list was not built, so the matched strings are not
-        // referenced anywhere; free them instead of leaking guest memory.
-        for entry in &tmp_vec {
-            env.mem.free(entry.cast());
-        }
-        return res;
-    }
-    if tmp_vec.is_empty() {
-        GLOB_NOMATCH
-    } else {
-        0 // success and match
-    }
-}
-
-/// Write `entries` into a freshly allocated results list (merging in any
-/// previous results when GLOB_APPEND is set) and store it in `*pglob`.
-/// Returns GLOB_NOSPACE on overflow, leaving `*pglob` untouched.
-fn write_glob_results(
-    env: &mut Environment,
-    pglob: MutPtr<glob_t>,
-    flags: GlobFlagType,
-    do_offs: bool,
-    entries: &[MutPtr<u8>],
-) -> i32 {
-    let tmp_glob = env.mem.read(pglob);
-    let offs: u64 = if do_offs { tmp_glob.gl_offs as u64 } else { 0 };
-
-    // GLOB_APPEND: the previous results belong to us; move their entries
-    // into the new list and release the old array (POSIX keeps the matches
-    // and requires appending to them).
-    let (old_pathv, old_pathc) =
-        if flags & GLOB_APPEND != 0 && !tmp_glob.gl_pathv.is_null() && tmp_glob.gl_pathc > 0 {
-            (tmp_glob.gl_pathv, tmp_glob.gl_pathc as u64)
-        } else {
-            (MutPtr::null(), 0u64)
+    let mut paths = Vec::new();
+    for pattern in patterns {
+        let home = pattern
+            .strip_prefix('~')
+            .filter(|rest| flags & GLOB_TILDE != 0 && (rest.is_empty() || rest.starts_with('/')));
+        let pattern = match home {
+            Some(rest) => format!("{}{rest}", env.fs.home_directory().as_str()),
+            None => pattern,
         };
-    let new_matches = entries.len() as u64;
-    // Slots reserved by GLOB_DOOFFS plus the previous matches are copied
-    // over to their original indices.
-    let kept_count = if old_pathc > 0 {
-        offs.saturating_add(old_pathc)
-    } else {
-        0
-    };
-    let total_count = kept_count.saturating_add(new_matches);
-    if total_count > MAX_GLOB_RESULTS {
-        log!(
-            "glob(): refusing huge result list ({} entries, offs {})",
-            total_count,
-            offs
-        );
+        paths.extend(find_paths(&env.fs, &pattern, flags));
+    }
+    let match_count = paths.len();
+    if paths.is_empty() {
+        let keep_pattern =
+            flags & GLOB_NOCHECK != 0 || flags & GLOB_NOMAGIC != 0 && !is_magic(&pattern);
+        if !keep_pattern {
+            return GLOB_NOMATCH;
+        }
+        paths.push(pattern);
+    }
+
+    let mut result = env.mem.read(pglob);
+    let old_count = u64::from(result.gl_offs) + u64::from(result.gl_pathc);
+    let count = old_count + paths.len() as u64;
+    if count > MAX_GLOB_RESULTS {
+        log!("glob(): refusing huge result list ({} entries)", count);
         return GLOB_NOSPACE;
     }
-    let list_size = (total_count + 1) * guest_size_of::<MutPtr<u8>>() as u64;
-    let list_out: MutPtr<MutPtr<u8>> = env.mem.calloc(list_size as GuestUSize).cast();
-    for i in 0..kept_count {
-        let old_entry: MutPtr<u8> = env.mem.read(old_pathv + i as GuestUSize);
-        env.mem.write(list_out + i as GuestUSize, old_entry);
+    let list_size = (count as GuestUSize + 1) * guest_size_of::<MutPtr<u8>>();
+    let list: MutPtr<MutPtr<u8>> = env.mem.calloc(list_size).cast();
+    if !result.gl_pathv.is_null() {
+        for i in 0..old_count as GuestUSize {
+            let entry = env.mem.read(result.gl_pathv + i);
+            env.mem.write(list + i, entry);
+        }
+        env.mem.free(result.gl_pathv.cast());
     }
-    if !old_pathv.is_null() {
-        // The entries were moved into the new list; only the array itself
-        // is freed, so repeated GLOB_APPEND calls do not leak it.
-        env.mem.free(old_pathv.cast());
+    for (i, path) in paths.iter().enumerate() {
+        let entry = env.mem.alloc_and_write_cstr(path.as_bytes());
+        env.mem.write(list + (old_count as GuestUSize + i as GuestUSize), entry);
     }
-    for (idx, entry) in entries.iter().enumerate() {
-        env.mem.write(
-            list_out + (kept_count as GuestUSize) + idx as GuestUSize,
-            *entry,
-        );
-    }
-    let mut tmp_glob = env.mem.read(pglob);
-    tmp_glob.gl_pathc = (old_pathc + new_matches) as GuestUSize;
-    tmp_glob.gl_pathv = list_out;
-    env.mem.write(pglob, tmp_glob);
-    0
-}
-
-/// GLOB_NOCHECK: if nothing matched, return the pattern itself as the sole
-/// "match", exactly as if it were a literal path (POSIX 2.13.2).
-fn glob_no_check(
-    env: &mut Environment,
-    pglob: MutPtr<glob_t>,
-    flags: GlobFlagType,
-    do_offs: bool,
-    pattern_str: &str,
-) -> i32 {
-    let name_len = pattern_str.len() as GuestUSize;
-    let buf = env.mem.calloc(name_len as u32 + 1).cast::<u8>();
-    env.mem
-        .bytes_at_mut(buf, name_len as GuestUSize)
-        .copy_from_slice(pattern_str.as_bytes());
-
-    let res = write_glob_results(env, pglob, flags, do_offs, &[buf]);
-    if res != 0 {
-        env.mem.free(buf.cast());
-        return res;
-    }
-    let mut tmp_glob = env.mem.read(pglob);
-    tmp_glob.gl_matchc = 1;
-    tmp_glob.gl_flags = flags | GLOB_MAGCHAR;
-    env.mem.write(pglob, tmp_glob);
+    result.gl_matchc = match_count as i32;
+    result.gl_pathc += paths.len() as GuestUSize;
+    result.gl_pathv = list;
+    env.mem.write(pglob, result);
     0
 }
 
 fn globfree(env: &mut Environment, pglob: MutPtr<glob_t>) {
-    let tmp_glob = env.mem.read(pglob);
-    let offs = if tmp_glob.gl_flags & GLOB_DOOFFS != 0 {
-        tmp_glob.gl_offs
-    } else {
-        0
-    };
-    for i in 0..tmp_glob.gl_pathc as GuestUSize {
-        let match_ = env.mem.read(tmp_glob.gl_pathv + offs + i);
-        env.mem.free(match_.cast());
+    let mut result = env.mem.read(pglob);
+    if result.gl_pathv.is_null() {
+        return;
     }
-    env.mem.free(tmp_glob.gl_pathv.cast());
+    for i in 0..result.gl_pathc {
+        let path = env.mem.read(result.gl_pathv + (result.gl_offs + i));
+        env.mem.free(path.cast());
+    }
+    env.mem.free(result.gl_pathv.cast());
+    result.gl_pathv = Ptr::null();
+    env.mem.write(pglob, result);
 }
 
 pub const FUNCTIONS: FunctionExports = &[

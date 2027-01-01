@@ -696,6 +696,7 @@ impl Dyld {
         assert!(self.return_to_host_routine.is_none());
         assert!(self.thread_exit_routine.is_none());
         self.register_guest_cxxabi_exports(bins);
+        crate::achievements::gameloft::install(self, bins, mem);
         for dep in bins.iter().flat_map(|bin| &bin.dynamic_libraries) {
             if let Some(lib) = HostDylib::for_path(dep) {
                 if !bins.iter().any(|bin| lib.matches_path(&bin.loaded_path)) {
@@ -730,6 +731,7 @@ impl Dyld {
             objc.register_bin_categories(bin, mem);
             ns_string::register_constant_strings(bin, mem, objc);
         }
+        crate::achievements::sdk::install(objc, mem);
 
         // The `std::__throw_*` helpers in the bundled libstdc++ dylib are
         // `noreturn` — they construct and throw a C++ exception. touchHLE
@@ -1858,6 +1860,14 @@ impl Dyld {
         self.leaf_calls.push(leaf_calls::classify(symbol));
     }
 
+    /// Links a host function without creating a guest function that calls it.
+    /// Returns the number for an `svc` that does.
+    pub(crate) fn register_host_function(&mut self, symbol: &'static str, f: HostFunction) -> u32 {
+        let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
+        self.push_host_function(symbol, f);
+        idx + Self::SVC_LINKED_FUNCTIONS_BASE
+    }
+
     /// If `svc` calls a host function that can run without leaving the JIT,
     /// return the function, its symbol and the conditions for doing so.
     #[inline]
@@ -1929,8 +1939,16 @@ impl Dyld {
                 log_dbg!("Call to host function, already linked: {}", symbol);
                 Self::record_host_call_symbol(symbol);
                 if TRACE_HOST_CALLS.load(std::sync::atomic::Ordering::Relaxed) > 0 {
-                    TRACE_HOST_CALLS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-                    log!("HOSTCALL {} lr={:#x}", symbol, cpu.regs()[14]);
+                    // Diagnostics: only log the functions with this prefix.
+                    static PREFIX: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+                    let prefix = PREFIX.get_or_init(|| {
+                        std::env::var("TOUCHHLE_TRACE_HOST_CALLS_PREFIX").unwrap_or_default()
+                    });
+                    if symbol.starts_with(prefix.as_str()) {
+                        TRACE_HOST_CALLS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+                        let regs = cpu.regs();
+                        log!("HOSTCALL {} lr={:#x} args={:x?}", symbol, regs[14], &regs[..4]);
+                    }
                 }
                 Some(f)
             }
@@ -2347,10 +2365,7 @@ impl Dyld {
         f: HostFunction,
         slot: Option<u32>,
     ) -> GuestFunction {
-        // Allocate an SVC ID for this host function
-        let idx: u32 = self.linked_host_functions.len().try_into().unwrap();
-        let svc = idx + Self::SVC_LINKED_FUNCTIONS_BASE;
-        self.push_host_function(symbol, f);
+        let svc = self.register_host_function(symbol, f);
 
         // Create guest function to call this host function
         let prefix = self.guest_function_prefix(mem, symbol);

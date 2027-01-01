@@ -4,11 +4,13 @@
 
 use crate::abi::{impl_GuestRet_for_large_struct, GuestArg};
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
-use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+use crate::frameworks::core_graphics::cg_affine_transform::{
+    CGAffineTransform, CGAffineTransformIdentity,
+};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::mem::{ConstVoidPtr, MutVoidPtr, Ptr, SafeRead};
-use crate::objc::{autorelease, id};
+use crate::objc::{autorelease, id, nil};
 use crate::Environment;
 
 /// Allocate a 16-byte block of zeros and return a pointer to it. This matches
@@ -105,6 +107,47 @@ pub fn CGRectFromString(env: &mut Environment, string: id) -> CGRect {
         .unwrap_or_default()
 }
 
+/// `CGAffineTransform CGAffineTransformFromString(NSString *string)`
+/// Parses `[a, b, c, d, tx, ty]`. Apple documents that malformed input
+/// produces the identity transform. Curly brackets, as in the other strings
+/// for geometry, work too: Blosics passes the positions in its levels so.
+/// <https://developer.apple.com/documentation/uikit/nscoder/cgaffinetransform(for:)>
+fn CGAffineTransformFromString(env: &mut Environment, string: id) -> CGAffineTransform {
+    if string == nil {
+        return CGAffineTransformIdentity;
+    }
+    parse_affine_transform(&ns_string::to_rust_string(env, string))
+        .unwrap_or(CGAffineTransformIdentity)
+}
+
+fn parse_affine_transform(string: &str) -> Option<CGAffineTransform> {
+    let values = string.trim();
+    let values = match values.strip_prefix('[') {
+        Some(values) => values.strip_suffix(']')?,
+        None => values.strip_prefix('{')?.strip_suffix('}')?,
+    };
+    let values: Vec<f32> = values
+        .split(',')
+        .map(|value| value.trim().parse().ok())
+        .collect::<Option<_>>()?;
+    let [a, b, c, d, tx, ty] = values[..] else {
+        return None;
+    };
+    Some(CGAffineTransform { a, b, c, d, tx, ty })
+}
+
+fn affine_transform_to_string(transform: CGAffineTransform) -> String {
+    let CGAffineTransform { a, b, c, d, tx, ty } = transform;
+    format!("[{a}, {b}, {c}, {d}, {tx}, {ty}]")
+}
+
+/// The reverse of [CGAffineTransformFromString].
+/// <https://developer.apple.com/documentation/uikit/nscoder/string(for:)>
+fn NSStringFromCGAffineTransform(env: &mut Environment, transform: CGAffineTransform) -> id {
+    let s = ns_string::from_rust_string(env, affine_transform_to_string(transform));
+    autorelease(env, s)
+}
+
 /// `UIEdgeInsets UIEdgeInsetsFromString(NSString *string)`
 /// Parses UIKit's `{top, left, bottom, right}` representation. Apple
 /// documents that malformed input produces `UIEdgeInsetsZero`.
@@ -188,10 +231,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CGPointFromString(_)),
     export_c_func!(CGSizeFromString(_)),
     export_c_func!(CGRectFromString(_)),
+    export_c_func!(CGAffineTransformFromString(_)),
     export_c_func!(UIEdgeInsetsFromString(_)),
     export_c_func!(NSStringFromCGPoint(_)),
     export_c_func!(NSStringFromCGSize(_)),
     export_c_func!(NSStringFromCGRect(_)),
+    export_c_func!(NSStringFromCGAffineTransform(_)),
     export_c_func!(NSStringFromUIEdgeInsets(_)),
     export_c_func!(NSDefaultMallocZone()),
 ];
@@ -200,3 +245,34 @@ pub const CONSTANTS: ConstantExports = &[(
     "_UIEdgeInsetsZero",
     HostConstant::Custom(ui_edge_insets_zero),
 )];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn affine_transform_strings() {
+        let transform = CGAffineTransform {
+            a: 0.5,
+            b: -1.0,
+            c: 1.0,
+            d: 0.25,
+            tx: 12.0,
+            ty: -7.5,
+        };
+        let text = "[0.5, -1, 1, 0.25, 12, -7.5]";
+        assert_eq!(affine_transform_to_string(transform), text);
+        assert_eq!(parse_affine_transform(text), Some(transform));
+        assert_eq!(
+            parse_affine_transform("[0.5,-1,1,0.25,12,-7.5]"),
+            Some(transform)
+        );
+        assert_eq!(parse_affine_transform("[1, 0, 0, 1, 0]"), None);
+        assert_eq!(
+            parse_affine_transform("{0.5,-1,1,0.25,12,-7.5}"),
+            Some(transform)
+        );
+        assert_eq!(parse_affine_transform("{1, 0, 0, 1, 0, 0]"), None);
+        assert_eq!(parse_affine_transform(""), None);
+    }
+}

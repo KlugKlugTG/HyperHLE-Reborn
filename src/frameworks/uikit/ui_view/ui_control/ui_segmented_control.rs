@@ -37,10 +37,11 @@ const FONT_SIZE: f32 = 13.0;
 
 #[derive(Default)]
 struct UISegmentHostObject {
+    superclass: super::UIControlHostObject,
     title: id,
     image: id,
 }
-impl HostObject for UISegmentHostObject {}
+impl_HostObject_with_superclass!(UISegmentHostObject);
 
 // MARK: - UISegmentedControl host object
 
@@ -340,7 +341,6 @@ fn init_visuals(env: &mut Environment, this: id) {
 
     let string_class = env.objc.get_known_class("NSString", &mut env.mem);
     let image_class = env.objc.get_known_class("UIImage", &mut env.mem);
-    let segment_class = env.objc.get_known_class("UISegment", &mut env.mem);
 
     // Универсальная система извлечения данных из NIB-массивов
     for i in 0..count {
@@ -353,15 +353,6 @@ fn init_visuals(env: &mut Environment, this: id) {
                 actual_text = item;
             } else if msg![env; item isKindOfClass:image_class] {
                 actual_image = item;
-            } else if msg![env; item isKindOfClass:segment_class] {
-                let sel_title = env.objc.lookup_selector_or_register("title", &mut env.mem);
-                if msg![env; item respondsToSelector:sel_title] {
-                    actual_text = msg![env; item title];
-                }
-                let sel_image = env.objc.lookup_selector_or_register("image", &mut env.mem);
-                if msg![env; item respondsToSelector:sel_image] {
-                    actual_image = msg![env; item image];
-                }
             } else {
                 let sel_t = env.objc.lookup_selector_or_register("title", &mut env.mem);
                 if msg![env; item respondsToSelector:sel_t] {
@@ -500,11 +491,22 @@ pub const CLASSES: ClassExports = objc_classes! {
         let seg_array: id = msg![env; coder decodeObjectForKey:key];
         if seg_array != nil {
             let count: u32 = msg![env; seg_array count];
+            let segment_class = env.objc.get_known_class("UISegment", &mut env.mem);
             for i in 0..count {
-                let item: id = msg![env; seg_array objectAtIndex:i];
-                retain(env, item);
-                // Сохраняем "сырой" объект, init_visuals сам разберется, строка
-                // это или UISegment
+                let mut item: id = msg![env; seg_array objectAtIndex:i];
+                // Keep only the title or image, as the methods that insert
+                // segments do.
+                if msg![env; item isKindOfClass:segment_class] {
+                    let title: id = msg![env; item title];
+                    let image: id = msg![env; item image];
+                    item = if title != nil {
+                        title
+                    } else if image != nil {
+                        image
+                    } else {
+                        get_static_str(env, "")
+                    };
+                }
                 () = msg![env; segments addObject:item];
             }
         }
@@ -719,7 +721,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if segments == nil { return nil; }
     let count: u32 = msg![env; segments count];
     if index < 0 || index as u32 >= count { return nil; }
-    msg![env; segments objectAtIndex:(index as u32)]
+    // A segment has either a title or an image.
+    let item: id = msg![env; segments objectAtIndex:(index as u32)];
+    let class = env.objc.get_known_class("NSString", &mut env.mem);
+    if msg![env; item isKindOfClass:class] { item } else { nil }
 }
 
 - (())setImage:(id)image forSegmentAtIndex:(NSInteger)index {
@@ -736,7 +741,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if segments == nil { return nil; }
     let count: u32 = msg![env; segments count];
     if index < 0 || index as u32 >= count { return nil; }
-    msg![env; segments objectAtIndex:(index as u32)]
+    // A segment has either a title or an image.
+    let item: id = msg![env; segments objectAtIndex:(index as u32)];
+    let class = env.objc.get_known_class("UIImage", &mut env.mem);
+    if msg![env; item isKindOfClass:class] { item } else { nil }
 }
 
 // MARK: - Selection
@@ -875,38 +883,23 @@ pub const CLASSES: ClassExports = objc_classes! {
 @implementation UISegment: UIControl
 
 + (id)allocWithZone:(NSZonePtr)_zone {
-    let host_object = Box::new(UISegmentHostObject { title: nil, image: nil });
+    let host_object = Box::<UISegmentHostObject>::default();
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
 - (id)initWithCoder:(id)coder {
     let this: id = msg_super![env; this initWithCoder:coder];
 
-    let key_title = get_static_str(env, "UITitle");
-    let key_label = get_static_str(env, "UILabel");
-
-    let mut title: id = nil;
-    if msg![env; coder containsValueForKey:key_title] {
-        title = msg![env; coder decodeObjectForKey:key_title];
-    } else if msg![env; coder containsValueForKey:key_label] {
-        title = msg![env; coder decodeObjectForKey:key_label];
-    }
-
-    if title != nil {
-        let label_class = env.objc.get_known_class("UILabel", &mut env.mem);
-        let is_label: bool = msg![env; title isKindOfClass:label_class];
-        if is_label {
-            title = msg![env; title text];
-        }
-    }
-    retain(env, title);
-
-    let key_img = get_static_str(env, "UIImage");
-    let image: id = if msg![env; coder containsValueForKey:key_img] {
-        msg![env; coder decodeObjectForKey:key_img]
+    // The info is either a title or an image.
+    let key = get_static_str(env, "UISegmentInfo");
+    let info: id = msg![env; coder decodeObjectForKey:key];
+    let string_class = env.objc.get_known_class("NSString", &mut env.mem);
+    let (title, image) = if msg![env; info isKindOfClass:string_class] {
+        (info, nil)
     } else {
-        nil
+        (nil, info)
     };
+    retain(env, title);
     retain(env, image);
 
     let host = env.objc.borrow_mut::<UISegmentHostObject>(this);
@@ -920,7 +913,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let &UISegmentHostObject { title, image } = env.objc.borrow(this);
+    let &UISegmentHostObject { title, image, .. } = env.objc.borrow(this);
     release(env, title);
     release(env, image);
     msg_super![env; this dealloc]

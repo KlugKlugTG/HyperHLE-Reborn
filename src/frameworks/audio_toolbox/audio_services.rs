@@ -206,6 +206,49 @@ fn key_click() -> Vec<u8> {
         .collect()
 }
 
+/// Not a sound of iOS: the chime for [play_achievement_sound].
+const ACHIEVEMENT_CHIME: SystemSoundID = 0x4841_4348;
+/// A sound that takes its place, see `Text::OwnSound` of the dashboard.
+pub const ACHIEVEMENT_FILE: &str = "achievement.mp3";
+
+/// The sound of Steam's achievements. It belongs to Valve, not to HyperHLE.
+fn achievement_chime() -> (ALenum, ALsizei, Vec<u8>) {
+    decode_sound(include_bytes!("../../../res/achievement.mp3").to_vec()).unwrap()
+}
+
+/// The sound that the player has put into the folder of HyperHLE, if any, with
+/// its format and frequency.
+fn own_achievement_sound() -> Option<(ALenum, ALsizei, Vec<u8>)> {
+    /// Much more than a short sound needs.
+    const MAXIMUM: u64 = 10 * 1024 * 1024;
+    let path = crate::paths::user_data_base_path().join(ACHIEVEMENT_FILE);
+    let size = std::fs::metadata(&path).ok()?.len();
+    let sound = (size <= MAXIMUM)
+        .then(|| std::fs::read(&path).ok())
+        .flatten()
+        .and_then(decode_sound);
+    if sound.is_none() {
+        log!("Warning: {} can't be used as a sound", path.display());
+    }
+    sound
+}
+fn decode_sound(bytes: Vec<u8>) -> Option<(ALenum, ALsizei, Vec<u8>)> {
+    let file = audio::AudioFile::read_from_vec(bytes).ok()?;
+    let (samples, frequency, channels) = file.into_decoded_pcm()?;
+    let format = match channels {
+        1 => al::AL_FORMAT_MONO16,
+        2 => al::AL_FORMAT_STEREO16,
+        _ => return None,
+    };
+    let frequency = frequency.try_into().ok().filter(|&hz| hz > 0)?;
+    (!samples.is_empty()).then_some((format, frequency, samples))
+}
+
+/// Plays the sound of the banner for an unlocked achievement.
+pub fn play_achievement_sound(env: &mut Environment) {
+    AudioServicesPlaySystemSound(env, ACHIEVEMENT_CHIME);
+}
+
 fn AudioServicesCreateSystemSoundID(
     env: &mut Environment,
     in_file_url: CFURLRef,
@@ -342,6 +385,13 @@ fn AudioServicesPlaySystemSound(env: &mut Environment, in_system_sound_id: Syste
                 &key_click(),
                 &"Tock",
             )
+        });
+    }
+    if in_system_sound_id == ACHIEVEMENT_CHIME {
+        state.system_sounds.entry(ACHIEVEMENT_CHIME).or_insert_with(|| {
+            let (format, frequency, samples) =
+                own_achievement_sound().unwrap_or_else(achievement_chime);
+            upload_sound(&context, format, frequency, &samples, &"achievement")
         });
     }
     if let Some(entry) = state.system_sounds.get(&in_system_sound_id) {
@@ -561,3 +611,15 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioServicesAddSystemSoundCompletion(_, _, _, _, _)),
     export_c_func!(AudioServicesRemoveSystemSoundCompletion(_)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_sound_of_achievements_can_be_decoded() {
+        let (_, frequency, samples) = achievement_chime();
+        assert_eq!(frequency, 44100);
+        assert!(samples.iter().any(|&sample| sample != 0));
+    }
+}

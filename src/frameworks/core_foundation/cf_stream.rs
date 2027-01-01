@@ -6,7 +6,7 @@
 //! `CFStream` — `CFReadStream` and `CFWriteStream` stubs.
 
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
-use crate::frameworks::core_foundation::cf_allocator::CFAllocatorRef;
+use crate::frameworks::core_foundation::cf_allocator::{CFAllocatorRef, OwnedBuffer};
 use crate::frameworks::core_foundation::cf_string::CFStringRef;
 use crate::frameworks::core_foundation::cf_url::{kCFURLPOSIXPathStyle, CFURLCopyFileSystemPath};
 use crate::frameworks::core_foundation::{CFRelease, CFRetain, CFTypeRef};
@@ -287,6 +287,8 @@ struct CFReadStreamHostObject {
     offset: usize,
     data: Vec<u8>,
     buffer: Option<MutPtr<u8>>,
+    /// The memory `data` is a copy of, if the stream has to free it.
+    owned: Option<OwnedBuffer>,
     offline_http: bool,
 }
 impl HostObject for CFReadStreamHostObject {}
@@ -327,9 +329,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (())removeFromRunLoop:(id)_run_loop forMode:(id)_mode {}
 - (())dealloc {
-    let buffer = env.objc.borrow_mut::<CFReadStreamHostObject>(this).buffer.take();
+    let stream = env.objc.borrow_mut::<CFReadStreamHostObject>(this);
+    let (buffer, owned) = (stream.buffer.take(), stream.owned.take());
     if let Some(buffer) = buffer {
         env.mem.free(buffer.cast());
+    }
+    if let Some(owned) = owned {
+        owned.free(env);
     }
     env.objc.dealloc_object(this, &mut env.mem)
 }
@@ -367,6 +373,7 @@ fn alloc_read_stream(env: &mut Environment) -> CFReadStreamRef {
             offset: 0,
             data: Vec::new(),
             buffer: None,
+            owned: None,
             offline_http: false,
         }),
         &mut env.mem,
@@ -424,7 +431,7 @@ fn CFReadStreamCreateWithBytesNoCopy(
     _allocator: CFAllocatorRef,
     bytes: ConstPtr<u8>,
     length: i32,
-    _bytes_deallocator: CFAllocatorRef,
+    bytes_deallocator: CFAllocatorRef,
 ) -> CFReadStreamRef {
     if length < 0 || (length > 0 && bytes.is_null()) {
         log!("CFReadStreamCreateWithBytesNoCopy: invalid byte buffer");
@@ -436,8 +443,11 @@ fn CFReadStreamCreateWithBytesNoCopy(
     } else {
         env.mem.bytes_at(bytes, length as u32).to_vec()
     };
+    let owned = OwnedBuffer::new(env, bytes.cast(), bytes_deallocator);
     let stream = alloc_read_stream(env);
-    env.objc.borrow_mut::<CFReadStreamHostObject>(stream).data = data;
+    let host = env.objc.borrow_mut::<CFReadStreamHostObject>(stream);
+    host.data = data;
+    host.owned = Some(owned);
     stream
 }
 

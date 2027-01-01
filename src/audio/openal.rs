@@ -573,6 +573,28 @@ impl OpenAL<'_> {
         al_sys::alBufferData(buffer, format, data, size, samplerate)
     }
 
+    /// Like [Self::BufferData], but the result can be written to at any time,
+    /// even while it plays. `None` if this isn't possible.
+    pub unsafe fn writable_buffer(
+        &self,
+        buffer: ALuint,
+        format: ALenum,
+        data: *const ALvoid,
+        size: ALsizei,
+        samplerate: ALsizei,
+    ) -> Option<*mut u8> {
+        // AL_SOFTX_map_buffer (alc/inprogext.h).
+        const WRITE: u32 = 0x2; // AL_MAP_WRITE_BIT_SOFT
+        const PERSISTENT: u32 = 0x4; // AL_MAP_PERSISTENT_BIT_SOFT
+        let access = WRITE | PERSISTENT;
+        al_sys::alBufferStorageSOFT(buffer, format, data, size, samplerate, access);
+        let memory = al_sys::alMapBufferSOFT(buffer, 0, size, access);
+        (!memory.is_null()).then_some(memory.cast())
+    }
+    pub unsafe fn unmap_buffer(&self, buffer: ALuint) {
+        al_sys::alUnmapBufferSOFT(buffer)
+    }
+
     pub unsafe fn DopplerFactor(&self, dopplerFactor: ALfloat) {
         al_sys::alDopplerFactor(dopplerFactor)
     }

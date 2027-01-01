@@ -7,8 +7,9 @@
 
 use super::ui_control::UIControlHostObject;
 use crate::frameworks::foundation::NSInteger;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg_class, nil, objc_classes, release, retain,
+    id, impl_HostObject_with_superclass, msg_class, msg_super, nil, objc_classes, release, retain,
     ClassExports, NSZonePtr,
 };
 
@@ -112,6 +113,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)hidesForSinglePage {
     env.objc.borrow::<UIPageControlHostObject>(this).hides_for_single_page
+}
+
+- (id)initWithCoder:(id)coder {
+    let this: id = msg_super![env; this initWithCoder:coder];
+    set_archived_properties(env, this, coder, &[
+        ("UINumberOfPages", "setNumberOfPages:", Archived::Integer),
+        ("UICurrentPage", "setCurrentPage:", Archived::Integer),
+        ("UIHideForSinglePage", "setHidesForSinglePage:", Archived::Bool),
+    ]);
+    this
 }
 
 - (())setHidesForSinglePage:(bool)hides {

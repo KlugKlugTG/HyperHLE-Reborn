@@ -51,7 +51,9 @@ extern xmlXPathObject *xmlXPathEvalExpression(const unsigned char *,
                                               xmlXPathContext *);
 extern void xmlXPathFreeObject(xmlXPathObject *);
 extern unsigned char *xmlGetProp(xmlNode *, const unsigned char *);
-extern void xmlFree(void *);
+// A variable, not a function:
+// https://github.com/GNOME/libxml2/blob/v2.9.14/include/libxml/globals.h
+extern void (*xmlFree)(void *);
 
 #define XML_CHECK(condition)                                                   \
   do {                                                                         \

@@ -281,6 +281,22 @@ impl GLESContext for GLES1NativeContext {
     }
 }
 
+/// Whether the driver has `GL_OES_mapbuffer`. Without it, EGL may still give
+/// a function, which doesn't return anything: the address is then garbage.
+/// <https://registry.khronos.org/EGL/sdk/docs/man/html/eglGetProcAddress.xhtml>
+unsafe fn has_oes_mapbuffer() -> bool {
+    static SUPPORTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        let extensions = gles11::GetString(gles11::EXTENSIONS);
+        let supported = !extensions.is_null()
+            && CStr::from_ptr(extensions.cast())
+                .to_bytes()
+                .split(|b| b.is_ascii_whitespace())
+                .any(|extension| extension == b"GL_OES_mapbuffer");
+        supported && gles11::MapBufferOES::is_loaded() && gles11::UnmapBufferOES::is_loaded()
+    })
+}
+
 /// Query `GL_EXTENSIONS` on the currently-bound OpenGL ES 1.1 context and
 /// return whether it advertises `GL_IMG_texture_compression_pvrtc`.
 ///
@@ -1413,9 +1429,15 @@ impl GLES for GLES1Native<'_> {
         gles11::GetBufferParameteriv(target, pname, params)
     }
     unsafe fn MapBufferOES(&mut self, target: GLenum, access: GLenum) -> *mut GLvoid {
+        if !has_oes_mapbuffer() {
+            return std::ptr::null_mut();
+        }
         gles11::MapBufferOES(target, access)
     }
     unsafe fn UnmapBufferOES(&mut self, target: GLenum) -> GLboolean {
+        if !has_oes_mapbuffer() {
+            return gles11::FALSE;
+        }
         gles11::UnmapBufferOES(target)
     }
 

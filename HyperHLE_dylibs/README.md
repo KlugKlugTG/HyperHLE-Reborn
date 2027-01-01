@@ -31,6 +31,13 @@ These are impractical to reimplement, but they are Free Software.
 * Build code: <https://github.com/touchHLE/sqlite-dylib>
 * Source code: <https://github.com/sqlite/sqlite/tree/version-3.6.12>
 
+## `libxml2.2.dylib`
+
+* Alias: `libxml2.dylib`
+* License: MIT License (see `COPYING.libxml2`)
+* Version: 2.7.3, as in iPhone OS
+* Source code: <https://github.com/GNOME/libxml2/tree/LIBXML2.7.3>
+
 ## Original Apple license acknowledgements
 
 > **Free Software Foundation** ( libgcc, libstdc++ )

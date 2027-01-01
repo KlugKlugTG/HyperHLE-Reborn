@@ -13,7 +13,7 @@ use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::frameworks::foundation::NSInteger;
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, ClassExports, HostObject, NSZonePtr,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
 };
 use crate::Environment;
 use std::collections::HashMap;
@@ -21,12 +21,16 @@ use std::ops::Range;
 
 #[derive(Default)]
 pub(super) struct State {
+    /// `UIFont*`, see [shared_font]
+    cached_fonts: std::collections::VecDeque<id>,
     registered_fonts: HashMap<String, Font>,
     fonts: HashMap<FontKind, Font>,
     sans_regular_ja: Option<Font>,
     sans_bold_ja: Option<Font>,
     sans_regular_zh: Option<Font>,
     sans_bold_zh: Option<Font>,
+    sans_regular_ko: Option<Font>,
+    sans_bold_ko: Option<Font>,
     sans_regular_ar: Option<Font>,
     sans_bold_ar: Option<Font>,
 }
@@ -133,16 +137,55 @@ fn resolve_font_name(env: &mut Environment, name: &str) -> (FontKind, Option<Fon
     }
 }
 
+/// How many fonts UIKit keeps. An app that animates a font size shouldn't use
+/// up the memory.
+const MAX_CACHED_FONTS: usize = 256;
+
+/// UIKit keeps its fonts and returns the same object for the same font again.
+/// Apps depend on it: Chronicles of Inotia never retains the ones it draws
+/// with.
+fn shared_font(env: &mut Environment, font: UIFontHostObject) -> id {
+    let same_face = |a: &Option<Font>, b: &Option<Font>| match (a, b) {
+        (Some(a), Some(b)) => a
+            .raw_data()
+            .zip(b.raw_data())
+            .is_some_and(|(a, b)| std::ptr::eq(a, b)),
+        (None, None) => true,
+        _ => false,
+    };
+    let cached = env.framework_state.uikit.ui_font.cached_fonts.iter().position(|&other| {
+        let other = env.objc.borrow::<UIFontHostObject>(other);
+        other.kind == font.kind
+            && other.size.to_bits() == font.size.to_bits()
+            && same_face(&other.custom, &font.custom)
+    });
+    let font = if let Some(index) = cached {
+        // The most recently used ones are at the end.
+        let fonts = &mut env.framework_state.uikit.ui_font.cached_fonts;
+        let font = fonts.remove(index).unwrap();
+        fonts.push_back(font);
+        font
+    } else {
+        let class = env.objc.get_known_class("UIFont", &mut env.mem);
+        let font = env.objc.alloc_object(class, Box::new(font), &mut env.mem);
+        let fonts = &mut env.framework_state.uikit.ui_font.cached_fonts;
+        fonts.push_back(font);
+        if fonts.len() > MAX_CACHED_FONTS {
+            let oldest = fonts.pop_front().unwrap();
+            release(env, oldest);
+        }
+        font
+    };
+    retain(env, font);
+    autorelease(env, font)
+}
+
 /// Create a UIFont using the shared resolver used by the Core Text and
 /// Core Graphics font-name entry points.
 pub fn new_uifont_with_name(env: &mut Environment, name: &str, size: CGFloat) -> id {
     let (kind, custom) = resolve_font_name(env, name);
     let host_object = UIFontHostObject { size, kind, custom };
-    let class = env.objc.get_known_class("UIFont", &mut env.mem);
-    let new = env
-        .objc
-        .alloc_object(class, Box::new(host_object), &mut env.mem);
-    autorelease(env, new)
+    shared_font(env, host_object)
 }
 
 pub type UILineBreakMode = NSInteger;
@@ -197,8 +240,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         kind: FontKind::SansRegular,
         custom: None,
     };
-    let new = env.objc.alloc_object(this, Box::new(host_object), &mut env.mem);
-    autorelease(env, new)
+    shared_font(env, host_object)
 }
 
 + (id)boldSystemFontOfSize:(CGFloat)size {
@@ -212,8 +254,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         kind: FontKind::SansBold,
         custom: None,
     };
-    let new = env.objc.alloc_object(this, Box::new(host_object), &mut env.mem);
-    autorelease(env, new)
+    shared_font(env, host_object)
 }
 
 // preferredFontForTextStyle: (iOS 7+) — sizes per Apple's documented
@@ -314,8 +355,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         kind: FontKind::SansItalic,
         custom: None,
     };
-    let new = env.objc.alloc_object(this, Box::new(host_object), &mut env.mem);
-    autorelease(env, new)
+    shared_font(env, host_object)
 }
 
 + (id)fontWithName:(id)fontName size:(CGFloat)fontSize {
@@ -491,9 +531,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         (host_object.kind, host_object.custom.clone())
     };
     let host_object = UIFontHostObject { size, kind, custom };
-    let class_ptr = env.objc.get_known_class("UIFont", &mut env.mem);
-    let new_font = env.objc.alloc_object(class_ptr, Box::new(host_object), &mut env.mem);
-    autorelease(env, new_font)
+    shared_font(env, host_object)
 }
 
 - (id)fontName {
@@ -585,11 +623,7 @@ pub fn new_uifont_with_custom_font(env: &mut Environment, font: Font, size: CGFl
         kind: FontKind::SansRegular,
         custom: Some(font),
     };
-    let class = env.objc.get_known_class("UIFont", &mut env.mem);
-    let new = env
-        .objc
-        .alloc_object(class, Box::new(host_object), &mut env.mem);
-    autorelease(env, new)
+    shared_font(env, host_object)
 }
 
 /// Process-scoped registration retains the font data independently of its
@@ -629,7 +663,7 @@ fn convert_line_break_mode(ui_mode: UILineBreakMode) -> WrapMode {
 /// Returns `true` if the codepoint belongs to one of the CJK (Chinese,
 /// Japanese, Korean) Unicode blocks that the bundled Latin/serif fonts can't
 /// render and which require the Noto Sans CJK fallback.
-fn is_cjk_char(c: u32) -> bool {
+pub(crate) fn is_cjk_char(c: u32) -> bool {
     (0x2E80..=0x2FFF).contains(&c)
         || (0x3000..=0x30FF).contains(&c)
         || (0x3100..=0x312F).contains(&c)
@@ -648,6 +682,16 @@ fn is_cjk_char(c: u32) -> bool {
         || (0x30000..=0x323AF).contains(&c)
 }
 
+/// Returns `true` if the codepoint is a Korean letter or syllable. The fonts
+/// for Chinese and Japanese don't have those, but the Korean one also has the
+/// Chinese characters that Korean uses.
+pub(crate) fn is_korean_char(c: u32) -> bool {
+    (0x1100..=0x11FF).contains(&c) // Hangul Jamo
+        || (0x3130..=0x318F).contains(&c) // Hangul Compatibility Jamo
+        || (0xA960..=0xA97F).contains(&c) // Hangul Jamo Extended-A
+        || (0xAC00..=0xD7FF).contains(&c) // Hangul Syllables, Jamo Extended-B
+}
+
 /// Returns `true` if the codepoint belongs to one of the Arabic Unicode blocks.
 /// The Latin/serif/CJK fonts have no Arabic glyphs, so such text needs the
 /// Noto Sans Arabic fallback.
@@ -661,7 +705,11 @@ pub(crate) fn is_arabic_char(c: u32) -> bool {
 
 fn font_maps_text(font: &Font, text: &str) -> bool {
     text.chars()
-        .all(|c| c.is_control() || font.glyph_id_for_unicode(c).0 != 0)
+        .all(|c| {
+            c.is_control()
+                || crate::font::is_invisible_char(c)
+                || font.glyph_id_for_unicode(c).0 != 0
+        })
 }
 
 /// Select a touchHLE font with coverage for the supplied Unicode text.
@@ -688,6 +736,13 @@ fn get_font(env: &mut Environment, kind: FontKind, text: &str) -> Font {
         FontKind::SerifBold | FontKind::SerifBoldItalic
     );
 
+    if text.chars().any(|c| is_korean_char(c as u32)) {
+        let state = &mut env.framework_state.uikit.ui_font;
+        if is_bold {
+            return state.sans_bold_ko.get_or_insert_with(Font::sans_bold_ko).clone();
+        }
+        return state.sans_regular_ko.get_or_insert_with(Font::sans_regular_ko).clone();
+    }
     if needs_cjk {
         let state = &mut env.framework_state.uikit.ui_font;
         if is_bold {

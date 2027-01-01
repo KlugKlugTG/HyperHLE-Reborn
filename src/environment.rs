@@ -79,6 +79,9 @@ pub struct Thread {
     /// Host-initiated API calls must wait for a result; guest message sends
     /// can tail-call their implementation and allow exceptions to unwind it.
     direct_guest_call: bool,
+    /// How many Objective-C messages are being dispatched on this thread's
+    /// host stack. Shared with guards that also run when the stack unwinds.
+    pub(crate) dispatch_depth: std::rc::Rc<std::cell::Cell<usize>>,
     /// The thread's return value, including an explicit main-thread pthread_exit.
     return_value: Option<MutVoidPtr>,
     /// Context object containing the CPU state for this thread.
@@ -403,6 +406,7 @@ fn canonicalize_dylib_path(path: &str) -> String {
         "libstdc++.6.dylib" => "libstdc++.6.0.9.dylib",
         "libz.1.dylib" | "libz.dylib" | "libz.1.1.3.dylib" => "libz.1.2.3.dylib",
         "libsqlite3.0.dylib" => "libsqlite3.dylib",
+        "libxml2.dylib" => "libxml2.2.dylib",
         _ => name,
     };
     if directory.is_empty() {
@@ -793,6 +797,9 @@ impl Environment {
                     }
                 }
                 .map_err(|e| format!("Could not load bundled dylib: {e}"))?;
+                if canonicalize_dylib_path(dylib) == crate::frameworks::libz::DYLIB.path {
+                    crate::frameworks::libz::prepare_bundled_library(&mut binary);
+                }
                 let inherited = inherited_run_paths
                     .remove(&canonicalize_dylib_path(dylib))
                     .unwrap_or_default();
@@ -1073,6 +1080,7 @@ impl Environment {
             signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         };
 
         let mut env = Environment {
@@ -1120,9 +1128,16 @@ impl Environment {
             asphalt8_workarounds,
         };
 
+        if let Some(date) = env.options.guest_date {
+            let now = env.guest_clock.system_time();
+            let time = date.at_time_of_day(now, crate::libc::time::host_utc_offset());
+            env.guest_clock.set_system_time(time);
+            log!("The app sees the date {date} because of --date=.");
+        }
         env.guest_clock.set_speed(env.options.game_speed);
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
         env.set_tpidruro_for_current_thread();
+        crate::achievements::start(&mut env);
         // Seed the in-game quick menu with what the app was actually launched
         // with, so its panel starts from the real state rather than defaults.
         crate::quick_menu::init(
@@ -1147,7 +1162,7 @@ impl Environment {
         if let Some(window) = env.window.as_mut() {
             window.set_interface_oriented_screen(env.options.interface_oriented_screen);
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            window.init_desktop_controls(&launched_bundle_id);
+            window.init_desktop_controls(&launched_bundle_id, &env.options);
         }
 
         env.set_up_initial_env_vars();
@@ -1308,6 +1323,7 @@ impl Environment {
             signals: Default::default(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         };
 
         let mut env = Environment {
@@ -1372,6 +1388,7 @@ impl Environment {
         // The quick menu and the "Bind buttons" overlay belong to games, not
         // to the picker's own screen.
         if !env.options.headless {
+            crate::achievements::start_launcher(&mut env);
             crate::quick_menu::disable();
             crate::button_bind::disable();
         }
@@ -1788,6 +1805,7 @@ impl Environment {
             signals: self.threads[self.current_thread].signals.inherit_mask(),
             thread_local_framework_state: Default::default(),
             direct_guest_call: false,
+            dispatch_depth: Default::default(),
         });
 
         let new_thread_id = self.threads.len() - 1;
@@ -2193,6 +2211,9 @@ impl Environment {
             }
             if let Some(speed) = crate::trainer_ui::take_speed_request() {
                 self.guest_clock.set_speed(speed);
+                if speed != Default::default() {
+                    crate::achievements::note_cheat();
+                }
                 crate::trainer_ui::publish_status(format!("GAME SPEED {}", speed.label()));
             }
             let mut kill_current_thread = false;

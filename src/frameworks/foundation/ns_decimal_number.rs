@@ -12,6 +12,7 @@ use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
+use crate::Environment;
 
 // MARK: - Rounding modes
 
@@ -40,6 +41,22 @@ struct NSDecimalNumberHostObject {
     exact: Option<NSDecimal>,
 }
 impl HostObject for NSDecimalNumberHostObject {}
+
+/// Value of a decimal number, or [None] if it's another object.
+pub(super) fn double_value(env: &Environment, number: id) -> Option<f64> {
+    env.objc
+        .get_host_object(number)?
+        .as_any()
+        .downcast_ref::<NSDecimalNumberHostObject>()
+        .map(|number| number.value)
+}
+
+pub(super) fn set_value(env: &mut Environment, number: id, value: f64, text: &str) {
+    *env.objc.borrow_mut(number) = NSDecimalNumberHostObject {
+        value,
+        exact: value.is_finite().then(|| NSDecimal::parse(text)),
+    };
+}
 
 // MARK: - NSDecimalNumberHandler host object
 
@@ -162,96 +179,36 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg![env; this initWithDecimal:decimal]
 }
 
-// Convenience init from double.
-- (id)initWithDouble:(f64)value {
-    env.objc.borrow_mut::<NSDecimalNumberHostObject>(this).value = value;
-    this
-}
-
 - (())dealloc {
     env.objc.dealloc_object(this, &mut env.mem)
-}
-
-// MARK: - NSNumber primitive overrides
-
-- (bool)boolValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value != 0.0
-}
-
-- (i32)intValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as i32
-}
-
-- (NSInteger)integerValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as NSInteger
-}
-
-- (i32)longValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as i32
-}
-
-- (i64)longLongValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as i64
-}
-
-- (u32)unsignedIntValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as u32
-}
-
-- (NSUInteger)unsignedIntegerValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as NSUInteger
-}
-
-- (u64)unsignedLongLongValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as u64
-}
-
-- (f32)floatValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as f32
-}
-
-- (f64)doubleValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value
-}
-
-- (i16)shortValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as i16
-}
-
-- (u16)unsignedShortValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as u16
-}
-
-- (i8)charValue {
-    env.objc.borrow::<NSDecimalNumberHostObject>(this).value as i8
 }
 
 // MARK: - Arithmetic
 
 - (id)decimalNumberByAdding:(id)other { // NSDecimalNumber*
     let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
+    let b: f64 = msg![env; other doubleValue];
     let result = decimal_from_f64(env, a + b);
     autorelease(env, result)
 }
 
 - (id)decimalNumberBySubtracting:(id)other {
     let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
+    let b: f64 = msg![env; other doubleValue];
     let result = decimal_from_f64(env, a - b);
     autorelease(env, result)
 }
 
 - (id)decimalNumberByMultiplyingBy:(id)other {
     let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
+    let b: f64 = msg![env; other doubleValue];
     let result = decimal_from_f64(env, a * b);
     autorelease(env, result)
 }
 
 - (id)decimalNumberByDividingBy:(id)other {
     let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
+    let b: f64 = msg![env; other doubleValue];
     if b == 0.0 {
         log!("NSDecimalNumber: divide by zero");
         return msg_class![env; NSDecimalNumber notANumber];
@@ -307,42 +264,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     msg_class![env; NSDecimalNumber decimalNumberWithDecimal:result]
 }
 
-// MARK: - Comparison
-
-- (NSComparisonResult)compare:(id)other {
-    let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
-    if a < b  { return -1; } // NSOrderedAscending
-    if a > b  { return  1; } // NSOrderedDescending
-    0                        // NSOrderedSame
-}
-
-- (bool)isEqual:(id)other {
-    if this == other { return true; }
-    if other == nil  { return false; }
-
-    // ИСПРАВЛЕНИЕ: Безопасная проверка класса вместо try_borrow
-    let other_class: crate::objc::Class = msg![env; other class];
-    let ns_decimal_class = env.objc.get_known_class("NSDecimalNumber", &mut env.mem);
-    if !env.objc.class_is_subclass_of(other_class, ns_decimal_class) {
-        return false;
-    }
-
-    let a = env.objc.borrow::<NSDecimalNumberHostObject>(this).value;
-    let b = env.objc.borrow::<NSDecimalNumberHostObject>(other).value;
-    a == b
-}
-
 // MARK: - Accessors
 
 - (NSDecimal)decimalValue {
     let host = env.objc.borrow::<NSDecimalNumberHostObject>(this);
     host.exact.unwrap_or_else(|| NSDecimal::parse(&format!("{:e}", host.value)))
-}
-
-- (id)objCType {
-    // Type encoding for double.
-    ns_string::get_static_str(env, "d")
 }
 
 // MARK: - String representation
@@ -851,7 +777,6 @@ fn decimal_layout_and_rounding() {
     }
 }
 
-type NSComparisonResult = NSInteger;
 
 // MARK: - Helpers
 

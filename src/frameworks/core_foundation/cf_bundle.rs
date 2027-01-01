@@ -13,7 +13,7 @@ use super::cf_string::CFStringRef;
 use super::cf_url::CFURLRef;
 use super::CFTypeRef;
 use crate::dyld::{export_c_func, ConstantExports, FunctionExports, HostConstant};
-use crate::frameworks::foundation::ns_bundle::NSBundleHostObject;
+use crate::frameworks::foundation::ns_bundle::{self, NSBundleHostObject};
 use crate::frameworks::foundation::{ns_array, ns_string, NSUInteger};
 use crate::mem::MutVoidPtr;
 use crate::objc::{autorelease, id, msg, msg_class, nil, retain};
@@ -521,8 +521,11 @@ fn CFBundleCopyResourceURLsOfTypeForLocalization(
 // MARK: - Localizations
 // =========================================================================
 
+/// The localizations that `Info.plist` lists, then the `.lproj` folders. Without
+/// either, that's the development region.
+/// <https://developer.apple.com/documentation/corefoundation/cfbundlecopybundlelocalizations(_:)>
 pub fn CFBundleCopyBundleLocalizations(env: &mut Environment, bundle: CFBundleRef) -> CFArrayRef {
-    let bundle_localizations = env
+    let mut bundle_localizations = env
         .objc
         .borrow_mut::<NSBundleHostObject>(bundle)
         .bundle
@@ -533,6 +536,15 @@ pub fn CFBundleCopyBundleLocalizations(env: &mut Environment, bundle: CFBundleRe
         // A corrupt plist must not panic the host; skip non-string entries.
         .filter_map(|value| value.as_string().map(|s| s.to_string()))
         .collect::<Vec<String>>();
+    for name in ns_bundle::lproj_names(env, bundle).iter() {
+        if !bundle_localizations.contains(name) {
+            bundle_localizations.push(name.clone());
+        }
+    }
+    if bundle_localizations.is_empty() {
+        let development: id = msg![env; bundle developmentLocalization];
+        bundle_localizations.push(ns_string::to_rust_string(env, development).into_owned());
+    }
 
     let guest_bundle_localizations = bundle_localizations
         .iter()
@@ -553,33 +565,18 @@ pub fn CFBundleCopyPreferredLocalizationsFromArray(
     env: &mut Environment,
     loc_array: CFArrayRef,
 ) -> CFArrayRef {
-    let mut result = Vec::new();
-    let preferred_languages: id = msg_class![env; NSLocale preferredLanguages];
-
-    let loc_count: NSUInteger = msg![env; loc_array count];
-    let pref_loc_count: NSUInteger = msg![env; preferred_languages count];
-
-    for loc_index in 0..loc_count {
-        let loc: id = msg![env; loc_array objectAtIndex:loc_index];
-        for pref_loc_index in 0..pref_loc_count {
-            let pref_loc: id = msg![env; preferred_languages objectAtIndex:pref_loc_index];
-            let equal: bool = msg![env; loc isEqualToString:pref_loc];
-            if equal {
-                result.push(loc);
-                retain(env, loc);
-                break;
-            }
-        }
-    }
-
-    if loc_count > 0 {
-        let first_loc: id = msg![env; loc_array objectAtIndex:(0 as NSUInteger)];
-        result.push(first_loc);
-        retain(env, first_loc);
-    } else {
-        let en_loc = ns_string::get_static_str(env, "en");
-        result.push(en_loc);
-    }
+    let count: NSUInteger = msg![env; loc_array count];
+    let available: Vec<String> = (0..count)
+        .map(|i| {
+            let name: id = msg![env; loc_array objectAtIndex:i];
+            ns_string::to_rust_string(env, name).into_owned()
+        })
+        .collect();
+    let languages = ns_bundle::preferred_language_codes(env);
+    let result = ns_bundle::preferred_localizations(&available, &languages)
+        .into_iter()
+        .map(|name| ns_string::from_rust_string(env, name))
+        .collect();
 
     let result = ns_array::from_vec(env, result);
     log_dbg!(

@@ -31,6 +31,8 @@ CTFontRef CTFontCreateWithFontDescriptor(CTFontDescriptorRef, CGFloat,
 CTFontRef CTFontCreateCopyWithAttributes(CTFontRef, CGFloat,
                                          const CGAffineTransform *,
                                          CTFontDescriptorRef);
+CTFontRef CTFontCreateForString(CTFontRef, CFStringRef, CFRange);
+CFStringRef CTFontCopyDisplayName(CTFontRef);
 CFStringRef CTFontCopyFamilyName(CTFontRef);
 CFStringRef CTFontCopyFullName(CTFontRef);
 CFStringRef CTFontCopyPostScriptName(CTFontRef);
@@ -415,6 +417,73 @@ int test_CTFont_cff_symbol_bitmap(void) {
   CFRelease(font);
   CGFontRelease(graphics);
   [pool drain];
+  return result;
+}
+
+// The font for a string has a glyph for each character, so that apps which ask
+// for one until there is a glyph come to an end.
+// https://developer.apple.com/documentation/coretext/ctfontcreateforstring(_:_:_:)
+int test_CTFontCreateForString(void) {
+  int result = 0;
+  CTFontRef font = CTFontCreateWithName((CFStringRef) @"Helvetica", 12, NULL);
+  CTFontRef same =
+      CTFontCreateForString(font, (CFStringRef) @"abc", CFRangeMake(0, 3));
+  if (same != font)
+    result = -1;
+  CFRelease(same);
+  CFStringRef name = CTFontCopyDisplayName(font);
+  if (![(id)name length])
+    result = -2;
+  CFRelease(name);
+  UniChar character = 0xF123; // Private use
+  CGGlyph glyph;
+  if (CTFontGetGlyphsForCharacters(font, &character, &glyph, 1))
+    result = -3;
+  CFStringRef string = CFStringCreateWithCharacters(NULL, &character, 1);
+  CTFontRef other = CTFontCreateForString(font, string, CFRangeMake(0, 1));
+  if (!CTFontGetGlyphsForCharacters(other, &character, &glyph, 1) ||
+      CTFontGetSize(other) != 12)
+    result = -4;
+  CFRelease(string);
+  CFRelease(other);
+  CFRelease(font);
+  return result;
+}
+
+@interface NSString (IOS7StringDrawing)
+- (CGSize)sizeWithAttributes:(NSDictionary *)attributes;
+- (CGRect)boundingRectWithSize:(CGSize)size
+                       options:(NSInteger)options
+                    attributes:(NSDictionary *)attributes
+                       context:(id)context;
+@end
+
+// https://developer.apple.com/documentation/foundation/nsstring/1524729-boundingrectwithsize
+int test_NSString_boundingRectWithSize(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  int result = 0;
+  CTFontRef font = CTFontCreateWithName((CFStringRef) @"Helvetica", 20, NULL);
+  NSDictionary *attrs = @{@"NSFont" : (id)font};
+  NSString *string = @"several words to wrap";
+  CGSize line = [string sizeWithAttributes:attrs];
+  CGSize limit = {line.width / 2, 1000};
+  // NSStringDrawingUsesLineFragmentOrigin
+  CGRect wrapped = [string boundingRectWithSize:limit
+                                        options:1
+                                     attributes:attrs
+                                        context:nil];
+  CGRect single = [string boundingRectWithSize:limit
+                                       options:0
+                                    attributes:attrs
+                                       context:nil];
+  if (wrapped.size.width <= 0 || wrapped.size.width > limit.width)
+    result = -1;
+  else if (wrapped.size.height < line.height * 1.5)
+    result = -2;
+  else if (single.size.height > line.height * 1.5)
+    result = -3;
+  CFRelease(font);
+  [pool release];
   return result;
 }
 

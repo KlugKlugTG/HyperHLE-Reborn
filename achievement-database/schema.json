@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The achievements and leaderboards of one game",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "game", "name", "services"],
+  "properties": {
+    "schema": {"const": 1},
+    "game": {
+      "description": "The bundle identifier. The file has the same name.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,154}$"
+    },
+    "name": {"type": "string", "minLength": 1, "maxLength": 100},
+    "services": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "game_center": {"$ref": "#/$defs/service"},
+        "openfeint": {"$ref": "#/$defs/service"},
+        "crystal": {"$ref": "#/$defs/service"},
+        "gree": {"$ref": "#/$defs/service"},
+        "heyzap": {"$ref": "#/$defs/service"},
+        "gameloft_live": {"$ref": "#/$defs/service"}
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "Exactly what the game reports.",
+      "type": "string", "minLength": 1, "maxLength": 200
+    },
+    "text": {"type": "string", "maxLength": 500},
+    "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$", "maxLength": 20},
+    "provenance": {
+      "description": "Where this comes from. \"verified\" is from the service itself or the game's files, \"reconstructed\" is from videos, guides or playing, \"inferred\" is a guess, for example from an identifier.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "source"],
+      "properties": {
+        "status": {"enum": ["verified", "reconstructed", "inferred"]},
+        "source": {"type": "string", "minLength": 5, "maxLength": 500}
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "achievements": {"type": "array", "items": {"$ref": "#/$defs/achievement"}},
+        "leaderboards": {"type": "array", "items": {"$ref": "#/$defs/leaderboard"}}
+      }
+    },
+    "achievement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "provenance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 100},
+        "locked_text": {"$ref": "#/$defs/text"},
+        "unlocked_text": {"$ref": "#/$defs/text"},
+        "points": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "hidden": {"type": "boolean"},
+        "category": {"type": "string", "maxLength": 50},
+        "stages": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "first_version": {"$ref": "#/$defs/version"},
+        "last_version": {"$ref": "#/$defs/version"},
+        "localized": {
+          "type": "object",
+          "propertyNames": {"pattern": "^[a-z]{2}(-[A-Za-z]{2,4})?$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title"],
+            "properties": {
+              "title": {"type": "string", "minLength": 1, "maxLength": 100},
+              "locked_text": {"$ref": "#/$defs/text"},
+              "unlocked_text": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_seconds": {
+              "description": "Nobody can have this after less play time.",
+              "type": "integer", "minimum": 1, "maximum": 1000000
+            }
+          }
+        },
+        "provenance": {"$ref": "#/$defs/provenance"}
+      }
+    },
+    "leaderboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "provenance"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 100},
+        "lowest_first": {"type": "boolean"},
+        "format": {
+          "enum": ["number", "seconds", "centiseconds", "milliseconds", "distance", "money"]
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_value": {"type": "number"},
+            "max_value": {"type": "number"}
+          }
+        },
+        "provenance": {"$ref": "#/$defs/provenance"}
+      }
+    }
+  }
+}

@@ -204,7 +204,16 @@ impl Bundle {
         // Preserve the historical phone preference for universal apps.
         let model = screen_match.filter(supports).unwrap_or_else(|| {
             if supports(&DeviceFamily::iPhone) {
-                DeviceFamily::iPhone3GS
+                // The last phone without a Retina display was sold until iOS 6
+                // came out. Apps for iOS 6 and newer are made for the display
+                // of the later ones, and some have no smaller graphics: My Om
+                // Nom draws everything twice as large as the screen on it.
+                // https://en.wikipedia.org/wiki/IPhone_3GS
+                if self.minimum_os_version_number() >= (6, 0) {
+                    DeviceFamily::iPhone4
+                } else {
+                    DeviceFamily::iPhone3GS
+                }
             } else {
                 DeviceFamily::iPad2
             }
@@ -216,8 +225,22 @@ impl Bundle {
                 DeviceFamily::iPhone6
             }
         } else {
-            model
+            // An app never ran on a model that did not get the iOS version it
+            // needs, and can depend on what the newer ones have, like RAM. It
+            // was also not offered on one without the features it requires.
+            // https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/iPhoneOSKeys.html
+            model.at_least(
+                self.minimum_os_version_number(),
+                &self.required_device_capabilities(),
+            )
         }
+    }
+
+    /// `MinimumOSVersion` as (major, minor), zero where it can't be parsed.
+    pub(crate) fn minimum_os_version_number(&self) -> (u32, u32) {
+        let version = self.minimum_os_version().unwrap_or_default();
+        let mut parts = version.split('.').map(|part| part.parse().unwrap_or(0));
+        (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
     }
 
     pub fn executable_path(&self) -> GuestPathBuf {
@@ -719,6 +742,73 @@ mod device_selection_tests {
         assert_eq!(bundle.select_device_family(Some(iPhone5), None), iPadMini2);
         bundle.plist.remove("UIRequiredDeviceCapabilities");
         assert_eq!(bundle.select_device_family(None, None), iPad2);
+    }
+
+    // Asphalt 8 requires a gyroscope, and draws its interface twice as large
+    // as the screen of an iPhone 3GS, which has none.
+    #[test]
+    fn the_model_has_the_required_capabilities() {
+        use DeviceFamily::*;
+        let mut bundle = Bundle::new_fake_bundle();
+        let mut select = |capabilities: &[&str], family: u64| {
+            let capabilities = capabilities.iter().map(|&name| Value::from(name));
+            bundle.plist.insert(
+                "UIRequiredDeviceCapabilities".into(),
+                Value::Array(capabilities.collect()),
+            );
+            bundle.plist.insert(
+                "UIDeviceFamily".into(),
+                Value::Array(vec![Value::from(family)]),
+            );
+            (
+                bundle.select_device_family(None, None),
+                bundle.select_device_family(Some(iPhone3GS), None),
+            )
+        };
+        assert_eq!(select(&["armv7", "opengles-2", "gps"], 1).0, iPhone3GS);
+        assert_eq!(
+            select(&["opengles-2", "armv7", "gyroscope"], 1),
+            (iPhone4, iPhone3GS)
+        );
+        assert_eq!(select(&["front-facing-camera"], 1).0, iPhone4);
+        assert_eq!(select(&["bluetooth-le"], 1).0, iPhone4s);
+        assert_eq!(select(&["armv7s"], 1).0, iPhone5);
+        assert_eq!(select(&["gyroscope"], 2).0, iPad2);
+        assert_eq!(select(&["auto-focus-camera"], 2).0, iPad4);
+        assert_eq!(select(&["camera-flash"], 2).0, iPad2);
+        assert_eq!(select(&["something-else"], 1).0, iPhone3GS);
+    }
+
+    // https://en.wikipedia.org/wiki/List_of_iOS_and_iPadOS_devices
+    #[test]
+    fn the_model_supports_the_minimum_os_version() {
+        use DeviceFamily::*;
+        let mut bundle = Bundle::new_fake_bundle();
+        let mut select = |version: &str, families: &[u64], screen| {
+            let families = families.iter().map(|&family| Value::from(family));
+            bundle
+                .plist
+                .insert("UIDeviceFamily".into(), Value::Array(families.collect()));
+            bundle
+                .plist
+                .insert("MinimumOSVersion".into(), Value::String(version.into()));
+            (
+                bundle.select_device_family(None, screen),
+                bundle.select_device_family(Some(iPhone3GS), screen),
+            )
+        };
+        assert_eq!(select("3.0", &[1], None).0, iPhone3GS);
+        assert_eq!(select("5.1.1", &[1], None).0, iPhone3GS);
+        assert_eq!(select("6.0", &[1], None).0, iPhone4);
+        assert_eq!(select("7.0", &[1], None).0, iPhone4);
+        // The user's choice stays.
+        assert_eq!(select("8.0", &[1, 2], None), (iPhone4s, iPhone3GS));
+        assert_eq!(select("8.0", &[1, 2], Some(iPhone5)).0, iPhone5);
+        assert_eq!(select("8.0", &[1, 2], Some(iPad2)).0, iPad2);
+        assert_eq!(select("10", &[1], None).0, iPhone5);
+        assert_eq!(select("10.0", &[2], None).0, iPad4);
+        assert_eq!(select("11.0", &[1], None).0, iPhone5);
+        assert_eq!(select("nonsense", &[1], None).0, iPhone3GS);
     }
 
     // https://developer.apple.com/documentation/bundleresources/information-property-list/uirequireddevicecapabilities

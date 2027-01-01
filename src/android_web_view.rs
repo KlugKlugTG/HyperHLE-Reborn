@@ -13,20 +13,87 @@
 //!
 //! The MainActivity class reference and the method IDs of every bridge method
 //! are resolved once at startup by `populate_jni_cache`, on the real
-//! SDLThread stack (guest code later calls this bridge from a coroutine
-//! stack, where JNI lookups are not reliable).
+//! SDLThread stack. The calls are made on a thread of their own, because guest
+//! code runs on a coroutine stack (see `on_java_thread`).
 //!
 //! On other platforms every function here is a harmless no-op; the desktop
 //! build renders webviews with the headless-Chromium snapshot bridge in
 //! `ui_web_view.rs` instead.
 
+use std::collections::VecDeque;
+use std::sync::Mutex;
 
 /// A live overlay id, or `-1` when no overlay could be created.
 pub type OverlayId = i32;
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum WebEventKind {
+    /// The page wants to go to another address, and waits for the app.
+    Navigate {
+        link: bool,
+    },
+    Started,
+    Finished,
+    /// With one of the `ERROR_*` codes of Android's `WebViewClient`.
+    Failed(i32),
+}
+
+/// Something that happened in the page of an overlay.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WebEvent {
+    pub overlay: OverlayId,
+    pub kind: WebEventKind,
+    pub url: String,
+}
+
+/// Filled by the UI thread, and emptied by the thread of the app.
+static EVENTS: Mutex<VecDeque<WebEvent>> = Mutex::new(VecDeque::new());
+
+pub fn take_events() -> VecDeque<WebEvent> {
+    std::mem::take(&mut *EVENTS.lock().unwrap())
+}
+
+/// `kind` must match the `WEB_*` constants in `MainActivity.java`.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn queue_event(overlay: OverlayId, kind: i32, code: i32, url: String) {
+    let kind = match kind {
+        0 => WebEventKind::Navigate { link: false },
+        1 => WebEventKind::Navigate { link: true },
+        2 => WebEventKind::Started,
+        3 => WebEventKind::Finished,
+        4 => WebEventKind::Failed(code),
+        _ => return,
+    };
+    EVENTS
+        .lock()
+        .unwrap()
+        .push_back(WebEvent { overlay, kind, url });
+}
+
+#[test]
+fn web_events_arrive_in_order() {
+    queue_event(3, 2, 0, "https://example.com/".into());
+    queue_event(3, 1, 0, "fbconnect://success".into());
+    queue_event(3, 4, -2, "https://example.org/".into());
+    queue_event(3, 99, 0, String::new());
+    let events = take_events();
+    let kinds: Vec<WebEventKind> = events.iter().map(|event| event.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            WebEventKind::Started,
+            WebEventKind::Navigate { link: true },
+            WebEventKind::Failed(-2)
+        ]
+    );
+    assert_eq!(events[1].url, "fbconnect://success");
+    assert!(take_events().is_empty());
+}
+
 #[cfg(target_os = "android")]
 mod imp {
     use super::*;
+    use crate::android_jni::on_java_thread;
     use std::ffi::CString;
     use std::os::raw::{c_char, c_int, c_void};
     use std::sync::OnceLock;
@@ -140,9 +207,8 @@ mod imp {
 
         fn find_main_activity_class(&self) -> Option<*mut c_void> {
             let name = CString::new("org/touchhle/android/MainActivity").ok()?;
-            let Some(f): Option<
-                unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void,
-            > = self.slot(slots::FIND_CLASS)
+            let Some(f): Option<unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void> =
+                self.slot(slots::FIND_CLASS)
             else {
                 return None;
             };
@@ -169,8 +235,7 @@ mod imp {
                     *const c_char,
                     *const c_char,
                 ) -> *mut c_void,
-            > = self.slot(slots::GET_STATIC_METHOD_ID)
-            else {
+            > = self.slot(slots::GET_STATIC_METHOD_ID) else {
                 return None;
             };
             let method = unsafe { f(self.env, class, name.as_ptr(), sig.as_ptr()) };
@@ -185,9 +250,8 @@ mod imp {
             if obj.is_null() {
                 return std::ptr::null_mut();
             }
-            let Some(f): Option<
-                unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void,
-            > = self.slot(slots::NEW_GLOBAL_REF)
+            let Some(f): Option<unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void> =
+                self.slot(slots::NEW_GLOBAL_REF)
             else {
                 return std::ptr::null_mut();
             };
@@ -198,9 +262,8 @@ mod imp {
             if obj.is_null() {
                 return std::ptr::null_mut();
             }
-            let Some(f): Option<
-                unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void,
-            > = self.slot(slots::GET_OBJECT_CLASS)
+            let Some(f): Option<unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void> =
+                self.slot(slots::GET_OBJECT_CLASS)
             else {
                 return std::ptr::null_mut();
             };
@@ -240,9 +303,8 @@ mod imp {
             let Ok(c) = CString::new(to_modified_utf8(s)) else {
                 return std::ptr::null_mut();
             };
-            let Some(f): Option<
-                unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void,
-            > = self.slot(slots::NEW_STRING_UTF)
+            let Some(f): Option<unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void> =
+                self.slot(slots::NEW_STRING_UTF)
             else {
                 return std::ptr::null_mut();
             };
@@ -255,14 +317,12 @@ mod imp {
             }
             let Some(get): Option<
                 unsafe extern "C" fn(*mut c_void, *mut c_void, *mut u8) -> *const c_char,
-            > = self.slot(slots::GET_STRING_UTF_CHARS)
-            else {
+            > = self.slot(slots::GET_STRING_UTF_CHARS) else {
                 return None;
             };
             let Some(release): Option<
                 unsafe extern "C" fn(*mut c_void, *mut c_void, *const c_char),
-            > = self.slot(slots::RELEASE_STRING_UTF_CHARS)
-            else {
+            > = self.slot(slots::RELEASE_STRING_UTF_CHARS) else {
                 return None;
             };
             let chars = unsafe { get(self.env, js, std::ptr::null_mut()) };
@@ -303,8 +363,7 @@ mod imp {
         fn call_static_void(&self, class: *mut c_void, method: *mut c_void, args: &[JValue]) {
             let Some(f): Option<
                 unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, *const JValue),
-            > = self.slot(slots::CALL_STATIC_VOID_METHOD_A)
-            else {
+            > = self.slot(slots::CALL_STATIC_VOID_METHOD_A) else {
                 return;
             };
             unsafe { f(self.env, class, method, args.as_ptr()) };
@@ -318,14 +377,8 @@ mod imp {
             args: &[JValue],
         ) -> bool {
             let Some(f): Option<
-                unsafe extern "C" fn(
-                    *mut c_void,
-                    *mut c_void,
-                    *mut c_void,
-                    *const JValue,
-                ) -> u8,
-            > = self.slot(slots::CALL_STATIC_BOOLEAN_METHOD_A)
-            else {
+                unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, *const JValue) -> u8,
+            > = self.slot(slots::CALL_STATIC_BOOLEAN_METHOD_A) else {
                 return false;
             };
             let r = unsafe { f(self.env, class, method, args.as_ptr()) };
@@ -342,14 +395,8 @@ mod imp {
             args: &[JValue],
         ) -> c_int {
             let Some(f): Option<
-                unsafe extern "C" fn(
-                    *mut c_void,
-                    *mut c_void,
-                    *mut c_void,
-                    *const JValue,
-                ) -> c_int,
-            > = self.slot(slots::CALL_STATIC_INT_METHOD_A)
-            else {
+                unsafe extern "C" fn(*mut c_void, *mut c_void, *mut c_void, *const JValue) -> c_int,
+            > = self.slot(slots::CALL_STATIC_INT_METHOD_A) else {
                 // -1 is the bridge's existing "no overlay / failure" answer.
                 return -1;
             };
@@ -373,8 +420,7 @@ mod imp {
                     *mut c_void,
                     *const JValue,
                 ) -> *mut c_void,
-            > = self.slot(slots::CALL_STATIC_OBJECT_METHOD_A)
-            else {
+            > = self.slot(slots::CALL_STATIC_OBJECT_METHOD_A) else {
                 return std::ptr::null_mut();
             };
             let r = unsafe { f(self.env, class, method, args.as_ptr()) };
@@ -428,8 +474,12 @@ mod imp {
         class: *mut c_void,
         show: *mut c_void,
         navigate: *mut c_void,
+        continue_to: *mut c_void,
+        post: *mut c_void,
+        set_user_agent: *mut c_void,
         load_data: *mut c_void,
         set_bounds: *mut c_void,
+        set_holes: *mut c_void,
         hide: *mut c_void,
         go_back: *mut c_void,
         go_forward: *mut c_void,
@@ -440,6 +490,7 @@ mod imp {
         open_url: *mut c_void,
         open_content_uri: *mut c_void,
         install_apk: Option<*mut c_void>,
+        add_shortcut: Option<*mut c_void>,
     }
 
     // SAFETY: the class is held as a global reference, which is valid from
@@ -464,7 +515,10 @@ mod imp {
         fn method(jni: &Jni, class: *mut c_void, name: &str, sig: &str) -> Option<*mut c_void> {
             let mid = jni.get_static_method(class, name, sig);
             if mid.is_none() {
-                log!("GetStaticMethodID({}) failed; native WebView disabled", name);
+                log!(
+                    "GetStaticMethodID({}) failed; native WebView disabled",
+                    name
+                );
             }
             mid
         }
@@ -473,13 +527,22 @@ mod imp {
                 class,
                 show: method(jni, class, "showWebOverlay", "(Ljava/lang/String;IIII)I")?,
                 navigate: method(jni, class, "navigateWebOverlay", "(ILjava/lang/String;)V")?,
+                continue_to: method(jni, class, "continueWebOverlay", "(ILjava/lang/String;)V")?,
+                post: method(
+                    jni,
+                    class,
+                    "postWebOverlay",
+                    "(ILjava/lang/String;Ljava/lang/String;)V",
+                )?,
+                set_user_agent: method(jni, class, "setWebUserAgent", "(Ljava/lang/String;)V")?,
                 load_data: method(
                     jni,
                     class,
                     "loadDataWebOverlay",
-                    "(ILjava/lang/String;Ljava/lang/String;)V",
+                    "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
                 )?,
                 set_bounds: method(jni, class, "setWebOverlayBounds", "(IIIII)V")?,
+                set_holes: method(jni, class, "setWebOverlayHoles", "(ILjava/lang/String;)V")?,
                 hide: method(jni, class, "hideWebOverlay", "(I)V")?,
                 go_back: method(jni, class, "goBackWebOverlay", "(I)V")?,
                 go_forward: method(jni, class, "goForwardWebOverlay", "(I)V")?,
@@ -495,6 +558,11 @@ mod imp {
                 open_url: method(jni, class, "openExternalUrl", "(Ljava/lang/String;)I")?,
                 open_content_uri: method(jni, class, "openContentUri", "(Ljava/lang/String;)I")?,
                 install_apk: jni.get_static_method(class, "installApk", "(Ljava/lang/String;)I"),
+                add_shortcut: jni.get_static_method(
+                    class,
+                    "addShortcut",
+                    "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+                ),
             })
         }
         fn resolve(jni: &Jni) -> Option<JniCache> {
@@ -522,140 +590,256 @@ mod imp {
     }
 
     pub fn show(url: &str, x: i32, y: i32, w: i32, h: i32) -> OverlayId {
-        let Some(jni) = Jni::attach() else {
-            return -1;
-        };
-        let Some(c) = cached() else {
-            return -1;
-        };
-        let url_j = jni.new_jstring(url);
-        let args = [
-            JValue { l: url_j },
-            JValue { i: x },
-            JValue { i: y },
-            JValue { i: w },
-            JValue { i: h },
-        ];
-        let id = jni.call_static_int(c.class, c.show, &args);
-        jni.delete_local_ref(url_j);
-        id
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return -1;
+            };
+            let Some(c) = cached() else {
+                return -1;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [
+                JValue { l: url_j },
+                JValue { i: x },
+                JValue { i: y },
+                JValue { i: w },
+                JValue { i: h },
+            ];
+            let id = jni.call_static_int(c.class, c.show, &args);
+            jni.delete_local_ref(url_j);
+            id
+        })
     }
 
     pub fn navigate(id: OverlayId, url: &str) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        let url_j = jni.new_jstring(url);
-        let args = [JValue { i: id }, JValue { l: url_j }];
-        jni.call_static_void(c.class, c.navigate, &args);
-        jni.delete_local_ref(url_j);
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [JValue { i: id }, JValue { l: url_j }];
+            jni.call_static_void(c.class, c.navigate, &args);
+            jni.delete_local_ref(url_j);
+        })
     }
 
-    pub fn load_data(id: OverlayId, data: &str, mime: &str) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        let data_j = jni.new_jstring(data);
-        let mime_j = jni.new_jstring(mime);
-        let args = [JValue { i: id }, JValue { l: data_j }, JValue { l: mime_j }];
-        jni.call_static_void(c.class, c.load_data, &args);
-        jni.delete_local_ref(data_j);
-        jni.delete_local_ref(mime_j);
+    /// Like [navigate], but for a [super::WebEventKind::Navigate] event that
+    /// the app has allowed.
+    pub fn continue_to(id: OverlayId, url: &str) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [JValue { i: id }, JValue { l: url_j }];
+            jni.call_static_void(c.class, c.continue_to, &args);
+            jni.delete_local_ref(url_j);
+        })
+    }
+
+    pub fn post(id: OverlayId, url: &str, body: &[u8]) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let body: String = body.iter().copied().map(char::from).collect();
+            let url_j = jni.new_jstring(url);
+            let body_j = jni.new_jstring(&body);
+            let args = [JValue { i: id }, JValue { l: url_j }, JValue { l: body_j }];
+            jni.call_static_void(c.class, c.post, &args);
+            jni.delete_local_ref(url_j);
+            jni.delete_local_ref(body_j);
+        })
+    }
+
+    /// For overlays that are created from now on.
+    pub fn set_user_agent(user_agent: &str) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let string = jni.new_jstring(user_agent);
+            jni.call_static_void(c.class, c.set_user_agent, &[JValue { l: string }]);
+            jni.delete_local_ref(string);
+        })
+    }
+
+    #[no_mangle]
+    extern "system" fn Java_org_touchhle_android_MainActivity_webOverlayEvent(
+        env: *mut c_void,
+        _class: *mut c_void,
+        id: c_int,
+        kind: c_int,
+        code: c_int,
+        url: *mut c_void,
+    ) {
+        // The string is a local reference that Java itself deletes.
+        let url = Jni { env }.jstring_to_rust(url).unwrap_or_default();
+        super::queue_event(id, kind, code, url);
+    }
+
+    pub fn load_data(id: OverlayId, data: &str, mime: &str, base: Option<&str>) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let data_j = jni.new_jstring(data);
+            let mime_j = jni.new_jstring(mime);
+            let base_j = base.map_or(std::ptr::null_mut(), |base| jni.new_jstring(base));
+            let args = [
+                JValue { i: id },
+                JValue { l: data_j },
+                JValue { l: mime_j },
+                JValue { l: base_j },
+            ];
+            jni.call_static_void(c.class, c.load_data, &args);
+            jni.delete_local_ref(data_j);
+            jni.delete_local_ref(mime_j);
+            if !base_j.is_null() {
+                jni.delete_local_ref(base_j);
+            }
+        })
     }
 
     pub fn set_bounds(id: OverlayId, x: i32, y: i32, w: i32, h: i32) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        let args = [
-            JValue { i: id },
-            JValue { i: x },
-            JValue { i: y },
-            JValue { i: w },
-            JValue { i: h },
-        ];
-        jni.call_static_void(c.class, c.set_bounds, &args);
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let args = [
+                JValue { i: id },
+                JValue { i: x },
+                JValue { i: y },
+                JValue { i: w },
+                JValue { i: h },
+            ];
+            jni.call_static_void(c.class, c.set_bounds, &args);
+        })
+    }
+
+    /// Show the app in these places (left, top, width and height in the
+    /// window) instead of the page, and let it have the touches there.
+    pub fn set_holes(id: OverlayId, holes: &[(i32, i32, i32, i32)]) {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            let holes: Vec<String> = holes
+                .iter()
+                .map(|(x, y, w, h)| format!("{x},{y},{},{}", x + w, y + h))
+                .collect();
+            let string = jni.new_jstring(&holes.join(","));
+            let args = [JValue { i: id }, JValue { l: string }];
+            jni.call_static_void(c.class, c.set_holes, &args);
+            jni.delete_local_ref(string);
+        })
     }
 
     pub fn hide(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.hide, &int_args(id));
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.hide, &int_args(id));
+        })
     }
 
     pub fn go_back(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.go_back, &int_args(id));
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.go_back, &int_args(id));
+        })
     }
 
     pub fn go_forward(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.go_forward, &int_args(id));
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.go_forward, &int_args(id));
+        })
     }
 
     pub fn can_go_back(id: OverlayId) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let Some(c) = cached() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.can_go_back, &int_args(id))
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.can_go_back, &int_args(id))
+        })
     }
 
     pub fn can_go_forward(id: OverlayId) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let Some(c) = cached() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.can_go_forward, &int_args(id))
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.can_go_forward, &int_args(id))
+        })
     }
 
     pub fn eval_js(id: OverlayId, script: &str) -> Option<String> {
-        let jni = Jni::attach()?;
-        let c = cached()?;
-        let script_j = jni.new_jstring(script);
-        let args = [JValue { i: id }, JValue { l: script_j }];
-        let out = jni.call_static_object(c.class, c.eval_js, &args);
-        let s = jni.jstring_to_rust(out);
-        jni.delete_local_ref(script_j);
-        jni.delete_local_ref(out);
-        s
+        on_java_thread(|| {
+            let jni = Jni::attach()?;
+            let c = cached()?;
+            let script_j = jni.new_jstring(script);
+            let args = [JValue { i: id }, JValue { l: script_j }];
+            let out = jni.call_static_object(c.class, c.eval_js, &args);
+            let s = jni.jstring_to_rust(out);
+            jni.delete_local_ref(script_j);
+            jni.delete_local_ref(out);
+            s
+        })
     }
 
     pub fn stop_loading(id: OverlayId) {
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        let Some(c) = cached() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.stop_loading, &int_args(id));
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            let Some(c) = cached() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.stop_loading, &int_args(id));
+        })
     }
 
     /// Whether the native WebView bridge is usable (used by `ui_web_view.rs`
@@ -667,52 +851,79 @@ mod imp {
     /// Open a URL in the system browser (or whichever app owns the scheme).
     /// Returns true if the intent was launched successfully.
     pub fn open_url_external(url: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let Some(c) = cached() else {
-            return false;
-        };
-        let url_j = jni.new_jstring(url);
-        let args = [JValue { l: url_j }];
-        let ret = jni.call_static_int(c.class, c.open_url, &args);
-        jni.delete_local_ref(url_j);
-        ret == 0
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            let url_j = jni.new_jstring(url);
+            let args = [JValue { l: url_j }];
+            let ret = jni.call_static_int(c.class, c.open_url, &args);
+            jni.delete_local_ref(url_j);
+            ret == 0
+        })
     }
 
     /// Open a content:// URI from our DocumentsProvider in the system file
     /// manager. Handles vnd.android.document/directory MIME type and grants
     /// read/write URI permissions. Returns true on success.
     pub fn open_content_uri(uri: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let Some(c) = cached() else {
-            return false;
-        };
-        let uri_j = jni.new_jstring(uri);
-        let args = [JValue { l: uri_j }];
-        let ret = jni.call_static_int(c.class, c.open_content_uri, &args);
-        jni.delete_local_ref(uri_j);
-        ret == 0
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            let uri_j = jni.new_jstring(uri);
+            let args = [JValue { l: uri_j }];
+            let ret = jni.call_static_int(c.class, c.open_content_uri, &args);
+            jni.delete_local_ref(uri_j);
+            ret == 0
+        })
     }
 
     /// Launch the Android system package installer for a downloaded update APK.
     pub fn install_apk(path: &str) -> bool {
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let Some(c) = cached() else {
-            return false;
-        };
-        let Some(install_apk) = c.install_apk else {
-            return false;
-        };
-        let path_j = jni.new_jstring(path);
-        let args = [JValue { l: path_j }];
-        let ret = jni.call_static_int(c.class, install_apk, &args);
-        jni.delete_local_ref(path_j);
-        ret == 0
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            let Some(install_apk) = c.install_apk else {
+                return false;
+            };
+            let path_j = jni.new_jstring(path);
+            let args = [JValue { l: path_j }];
+            let ret = jni.call_static_int(c.class, install_apk, &args);
+            jni.delete_local_ref(path_j);
+            ret == 0
+        })
+    }
+
+    /// Ask the launcher to add a shortcut to the app in the file `app`.
+    pub fn add_shortcut(app: &str, name: &str, icon_png: &str) -> bool {
+        on_java_thread(|| {
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let Some(c) = cached() else {
+                return false;
+            };
+            let Some(add_shortcut) = c.add_shortcut else {
+                return false;
+            };
+            let strings = [app, name, icon_png].map(|string| jni.new_jstring(string));
+            let ret = jni.call_static_int(c.class, add_shortcut, &strings.map(|l| JValue { l }));
+            for string in strings {
+                jni.delete_local_ref(string);
+            }
+            ret == 0
+        })
     }
 }
 
@@ -725,8 +936,12 @@ mod imp {
         -1
     }
     pub fn navigate(_id: OverlayId, _url: &str) {}
-    pub fn load_data(_id: OverlayId, _data: &str, _mime: &str) {}
+    pub fn continue_to(_id: OverlayId, _url: &str) {}
+    pub fn post(_id: OverlayId, _url: &str, _body: &[u8]) {}
+    pub fn set_user_agent(_user_agent: &str) {}
+    pub fn load_data(_id: OverlayId, _data: &str, _mime: &str, _base: Option<&str>) {}
     pub fn set_bounds(_id: OverlayId, _x: i32, _y: i32, _w: i32, _h: i32) {}
+    pub fn set_holes(_id: OverlayId, _holes: &[(i32, i32, i32, i32)]) {}
     pub fn hide(_id: OverlayId) {}
     pub fn go_back(_id: OverlayId) {}
     pub fn go_forward(_id: OverlayId) {}
@@ -750,6 +965,9 @@ mod imp {
         false
     }
     pub fn install_apk(_path: &str) -> bool {
+        false
+    }
+    pub fn add_shortcut(_app: &str, _name: &str, _icon_png: &str) -> bool {
         false
     }
 }

@@ -1,0 +1,24 @@
+// The server on this computer, at http://localhost:8788.
+// What it stores is in .wrangler/ and has nothing to do with the real server.
+//   npm run dev
+
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { root } from "./lib.mjs";
+
+const cwd = fileURLToPath(root);
+const secrets = new URL(".dev.vars", root);
+if (!existsSync(secrets)) {
+    writeFileSync(secrets, `SECRET_KEY=${randomBytes(32).toString("base64")}\n`, { mode: 0o600 });
+    console.log("Made a .dev.vars with a random key.");
+}
+for (const name of ["DB", "IMAGES_DB"]) {
+    execFileSync("npx", ["wrangler", "d1", "migrations", "apply", name, "--local"], {
+        cwd,
+        stdio: "inherit",
+    });
+}
+const state = ["--persist-to", fileURLToPath(new URL(".wrangler/state", root))];
+spawn("npx", ["wrangler", "dev", "--port", "8788", ...state], { cwd, stdio: "inherit" });

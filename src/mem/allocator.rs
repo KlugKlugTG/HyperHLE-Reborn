@@ -620,6 +620,25 @@ impl Allocator {
         Some(grown_size)
     }
 
+    /// Give back everything after the first `new_size` bytes of a live
+    /// allocation smaller than a page. Its base and the kept bytes stay.
+    pub fn shrink_in_place(&mut self, base: VAddr, new_size: GuestUSize) {
+        let new_size = new_size.next_multiple_of(MIN_CHUNK_SIZE);
+        let Some(chunk) = self.used_chunks.remove_with_base(base) else {
+            log!("Can't shrink {:#x}, unknown allocation!", base);
+            return;
+        };
+        let old_size = chunk.size.get();
+        if new_size == 0 || old_size >= PAGE_SIZE || old_size < new_size + MIN_CHUNK_SIZE {
+            self.used_chunks.insert(chunk);
+            return;
+        }
+        self.used_chunks.insert(Chunk::new(base, new_size));
+        self.used_chunks
+            .insert(Chunk::new(base + new_size, old_size - new_size));
+        self.free(base + new_size);
+    }
+
     /// Returns the size of the freed chunk so it can be zeroed if desired
     #[must_use]
     pub fn free(&mut self, base: VAddr) -> GuestUSize {
@@ -806,6 +825,20 @@ mod grow_in_place_tests {
         assert!(grown.is_none());
         // Allocator state untouched: b is still live.
         assert_eq!(allocator.try_find_allocated_size(b), Some(16));
+    }
+
+    #[test]
+    fn shrink_in_place_frees_only_the_tail() {
+        let mut allocator = arena();
+        let a = alloc_at(&mut allocator, 256);
+        let _b = alloc_at(&mut allocator, 16);
+        allocator.shrink_in_place(a, 5);
+        assert_eq!(allocator.try_find_allocated_size(a), Some(16));
+        assert_eq!(alloc_at(&mut allocator, 240), a + 16);
+        // Nothing to give back.
+        allocator.shrink_in_place(a, 8);
+        assert_eq!(allocator.try_find_allocated_size(a), Some(16));
+        assert_eq!(allocator.free(a), 16);
     }
 
     #[test]

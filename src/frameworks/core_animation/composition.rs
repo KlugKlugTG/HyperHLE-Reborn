@@ -17,9 +17,11 @@ use crate::frameworks::core_graphics::cg_color::CGColorHostObject;
 use crate::frameworks::core_graphics::cg_geometry::{rect_intersection, CGRectNull};
 use crate::frameworks::core_graphics::{cg_bitmap_context, cg_image, CGFloat, CGRect, CGSize};
 use crate::frameworks::core_surface;
+use crate::frameworks::opengles::eagl;
 use crate::gles::gles11_raw as gles11; // constants only
 use crate::gles::gles11_raw::types::*;
 use crate::gles::present::{present_frame, FpsCounter};
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::GLES; // constants only
 use crate::image::Image;
 use crate::matrix::Matrix;
@@ -36,6 +38,8 @@ pub(super) struct State {
     /// makes the compositor sample undefined texels (often a black screen).
     texture_framebuffer: Option<(GLuint, GLuint, u32, u32)>,
     recomposite_next: Option<Instant>,
+    /// Whether an own menu of HyperHLE was drawn on top of the last frame.
+    had_overlay: bool,
     fps_counter: Option<FpsCounter>,
     misc_gl_objects: Option<MiscGlObjects>,
     last_scene: Option<CompositedScene>,
@@ -259,15 +263,17 @@ unsafe fn composite_readback(
     let (x, y, width, height) = rect;
     let mut pixels = vec![0u8; width as usize * height as usize * 4];
     gles.BindFramebufferOES(gles11::FRAMEBUFFER_OES, framebuffer);
-    gles.ReadPixels(
-        x as _,
-        y as _,
-        width as _,
-        height as _,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixels.as_mut_ptr() as *mut GLvoid,
-    );
+    with_tight_rows(gles, Rows::Read, |gles| {
+        gles.ReadPixels(
+            x as _,
+            y as _,
+            width as _,
+            height as _,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixels.as_mut_ptr() as *mut GLvoid,
+        )
+    });
     pixels
 }
 
@@ -417,13 +423,30 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
     // Advance any UIImageView frame animations before compositing.
     crate::frameworks::uikit::ui_view::ui_image_view::update_animations(env);
 
+    let has_overlay = crate::achievements::is_drawing()
+        || crate::achievements::dashboard::is_visible()
+        || crate::quick_menu::is_open()
+        || crate::trainer_ui::is_open();
+    let composition = &mut env.framework_state.core_animation.composition;
+    let had_overlay = std::mem::replace(&mut composition.had_overlay, has_overlay);
+
     let fullscreen_eagl_layer = find_fullscreen_eagl_layer(env);
     if fullscreen_eagl_layer != nil {
         let has_presented = {
             let host_obj = env.objc.borrow::<CALayerHostObject>(fullscreen_eagl_layer);
             host_obj.presented_pixels.is_some() || host_obj.presented_directly
         };
-        if has_presented && !force && !crate::frameworks::media_player::has_active_video(env) {
+        // Once more when it was closed, without it.
+        let needs_overlay = has_overlay || had_overlay;
+        let is_direct = env
+            .objc
+            .borrow::<CALayerHostObject>(fullscreen_eagl_layer)
+            .presented_directly;
+        if has_presented
+            && !force
+            && !crate::frameworks::media_player::has_active_video(env)
+            && (is_direct || !needs_overlay || !eagl::is_idle(env))
+        {
             // EAGLContext normally presents the fullscreen drawable directly.
             // Native ES1 readback and movie overlays are the exceptions that
             // need the Core Animation compositor.
@@ -442,6 +465,9 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
             // layer) in between every GPU-presented game frame, which shows
             // up as constant black flicker.
             log_dbg!("Using CAEAGLLayer fast path, skipping composition");
+            if needs_overlay && eagl::is_idle(env) {
+                eagl::present_last_frame_again(env);
+            }
             // Recheck UIKit overlays at the display rate instead of walking
             // the entire layer tree on every run-loop poll during gameplay.
             let next = Instant::now() + Duration::from_secs_f64(1.0 / 60.0);
@@ -453,7 +479,8 @@ pub fn recomposite_if_necessary(env: &mut Environment, force: bool) -> Option<In
         }
     }
 
-    if !force {
+    // HyperHLE's own menus change although nothing in the app does.
+    if !force && !has_overlay && !had_overlay {
         if let Some(scene) = snapshot_scene(env) {
             if env
                 .framework_state
@@ -1591,6 +1618,8 @@ unsafe fn composite_layer_recursive(
             .unwrap();
 
         let mut cropped_tex_coords = None;
+        // Must outlive the draw call, which reads it.
+        let partial_tex_coords;
         // Apply gravity in local points before applying the layer transform.
         // Video and EAGL frames use the same geometry as assigned images.
         if (host_obj.contents != nil || host_obj.presented_pixels.is_some())
@@ -1598,9 +1627,10 @@ unsafe fn composite_layer_recursive(
         {
             let (width, height) = dimensions;
             let scale = host_obj.contents_scale;
+            let part = host_obj.contents_rect.size;
             let size = CGSize {
-                width: width as CGFloat / scale,
-                height: height as CGFloat / scale,
+                width: width as CGFloat * part.width / scale,
+                height: height as CGFloat * part.height / scale,
             };
             let mut rect = contents_rect_for_gravity(
                 &host_obj.contents_gravity,
@@ -1649,13 +1679,20 @@ unsafe fn composite_layer_recursive(
                 && host_obj.cg_context.is_some_and(|ctx| {
                     cg_bitmap_context::layer_rows_top_down(&env.objc, ctx)
                 });
-            let tex_coord_buffer = if host_obj.contents != nil || top_down_backing {
-                misc.basic_square_buffer
+            let top_down = host_obj.contents != nil || top_down_backing;
+            partial_tex_coords = contents_rect_tex_coords(host_obj.contents_rect, top_down);
+            if let Some(coords) = &partial_tex_coords {
+                gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
+                gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
             } else {
-                misc.flipped_square_buffer
-            };
-            gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
-            gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+                let tex_coord_buffer = if top_down {
+                    misc.basic_square_buffer
+                } else {
+                    misc.flipped_square_buffer
+                };
+                gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
+                gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+            }
         }
         gles.Enable(gles11::TEXTURE_2D);
         gles.DrawElements(
@@ -1710,6 +1747,28 @@ const FLOATS_PER_POINT: usize = 2;
 const BASIC_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
 const SQUARE_INDICES: [u8; 6] = [0, 1, 2, 2, 1, 3];
 const FLIPPED_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+/// Texture coordinates for showing only a part of the contents, or `None` if
+/// all of it is shown. `contentsRect` is in units of the contents' size, with
+/// the origin in its top left corner. Apps switch between the pictures of a
+/// sprite sheet with it.
+/// <https://developer.apple.com/documentation/quartzcore/calayer/1410866-contentsrect>
+fn contents_rect_tex_coords(rect: CGRect, top_down: bool) -> Option<[f32; 8]> {
+    let CGRect { origin, size } = rect;
+    let (left, top, width, height) = (origin.x, origin.y, size.width, size.height);
+    if (left, top, width, height) == (0.0, 0.0, 1.0, 1.0) {
+        return None;
+    }
+    let mut coords = BASIC_SQUARE_POINTS;
+    for point in coords.chunks_exact_mut(FLOATS_PER_POINT) {
+        point[0] = left + point[0] * width;
+        point[1] = top + point[1] * height;
+        if !top_down {
+            point[1] = 1.0 - point[1];
+        }
+    }
+    Some(coords)
+}
+
 /// Clip an oversized frame in layer coordinates and sample the same region
 /// of the texture. Descendants and hit testing keep the real layer bounds.
 fn clip_presented_contents(rect: CGRect, bounds: CGRect) -> (CGRect, Option<[f32; 8]>) {
@@ -1757,6 +1816,29 @@ mod presented_contents_tests {
         kCAGravityResizeAspect, kCAGravityResizeAspectFill,
     };
     use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn contents_rect_selects_part_of_the_image() {
+        let rect = |x, y, width, height| CGRect {
+            origin: CGPoint { x, y },
+            size: CGSize { width, height },
+        };
+        assert_eq!(contents_rect_tex_coords(rect(0.0, 0.0, 1.0, 1.0), true), None);
+        // The second of four pictures stacked on top of each other.
+        let second = rect(0.0, 0.25, 1.0, 0.25);
+        assert_eq!(
+            contents_rect_tex_coords(second, true),
+            Some([0.0, 0.5, 0.0, 0.25, 1.0, 0.5, 1.0, 0.25])
+        );
+        assert_eq!(
+            contents_rect_tex_coords(second, false),
+            Some([0.0, 0.5, 0.0, 0.75, 1.0, 0.5, 1.0, 0.75])
+        );
+        assert_eq!(
+            contents_rect_tex_coords(rect(0.0, 0.0, 1.0, 1.0 + 1.0), false),
+            Some([0.0, -1.0, 0.0, 1.0, 1.0, -1.0, 1.0, 1.0])
+        );
+    }
 
     #[test]
     fn opaque_pixels_ignore_padding_and_refresh_after_direct_writes() {
@@ -1880,32 +1962,36 @@ unsafe fn upload_rgba8_pixels(
     current_size: Option<(u32, u32)>,
 ) -> (u32, u32) {
     if current_size == Some(dimensions) {
-        gles.TexSubImage2D(
-            gles11::TEXTURE_2D,
-            0,
-            0,
-            0,
-            dimensions.0 as _,
-            dimensions.1 as _,
-            gles11::RGBA,
-            gles11::UNSIGNED_BYTE,
-            pixels.as_ptr() as *const _,
-        );
+        with_tight_rows(gles, Rows::Upload, |gles| {
+            gles.TexSubImage2D(
+                gles11::TEXTURE_2D,
+                0,
+                0,
+                0,
+                dimensions.0 as _,
+                dimensions.1 as _,
+                gles11::RGBA,
+                gles11::UNSIGNED_BYTE,
+                pixels.as_ptr() as *const _,
+            )
+        });
         // The parameters below were already applied when the storage was
         // first created.
         return dimensions;
     }
-    gles.TexImage2D(
-        gles11::TEXTURE_2D,
-        0,
-        gles11::RGBA as _,
-        dimensions.0 as _,
-        dimensions.1 as _,
-        0,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixels.as_ptr() as *const _,
-    );
+    with_tight_rows(gles, Rows::Upload, |gles| {
+        gles.TexImage2D(
+            gles11::TEXTURE_2D,
+            0,
+            gles11::RGBA as _,
+            dimensions.0 as _,
+            dimensions.1 as _,
+            0,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixels.as_ptr() as *const _,
+        )
+    });
     gles.TexParameteri(
         gles11::TEXTURE_2D,
         gles11::TEXTURE_MIN_FILTER,

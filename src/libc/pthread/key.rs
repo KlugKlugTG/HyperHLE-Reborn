@@ -9,11 +9,18 @@
 //! TPIDRURO points at that array, so inline reads and writes made by Apple
 //! frameworks agree with calls to `pthread_getspecific` and
 //! `pthread_setspecific`.
+//!
+//! Like on iOS, the array is part of the structure `pthread_t` points at.
+//! Mono's runtime (Xamarin, MonoGame) reads the values of other threads
+//! through it, and aborts at startup if it can't find them there.
+//! <https://github.com/mono/mono/blob/main/mono/utils/mach-support-arm.c>
+//! <https://github.com/apple-oss-distributions/libpthread/blob/libpthread-53.1.4/src/internal.h>
 
 use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::libc::errno::{EAGAIN, EINVAL};
-use crate::mem::{ConstVoidPtr, MutPtr, MutVoidPtr, Ptr};
+use crate::libc::pthread::thread::{is_registered_pthread, pthread_t, OpaqueThread};
+use crate::mem::{guest_size_of, ConstVoidPtr, MutPtr, MutVoidPtr, Ptr};
 use crate::{Environment, ThreadId};
 
 pub struct State {
@@ -43,6 +50,15 @@ impl Default for State {
 const STATIC_KEY_START: u32 = 10;
 const DYNAMIC_KEY_START: u32 = 256;
 const TSD_SLOTS: u32 = 512;
+/// Position of the array in the thread structure on iOS 6, by the table in
+/// Mono's source linked above.
+const TSD_OFFSET: u32 = 0x48;
+
+/// Get the address of a thread's structure (allocating it if needed).
+pub(super) fn pthread_for_thread(env: &mut Environment, thread: ThreadId) -> pthread_t {
+    let array = tsd_array_for_thread(env, thread);
+    Ptr::from_bits(array.to_bits() - TSD_OFFSET)
+}
 
 /// Get the address of a thread's guest TSD array (allocating it if needed),
 /// which is the value of the TPIDRURO register while that thread is running.
@@ -56,8 +72,18 @@ pub fn tsd_array_for_thread(env: &mut Environment, thread: ThreadId) -> MutPtr<M
     }
     // One private byte after the visible array for each key. A set byte
     // means that the host validated a write to this key on this thread.
-    let array: MutPtr<MutVoidPtr> = env.mem.calloc(TSD_SLOTS * (4 + 1)).cast();
-    assert!(!array.is_null(), "Could not allocate thread-specific data");
+    let opaque: pthread_t = env.mem.calloc(TSD_OFFSET + TSD_SLOTS * (4 + 1)).cast();
+    assert!(!opaque.is_null(), "Could not allocate thread-specific data");
+    env.mem.write(opaque, OpaqueThread::new());
+    let array: MutPtr<MutVoidPtr> = Ptr::from_bits(opaque.to_bits() + TSD_OFFSET);
+    // The first two slots hold the thread and the address of its errno.
+    // Bubble Town 2 uses key 0 without creating it, and takes NULL for a
+    // thread of someone else's.
+    // https://github.com/apple-oss-distributions/libpthread/blob/libpthread-53.1.4/src/pthread.c
+    env.mem.write(array, opaque.cast());
+    let errno = &mut env.libc_state.errno;
+    let errno = errno.errno_ptr_for_thread(&mut env.mem, thread);
+    env.mem.write(array + 1, errno.cast());
     let arrays = &mut get_state(env).tsd_arrays;
     if arrays.len() <= thread {
         arrays.resize(thread + 1, None);
@@ -144,13 +170,7 @@ fn pthread_getspecific(env: &mut Environment, key: pthread_key_t) -> MutVoidPtr 
         return Ptr::null();
     }
     let current_thread = env.current_thread;
-    let Some(&array) = get_state(env)
-        .tsd_arrays
-        .get(current_thread)
-        .and_then(Option::as_ref)
-    else {
-        return Ptr::null();
-    };
+    let array = tsd_array_for_thread(env, current_thread);
     env.mem.read(array + key)
 }
 
@@ -243,7 +263,14 @@ pub(crate) fn release_thread_tsd(env: &mut Environment, thread: ThreadId) {
         .get_mut(thread)
         .and_then(Option::take)
     {
-        env.mem.free(array.cast());
+        let opaque: pthread_t = Ptr::from_bits(array.to_bits() - TSD_OFFSET);
+        if is_registered_pthread(env, opaque) {
+            // The thread can still be joined, and its handle must stay unique.
+            env.mem
+                .shrink_in_place(opaque.cast(), guest_size_of::<OpaqueThread>());
+        } else {
+            env.mem.free(opaque.cast());
+        }
     }
 }
 

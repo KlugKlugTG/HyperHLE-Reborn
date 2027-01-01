@@ -326,28 +326,6 @@ fn NSOpenStepRootDirectory(_env: &mut Environment) -> id {
     nil // Not typically used on iOS
 }
 
-fn NSAllocateObject(
-    env: &mut Environment,
-    class: id,
-    extra_bytes: NSUInteger,
-    _zone: NSZonePtr,
-) -> id {
-    if extra_bytes > 0 {
-        log!(
-            "Warning: NSAllocateObject called with extra_bytes={}, which is currently unhandled!",
-            extra_bytes
-        );
-    }
-
-    msg![env; class alloc]
-}
-
-fn NSDeallocateObject(env: &mut Environment, object: id) {
-    if !object.is_null() {
-        release(env, object);
-    }
-}
-
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(NSHomeDirectory()),
     export_c_func!(NSTemporaryDirectory()),
@@ -355,8 +333,6 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(NSUserName()),
     export_c_func!(NSFullUserName()),
     export_c_func!(NSOpenStepRootDirectory()),
-    export_c_func!(NSAllocateObject(_, _, _)),
-    export_c_func!(NSDeallocateObject(_)),
 ];
 
 /// Copy a file, or a directory and its contents recursively, like

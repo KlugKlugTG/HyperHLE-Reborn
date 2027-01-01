@@ -5,12 +5,21 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 #![allow(dead_code)]
-//! `GKLeaderboardViewController` and `GKAchievementViewController`.
+//! `GKLeaderboardViewController`, `GKAchievementViewController` and
+//! `GKGameCenterViewController`.
+//!
+//! The controllers are presented like all others, and [dashboard] is shown on
+//! top while they are visible. When the player closes it, their delegates hear
+//! of it, and dismiss them.
 
-use crate::frameworks::foundation::NSInteger;
+use crate::achievements::dashboard::{self, Owner, Page, Period};
+use crate::achievements::{current_game, Provider};
+use crate::frameworks::foundation::{ns_string, NSInteger};
+use crate::Environment;
 use crate::frameworks::uikit::ui_view_controller::UIViewControllerHostObject;
+use crate::mem::Ptr;
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg, nil, objc_classes, release, retain, ClassExports,
+    id, impl_HostObject_with_superclass, msg, msg_send, msg_super, nil, objc_classes, release, retain, ClassExports,
     NSZonePtr,
 };
 
@@ -63,6 +72,81 @@ struct GKAchievementViewControllerHostObject {
 }
 impl_HostObject_with_superclass!(GKAchievementViewControllerHostObject);
 
+// MARK: - GKGameCenterViewController
+
+// `GKGameCenterViewController.h` of the OS X 10.8 SDK, which has the same
+// interface: https://github.com/phracker/MacOSX-SDKs
+type GKGameCenterViewControllerState = NSInteger;
+const GKGameCenterViewControllerStateDefault: GKGameCenterViewControllerState = -1;
+const GKGameCenterViewControllerStateLeaderboards: GKGameCenterViewControllerState = 0;
+const GKGameCenterViewControllerStateAchievements: GKGameCenterViewControllerState = 1;
+
+#[derive(Default)]
+struct GKGameCenterViewControllerHostObject {
+    superclass: UIViewControllerHostObject,
+    /// GKGameCenterControllerDelegate — weak reference
+    delegate: id,
+    view_state: GKGameCenterViewControllerState,
+    time_scope: GKLeaderboardTimeScope,
+    /// NSString*
+    category: id,
+}
+impl_HostObject_with_superclass!(GKGameCenterViewControllerHostObject);
+
+/// The leaderboard with this name, or the list of all without one.
+fn board_or_list(
+    env: &mut Environment,
+    category: id, // NSString*
+    scope: GKLeaderboardTimeScope,
+) -> Page {
+    if category == nil {
+        return Page::Leaderboards;
+    }
+    Page::Board {
+        game: current_game(),
+        provider: Provider::GameCenter,
+        id: ns_string::to_rust_string(env, category).into_owned(),
+        period: match scope {
+            GKLeaderboardTimeScopeToday => Period::Today,
+            GKLeaderboardTimeScopeWeek => Period::Week,
+            _ => Period::AllTime,
+        },
+    }
+}
+
+fn show_dashboard(env: &mut Environment, controller: id, page: Page) {
+    if !env.options.headless {
+        dashboard::open(page, Some(Owner::ViewController(controller.to_bits())));
+        return;
+    }
+    // Nobody could close it.
+    let selector = env
+        .objc
+        .lookup_selector("_HyperHLE_dashboardDidClose")
+        .unwrap();
+    () = msg![env; controller performSelector:selector withObject:nil afterDelay:0.0];
+}
+
+/// The player has closed what was opened for a controller. It's still there:
+/// otherwise its `viewWillDisappear:` would have said so.
+pub fn dashboard_closed(env: &mut Environment, controller: u32) {
+    let controller: id = Ptr::from_bits(controller);
+    () = msg![env; controller _HyperHLE_dashboardDidClose];
+}
+
+/// Tells the delegate, whose job it is to dismiss the controller.
+fn finish(env: &mut Environment, controller: id, delegate: id, method: &str) {
+    if delegate != nil {
+        let selector = env.objc.register_host_selector(method.to_string(), &mut env.mem);
+        if msg![env; delegate respondsToSelector:selector] {
+            () = msg_send(env, (delegate, selector, controller));
+            return;
+        }
+    }
+    // Games that set no delegate mustn't be stuck behind an empty view.
+    () = msg![env; controller dismissModalViewControllerAnimated:true];
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -81,17 +165,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (id)init {
-    this
-}
-
 - (())dealloc {
     let host = env.objc.borrow::<GKLeaderboardViewControllerHostObject>(this);
-    let (delegate, category) = (host.leaderboard_delegate, host.category);
+    let category = host.category;
     release(env, category);
-    // delegate is weak — no release
-    let _ = delegate;
-    env.objc.dealloc_object(this, &mut env.mem)
+    () = msg_super![env; this dealloc];
 }
 
 // MARK: Delegate
@@ -129,41 +207,26 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<GKLeaderboardViewControllerHostObject>(this).time_scope = scope;
 }
 
-// MARK: Presentation stubs
+// MARK: Presentation
 
-- (())viewDidLoad {
-    log!("GKLeaderboardViewController viewDidLoad: stubbed (UI not shown)");
+- (())viewWillAppear:(bool)animated {
+    let host = env.objc.borrow::<GKLeaderboardViewControllerHostObject>(this);
+    let (category, scope) = (host.category, host.time_scope);
+    let page = board_or_list(env, category, scope);
+    show_dashboard(env, this, page);
+    () = msg_super![env; this viewWillAppear:animated];
 }
 
-- (())viewWillAppear:(bool)_animated {
-    log!("GKLeaderboardViewController viewWillAppear: stubbed");
-    // Immediately dismiss so the app doesn't hang waiting for user interaction.
+- (())viewWillDisappear:(bool)animated {
+    dashboard::close_for(Owner::ViewController(this.to_bits()));
+    () = msg_super![env; this viewWillDisappear:animated];
+}
+
+- (())_HyperHLE_dashboardDidClose {
     let delegate = env.objc
         .borrow::<GKLeaderboardViewControllerHostObject>(this)
         .leaderboard_delegate;
-
-    if delegate != nil {
-        let sel = env.objc.register_host_selector(
-            "leaderboardViewControllerDidFinish:".to_string(),
-            &mut env.mem,
-        );
-        let responds: bool = msg![env; delegate respondsToSelector:sel];
-        if responds {
-            () = msg![env; delegate leaderboardViewControllerDidFinish:this];
-        }
-    }
-}
-
-- (())viewDidAppear:(bool)_animated {
-    // Already dismissed in viewWillAppear — nothing to do.
-}
-
-- (())presentModalViewController:(id)_vc animated:(bool)_animated {
-    log!("GKLeaderboardViewController presentModalViewController: stubbed");
-}
-
-- (())dismissModalViewControllerAnimated:(bool)_animated {
-    log!("GKLeaderboardViewController dismissModalViewControllerAnimated: stubbed");
+    finish(env, this, delegate, "leaderboardViewControllerDidFinish:");
 }
 
 @end
@@ -288,13 +351,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (id)init {
-    this
-}
-
 - (())dealloc {
     // delegate is weak — no release
-    env.objc.dealloc_object(this, &mut env.mem)
+    () = msg_super![env; this dealloc];
 }
 
 // MARK: Delegate
@@ -309,41 +368,107 @@ pub const CLASSES: ClassExports = objc_classes! {
         .achievement_delegate = delegate;
 }
 
-// MARK: Presentation stubs
+// MARK: Presentation
 
-- (())viewDidLoad {
-    log!("GKAchievementViewController viewDidLoad: stubbed (UI not shown)");
+- (())viewWillAppear:(bool)animated {
+    show_dashboard(env, this, Page::Achievements);
+    () = msg_super![env; this viewWillAppear:animated];
 }
 
-- (())viewWillAppear:(bool)_animated {
-    log!("GKAchievementViewController viewWillAppear: stubbed");
-    // Immediately dismiss so the app doesn't hang.
+- (())viewWillDisappear:(bool)animated {
+    dashboard::close_for(Owner::ViewController(this.to_bits()));
+    () = msg_super![env; this viewWillDisappear:animated];
+}
+
+- (())_HyperHLE_dashboardDidClose {
     let delegate = env.objc
         .borrow::<GKAchievementViewControllerHostObject>(this)
         .achievement_delegate;
-
-    if delegate != nil {
-        let sel = env.objc.register_host_selector(
-            "achievementViewControllerDidFinish:".to_string(),
-            &mut env.mem,
-        );
-        let responds: bool = msg![env; delegate respondsToSelector:sel];
-        if responds {
-            () = msg![env; delegate achievementViewControllerDidFinish:this];
-        }
-    }
+    finish(env, this, delegate, "achievementViewControllerDidFinish:");
 }
 
-- (())viewDidAppear:(bool)_animated {
-    // Already dismissed in viewWillAppear — nothing to do.
+@end
+
+// =========================================================================
+// GKGameCenterViewController (iOS 6)
+// =========================================================================
+
+@implementation GKGameCenterViewController: UIViewController
+
++ (id)allocWithZone:(NSZonePtr)_zone {
+    let host_object = Box::new(GKGameCenterViewControllerHostObject {
+        view_state: GKGameCenterViewControllerStateDefault,
+        time_scope: GKLeaderboardTimeScopeAllTime,
+        ..Default::default()
+    });
+    env.objc.alloc_object(this, host_object, &mut env.mem)
 }
 
-- (())presentModalViewController:(id)_vc animated:(bool)_animated {
-    log!("GKAchievementViewController presentModalViewController: stubbed");
+- (())dealloc {
+    let category = env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).category;
+    release(env, category);
+    () = msg_super![env; this dealloc];
 }
 
-- (())dismissModalViewControllerAnimated:(bool)_animated {
-    log!("GKAchievementViewController dismissModalViewControllerAnimated: stubbed");
+- (id)gameCenterDelegate {
+    env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).delegate
+}
+- (())setGameCenterDelegate:(id)delegate {
+    // Weak reference: no retain.
+    env.objc.borrow_mut::<GKGameCenterViewControllerHostObject>(this).delegate = delegate;
+}
+
+- (GKGameCenterViewControllerState)viewState {
+    env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).view_state
+}
+- (())setViewState:(GKGameCenterViewControllerState)state {
+    env.objc.borrow_mut::<GKGameCenterViewControllerHostObject>(this).view_state = state;
+}
+
+- (GKLeaderboardTimeScope)leaderboardTimeScope {
+    env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).time_scope
+}
+- (())setLeaderboardTimeScope:(GKLeaderboardTimeScope)scope {
+    env.objc.borrow_mut::<GKGameCenterViewControllerHostObject>(this).time_scope = scope;
+}
+
+- (id)leaderboardCategory {
+    env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).category
+}
+- (())setLeaderboardCategory:(id)category { // NSString*
+    let category: id = msg![env; category copy];
+    let host = env.objc.borrow_mut::<GKGameCenterViewControllerHostObject>(this);
+    let old = std::mem::replace(&mut host.category, category);
+    release(env, old);
+}
+// The new name since iOS 7.
+- (id)leaderboardIdentifier {
+    msg![env; this leaderboardCategory]
+}
+- (())setLeaderboardIdentifier:(id)identifier { // NSString*
+    msg![env; this setLeaderboardCategory:identifier]
+}
+
+- (())viewWillAppear:(bool)animated {
+    let host = env.objc.borrow::<GKGameCenterViewControllerHostObject>(this);
+    let (state, category, scope) = (host.view_state, host.category, host.time_scope);
+    let page = match state {
+        GKGameCenterViewControllerStateLeaderboards => board_or_list(env, category, scope),
+        GKGameCenterViewControllerStateAchievements => Page::Achievements,
+        _ => Page::Game(current_game()),
+    };
+    show_dashboard(env, this, page);
+    () = msg_super![env; this viewWillAppear:animated];
+}
+
+- (())viewWillDisappear:(bool)animated {
+    dashboard::close_for(Owner::ViewController(this.to_bits()));
+    () = msg_super![env; this viewWillDisappear:animated];
+}
+
+- (())_HyperHLE_dashboardDidClose {
+    let delegate = env.objc.borrow::<GKGameCenterViewControllerHostObject>(this).delegate;
+    finish(env, this, delegate, "gameCenterViewControllerDidFinish:");
 }
 
 @end

@@ -63,6 +63,10 @@ pub(super) struct ClassHostObject {
     /// Whether this class comes from the app binary, so that `protocols` is
     /// complete. touchHLE doesn't model which protocols host classes adopt.
     pub(super) is_from_bin: bool,
+    /// Whether the app's own methods of this class are disabled, see
+    /// [substitute_classes]. Messages only its app implements behave as if
+    /// sent to [nil], but those to its framework superclasses work.
+    pub(super) is_inert: bool,
     /// Offset into the allocated memory for the object where the ivars of
     /// instances of this class or metaclass (respectively: normal objects or
     /// classes) should live. This is always >= the value in the superclass.
@@ -353,6 +357,7 @@ impl ClassHostObject {
             properties: HashMap::default(),
             protocols: Vec::new(),
             is_from_bin: false,
+            is_inert: false,
             is_constructing: false,
             is_dynamic: false,
             dynamic_allocations: Vec::new(),
@@ -407,6 +412,7 @@ impl ClassHostObject {
             properties: HashMap::new(),
             protocols: protocol_list_entries(mem, base_protocols),
             is_from_bin: true,
+            is_inert: false,
             is_constructing: false,
             is_dynamic: false,
             dynamic_allocations: Vec::new(),
@@ -427,6 +433,45 @@ impl ClassHostObject {
     }
 
     // See methods.rs for binary method parsing
+
+    fn make_inert(&mut self) {
+        self.methods.clear();
+        self.guest_method_signatures.clear();
+        self.is_inert = true;
+    }
+}
+
+/// Whether a class seems to be from one of various third-party advertising or
+/// social network SDKs, and is replaced by a [FakeClass].
+fn is_third_party_sdk_class(name: &str) -> bool {
+    name.starts_with("AdMob")
+    || name.starts_with("AltAds")
+    || name.starts_with("Mobclix")
+    // Note: the Facebook SDK namespace ("FB…") is deliberately *not*
+    // substituted here. Classes handled by this function come from the
+    // app's own binary, so a bundled Facebook SDK (e.g. the 3.x SDK inside
+    // Subway Surfers 1.11.0) has real, working code. Faking it turns
+    // `+[FBSession activeSession]` into nil, the app's `FacebookSession`
+    // wrapper then dereferences it, Unity throws, and mono ends up in its
+    // internal `g_assert_not_reached` trap. Classes that are only *looked
+    // up* and never shipped with the app are still faked by `link_class`.
+    || name.starts_with("Flurry")
+    // Only the classes of the library itself. Games have classes of their
+    // own, like `OpenFeintLeaderboardDelegate`, that call it.
+    // <https://github.com/marmalade/openfeint>
+    || matches!(name, "OpenFeint" | "OpenFeintGameCenter")
+    || name.starts_with("Tapjoy")
+    || name.starts_with("UA")
+    || name.starts_with("GAD")
+    || name.starts_with("RevMob")
+    || name.starts_with("iSimulate")
+    || name.starts_with("ALSdk") // AppLovin SDK
+    || name.starts_with("ALAd")  // AppLovin ads
+    || name.starts_with("ALEvent") // AppLovin events
+    || name.starts_with("ALIncentivized") // AppLovin incentivized ads
+    || name.starts_with("ALTargeting") // AppLovin targeting
+    || name.starts_with("ALPrivacy")
+    // AppLovin privacy settings
 }
 
 /// Decide whether a certain class/metaclass pair from the guest app should use
@@ -447,43 +492,7 @@ fn substitute_classes(
     let Ok(name) = mem.cstr_at_utf8(name) else {
         return None;
     };
-    // Substitute classes that seem to be from various third-party advertising
-    // or social network SDKs.
-    if !(
-        name.starts_with("AdMob")
-        || name.starts_with("AltAds")
-        || name.starts_with("Mobclix")
-        // Note: the Facebook SDK namespace ("FB…") is deliberately *not*
-        // substituted here. Classes handled by this function come from the
-        // app's own binary, so a bundled Facebook SDK (e.g. the 3.x SDK inside
-        // Subway Surfers 1.11.0) has real, working code. Faking it turns
-        // `+[FBSession activeSession]` into nil, the app's `FacebookSession`
-        // wrapper then dereferences it, Unity throws, and mono ends up in its
-        // internal `g_assert_not_reached` trap. Classes that are only *looked
-        // up* and never shipped with the app are still faked by `link_class`.
-        || name.starts_with("Flurry")
-        || name.starts_with("OpenFeint")
-        || name.starts_with("Tapjoy")
-        || name.starts_with("UA")
-        || name.starts_with("GAD")
-        || name.starts_with("RevMob")
-        || name.starts_with("iSimulate")
-        || name.starts_with("ALSdk") // AppLovin SDK
-        || name.starts_with("ALAd")  // AppLovin ads
-        || name.starts_with("ALEvent") // AppLovin events
-        || name.starts_with("ALIncentivized") // AppLovin incentivized ads
-        || name.starts_with("ALTargeting") // AppLovin targeting
-        || name.starts_with("ALPrivacy")
-        // AppLovin privacy settings
-        || name.starts_with("Everyplay")
-        // Everyplay gameplay video-recording SDK. Its capture proxy hooks the
-        // GL context and installs a CCGLView frame-completion handler that
-        // re-renders every frame through APPLE fence sync objects. Under
-        // touchHLE that handler spins forever inside -[CCGLView presentFrame],
-        // so the game never gets past its first frame. Recording is optional,
-        // so faking the whole Everyplay class namespace (messages behave as if
-        // sent to nil) disables capture and lets the game run.
-    )
+    if !is_third_party_sdk_class(name)
     // <-- ДОБАВЛЕНО ЗДЕСЬ
     {
         // TODO : try to remove when sqlite3 is supported.
@@ -541,7 +550,7 @@ impl ObjC {
         self.classes.iter()
     }
 
-    fn get_class(&self, name: &str, is_metaclass: bool, mem: &Mem) -> Option<Class> {
+    pub(super) fn get_class(&self, name: &str, is_metaclass: bool, mem: &Mem) -> Option<Class> {
         let class = self.classes.get(name).copied()?;
         Some(if is_metaclass {
             Self::read_isa(class, mem)
@@ -633,6 +642,44 @@ impl ObjC {
         candidates.first().map(|&(_, _, class)| class)
     }
 
+    /// `NSProxy` isn't a subclass of `NSObject`: it only has the methods of the
+    /// `NSObject` protocol, and forwards all others to the real object. The
+    /// class macro can't express that.
+    /// <https://developer.apple.com/documentation/foundation/nsproxy>
+    /// <https://developer.apple.com/documentation/objectivec/nsobjectprotocol>
+    fn make_proxy_root_class(&self, proxy: &mut ClassHostObject) {
+        let object: &ClassHostObject = self.borrow(proxy.superclass);
+        for name in [
+            "autorelease",
+            "class",
+            "conformsToProtocol:",
+            "dealloc",
+            "debugDescription",
+            "description",
+            "hash",
+            "isEqual:",
+            "isKindOfClass:",
+            "isMemberOfClass:",
+            "performSelector:",
+            "performSelector:withObject:",
+            "performSelector:withObject:withObject:",
+            "release",
+            "respondsToSelector:",
+            "retain",
+            "retainCount",
+            "self",
+            "superclass",
+            "zone",
+        ] {
+            if let Some(&sel) = self.selectors.get(name) {
+                if let Some(&imp) = object.methods.get(&sel) {
+                    proxy.methods.entry(sel).or_insert(imp);
+                }
+            }
+        }
+        proxy.superclass = nil;
+    }
+
     fn link_class_inner(
         &mut self,
         name: &str,
@@ -689,7 +736,7 @@ impl ObjC {
                 }
             }
 
-            class_host_object = Box::new(ClassHostObject::from_template(
+            let mut host_object = ClassHostObject::from_template(
                 template,
                 /* is_metaclass: */ false,
                 /* superclass: */
@@ -700,7 +747,11 @@ impl ObjC {
                     })
                     .unwrap_or(nil),
                 self,
-            ));
+            );
+            if name == "NSProxy" {
+                self.make_proxy_root_class(&mut host_object);
+            }
+            class_host_object = Box::new(host_object);
             metaclass_host_object = Box::new(ClassHostObject::from_template(
                 template,
                 /* is_metaclass: */ true,
@@ -838,7 +889,14 @@ impl ObjC {
                 continue;
             }
 
-            let name = if let Some(fakes) = substitute_classes(bundle, mem, class, metaclass) {
+            let substitute = substitute_classes(bundle, mem, class, metaclass);
+            // An object that does nothing is closer to what an app expects
+            // of an ad SDK than none: it can be a subview or in an array, and
+            // MonoTouch throws an exception if there is none. But an empty
+            // screen on top of the game couldn't be left.
+            let is_inert =
+                substitute.is_some() && !self.is_screen_class(class, mem, /* depth: */ 0);
+            let name = if let Some(fakes) = substitute.filter(|_| !is_inert) {
                 let (class_host_object, metaclass_host_object) = fakes;
                 assert!(class_host_object.name == metaclass_host_object.name);
                 let name = class_host_object.name.clone();
@@ -884,6 +942,11 @@ impl ObjC {
                     );
                     metaclass_host_object.name = class_host_object.name.clone();
                 }
+                let mut class_host_object = class_host_object;
+                if is_inert {
+                    class_host_object.make_inert();
+                    metaclass_host_object.make_inert();
+                }
                 let name = class_host_object.name.clone();
 
                 self.register_static_object(class, class_host_object);
@@ -899,6 +962,53 @@ impl ObjC {
                 "Warning: register_bin_classes: {garbage_entries} of {total_entries} ObjC class entries were garbage (truncated/zero-filled binary — the .ipa is likely damaged); the app may fail to start or misbehave."
             );
         }
+    }
+
+    /// Whether a class from an app binary descends from `UIViewController` or
+    /// `UIWindow`. Its superclasses may not have been registered yet.
+    fn is_screen_class(&self, class: Class, mem: &Mem, depth: u32) -> bool {
+        if class == nil || depth > 32 {
+            return false;
+        }
+        match self.try_get_class_name(class) {
+            Some("UIViewController" | "UIWindow") => return true,
+            Some("NSObject" | "UIView") => return false,
+            _ => (),
+        }
+        let superclass = match self.get_host_object(class) {
+            Some(host_object) => match host_object.as_any().downcast_ref::<ClassHostObject>() {
+                Some(class_host_object) => class_host_object.superclass,
+                // Unknown, so rather nothing than an empty screen.
+                None => return true,
+            },
+            None => mem.read(class.cast::<class_t>()).superclass,
+        };
+        self.is_screen_class(superclass, mem, depth + 1)
+    }
+
+    /// The name of the first inert class (see [ClassHostObject::is_inert]) in
+    /// the superclass chain, with that class and whether it is a metaclass.
+    pub(super) fn inert_class_in_chain(&self, mut class: Class) -> Option<(Class, String, bool)> {
+        while class != nil {
+            let host_object = self.get_host_object(class)?;
+            let class_host_object = host_object.as_any().downcast_ref::<ClassHostObject>()?;
+            if class_host_object.is_inert {
+                return Some((
+                    class,
+                    class_host_object.name.clone(),
+                    class_host_object.is_metaclass,
+                ));
+            }
+            class = class_host_object.superclass;
+        }
+        None
+    }
+
+    /// Whether an object stands in for one of an ad SDK. If it is a view, it
+    /// is empty and must not take touches from what the player sees there.
+    pub fn is_inert_object(&self, object: id, mem: &Mem) -> bool {
+        self.inert_class_in_chain(Self::read_isa(object, mem))
+            .is_some()
     }
 
     pub(crate) fn reconcile_bin_class_ivars(&mut self, mem: &mut Mem) {
@@ -1224,6 +1334,12 @@ impl ObjC {
                 if any.is::<FakeClass>() || any.is::<UnimplementedClass>() {
                     continue;
                 }
+                if any
+                    .downcast_ref::<ClassHostObject>()
+                    .is_some_and(|class_host_object| class_host_object.is_inert)
+                {
+                    continue;
+                }
 
                 // Horrible workaround to avoid double-borrowing self:
                 // temporarily replace the class object.
@@ -1242,6 +1358,7 @@ impl ObjC {
                         properties: Default::default(),
                         protocols: Default::default(),
                         is_from_bin: Default::default(),
+                        is_inert: false,
                         is_constructing: false,
                         is_dynamic: false,
                         dynamic_allocations: Vec::new(),
@@ -1534,19 +1651,18 @@ pub(super) fn objc_destructInstance(env: &mut crate::Environment, object: id) ->
     object
 }
 
-pub(super) fn object_dispose(env: &mut crate::Environment, object: id) -> id {
+pub fn object_dispose(env: &mut crate::Environment, object: id) -> id {
     objc_destructInstance(env, object);
     env.objc.dealloc_object(object, &mut env.mem);
     nil
 }
 
-pub fn object_getClassName(env: &mut crate::Environment, obj: id) -> Class {
-    if obj.is_null() {
-        return nil;
-    }
-
-    let objc_obj: objc_object = env.mem.read(obj.cast());
-    objc_obj.isa
+/// `const char *object_getClassName(id obj)`: the result of `class_getName()`
+/// for the object's class, or "nil".
+/// <https://github.com/PureDarwin/PureDarwin/blob/7d1df4d5c816a27a134705f5d4652578a153f25d/src/Libraries/objc4/runtime/objc-class.mm>
+pub fn object_getClassName(env: &mut crate::Environment, obj: id) -> ConstPtr<u8> {
+    let class = object_getClass(env, obj);
+    class_getName(env, class)
 }
 
 /// https://developer.apple.com/documentation/objectivec/object_setclass(_:_:)
@@ -1614,6 +1730,40 @@ pub fn class_getInstanceSize(env: &mut crate::Environment, cls: Class) -> GuestU
     size.checked_add(3).expect("Class instance size overflows") & !3
 }
 
+/// The built-in classes keep state outside of guest memory, which their
+/// `+allocWithZone:` creates. Call that implementation if `cls` inherits from
+/// such a class, but not an app's override, which may be the caller.
+fn alloc_with_host_state(env: &mut crate::Environment, cls: Class) -> Option<id> {
+    let sel = env
+        .objc
+        .lookup_selector_or_register("allocWithZone:", &mut env.mem);
+    let mut subclass = None;
+    let mut metaclass = super::ObjC::read_isa(cls, &env.mem);
+    loop {
+        let host_object = env.objc.get_host_object(metaclass)?;
+        let class: &ClassHostObject = host_object.as_any().downcast_ref()?;
+        if let Some(super::IMP::Host(_)) = class.methods.get(&sel) {
+            if class.name == "NSObject" {
+                return None;
+            }
+            break;
+        }
+        subclass = Some(metaclass);
+        metaclass = class.superclass;
+    }
+    let zone = crate::mem::MutVoidPtr::null();
+    let Some(class) = subclass else {
+        return Some(crate::objc::msg![env; cls allocWithZone:zone]);
+    };
+    let super_ptr = env.mem.alloc_and_write(super::objc_super {
+        receiver: cls,
+        class,
+    });
+    let object = super::msg_send_super2(env, (super_ptr.cast_const(), sel, zone));
+    env.mem.free(super_ptr.cast());
+    Some(object)
+}
+
 /// Allocate zeroed instance storage without sending +alloc or -init.
 /// Apple's runtime reserves at least 16 bytes and runs C++ constructors.
 /// https://github.com/apple-oss-distributions/objc4/blob/objc4-779.1/runtime/objc-runtime-new.mm
@@ -1624,6 +1774,9 @@ pub fn class_createInstance(
 ) -> id {
     if cls == nil {
         return nil;
+    }
+    if let Some(object) = alloc_with_host_state(env, cls) {
+        return object;
     }
     let Some(size) = class_getInstanceSize(env, cls).checked_add(extra_bytes) else {
         return nil;
@@ -1897,21 +2050,32 @@ pub fn method_setImplementation(
 /// > Returns a string describing a method's parameter and return types.
 ///
 /// We return the guest pointer to the method's stored type-encoding string
-/// (as parsed from the binary or supplied via `class_addMethod`), or NULL if
-/// none is recorded.
+/// (as parsed from the binary or supplied via `class_addMethod`). For host
+/// methods, it's derived from the Rust signature the first time.
 pub fn method_getTypeEncoding(env: &mut crate::Environment, m: ConstVoidPtr) -> ConstVoidPtr {
     let Some((cls, sel)) = method_handle_decode(env, m) else {
         return ConstVoidPtr::null();
     };
-    let types = env
+    let Some(host) = env
         .objc
         .get_host_object(cls)
         .and_then(|h| h.as_any().downcast_ref::<ClassHostObject>())
-        .and_then(|c| c.guest_method_signatures.get(&sel).copied());
-    match types {
-        Some(ptr) => ptr.cast(),
-        None => ConstVoidPtr::null(),
+    else {
+        return ConstVoidPtr::null();
+    };
+    if let Some(types) = host.guest_method_signatures.get(&sel) {
+        return types.cast();
     }
+    let Some(IMP::Host(imp)) = host.methods.get(&sel) else {
+        return ConstVoidPtr::null();
+    };
+    let types = imp.type_encoding();
+    let types = env.mem.alloc_and_write_cstr(types.as_bytes()).cast_const();
+    env.objc
+        .borrow_mut::<ClassHostObject>(cls)
+        .guest_method_signatures
+        .insert(sel, types);
+    types.cast()
 }
 
 /// The method's type-encoding string as host bytes, if one is recorded.
@@ -2349,42 +2513,6 @@ pub fn __objc_deallocOnMainThreadHelper(env: &mut crate::Environment, context: M
     }
 }
 
-/// `_objc_msgForward` — the ObjC runtime's message forwarding trampoline.
-///
-/// On a real device, when `objc_msgSend` cannot find an IMP for a given
-/// selector, it dispatches through `_objc_msgForward` which triggers the
-/// full forwarding chain (`forwardingTargetForSelector:`,
-/// `methodSignatureForSelector:`, `forwardInvocation:`). touchHLE does not
-/// implement this machinery; instead we provide a stub that returns nil (0).
-///
-/// This is exported so that binaries containing external relocations to
-/// `__objc_msgForward` (e.g. Cut the Rope HD) can link without errors.
-/// When the stub is actually called, the return value of nil/0 matches the
-/// behaviour of sending a message to nil — the least-surprising fallback
-/// for games that probe forwarding.
-pub fn objc_msgForward(_env: &mut crate::Environment, _receiver: id, _sel: SEL) -> id {
-    log_dbg!(
-        "_objc_msgForward called (receiver={:?}, sel={:?}) — returning nil",
-        _receiver,
-        _sel
-    );
-    nil
-}
-
-/// `_objc_msgForward_stret` — struct-return variant of `_objc_msgForward`.
-/// Same stub behaviour: returns without writing to the stret buffer.
-pub fn objc_msgForward_stret(
-    _env: &mut crate::Environment,
-    _stret: MutVoidPtr,
-    _receiver: id,
-    _sel: SEL,
-) {
-    log_dbg!(
-        "_objc_msgForward_stret called (receiver={:?}, sel={:?}) — no-op",
-        _receiver,
-        _sel
-    );
-}
 /// `void objc_storeStrong(id *location, id obj)` — ARC's strong-store
 /// runtime helper. The clang ARC specification
 /// (<https://clang.llvm.org/docs/AutomaticReferenceCounting.html#runtime-support>)
@@ -2652,21 +2780,18 @@ pub fn objc_unsafeClaimAutoreleasedReturnValue(env: &mut crate::Environment, obj
 /// guarantee that the returned pointer is stable for the lifetime of
 /// the class).
 pub fn class_getName(env: &mut crate::Environment, cls: Class) -> ConstPtr<u8> {
-    use crate::mem::Ptr;
-    if cls.is_null() {
-        // Apple: returns "nil"; touchHLE returns the empty string
-        // pointer to keep the call safe.
-        return Ptr::null();
+    let name = if cls.is_null() {
+        "nil".to_owned()
+    } else {
+        env.objc.get_class_name(cls).to_owned()
+    };
+    // The app doesn't own the string, so it must stay the same one.
+    if let Some(&string) = env.objc.class_name_strings.get(&name) {
+        return string;
     }
-    let name = env.objc.get_class_name(cls).to_owned();
-    let bytes = name.as_bytes();
-    let len: u32 = bytes.len() as u32 + 1;
-    let buf: crate::mem::MutPtr<u8> = env.mem.alloc(len).cast();
-    for (i, &b) in bytes.iter().enumerate() {
-        env.mem.write(buf + i as u32, b);
-    }
-    env.mem.write(buf + bytes.len() as u32, 0);
-    buf.cast_const()
+    let string = env.mem.alloc_and_write_cstr(name.as_bytes()).cast_const();
+    env.objc.class_name_strings.insert(name, string);
+    string
 }
 
 /// `Class objc_lookUpClass(const char *name)` — like `objc_getClass`
@@ -2972,6 +3097,7 @@ pub fn objc_disposeClassPair(env: &mut crate::Environment, class: Class) {
     }
     for object in [class, metaclass] {
         env.objc.initialized_classes.remove(&object);
+        env.objc.cxx_constructors.remove(&object);
         let metadata = std::mem::take(
             &mut env
                 .objc
@@ -3976,5 +4102,15 @@ mod class_registration_tests {
         assert_eq!(mem.read(buffer + 2), nil);
         assert!(copy_list_to_guest::<_, true>(&mut mem, &classes[..0], out_count).is_null());
         assert_eq!(mem.read(out_count), 0);
+    }
+
+    #[test]
+    fn classes_of_games_that_use_openfeint_are_kept() {
+        assert!(is_third_party_sdk_class("OpenFeint"));
+        assert!(is_third_party_sdk_class("OpenFeintGameCenter"));
+        // In Fruit Ninja, it passes the scores on.
+        assert!(!is_third_party_sdk_class("OpenFeintLeaderboardDelegate"));
+        assert!(!is_third_party_sdk_class("OFHighScoreService"));
+        assert!(is_third_party_sdk_class("FlurryAPI"));
     }
 }

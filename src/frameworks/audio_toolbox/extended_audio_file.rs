@@ -12,7 +12,7 @@
 use super::audio_file::{
     kAudioFileBadPropertySizeError, kAudioFilePropertyDataFormat, kAudioFileReadPermission,
     property_size, AudioFileClose, AudioFileGetProperty, AudioFileHostObject, AudioFileID,
-    AudioFileOpenURL, AudioFileReadBytes,
+    open_url_for_host, AudioFileReadBytes,
 };
 use super::audio_queue::is_supported_audio_format;
 use super::audio_unit::AudioBufferList;
@@ -73,7 +73,7 @@ fn ExtAudioFileOpenURL(
 
     let audio_file_ptr: MutPtr<AudioFileID> = env.mem.alloc(guest_size_of::<AudioFileID>()).cast();
     // Используем Audio File Services под капотом
-    let res = AudioFileOpenURL(env, in_url, kAudioFileReadPermission, 0, audio_file_ptr);
+    let res = open_url_for_host(env, in_url, kAudioFileReadPermission, 0, audio_file_ptr);
     let guest_audio_file = env.mem.read(audio_file_ptr);
     env.mem.free(audio_file_ptr.cast());
     if res != 0 {

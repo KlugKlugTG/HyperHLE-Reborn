@@ -274,7 +274,7 @@ fn swift_once(
 
 // MARK: - Queue creation / retrieval
 
-fn dispatch_get_main_queue(env: &mut Environment) -> dispatch_queue_t {
+pub(crate) fn dispatch_get_main_queue(env: &mut Environment) -> dispatch_queue_t {
     MutVoidPtr::from_bits(main_queue(env))
 }
 
@@ -297,7 +297,7 @@ fn dispatch_get_global_queue(
     MutVoidPtr::from_bits(global_queue(env, identifier))
 }
 
-fn dispatch_queue_create(
+pub(crate) fn dispatch_queue_create(
     env: &mut Environment,
     label: ConstVoidPtr, // const char*
     attr: i32,           // DISPATCH_QUEUE_SERIAL / DISPATCH_QUEUE_CONCURRENT
@@ -379,7 +379,7 @@ fn dispatch_queue_get_label(env: &mut Environment, queue: dispatch_queue_t) -> C
     empty.cast_void()
 }
 
-fn dispatch_get_current_queue(env: &mut Environment) -> dispatch_queue_t {
+pub(crate) fn dispatch_get_current_queue(env: &mut Environment) -> dispatch_queue_t {
     let current = current_queue(env);
     MutVoidPtr::from_bits(current)
 }
@@ -422,7 +422,7 @@ fn dispatch_retain(env: &mut Environment, obj: MutVoidPtr) {
     dispatch_source::retain_source(env, obj);
 }
 
-fn dispatch_release(env: &mut Environment, obj: MutVoidPtr) {
+pub(crate) fn dispatch_release(env: &mut Environment, obj: MutVoidPtr) {
     if get_state(env).main_queue_handle == Some(obj.to_bits()) {
         return;
     }
@@ -531,7 +531,7 @@ fn dispatch_main_sync(env: &mut Environment, work: MainQueueWork) {
     host_destroy_semaphore(env, completion);
 }
 
-fn dispatch_async(env: &mut Environment, queue: dispatch_queue_t, block: dispatch_block_t) {
+pub(crate) fn dispatch_async(env: &mut Environment, queue: dispatch_queue_t, block: dispatch_block_t) {
     if block.is_null() {
         return;
     }
@@ -548,7 +548,7 @@ fn dispatch_async(env: &mut Environment, queue: dispatch_queue_t, block: dispatc
     );
 }
 
-fn dispatch_sync(env: &mut Environment, queue: dispatch_queue_t, block: dispatch_block_t) {
+pub(crate) fn dispatch_sync(env: &mut Environment, queue: dispatch_queue_t, block: dispatch_block_t) {
     if block.is_null() {
         return;
     }

@@ -10,10 +10,12 @@ use super::{UIControlState, UIControlStateNormal};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
+use crate::frameworks::uikit::legacy::{self, Symbol};
 use crate::frameworks::uikit::ui_font::{
     UITextAlignmentCenter, UITextAlignmentLeft, UITextAlignmentRight,
 };
 use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
+use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
 use crate::objc::{
     autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
     release, retain, ClassExports, HostObject, NSZonePtr,
@@ -51,6 +53,8 @@ struct UIButtonContentHostObject {
     title: id,
     /// `UIColor*`
     title_color: id,
+    /// `UIColor*`
+    shadow_color: id,
     /// `UIImage*`
     image: id,
     /// `UIImage*`
@@ -71,6 +75,8 @@ pub struct UIButtonHostObject {
     titles_for_states: HashMap<UIControlState, id>,
     /// Values are `UIColor*`
     title_colors_for_states: HashMap<UIControlState, id>,
+    /// Values are `UIColor*`
+    title_shadow_colors_for_states: HashMap<UIControlState, id>,
     /// Values are `UIImage*`
     images_for_states: HashMap<UIControlState, id>,
     /// Values are `UIImage*`
@@ -98,6 +104,7 @@ impl Default for UIButtonHostObject {
             background_image_view: nil,
             titles_for_states: HashMap::new(),
             title_colors_for_states: HashMap::new(),
+            title_shadow_colors_for_states: HashMap::new(),
             images_for_states: HashMap::new(),
             background_images_for_states: HashMap::new(),
             content_horizontal_alignment: UIControlContentHorizontalAlignmentCenter,
@@ -122,6 +129,8 @@ fn update(env: &mut Environment, this: id) {
     () = msg![env; title_label setText:title];
     let title_color: id = msg![env; this currentTitleColor];
     () = msg![env; title_label setTextColor:title_color];
+    let shadow_color: id = msg![env; this currentTitleShadowColor];
+    () = msg![env; title_label setShadowColor:shadow_color];
     let image_view: id = msg![env; this imageView];
     let image: id = msg![env; this currentImage];
 
@@ -131,14 +140,53 @@ fn update(env: &mut Environment, this: id) {
 
     () = msg![env; background_image_view setImage:background_image];
 
-    // Hide the title label when the button has a foreground image, since the
-    // image already contains any necessary text (e.g. baked-in button labels).
-    // Without proper side-by-side layout the title would overlap the image.
-    let hide_title = image != nil;
-    () = msg![env; title_label setHidden:hide_title];
-
-    // The image view's frame depends on the current image's size.
+    // The frames depend on the sizes of the image and the title.
     () = msg![env; this layoutSubviews];
+}
+
+/// The value for `state`, or else the one for the normal state.
+fn value_for_state(values: &HashMap<UIControlState, id>, state: UIControlState) -> id {
+    [state, UIControlStateNormal]
+        .into_iter()
+        .filter_map(|state| values.get(&state).copied())
+        .find(|&value| value != nil)
+        .unwrap_or(nil)
+}
+
+/// The sizes of the current image and title in a content rectangle of `size`.
+/// The title gets the space that the image leaves.
+fn content_sizes(env: &mut Environment, button: id, size: CGSize) -> (CGSize, CGSize) {
+    let zero = CGSize {
+        width: 0.0,
+        height: 0.0,
+    };
+    let image: id = msg![env; button currentImage];
+    let image_size = if image == nil {
+        zero
+    } else {
+        let image_size: CGSize = msg![env; image size];
+        CGSize {
+            width: image_size.width.min(size.width),
+            height: image_size.height.min(size.height),
+        }
+    };
+    let title: id = msg![env; button currentTitle];
+    let length: NSUInteger = msg![env; title length];
+    let title_size = if length == 0 {
+        zero
+    } else {
+        let available = CGSize {
+            width: size.width - image_size.width,
+            height: size.height,
+        };
+        let label = env.objc.borrow::<UIButtonHostObject>(button).title_label;
+        let title_size: CGSize = msg![env; label sizeThatFits:available];
+        CGSize {
+            width: title_size.width.ceil().min(available.width),
+            height: title_size.height.ceil().min(available.height),
+        }
+    };
+    (image_size, title_size)
 }
 
 fn inset_rect(rect: CGRect, insets: UIEdgeInsets) -> CGRect {
@@ -170,7 +218,7 @@ fn align_in_rect(
             let x = match horizontal {
                 UIControlContentHorizontalAlignmentLeft => area.origin.x,
                 UIControlContentHorizontalAlignmentRight => area.origin.x + area.size.width - width,
-                _ => area.origin.x + (area.size.width - width) / 2.0,
+                _ => area.origin.x + ((area.size.width - width) / 2.0).floor(),
             };
             (x, width)
         }
@@ -184,7 +232,7 @@ fn align_in_rect(
                 UIControlContentVerticalAlignmentBottom => {
                     area.origin.y + area.size.height - height
                 }
-                _ => area.origin.y + (area.size.height - height) / 2.0,
+                _ => area.origin.y + ((area.size.height - height) / 2.0).floor(),
             };
             (y, height)
         }
@@ -202,6 +250,9 @@ fn init_common(env: &mut Environment, this: id) -> id {
     let title_label: id = msg_class![env; UILabel new];
     () = msg![env; title_label setBackgroundColor:bg_color];
     () = msg![env; title_label setTextAlignment:UITextAlignmentCenter];
+    // Unlike for other labels
+    let no_offset = CGSize { width: 0.0, height: 0.0 };
+    () = msg![env; title_label setShadowOffset:no_offset];
 
     let text_color: id = msg_class![env; UIColor whiteColor];
     let image_view: id = msg_class![env; UIImageView new];
@@ -227,6 +278,18 @@ fn init_common(env: &mut Environment, this: id) -> id {
     this
 }
 
+/// Gives a system button its picture, and the size of it, so that it can
+/// receive taps.
+fn set_symbol(env: &mut Environment, button: id, symbol: Symbol) {
+    let image = legacy::symbol(env, symbol);
+    let bounds = CGRect {
+        origin: CGPoint { x: 0.0, y: 0.0 },
+        size: msg![env; image size],
+    };
+    () = msg![env; button setBounds:bounds];
+    () = msg![env; button setImage:image forState:UIControlStateNormal];
+}
+
 fn set_type(env: &mut Environment, button: id, type_: UIButtonType) {
     match type_ {
         UIButtonTypeCustom => (),
@@ -240,31 +303,15 @@ fn set_type(env: &mut Environment, button: id, type_: UIButtonType) {
         }
         UIButtonTypeDetailDisclosure | UIButtonTypeInfoLight | UIButtonTypeInfoDark => {
             // System "info" buttons (types 2, 3, 4).
-            // Set the canonical iOS size (18×19) so the button exists on
-            // screen and can receive taps.
-            let bounds = CGRect {
-                origin: CGPoint { x: 0.0, y: 0.0 },
-                size: CGSize {
-                    width: 18.0,
-                    height: 19.0,
-                },
+            let symbol = match type_ {
+                UIButtonTypeDetailDisclosure => Symbol::Disclosure,
+                _ => Symbol::Info { dark: type_ == UIButtonTypeInfoDark },
             };
-            () = msg![env; button setBounds:bounds];
-            let title = get_static_str(env, "i");
-            () = msg![env; button setTitle:title forState:UIControlStateNormal];
+            set_symbol(env, button, symbol);
         }
         UIButtonTypeContactAdd => {
-            // System "+" button (type 5). Canonical iOS size is 29×29.
-            let bounds = CGRect {
-                origin: CGPoint { x: 0.0, y: 0.0 },
-                size: CGSize {
-                    width: 29.0,
-                    height: 29.0,
-                },
-            };
-            () = msg![env; button setBounds:bounds];
-            let title = get_static_str(env, "+");
-            () = msg![env; button setTitle:title forState:UIControlStateNormal];
+            // System "+" button (type 5).
+            set_symbol(env, button, Symbol::Add);
         }
         _ => {
             log!(
@@ -350,6 +397,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             if title_color != nil {
                 () = msg![env; this setTitleColor:title_color forState:state];
             }
+            let shadow_color: id = msg![env; button_content shadowColor];
+            if shadow_color != nil {
+                () = msg![env; this setTitleShadowColor:shadow_color forState:state];
+            }
             let image: id = msg![env; button_content image];
             if image != nil {
                 log_dbg!("UIButton initWithCoder: setting image {:?} for state {}", image, state);
@@ -361,6 +412,22 @@ pub const CLASSES: ClassExports = objc_classes! {
                 () = msg![env; this setBackgroundImage:bg_image forState:state];
             }
         }
+    }
+
+    let key = get_static_str(env, "UIFont");
+    let font: id = msg![env; coder decodeObjectForKey:key];
+    if font != nil {
+        () = msg![env; this setFont:font];
+    }
+    let key = get_static_str(env, "UILineBreakMode");
+    if msg![env; coder containsValueForKey:key] {
+        let mode: NSInteger = msg![env; coder decodeIntegerForKey:key];
+        () = msg![env; this setLineBreakMode:mode];
+    }
+    let key = get_static_str(env, "UITitleShadowOffset");
+    if msg![env; coder containsValueForKey:key] {
+        let offset: CGSize = msg![env; coder decodeCGSizeForKey:key];
+        () = msg![env; this setTitleShadowOffset:offset];
     }
 
     // Interface Builder's Control > Alignment and Edge settings. The insets
@@ -391,6 +458,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; this setImageEdgeInsets:insets];
     }
 
+    set_archived_properties(env, this, coder, &[
+        ("UIAdjustsImageWhenHighlighted", "setAdjustsImageWhenHighlighted:", Archived::Bool),
+        ("UIAdjustsImageWhenDisabled", "setAdjustsImageWhenDisabled:", Archived::Bool),
+        ("UIShowsTouchWhenHighlighted", "setShowsTouchWhenHighlighted:", Archived::Bool),
+        (
+            "UIReversesTitleShadowWhenHighlighted",
+            "setReversesTitleShadowWhenHighlighted:",
+            Archived::Bool,
+        ),
+    ]);
+
     () = msg![env; this layoutSubviews];
     update(env, this);
     this
@@ -404,6 +482,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, host.tint_color);
     for (_, v) in host.titles_for_states            { release(env, v); }
     for (_, v) in host.title_colors_for_states      { release(env, v); }
+    for (_, v) in host.title_shadow_colors_for_states { release(env, v); }
     for (_, v) in host.images_for_states            { release(env, v); }
     for (_, v) in host.background_images_for_states { release(env, v); }
     msg_super![env; this dealloc]
@@ -506,25 +585,34 @@ pub const CLASSES: ClassExports = objc_classes! {
     () = msg![env; this setFrame:frame];
 }
 
+// The title is to the right of the image, and both are aligned as one group.
+// Each one's edge insets change only its own rectangle.
+// Chameleon's UIButton.m works the same way.
+// https://developer.apple.com/documentation/uikit/uibutton/1624033-titlerectforcontentrect
 - (CGRect)titleRectForContentRect:(CGRect)content_rect {
-    content_rect
+    let (image_size, title_size) = content_sizes(env, this, content_rect.size);
+    let host = env.objc.borrow::<UIButtonHostObject>(this);
+    let mut insets = host.title_edge_insets;
+    insets.left += image_size.width;
+    align_in_rect(
+        inset_rect(content_rect, insets),
+        title_size,
+        host.content_horizontal_alignment,
+        host.content_vertical_alignment,
+    )
 }
 
 - (CGRect)imageRectForContentRect:(CGRect)content_rect {
-    let image: id = msg![env; this currentImage];
+    let (image_size, title_size) = content_sizes(env, this, content_rect.size);
     let host = env.objc.borrow::<UIButtonHostObject>(this);
-    let (horizontal, vertical, insets) = (
+    let mut insets = host.image_edge_insets;
+    insets.right += title_size.width;
+    align_in_rect(
+        inset_rect(content_rect, insets),
+        image_size,
         host.content_horizontal_alignment,
         host.content_vertical_alignment,
-        host.image_edge_insets,
-    );
-    let area = inset_rect(content_rect, insets);
-    let size: CGSize = if image != nil {
-        msg![env; image size]
-    } else {
-        CGSize { width: 0.0, height: 0.0 }
-    };
-    align_in_rect(area, size, horizontal, vertical)
+    )
 }
 
 - (CGRect)contentRectForBounds:(CGRect)bounds {
@@ -561,6 +649,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Font
 
+- (id)font {
+    let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
+    msg![env; label font]
+}
 - (())setFont:(id)font {
     let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
     () = msg![env; label setFont:font];
@@ -694,9 +786,24 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow_mut::<UIButtonHostObject>(this).tint_color = color;
 }
 
-- (())setTitleShadowOffset:(CGSize)_offset {
-    // Per Apple docs this is a deprecated visual property (UIButton.titleShadowOffset).
-    // We accept and ignore it since touchHLE does not render title shadows.
+// MARK: - Deprecated title properties, which forward to the label
+// https://developer.apple.com/documentation/uikit/uibutton/1624026-titleshadowoffset
+
+- (CGSize)titleShadowOffset {
+    let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
+    msg![env; label shadowOffset]
+}
+- (())setTitleShadowOffset:(CGSize)offset {
+    let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
+    msg![env; label setShadowOffset:offset]
+}
+- (NSInteger)lineBreakMode {
+    let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
+    msg![env; label lineBreakMode]
+}
+- (())setLineBreakMode:(NSInteger)mode {
+    let label = env.objc.borrow::<UIButtonHostObject>(this).title_label;
+    msg![env; label setLineBreakMode:mode]
 }
 
 // MARK: - Titles
@@ -707,9 +814,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (id)titleForState:(UIControlState)state {
     let host = env.objc.borrow::<UIButtonHostObject>(this);
-    host.titles_for_states.get(&state)
-        .or_else(|| host.titles_for_states.get(&UIControlStateNormal))
-        .copied().unwrap_or(nil)
+    value_for_state(&host.titles_for_states, state)
 }
 - (())setTitle:(id)title forState:(UIControlState)state {
     retain(env, title);
@@ -733,9 +838,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (id)titleColorForState:(UIControlState)state {
     let host = env.objc.borrow::<UIButtonHostObject>(this);
-    host.title_colors_for_states.get(&state)
-        .or_else(|| host.title_colors_for_states.get(&UIControlStateNormal))
-        .copied().unwrap_or(nil)
+    value_for_state(&host.title_colors_for_states, state)
 }
 - (())setTitleColor:(id)color forState:(UIControlState)state {
     retain(env, color);
@@ -745,9 +848,21 @@ pub const CLASSES: ClassExports = objc_classes! {
     update(env, this);
 }
 
-- (id)currentTitleShadowColor { nil }
-- (())setTitleShadowColor:(id)_color forState:(UIControlState)_state {}
-- (id)titleShadowColorForState:(UIControlState)_state { nil }
+- (id)currentTitleShadowColor {
+    let state: UIControlState = msg![env; this state];
+    msg![env; this titleShadowColorForState:state]
+}
+- (id)titleShadowColorForState:(UIControlState)state {
+    let host = env.objc.borrow::<UIButtonHostObject>(this);
+    value_for_state(&host.title_shadow_colors_for_states, state)
+}
+- (())setTitleShadowColor:(id)color forState:(UIControlState)state {
+    retain(env, color);
+    let old = env.objc.borrow_mut::<UIButtonHostObject>(this)
+        .title_shadow_colors_for_states.insert(state, color);
+    release(env, old.unwrap_or(nil));
+    update(env, this);
+}
 
 // MARK: - Images
 
@@ -757,9 +872,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (id)imageForState:(UIControlState)state {
     let host = env.objc.borrow::<UIButtonHostObject>(this);
-    host.images_for_states.get(&state)
-        .or_else(|| host.images_for_states.get(&UIControlStateNormal))
-        .copied().unwrap_or(nil)
+    value_for_state(&host.images_for_states, state)
 }
 - (())setImage:(id)image forState:(UIControlState)state {
     retain(env, image);
@@ -775,9 +888,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 - (id)backgroundImageForState:(UIControlState)state {
     let host = env.objc.borrow::<UIButtonHostObject>(this);
-    host.background_images_for_states.get(&state)
-        .or_else(|| host.background_images_for_states.get(&UIControlStateNormal))
-        .copied().unwrap_or(nil)
+    value_for_state(&host.background_images_for_states, state)
 }
 - (())setBackgroundImage:(id)image forState:(UIControlState)state {
     retain(env, image);
@@ -848,6 +959,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     let title_color_key = get_static_str(env, "UITitleColor");
     let title_color: id = msg![env; coder decodeObjectForKey:title_color_key];
 
+    let shadow_color_key = get_static_str(env, "UIShadowColor");
+    let shadow_color: id = msg![env; coder decodeObjectForKey:shadow_color_key];
+
     let image_key = get_static_str(env, "UIImage");
     let image: id = msg![env; coder decodeObjectForKey:image_key];
     log_dbg!("UIButtonContent initWithCoder: UIImage -> {:?}", image);
@@ -858,11 +972,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     retain(env, title);
     retain(env, title_color);
+    retain(env, shadow_color);
     retain(env, image);
     retain(env, background_image);
     let host_obj = env.objc.borrow_mut::<UIButtonContentHostObject>(this);
     host_obj.title = title;
     host_obj.title_color = title_color;
+    host_obj.shadow_color = shadow_color;
     host_obj.image = image;
     host_obj.background_image = background_image;
     this
@@ -872,7 +988,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)titleColor  { env.objc.borrow::<UIButtonContentHostObject>(this).title_color }
 - (id)image       { env.objc.borrow::<UIButtonContentHostObject>(this).image }
 - (id)backgroundImage { env.objc.borrow::<UIButtonContentHostObject>(this).background_image }
-- (id)shadowColor { nil }
+- (id)shadowColor { env.objc.borrow::<UIButtonContentHostObject>(this).shadow_color }
 
 - (id)description {
     let title = env.objc.borrow::<UIButtonContentHostObject>(this).title;
@@ -883,8 +999,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let &UIButtonContentHostObject { title, title_color, image, background_image } = env.objc.borrow(this);
+    let &UIButtonContentHostObject { title, title_color, shadow_color, image, background_image } = env.objc.borrow(this);
     release(env, title);
+    release(env, shadow_color);
     release(env, title_color);
     release(env, image);
     release(env, background_image);

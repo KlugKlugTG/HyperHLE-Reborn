@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "game": "com.yourcompany.TestApp",
+  "name": "TestApp",
+  "services": {
+    "game_center": {
+      "achievements": [
+        {
+          "id": "org.touchhle.testapp.first",
+          "title": "First Steps",
+          "locked_text": "Report your first achievement.",
+          "unlocked_text": "You reported your first achievement.",
+          "points": 10,
+          "localized": {
+            "de": {
+              "title": "Erste Schritte",
+              "locked_text": "Melde deinen ersten Erfolg.",
+              "unlocked_text": "Du hast deinen ersten Erfolg gemeldet."
+            }
+          },
+          "provenance": {
+            "status": "verified",
+            "source": "tests/TestApp_source in the HyperHLE repository"
+          }
+        },
+        {
+          "id": "org.touchhle.testapp.secret",
+          "title": "Well Hidden",
+          "locked_text": "This is a secret.",
+          "unlocked_text": "You found the secret.",
+          "points": 25,
+          "hidden": true,
+          "provenance": {
+            "status": "verified",
+            "source": "tests/TestApp_source in the HyperHLE repository"
+          }
+        }
+      ],
+      "leaderboards": [
+        {
+          "id": "org.touchhle.testapp.score",
+          "title": "High Score",
+          "provenance": {
+            "status": "verified",
+            "source": "tests/TestApp_source in the HyperHLE repository"
+          }
+        }
+      ]
+    }
+  }
+}

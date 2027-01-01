@@ -469,6 +469,7 @@ CFTimeInterval CACurrentMediaTime();
 @end
 @interface CALayer : NSObject
 - (CGFloat)contentsScale;
+- (void)setContentsScale:(CGFloat)scale;
 - (void)setContents:(id)contents;
 - (void)addSublayer:(CALayer *)layer;
 - (void)display;

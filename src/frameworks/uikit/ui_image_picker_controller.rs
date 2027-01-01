@@ -11,7 +11,8 @@ use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::foundation::ns_string::{self, get_static_str, to_rust_string};
 use crate::frameworks::foundation::NSInteger;
 use crate::objc::{
-    id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
+    retain, ClassExports, NSZonePtr,
 };
 use crate::Environment;
 
@@ -47,6 +48,7 @@ const UIImagePickerControllerCameraFlashModeOn: NSInteger = 1;
 
 #[derive(Default)]
 struct UIImagePickerControllerHostObject {
+    superclass: super::ui_view_controller::UIViewControllerHostObject,
     delegate: id,
     source_type: UIImagePickerControllerSourceType,
     media_types: id, // NSArray* of NSString*
@@ -58,7 +60,7 @@ struct UIImagePickerControllerHostObject {
     shows_camera_controls: bool,
     camera_overlay_view: id,
 }
-impl HostObject for UIImagePickerControllerHostObject {}
+impl_HostObject_with_superclass!(UIImagePickerControllerHostObject);
 
 pub const CLASSES: ClassExports = objc_classes! {
 
@@ -68,6 +70,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(UIImagePickerControllerHostObject {
+        superclass: Default::default(),
         delegate: nil,
         source_type: UIImagePickerControllerSourceTypePhotoLibrary,
         media_types: nil,
@@ -155,7 +158,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, media_types);
     release(env, camera_overlay_view);
 
-    env.objc.dealloc_object(this, &mut env.mem)
+    msg_super![env; this dealloc]
 }
 
 - (UIImagePickerControllerSourceType)sourceType {

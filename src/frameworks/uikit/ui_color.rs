@@ -177,6 +177,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Additional standard colors (iOS 7+)
 
 + (id)groupTableViewBackgroundColor {
+    if super::legacy::enabled(env) {
+        return super::legacy::stripes(env);
+    }
     get_standard_color(env, _cmd, 0.937, 0.937, 0.957, 1.0)
 }
 + (id)viewFlipsideBackgroundColor {
@@ -451,6 +454,13 @@ pub const CLASSES: ClassExports = objc_classes! {
                 let name: id = msg![env; coder decodeObjectForKey:key];
                 if name != nil {
                     let name = crate::frameworks::foundation::ns_string::to_rust_string(env, name);
+                    if name == "groupTableViewBackgroundColor"
+                        && super::legacy::enabled(env)
+                    {
+                        release(env, this);
+                        let color = super::legacy::stripes(env);
+                        return retain(env, color);
+                    }
                     let (r, g, b, alpha) = system_color_rgba(&name, 1.0);
                     return msg![env; this initWithRed:r green:g blue:b alpha:alpha];
                 }

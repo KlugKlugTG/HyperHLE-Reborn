@@ -31,76 +31,19 @@
 //! - MultimediaWiki's [Apple QuickTime IMA ADPCM](https://wiki.multimedia.cx/index.php?title=Apple_QuickTime_IMA_ADPCM)
 //! - ITU-T Recommendation G.711 (µ-law and A-law expansion tables)
 
+use super::caf_decoder::{alaw_to_linear, ulaw_to_linear};
 use super::ima4::decode_ima4;
 use super::symphonia_formats::SymphoniaDecodedToPcm;
 
 /// Decode an AIFF/AIFC ("FORM" + "AIFC"/"AIFF") file to 16-bit little-endian
 /// interleaved PCM. Returns `Err` for anything this module doesn't handle, so
 /// the caller can fall back.
-#[allow(
-    clippy::chunks_exact_to_as_chunks, // byte-slice iteration reads better here
-    clippy::needless_range_loop, // the exponent table generator indexes two arrays
-)]
+#[allow(clippy::chunks_exact_to_as_chunks)] // byte-slice iteration reads better
 pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'static str> {
     if std::env::var_os("TOUCHHLE_DISABLE_AIFC_DECODER").is_some() {
         return Err("TOUCHHLE_DISABLE_AIFC_DECODER is set");
     }
-    if !super::is_aiff_aifc(bytes) {
-        return Err("not an AIFF/AIFC file");
-    }
-
-    let mut comm: Option<CommChunk> = None;
-    let mut ssnd: Option<&[u8]> = None;
-    let mut pos = 12usize;
-    while bytes.len() - pos >= 8 {
-        let id = &bytes[pos..pos + 4];
-        let size = u32::from_be_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
-        let body_start = pos + 8;
-        let body_end = body_start.saturating_add(size).min(bytes.len());
-        let body = &bytes[body_start..body_end];
-        match id {
-            b"COMM" => {
-                comm = Some(parse_comm(body)?);
-            }
-            b"SSND" => {
-                let (offset, block_size) = {
-                    if body.len() < 8 {
-                        return Err("SSND chunk too small");
-                    }
-                    (
-                        u32::from_be_bytes(body[0..4].try_into().unwrap()) as usize,
-                        u32::from_be_bytes(body[4..8].try_into().unwrap()) as usize,
-                    )
-                };
-                // The sound data starts after the offset into it. A non-zero
-                // block size means the data is padded to a block boundary,
-                // which only matters for interleaved access — the payload we
-                // hand back is flat, so both are consumed the same way.
-                let data_start = 8 + offset;
-                if data_start > body.len() {
-                    return Err("SSND offset past end of chunk");
-                }
-                let data = if block_size == 0 {
-                    &body[data_start..]
-                } else {
-                    // Trim trailing block padding: total size rounded up to
-                    // block_size frames would exceed the chunk, so just take
-                    // what's actually there frame by frame later. Apple says
-                    // block-aligned readers must skip `block_size`-sized
-                    // blocks; we decode the raw payload instead.
-                    &body[data_start..]
-                };
-                ssnd = Some(data);
-            }
-            // INST, MARK, MIDI, AESD, APPL, FVER, … — ignorable.
-            _ => {}
-        }
-        // IFF chunks are two-byte aligned.
-        pos = body_start + size + (size & 1);
-    }
-
-    let comm = comm.ok_or("AIFC file had no COMM chunk")?;
-    let data = ssnd.ok_or("AIFC file had no SSND chunk")?;
+    let (comm, data) = parse_aifc(bytes)?;
     let channels = comm.channels.max(1) as usize;
     if channels == 0 || comm.frames == 0 {
         return Err("AIFC file has no audio frames");
@@ -111,12 +54,18 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
         // channel, each holding 64 frames. `frames_per_packet` is implied:
         // 64 per packet group.
         b"ima4" | b"IMA4" => {
-            let packets = comm.frames.div_ceil(64) as usize;
             let packet_len = 34 * channels;
-            if data.len() < packets * packet_len {
-                return Err("SSND payload is truncated for IMA4");
+            let packets = data.len() / packet_len;
+            if channels > 2 || packets == 0 {
+                return Err("unsupported IMA4 payload");
             }
-            let mut out = Vec::with_capacity(comm.frames as usize * channels * 2);
+            // Apple's encoders count packets here, others sample frames.
+            // https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/aiffdec.c
+            let frames = match comm.frames as usize {
+                frames if frames > packets => frames.min(packets * 64),
+                packets => packets * 64,
+            };
+            let mut out = Vec::with_capacity(packets * 64 * channels * 2);
             for packet in 0..packets {
                 // One channel state per channel, but each channel's packets
                 // are stored contiguously per frame group.
@@ -133,12 +82,13 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
                     }
                 }
             }
+            out.truncate(frames * channels * 2);
             out
         }
         comp => {
             let target = match comp {
                 b"NONE" | b"none" | b"twos" | b"TWOS" => match comm.sample_size {
-                    8 => return Err("8-bit AIFF must be raw (unsigned)"),
+                    1..=8 => PcmTarget::Bits8Signed,
                     16 => PcmTarget::Bits16BigEndianSigned,
                     24 => PcmTarget::Bits24BigEndianSigned,
                     32 => PcmTarget::Bits32BigEndianSigned,
@@ -183,6 +133,11 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
                 PcmTarget::Bits16LittleEndianSigned => {
                     out.extend_from_slice(payload);
                 }
+                PcmTarget::Bits8Signed => {
+                    for &sample in payload {
+                        out.extend_from_slice(&[0, sample]);
+                    }
+                }
                 PcmTarget::Bits8Unsigned => {
                     for &sample in payload {
                         out.extend_from_slice(&(((sample as i16) - 128) << 8).to_le_bytes());
@@ -190,8 +145,7 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
                 }
                 PcmTarget::Bits24BigEndianSigned => {
                     for sample in payload.chunks_exact(3) {
-                        let v = i32::from_be_bytes([0, sample[0], sample[1], sample[2]]);
-                        out.extend_from_slice(&((v >> 16) as i16).to_le_bytes());
+                        out.extend_from_slice(&[sample[1], sample[0]]);
                     }
                 }
                 PcmTarget::Bits32BigEndianSigned => {
@@ -215,8 +169,8 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
                 PcmTarget::Companded(kind) => {
                     for &sample in payload {
                         let v = match kind {
-                            Companding::ULaw => ulaw_to_i16(sample),
-                            Companding::ALaw => alaw_to_i16(sample),
+                            Companding::ULaw => ulaw_to_linear(sample),
+                            Companding::ALaw => alaw_to_linear(sample),
                         };
                         out.extend_from_slice(&v.to_le_bytes());
                     }
@@ -234,6 +188,76 @@ pub fn decode_aifc_to_pcm(bytes: &[u8]) -> Result<SymphoniaDecodedToPcm, &'stati
         sample_rate: comm.sample_rate,
         channels: u32::from(comm.channels),
     })
+}
+
+/// The IMA4 packets of an AIFC file, still compressed.
+pub fn ima4_packets(bytes: &[u8]) -> Option<super::Ima4Packets> {
+    let (comm, data) = parse_aifc(bytes).ok()?;
+    if !comm.compression.eq_ignore_ascii_case(b"ima4") {
+        return None;
+    }
+    super::Ima4Packets::new(comm.sample_rate.into(), comm.channels.into(), data)
+}
+
+fn parse_aifc(bytes: &[u8]) -> Result<(CommChunk, &[u8]), &'static str> {
+    if !super::is_aiff_aifc(bytes) {
+        return Err("not an AIFF/AIFC file");
+    }
+
+    let mut comm: Option<CommChunk> = None;
+    let mut ssnd: Option<&[u8]> = None;
+    let mut pos = 12usize;
+    // The padding byte of the last chunk may be missing.
+    while pos.saturating_add(8) <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_be_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        let body_start = pos + 8;
+        let body_end = body_start.saturating_add(size).min(bytes.len());
+        let body = &bytes[body_start..body_end];
+        match id {
+            b"COMM" => {
+                comm = Some(parse_comm(body)?);
+            }
+            b"SSND" => {
+                let (offset, block_size) = {
+                    if body.len() < 8 {
+                        return Err("SSND chunk too small");
+                    }
+                    (
+                        u32::from_be_bytes(body[0..4].try_into().unwrap()) as usize,
+                        u32::from_be_bytes(body[4..8].try_into().unwrap()) as usize,
+                    )
+                };
+                // The sound data starts after the offset into it. A non-zero
+                // block size means the data is padded to a block boundary,
+                // which only matters for interleaved access — the payload we
+                // hand back is flat, so both are consumed the same way.
+                let data_start = 8 + offset;
+                if data_start > body.len() {
+                    return Err("SSND offset past end of chunk");
+                }
+                let data = if block_size == 0 {
+                    &body[data_start..]
+                } else {
+                    // Trim trailing block padding: total size rounded up to
+                    // block_size frames would exceed the chunk, so just take
+                    // what's actually there frame by frame later. Apple says
+                    // block-aligned readers must skip `block_size`-sized
+                    // blocks; we decode the raw payload instead.
+                    &body[data_start..]
+                };
+                ssnd = Some(data);
+            }
+            // INST, MARK, MIDI, AESD, APPL, FVER, … — ignorable.
+            _ => {}
+        }
+        // IFF chunks are two-byte aligned.
+        pos = body_start.saturating_add(size).saturating_add(size & 1);
+    }
+
+    let comm = comm.ok_or("AIFC file had no COMM chunk")?;
+    let data = ssnd.ok_or("AIFC file had no SSND chunk")?;
+    Ok((comm, data))
 }
 
 /// The `COMM` (Common) chunk: channels, frames, sample size, 80-bit extended
@@ -303,7 +327,7 @@ fn extended_to_u32(bytes: &[u8]) -> u32 {
     // value = mantissa * 2^(exponent - 16383 - 63). The sample rates we care
     // about are all integers well below 2^31, so a single right shift of the
     // mantissa (with rounding) reconstitutes them exactly.
-    let shift = 16_383i32 - 63i32;
+    let shift = 16_383i32 + 63i32;
     let exp = i32::from(exponent) - shift; // unbiased exponent of the mantissa
     if exp >= 64 {
         return u32::MAX;
@@ -325,6 +349,7 @@ fn extended_to_u32(bytes: &[u8]) -> u32 {
 enum PcmTarget {
     Bits16BigEndianSigned,
     Bits16LittleEndianSigned,
+    Bits8Signed,
     Bits8Unsigned,
     Bits24BigEndianSigned,
     Bits32BigEndianSigned,
@@ -341,7 +366,7 @@ enum Companding {
 fn sample_bytes(target: &PcmTarget) -> usize {
     match target {
         PcmTarget::Bits16BigEndianSigned | PcmTarget::Bits16LittleEndianSigned => 2,
-        PcmTarget::Bits8Unsigned => 1,
+        PcmTarget::Bits8Signed | PcmTarget::Bits8Unsigned => 1,
         PcmTarget::Bits24BigEndianSigned => 3,
         PcmTarget::Bits32BigEndianSigned | PcmTarget::Bits32BigEndianFloat => 4,
         PcmTarget::Bits64BigEndianFloat => 8,
@@ -353,71 +378,60 @@ fn f32_to_i16(v: f32) -> i16 {
     (v.clamp(-1.0, 1.0) * 32767.0) as i16
 }
 
-/// ITU-T G.711 µ-law expansion, matching the tables Symphonia's own WAV
-/// companded decoder uses (`symphonia-codec-pcm`'s `mulaw` table).
-fn ulaw_to_i16(byte: u8) -> i16 {
-    ULAW_TABLE[byte as usize]
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// ITU-T G.711 A-law expansion (the `alaw` table in `symphonia-codec-pcm`).
-fn alaw_to_i16(byte: u8) -> i16 {
-    ALAW_TABLE[byte as usize]
-}
-
-// G.711 expansion tables. Generated from the standard algorithms (see
-// https://github.com/ffmpeg/ffmpeg/blob/master/libavcodec/utils.c's
-// `libavcodec/pcm.c` tables) rather than hand-typed: µ-law flips its bits
-// (0x7F is silence), A-law does not (0x55 is silence).
-#[rustfmt::skip]
-static ULAW_TABLE: [i16; 256] = {
-    let mut table = [0i16; 256];
-    let mut i = 0;
-    while i < 256 {
-        let u = (!(i as u8)) as u16;
-        let sign = if u & 0x80 != 0 { -1i32 } else { 1i32 };
-        let exponent = ((u >> 4) & 0x07) + 7;
-        let mantissa = ((u & 0x0F) as i32) << (exponent - 5);
-        let bias = 1i32 << ((exponent - 5) - 1);
-        let v = sign * (mantissa + bias - 33);
-        table[i] = if v < -32768 {
-            -32768
-        } else if v > 32767 {
-            32767
-        } else {
-            v as i16
-        };
-        i += 1;
+    fn aifc(compression: &[u8; 4], bits: u16, frames: u32, data: &[u8]) -> Vec<u8> {
+        let mut comm = Vec::new();
+        comm.extend_from_slice(&1u16.to_be_bytes());
+        comm.extend_from_slice(&frames.to_be_bytes());
+        comm.extend_from_slice(&bits.to_be_bytes());
+        // 44100 as an 80-bit float.
+        comm.extend_from_slice(&[0x40, 0x0e, 0xac, 0x44, 0, 0, 0, 0, 0, 0]);
+        comm.extend_from_slice(compression);
+        comm.extend_from_slice(&[0, 0]);
+        let mut file = b"FORM\0\0\0\0AIFCCOMM".to_vec();
+        file.extend_from_slice(&(comm.len() as u32).to_be_bytes());
+        file.extend_from_slice(&comm);
+        file.extend_from_slice(b"SSND");
+        file.extend_from_slice(&(data.len() as u32 + 8).to_be_bytes());
+        file.extend_from_slice(&[0; 8]);
+        // The padding byte after an odd size is left out on purpose.
+        file.extend_from_slice(data);
+        file
     }
-    table
-};
 
-#[rustfmt::skip]
-static ALAW_TABLE: [i16; 256] = {
-    let mut table = [0i16; 256];
-    let mut i = 0;
-    while i < 256 {
-        let a = i as u8;
-        let sign = if a & 0x80 != 0 { -1i32 } else { 1i32 };
-        let v = if (a & 0x7F) == 0x55 {
-            0
-        } else {
-            let exponent = (a >> 4) & 0x07;
-            let mantissa = (a & 0x0F) as i32;
-            let magnitude = if exponent == 0 {
-                (mantissa << 4) + 8
-            } else {
-                ((mantissa | 0x10) << (exponent + 3)) - 128
-            };
-            sign * magnitude
-        };
-        table[i] = if v < -32768 {
-            -32768
-        } else if v > 32767 {
-            32767
-        } else {
-            v as i16
-        };
-        i += 1;
+    fn samples(compression: &[u8; 4], bits: u16, frames: u32, data: &[u8]) -> Vec<i16> {
+        let pcm = decode_aifc_to_pcm(&aifc(compression, bits, frames, data)).unwrap();
+        assert_eq!((pcm.sample_rate, pcm.channels), (44100, 1));
+        let bytes = pcm.bytes.chunks(2);
+        bytes.map(|b| i16::from_le_bytes([b[0], b[1]])).collect()
     }
-    table
-};
+
+    #[test]
+    fn integer_samples_and_a_missing_padding_byte() {
+        assert_eq!(samples(b"NONE", 8, 3, &[0x80, 0, 0x7f]), [-32768, 0, 32512]);
+        assert_eq!(samples(b"raw ", 8, 3, &[0, 0x80, 0xff]), [-32768, 0, 32512]);
+        let data = [0x12, 0x34, 0x56, 0xff, 0xfe, 0];
+        assert_eq!(samples(b"NONE", 24, 2, &data), [0x1234, -2]);
+    }
+
+    #[test]
+    fn companded_samples_match_g711() {
+        assert_eq!(
+            samples(b"ulaw", 16, 5, &[0x00, 0x80, 0x7f, 0xff, 0xf0]),
+            [-32124, 32124, 0, 0, 120]
+        );
+        assert_eq!(
+            samples(b"alaw", 16, 5, &[0xaa, 0x2a, 0xd5, 0x55, 0x80]),
+            [32256, -32256, 8, -8, 5504]
+        );
+    }
+
+    #[test]
+    fn ima4_counts_packets_or_frames() {
+        assert_eq!(samples(b"ima4", 16, 2, &[0; 68]).len(), 128);
+        assert_eq!(samples(b"ima4", 16, 100, &[0; 68]).len(), 100);
+    }
+}

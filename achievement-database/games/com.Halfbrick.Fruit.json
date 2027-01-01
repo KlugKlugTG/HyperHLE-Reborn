@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "game": "com.Halfbrick.Fruit",
+  "name": "Fruit Ninja",
+  "services": {
+    "openfeint": {
+      "achievements": [
+        {
+          "id": "261454",
+          "title": "FRUIT NINJA",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261464",
+          "title": "GREAT FRUIT NINJA",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261514",
+          "title": "ULTIMATE FRUIT NINJA",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261524",
+          "title": "FRUIT FIGHT",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261544",
+          "title": "FRUIT BLITZ",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261554",
+          "title": "FRUIT FRENZY",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261574",
+          "title": "FRUIT RAMPAGE",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261584",
+          "title": "FRUIT ANNIHILATION",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261614",
+          "title": "GO BANANA",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261634",
+          "title": "NO DOCTORS HERE",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261644",
+          "title": "PURPLE IS A FRUIT",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261654",
+          "title": "LUCKY NINJA",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261724",
+          "title": "ARE YOU KIDDING ME?!",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261754",
+          "title": "WAKE UP",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261774",
+          "title": "TEE HEE HEE",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "261794",
+          "title": "ALMOST A CENTURY",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "324154",
+          "title": "MANGO MAGIC",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "324144",
+          "title": "IT'S ALL PEAR SHAPED!",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "324524",
+          "title": "DEJA VU",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "350264",
+          "title": "COMBO MAMBO",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "350274",
+          "title": "MOMENT OF ZEN",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "350294",
+          "title": "PATIENCE IS A VIRTUE",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "370914",
+          "title": "YEAR OF THE DRAGON",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        },
+        {
+          "id": "374004",
+          "title": "LOVELY BUNCH",
+          "provenance": {
+            "status": "verified",
+            "source": "achievementManagerFile in fileArcive.bin of Fruit Ninja 1.3"
+          }
+        }
+      ]
+    }
+  }
+}

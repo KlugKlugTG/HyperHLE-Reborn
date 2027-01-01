@@ -29,12 +29,12 @@ const IMPLEMENTATION_COLOR_READ_FORMAT_OES: GLenum = 0x8B9B;
 const IMPLEMENTATION_COLOR_READ_TYPE_OES: GLenum = 0x8B98;
 use super::gles_generic::GLES;
 use super::util::{
-    fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
+    draw_tex_coordinates, draw_tex_rectangle, fixed_to_float, float_to_fixed, matrix_fixed_to_float, try_decode_pvrtc, ParamTable,
     ParamType,
 };
 use super::GLESContext;
 use crate::window::{GLContext, GLVersion, Window};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::CStr;
 use std::sync::{Mutex, OnceLock};
 
@@ -468,8 +468,7 @@ const UNSUPPORTED_TEX_PARAMS: ParamTable =
     ParamTable(&[(gl21::TEXTURE_MAX_LEVEL, ParamType::Float, 1)]);
 
 const MATRIX_PALETTE_MIN_MATRICES: usize = 9;
-const MATRIX_PALETTE_DEFAULT_UNITS: usize = 3;
-const MATRIX_PALETTE_MAX_UNITS: usize = MATRIX_PALETTE_DEFAULT_UNITS;
+const MATRIX_PALETTE_MAX_UNITS: usize = 4;
 
 /// Column-major flat 4×4 identity matrix.
 const MATRIX_IDENTITY: [GLfloat; 16] = [
@@ -553,7 +552,13 @@ pub struct GLES1OnGL2State {
     palette_weight_state: MatrixArrayPointerState,
     palette_index_state: MatrixArrayPointerState,
     point_size_state: MatrixArrayPointerState,
+    /// [GLContext::share_group]
+    share_group: u32,
 }
+
+/// `GL_TEXTURE_CROP_RECT_OES`, which desktop OpenGL doesn't have. The key is
+/// the share group and the name of the texture.
+static CROP_RECTS: Mutex<BTreeMap<(u32, GLuint), [GLint; 4]>> = Mutex::new(BTreeMap::new());
 
 pub struct GLES1OnGL2Context {
     gl_ctx: GLContext,
@@ -564,7 +569,7 @@ pub struct GLES1OnGL2Context {
 
 /// Build the initial backend state. Centralised so both context constructors
 /// stay in sync as fields are added.
-fn new_gles1_on_gl2_state() -> GLES1OnGL2State {
+fn new_gles1_on_gl2_state(share_group: u32) -> GLES1OnGL2State {
     GLES1OnGL2State {
         pointer_needs_translation: [false; ARRAYS.len()],
         array_types: [gl21::FLOAT; ARRAYS.len()],
@@ -580,6 +585,7 @@ fn new_gles1_on_gl2_state() -> GLES1OnGL2State {
         palette_weight_state: MatrixArrayPointerState::default(),
         palette_index_state: MatrixArrayPointerState::default(),
         point_size_state: MatrixArrayPointerState::default(),
+        share_group,
     }
 }
 
@@ -589,9 +595,11 @@ impl GLESContext for GLES1OnGL2Context {
     }
 
     fn new(window: &mut Window) -> Result<Self, String> {
+        let gl_ctx = window.create_gl_context(GLVersion::GL21Compat)?;
+        let share_group = gl_ctx.share_group();
         Ok(Self {
-            gl_ctx: window.create_gl_context(GLVersion::GL21Compat)?,
-            state: new_gles1_on_gl2_state(),
+            gl_ctx,
+            state: new_gles1_on_gl2_state(share_group),
             is_loaded: false,
             proc_addresses: ProcAddresses::default(),
         })
@@ -648,6 +656,21 @@ pub struct GLES1OnGL2<'a> {
 }
 
 impl GLES1OnGL2<'_> {
+    /// Of the texture that is bound to the active unit.
+    unsafe fn texture_key(&self) -> (u32, GLuint) {
+        let mut texture = 0;
+        gl21::GetIntegerv(gl21::TEXTURE_BINDING_2D, &mut texture);
+        (self.state.share_group, texture as GLuint)
+    }
+    unsafe fn crop_rect(&self) -> [GLint; 4] {
+        let key = self.texture_key();
+        CROP_RECTS.lock().unwrap().get(&key).copied().unwrap_or_default()
+    }
+    unsafe fn set_crop_rect(&self, crop_rect: [GLint; 4]) {
+        let key = self.texture_key();
+        CROP_RECTS.lock().unwrap().insert(key, crop_rect);
+    }
+
     /// If any fixed-point or signed-byte arrays are in use at the time of a
     /// draw call, this function converts the data to floating-point and
     /// replace the pointers. [Self::restore_client_arrays] can be called
@@ -955,146 +978,142 @@ impl GLES1OnGL2<'_> {
         base.wrapping_add(pointer as usize)
     }
 
+    /// Read vertices `[first, first + count)` of an array which desktop OpenGL
+    /// knows about. The vertex numbers stay the same in the result.
+    unsafe fn read_array(
+        array: &ArrayInfo,
+        size: usize,
+        first: usize,
+        count: usize,
+        default: [GLfloat; 4],
+    ) -> Option<Vec<[GLfloat; 4]>> {
+        let get = |pname| {
+            let mut value: GLint = 0;
+            gl21::GetIntegerv(pname, &mut value);
+            value
+        };
+        let (type_, stride) = match array.name {
+            gl21::VERTEX_ARRAY => (get(gl21::VERTEX_ARRAY_TYPE), get(array.stride)),
+            gl21::NORMAL_ARRAY => (get(gl21::NORMAL_ARRAY_TYPE), get(array.stride)),
+            _ => unreachable!(),
+        };
+        let mut pointer: *mut GLvoid = std::ptr::null_mut();
+        #[allow(clippy::unnecessary_mut_passed)]
+        gl21::GetPointerv(array.pointer, &mut pointer);
+        let state = MatrixArrayPointerState {
+            size: size as GLint,
+            type_: type_ as GLenum,
+            stride,
+            pointer,
+            enabled: true,
+            buffer_binding: get(array.buffer_binding) as GLuint,
+        };
+        Self::read_pointer_state(&state, first, count, default)
+    }
+
+    /// Like [Self::read_array], for arrays which only we keep track of.
+    unsafe fn read_pointer_state(
+        array: &MatrixArrayPointerState,
+        first: usize,
+        count: usize,
+        default: [GLfloat; 4],
+    ) -> Option<Vec<[GLfloat; 4]>> {
+        // Mapping the buffer rebinds GL_ARRAY_BUFFER, but that is guest state.
+        let mut old_array_buffer: GLint = 0;
+        gl21::GetIntegerv(gl21::ARRAY_BUFFER_BINDING, &mut old_array_buffer);
+        let mut mappings = [(0, std::ptr::null())];
+        let base = Self::resolve_array_base(array.pointer, array.buffer_binding, &mut mappings);
+        let mut out = vec![default; first + count];
+        if !base.is_null() {
+            let size = array.size.clamp(1, 4) as usize;
+            for (v, element) in out.iter_mut().enumerate().skip(first) {
+                Self::read_array_element_f32(
+                    base,
+                    v,
+                    size,
+                    array.type_,
+                    array.stride as usize,
+                    element,
+                );
+            }
+        }
+        if mappings[0].0 != 0 {
+            gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
+        }
+        gl21::BindBuffer(gl21::ARRAY_BUFFER, old_array_buffer as GLuint);
+        (!base.is_null()).then_some(out)
+    }
+
     /// Perform `GL_OES_matrix_palette` skinning on the CPU for vertex indices
-    /// `[first, first + count)` and submit the transformed positions.
+    /// `[first, first + count)`.
     ///
     /// Desktop GL 2.1 has no fixed-function palette skinning and Mesa does not
     /// expose `GL_ARB_matrix_palette`/`GL_ARB_vertex_blend`, so we compute eye
-    /// coordinates ourselves following the OES_matrix_palette spec:
+    /// coordinates ourselves, see [blend_with_palette]. The palette matrices
+    /// already include the model-view transform.
     ///
-    /// ```text
-    ///   eye = sum_i  w_i * (palette[index_i] * object)
-    /// ```
-    ///
-    /// The blended positions are uploaded as a temporary `GL_FLOAT` vertex
-    /// array and drawn with an identity MODELVIEW (the palette matrices are
-    /// expected to already include the model-view transform, as set via
-    /// glLoadPaletteFromModelViewMatrixOES / glLoadMatrix in palette mode).
-    /// Returns `false` if skinning could not be performed (caller should fall
-    /// back to a normal draw).
-    unsafe fn skin_vertices(&mut self, first: GLint, count: GLsizei) -> Option<Vec<GLfloat>> {
+    /// Call this after [Self::translate_client_arrays], so that all arrays have
+    /// types known to desktop OpenGL. Returns [None] if there is nothing to
+    /// skin (caller should fall back to a normal draw).
+    unsafe fn skin_vertices(&mut self, first: GLint, count: GLsizei) -> Option<SkinnedVertices> {
         if first < 0 || count <= 0 {
             return None;
         }
-        let first = first as usize;
-        let count = count as usize;
-        let vertex_count = first + count;
+        let (first, count) = (first as usize, count as usize);
+        let array = |name| ARRAYS.iter().find(|array| array.name == name).unwrap();
 
-        // Gather the bound vertex (position) array via desktop GL queries.
-        let mut vertex_enabled: GLboolean = 0;
-        gl21::GetBooleanv(gl21::VERTEX_ARRAY, &mut vertex_enabled);
-        if vertex_enabled != gl21::TRUE {
+        if gl21::IsEnabled(gl21::VERTEX_ARRAY) != gl21::TRUE {
             return None;
         }
         let mut vertex_size: GLint = 0;
         gl21::GetIntegerv(gl21::VERTEX_ARRAY_SIZE, &mut vertex_size);
-        let mut vertex_type: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_TYPE, &mut vertex_type);
-        let mut vertex_stride: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_STRIDE, &mut vertex_stride);
-        let mut vertex_buffer_binding: GLint = 0;
-        gl21::GetIntegerv(
-            gl21::VERTEX_ARRAY_BUFFER_BINDING,
-            &mut vertex_buffer_binding,
+        let origin = [0.0, 0.0, 0.0, 1.0];
+        let size = vertex_size.clamp(2, 4) as usize;
+        let mut positions =
+            Self::read_array(array(gl21::VERTEX_ARRAY), size, first, count, origin)?;
+
+        let mut normals = None;
+        if gl21::IsEnabled(gl21::LIGHTING) == gl21::TRUE {
+            let mut current = [0.0; 4];
+            gl21::GetFloatv(gl21::CURRENT_NORMAL, current.as_mut_ptr());
+            current[3] = 0.0;
+            normals = if gl21::IsEnabled(gl21::NORMAL_ARRAY) == gl21::TRUE {
+                let mut type_: GLint = 0;
+                gl21::GetIntegerv(gl21::NORMAL_ARRAY_TYPE, &mut type_);
+                let scale = match type_ as GLenum {
+                    gl21::BYTE => 1.0 / 127.0,
+                    gl21::SHORT => 1.0 / 32767.0,
+                    _ => 1.0,
+                };
+                let mut normals =
+                    Self::read_array(array(gl21::NORMAL_ARRAY), 3, first, count, [0.0; 4])?;
+                for component in normals.iter_mut().flatten() {
+                    *component *= scale;
+                }
+                Some(normals)
+            } else {
+                Some(vec![current; first + count])
+            };
+        }
+
+        let (weight, index) = (
+            &self.state.palette_weight_state,
+            &self.state.palette_index_state,
         );
-        let mut vertex_pointer: *mut GLvoid = std::ptr::null_mut();
-        #[allow(clippy::unnecessary_mut_passed)]
-        gl21::GetPointerv(gl21::VERTEX_ARRAY_POINTER, &mut vertex_pointer);
-        // Mapping the source buffers below rebinds GL_ARRAY_BUFFER; the
-        // guest's binding must be intact again when we return.
-        let mut old_array_buffer: GLint = 0;
-        gl21::GetIntegerv(gl21::ARRAY_BUFFER_BINDING, &mut old_array_buffer);
-
-        let vertex_size = vertex_size.clamp(2, 4) as usize;
-        let weight = &self.state.palette_weight_state;
-        let index = &self.state.palette_index_state;
-        let weight_size = weight.size.clamp(1, MATRIX_PALETTE_MAX_UNITS as GLint) as usize;
-        let index_size = index.size.clamp(1, MATRIX_PALETTE_MAX_UNITS as GLint) as usize;
-        let units = weight_size.min(index_size);
-        if units == 0 {
-            return None;
-        }
-
-        let mut mappings = [(0, std::ptr::null()); 3];
-        let [vertex_base, weight_base, index_base] = [
-            (vertex_pointer.cast_const(), vertex_buffer_binding as GLuint),
-            (weight.pointer, weight.buffer_binding),
-            (index.pointer, index.buffer_binding),
-        ]
-        .map(|(pointer, buffer)| Self::resolve_array_base(pointer, buffer, &mut mappings));
-        let unmap_buffers = || {
-            for (buffer, _) in mappings.into_iter().filter(|(buffer, _)| *buffer != 0) {
-                gl21::BindBuffer(gl21::ARRAY_BUFFER, buffer);
-                gl21::UnmapBuffer(gl21::ARRAY_BUFFER);
-            }
-            gl21::BindBuffer(gl21::ARRAY_BUFFER, old_array_buffer as GLuint);
-        };
-        if vertex_base.is_null() || weight_base.is_null() || index_base.is_null() {
-            unmap_buffers();
-            return None;
-        }
-
-        let palette_count = self.state.palette_matrices.len();
-        let mut out: Vec<GLfloat> = vec![0.0; vertex_count * vertex_size];
-
-        for v in first..vertex_count {
-            let mut object = [0.0f32, 0.0, 0.0, 1.0];
-            Self::read_array_element_f32(
-                vertex_base,
-                v,
-                vertex_size,
-                vertex_type as GLenum,
-                weight_stride_or(vertex_stride),
-                &mut object,
-            );
-
-            let mut weights = [0.0f32; 4];
-            Self::read_array_element_f32(
-                weight_base,
-                v,
-                weight_size,
-                weight.type_,
-                weight.stride as usize,
-                &mut weights,
-            );
-            let mut indices = [0.0f32; 4];
-            Self::read_array_element_f32(
-                index_base,
-                v,
-                index_size,
-                index.type_,
-                index.stride as usize,
-                &mut indices,
-            );
-
-            let mut blended = [0.0f32; 4];
-            let mut weight_sum = 0.0f32;
-            for u in 0..units {
-                let w = weights[u];
-                if w == 0.0 {
-                    continue;
-                }
-                weight_sum += w;
-                let mat_index = (indices[u] as i64).clamp(0, (palette_count as i64) - 1) as usize;
-                let transformed = mat4_transform(&self.state.palette_matrices[mat_index], object);
-                for c in 0..4 {
-                    blended[c] += w * transformed[c];
-                }
-            }
-            // If the guest supplied no usable weights, fall back to the
-            // untransformed position so the vertex is still placed sensibly.
-            if weight_sum == 0.0 {
-                blended = object;
-            }
-
-            for c in 0..vertex_size {
-                out[v * vertex_size + c] = blended[c];
+        let units = weight.size.min(index.size) as usize;
+        let units = units.clamp(1, MATRIX_PALETTE_MAX_UNITS);
+        let weights = Self::read_pointer_state(weight, first, count, [0.0; 4])?;
+        let indices = Self::read_pointer_state(index, first, count, [0.0; 4])?;
+        let palette = &self.state.palette_matrices;
+        for v in first..first + count {
+            let blend =
+                |vector| blend_with_palette(palette, &indices[v][..units], &weights[v], vector);
+            positions[v] = blend(positions[v]);
+            if let Some(normals) = &mut normals {
+                normals[v] = blend(normals[v]);
             }
         }
-
-        unmap_buffers();
-
-        Some(out)
+        Some(SkinnedVertices { positions, normals })
     }
 
     /// Read the vertex numbers of an indexed draw call.
@@ -1239,44 +1258,24 @@ impl GLES1OnGL2<'_> {
         Some((first as GLint, (last + 1 - first) as GLsizei))
     }
 
-    /// Temporarily install the CPU-skinned positions as the active vertex
-    /// array, reset the MODELVIEW to identity (the palette matrices already
-    /// carry the model-view transform per the OES spec), run `body`, then
-    /// restore the previous vertex pointer and MODELVIEW matrix.
-    unsafe fn with_skinned_vertex_array(
-        &mut self,
-        skinned: &[GLfloat],
-        vertex_size: usize,
-        body: impl FnOnce(),
-    ) {
-        // Back up the vertex array pointer/format so we can restore it.
-        let mut old_size: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_SIZE, &mut old_size);
-        let mut old_type: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_TYPE, &mut old_type);
-        let mut old_stride: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_STRIDE, &mut old_stride);
-        let mut old_buffer: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_BUFFER_BINDING, &mut old_buffer);
-        let mut old_pointer: *mut GLvoid = std::ptr::null_mut();
-        #[allow(clippy::unnecessary_mut_passed)]
-        gl21::GetPointerv(gl21::VERTEX_ARRAY_POINTER, &mut old_pointer);
-        // ... and the guest's GL_ARRAY_BUFFER binding, which is independent
-        // of the vertex array's buffer and must survive this detour too.
+    /// Temporarily install the CPU-skinned vertices as the active arrays, reset
+    /// the MODELVIEW to identity (the palette matrices already carry the
+    /// model-view transform per the OES spec), run `draw`, then restore the
+    /// previous state.
+    unsafe fn draw_skinned(&mut self, skinned: &SkinnedVertices, draw: impl FnOnce()) {
+        gl21::PushClientAttrib(gl21::CLIENT_VERTEX_ARRAY_BIT);
+        // Skinned vertices are client-side floats: unbind any array buffer.
         let mut old_array_buffer: GLint = 0;
         gl21::GetIntegerv(gl21::ARRAY_BUFFER_BINDING, &mut old_array_buffer);
-
-        // Skinned positions are client-side floats: unbind any array buffer.
         gl21::BindBuffer(gl21::ARRAY_BUFFER, 0);
-        gl21::VertexPointer(
-            vertex_size as GLint,
-            gl21::FLOAT,
-            0,
-            skinned.as_ptr().cast(),
-        );
+        let positions = skinned.positions.as_ptr().cast();
+        gl21::VertexPointer(4, gl21::FLOAT, 0, positions);
+        if let Some(normals) = &skinned.normals {
+            let stride = std::mem::size_of::<[GLfloat; 4]>() as GLsizei;
+            gl21::EnableClientState(gl21::NORMAL_ARRAY);
+            gl21::NormalPointer(gl21::FLOAT, stride, normals.as_ptr().cast());
+        }
 
-        // Palette matrices already include the model-view transform, so draw
-        // with an identity MODELVIEW. Save & restore the real one.
         let mut old_matrix_mode: GLint = 0;
         gl21::GetIntegerv(gl21::MATRIX_MODE, &mut old_matrix_mode);
         gl21::MatrixMode(gl21::MODELVIEW);
@@ -1284,56 +1283,45 @@ impl GLES1OnGL2<'_> {
         gl21::GetFloatv(gl21::MODELVIEW_MATRIX, modelview.as_mut_ptr());
         gl21::LoadIdentity();
 
-        body();
+        draw();
 
         gl21::LoadMatrixf(modelview.as_ptr());
         gl21::MatrixMode(old_matrix_mode as GLenum);
-
-        // Restore the previous vertex array binding/pointer.
-        gl21::BindBuffer(gl21::ARRAY_BUFFER, old_buffer as GLuint);
-        gl21::VertexPointer(
-            old_size,
-            old_type as GLenum,
-            old_stride,
-            old_pointer.cast_const(),
-        );
+        gl21::PopClientAttrib();
         gl21::BindBuffer(gl21::ARRAY_BUFFER, old_array_buffer as GLuint);
-    }
-
-    unsafe fn draw_arrays_skinned(
-        &mut self,
-        mode: GLenum,
-        first: GLint,
-        count: GLsizei,
-        skinned: &[GLfloat],
-    ) {
-        let mut vertex_size: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_SIZE, &mut vertex_size);
-        let vertex_size = vertex_size.clamp(2, 4) as usize;
-        self.with_skinned_vertex_array(skinned, vertex_size, || {
-            gl21::DrawArrays(mode, first, count);
-        });
-    }
-
-    unsafe fn draw_elements_skinned(
-        &mut self,
-        mode: GLenum,
-        count: GLsizei,
-        type_: GLenum,
-        indices: *const GLvoid,
-        skinned: &[GLfloat],
-    ) {
-        let mut vertex_size: GLint = 0;
-        gl21::GetIntegerv(gl21::VERTEX_ARRAY_SIZE, &mut vertex_size);
-        let vertex_size = vertex_size.clamp(2, 4) as usize;
-        self.with_skinned_vertex_array(skinned, vertex_size, || {
-            gl21::DrawElements(mode, count, type_, indices);
-        });
     }
 }
 
-/// `glVertexPointer` etc. treat a stride of 0 as tightly packed; this just
-/// forwards the value (the readers handle the 0 case per-array).
+/// Eye coordinates of vertices, with their numbers as indices.
+struct SkinnedVertices {
+    positions: Vec<[GLfloat; 4]>,
+    /// Only if lighting needs them.
+    normals: Option<Vec<[GLfloat; 4]>>,
+}
+
+/// The sum of `weight * matrix * vector` for all vertex units, from
+/// <https://registry.khronos.org/OpenGL/extensions/OES/OES_matrix_palette.txt>.
+/// Weights need not add up to 1. A vertex without any weight ends up at zero,
+/// and there is nothing to see of its triangles.
+fn blend_with_palette(
+    palette: &[[GLfloat; 16]],
+    indices: &[GLfloat],
+    weights: &[GLfloat; 4],
+    vector: [GLfloat; 4],
+) -> [GLfloat; 4] {
+    let mut blended = [0.0; 4];
+    for (&index, &weight) in indices.iter().zip(weights) {
+        if weight == 0.0 {
+            continue;
+        }
+        let matrix = &palette[(index as usize).min(palette.len() - 1)];
+        for (sum, component) in blended.iter_mut().zip(mat4_transform(matrix, vector)) {
+            *sum += weight * component;
+        }
+    }
+    blended
+}
+
 /// Split points into runs of consecutive vertices with the same size, as
 /// `(size, first, count)`. Points without a size are left out.
 fn equal_point_runs(vertices: &[GLint], sizes: &[GLfloat]) -> Vec<(GLfloat, GLint, GLsizei)> {
@@ -1350,10 +1338,6 @@ fn equal_point_runs(vertices: &[GLint], sizes: &[GLfloat]) -> Vec<(GLfloat, GLin
         }
     }
     runs
-}
-
-fn weight_stride_or(stride: GLint) -> usize {
-    stride as usize
 }
 
 impl GLES for GLES1OnGL2<'_> {
@@ -1503,7 +1487,10 @@ impl GLES for GLES1OnGL2<'_> {
             );
         } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
             // The driver reports GL_INVALID_ENUM to the app, as on iOS.
-            log!("Warning: glEnableClientState({:#x}) of unknown array", array);
+            log_once!(
+                "Warning: glEnableClientState({:#x}) of unknown array",
+                array
+            );
         }
         gl21::EnableClientState(array);
     }
@@ -1527,7 +1514,10 @@ impl GLES for GLES1OnGL2<'_> {
             );
         } else if !ARRAYS.iter().any(|&ArrayInfo { name, .. }| name == array) {
             // The driver reports GL_INVALID_ENUM to the app, as on iOS.
-            log!("Warning: glDisableClientState({:#x}) of unknown array", array);
+            log_once!(
+                "Warning: glDisableClientState({:#x}) of unknown array",
+                array
+            );
         }
         gl21::DisableClientState(array);
     }
@@ -1794,16 +1784,29 @@ impl GLES for GLES1OnGL2<'_> {
         }
     }
     unsafe fn GetTexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *mut GLint) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            params.copy_from(self.crop_rect().as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::GetTexParameteriv(target, pname, params);
     }
     unsafe fn GetTexParameterfv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfloat) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            params.copy_from(self.crop_rect().map(|value| value as GLfloat).as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::GetTexParameterfv(target, pname, params);
     }
     unsafe fn GetTexParameterxv(&mut self, target: GLenum, pname: GLenum, params: *mut GLfixed) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            let values = self.crop_rect().map(|value| float_to_fixed(value as GLfloat));
+            params.copy_from(values.as_ptr(), 4);
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         let (type_, count) = TEX_PARAMS.get_type_info(pname);
         match type_ {
@@ -2479,6 +2482,86 @@ impl GLES for GLES1OnGL2<'_> {
     }
 
     // Drawing
+    unsafe fn DrawTexfOES(
+        &mut self,
+        x: GLfloat,
+        y: GLfloat,
+        z: GLfloat,
+        width: GLfloat,
+        height: GLfloat,
+    ) {
+        let mut viewport = [0; 4];
+        gl21::GetIntegerv(gl21::VIEWPORT, viewport.as_mut_ptr());
+        let rectangle = [x, y, z, width, height];
+        let Some([x0, y0, x1, y1, z]) = draw_tex_rectangle(viewport, rectangle) else {
+            return;
+        };
+        gl21::PushAttrib(
+            gl21::CURRENT_BIT
+                | gl21::ENABLE_BIT
+                | gl21::POLYGON_BIT
+                | gl21::TEXTURE_BIT
+                | gl21::TRANSFORM_BIT,
+        );
+        // The rectangle has the current color, and faces the viewer.
+        gl21::Disable(gl21::LIGHTING);
+        gl21::Disable(gl21::CULL_FACE);
+        gl21::PolygonMode(gl21::FRONT_AND_BACK, gl21::FILL);
+        for plane in 0..6 {
+            gl21::Disable(gl21::CLIP_PLANE0 + plane);
+        }
+        // The stack of the projection may have no space left.
+        let mut matrices = Vec::new();
+        let mut replace_matrix = |unit: Option<GLenum>, mode: GLenum, name: GLenum| {
+            let mut matrix = MATRIX_IDENTITY;
+            gl21::GetFloatv(name, matrix.as_mut_ptr());
+            gl21::MatrixMode(mode);
+            gl21::LoadIdentity();
+            matrices.push((unit, mode, matrix));
+        };
+        replace_matrix(None, gl21::PROJECTION, gl21::PROJECTION_MATRIX);
+        replace_matrix(None, gl21::MODELVIEW, gl21::MODELVIEW_MATRIX);
+        // Each texture unit shows the crop rectangle of its own texture.
+        let mut units = 0;
+        gl21::GetIntegerv(gl21::MAX_TEXTURE_UNITS, &mut units);
+        let mut coordinates = Vec::new();
+        for unit in (0..units as GLenum).map(|unit| gl21::TEXTURE0 + unit) {
+            gl21::ActiveTexture(unit);
+            if gl21::IsEnabled(gl21::TEXTURE_2D) == gl21::FALSE {
+                continue;
+            }
+            replace_matrix(Some(unit), gl21::TEXTURE, gl21::TEXTURE_MATRIX);
+            let (mut w, mut h) = (0, 0);
+            gl21::GetTexLevelParameteriv(gl21::TEXTURE_2D, 0, gl21::TEXTURE_WIDTH, &mut w);
+            gl21::GetTexLevelParameteriv(gl21::TEXTURE_2D, 0, gl21::TEXTURE_HEIGHT, &mut h);
+            coordinates.push((unit, draw_tex_coordinates(Some((w, h)), self.crop_rect())));
+        }
+        gl21::Begin(gl21::TRIANGLE_STRIP);
+        for (right_side, top_side) in [(false, false), (true, false), (false, true), (true, true)] {
+            for &(unit, [left, bottom, right, top]) in &coordinates {
+                gl21::MultiTexCoord2f(
+                    unit,
+                    if right_side { right } else { left },
+                    if top_side { top } else { bottom },
+                );
+            }
+            gl21::Vertex3f(
+                if right_side { x1 } else { x0 },
+                if top_side { y1 } else { y0 },
+                z,
+            );
+        }
+        gl21::End();
+        for (unit, mode, matrix) in matrices {
+            if let Some(unit) = unit {
+                gl21::ActiveTexture(unit);
+            }
+            gl21::MatrixMode(mode);
+            gl21::LoadMatrixf(matrix.as_ptr());
+        }
+        // Also the matrix mode and the active texture unit.
+        gl21::PopAttrib();
+    }
     unsafe fn DrawArrays(&mut self, mode: GLenum, first: GLint, count: GLsizei) {
         assert!([
             gl21::POINTS,
@@ -2494,8 +2577,13 @@ impl GLES for GLES1OnGL2<'_> {
         // GL_OES_matrix_palette skinning: transform vertices on the CPU and
         // draw with the blended positions if palette skinning is active.
         if self.matrix_palette_active() {
-            if let Some(skinned) = self.skin_vertices(first, count) {
-                self.draw_arrays_skinned(mode, first, count, &skinned);
+            let backup = self.translate_client_arrays(first, count);
+            let skinned = self.skin_vertices(first, count);
+            if let Some(skinned) = &skinned {
+                self.draw_skinned(skinned, || gl21::DrawArrays(mode, first, count));
+            }
+            self.restore_client_arrays(backup);
+            if skinned.is_some() {
                 return;
             }
         }
@@ -2536,8 +2624,13 @@ impl GLES for GLES1OnGL2<'_> {
         // range of referenced vertices, then draw with blended positions.
         if self.matrix_palette_active() {
             if let Some((first, vcount)) = self.indexed_draw_vertex_range(count, type_, indices) {
-                if let Some(skinned) = self.skin_vertices(first, vcount) {
-                    self.draw_elements_skinned(mode, count, type_, indices, &skinned);
+                let backup = self.translate_client_arrays(first, vcount);
+                let skinned = self.skin_vertices(first, vcount);
+                if let Some(skinned) = &skinned {
+                    self.draw_skinned(skinned, || gl21::DrawElements(mode, count, type_, indices));
+                }
+                self.restore_client_arrays(backup);
+                if skinned.is_some() {
                     return;
                 }
             }
@@ -2687,6 +2780,12 @@ impl GLES for GLES1OnGL2<'_> {
         gl21::GenTextures(n, textures)
     }
     unsafe fn DeleteTextures(&mut self, n: GLsizei, textures: *const GLuint) {
+        if n > 0 && !textures.is_null() {
+            let mut crop_rects = CROP_RECTS.lock().unwrap();
+            for texture in std::slice::from_raw_parts(textures, n as usize) {
+                crop_rects.remove(&(self.state.share_group, *texture));
+            }
+        }
         gl21::DeleteTextures(n, textures)
     }
     unsafe fn ActiveTexture(&mut self, texture: GLenum) {
@@ -2727,16 +2826,28 @@ impl GLES for GLES1OnGL2<'_> {
         )
     }
     unsafe fn TexParameteriv(&mut self, target: GLenum, pname: GLenum, params: *const GLint) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLint; 4]>().read_unaligned());
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::TexParameteriv(target, pname, params);
     }
     unsafe fn TexParameterfv(&mut self, target: GLenum, pname: GLenum, params: *const GLfloat) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLfloat; 4]>().read_unaligned().map(|value| value as GLint));
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.assert_known_param(pname);
         gl21::TexParameterfv(target, pname, params);
     }
     unsafe fn TexParameterxv(&mut self, target: GLenum, pname: GLenum, params: *const GLfixed) {
+        if pname == gles11::TEXTURE_CROP_RECT_OES {
+            self.set_crop_rect(params.cast::<[GLfixed; 4]>().read_unaligned().map(|value| fixed_to_float(value) as GLint));
+            return;
+        }
         assert!(target == gl21::TEXTURE_2D);
         TEX_PARAMS.setxv(
             |params| gl21::TexParameterfv(target, pname, params),
@@ -4016,7 +4127,21 @@ fn sized_points_are_drawn_in_runs() {
 
 #[cfg(test)]
 mod matrix_palette_tests {
-    use super::{mat4_multiply, mat4_transform, MATRIX_IDENTITY};
+    use super::{blend_with_palette, mat4_multiply, mat4_transform, MATRIX_IDENTITY};
+
+    #[test]
+    fn palette_blend_uses_all_units_and_keeps_w() {
+        let mut moved = MATRIX_IDENTITY;
+        moved[12] = 8.0;
+        let palette = [MATRIX_IDENTITY, moved];
+        let v = [1.0, 2.0, 3.0, 1.0];
+        let blend = |indices: &[f32], weights| blend_with_palette(&palette, indices, weights, v);
+        let quarter = [0.25; 4];
+        assert_eq!(blend(&[0.0, 0.0, 0.0, 1.0], &quarter), [3.0, 2.0, 3.0, 1.0]);
+        assert_eq!(blend(&[0.0, 0.0], &quarter), [0.5, 1.0, 1.5, 0.5]);
+        // Not the object coordinates, which would be somewhere else entirely.
+        assert_eq!(blend(&[1.0], &[0.0; 4]), [0.0; 4]);
+    }
 
     #[test]
     fn identity_transform_is_noop() {

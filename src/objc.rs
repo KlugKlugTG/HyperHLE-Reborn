@@ -28,6 +28,7 @@ use crate::MutexId;
 
 mod classes;
 pub(crate) mod exceptions;
+mod forwarding;
 mod messages;
 mod methods;
 mod objects;
@@ -82,10 +83,11 @@ pub use selectors::{selector, SEL};
 use crate::objc::classes::{
     imp_getBlock, imp_implementationWithBlock, imp_removeBlock, object_setClass,
 };
-use crate::objc::classes::{objc_msgForward, objc_msgForward_stret};
 use crate::Environment;
 use classes::{ClassHostObject, FakeClass, UnimplementedClass};
 use exceptions::__objc_personality_v0 as ___objc_personality_v0;
+pub use forwarding::resolve_method;
+use forwarding::{objc_msgForward, objc_msgForward_stret};
 use messages::{
     objc_enumerationMutation, objc_msgSendSuper, objc_msgSendSuper2, objc_msgSendSuper2_stret,
     objc_msgSendSuper_stret, objc_msgSend_stret, MsgSendSignature, MsgSendSuperSignature,
@@ -128,6 +130,8 @@ pub struct ObjC {
     get_class_hook: crate::abi::GuestFunction,
     get_image_name_hook: crate::abi::GuestFunction,
     image_paths: FxHashMap<usize, crate::mem::ConstPtr<u8>>,
+    /// Strings returned by `class_getName`.
+    class_name_strings: FxHashMap<String, crate::mem::ConstPtr<u8>>,
     /// Known selectors (interned method name strings).
     selectors: FxHashMap<String, SEL>,
 
@@ -172,6 +176,11 @@ pub struct ObjC {
     /// further atomic-property reads on the same object. Lazy created
     /// on first contended access; cleaned up in `dealloc_object`.
     property_locks: FxHashMap<id, MutexId>,
+
+    /// New objects whose C++ constructors have to run before the app sees them.
+    unconstructed: Vec<id>,
+    /// Which classes have such objects.
+    cxx_constructors: FxHashMap<Class, bool>,
 
     /// Temporary storage for optional type information when sending a message.
     /// Type information isn't part of the `objc_msgSend` ABI, so an alternative
@@ -254,12 +263,15 @@ impl ObjC {
             get_class_hook: crate::abi::GuestFunction::null_ptr(),
             get_image_name_hook: crate::abi::GuestFunction::null_ptr(),
             image_paths: FxHashMap::default(),
+            class_name_strings: FxHashMap::default(),
             selectors: FxHashMap::default(),
             objects: FxHashMap::default(),
             classes: FxHashMap::default(),
             sync_mutexes: FxHashMap::default(),
             fake_borrow_warned: std::sync::Mutex::new(std::collections::HashSet::new()),
             property_locks: FxHashMap::default(),
+            unconstructed: Vec::new(),
+            cxx_constructors: FxHashMap::default(),
             message_type_info: None,
             initialized_classes: FxHashSet::default(),
             reported_stubs: FxHashSet::default(),
@@ -485,8 +497,8 @@ fn objc_loadClassref(env: &mut Environment, classref: MutVoidPtr) -> u32 {
 use classes::{
     _objc_realizeClassFromSwift, _touchHLE_default_imageNameHook, _touchHLE_empty_getClassHook,
     class_getImageName, objc_destructInstance, objc_setHook_getClass, objc_setHook_getImageName,
-    object_dispose,
 };
+pub use classes::object_dispose;
 
 fn _objc_rootAutorelease(env: &mut crate::Environment, object: id) -> id {
     autorelease(env, object)

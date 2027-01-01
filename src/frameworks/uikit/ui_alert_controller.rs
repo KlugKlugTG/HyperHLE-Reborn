@@ -10,12 +10,12 @@
 //! * https://developer.apple.com/documentation/uikit/uialertaction
 
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
-use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};
+use super::ui_view::ui_alert_panel::{self, Button, ButtonStyle, Contents, Kind};
+use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg, msg_class, nil, objc_classes, objc_retainBlock,
-    release, retain, ClassExports, HostObject, NSZonePtr,
+    id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
+    objc_retainBlock, release, retain, Class, ClassExports, HostObject, NSZonePtr,
 };
-use crate::window;
 
 pub type UIAlertActionStyle = NSInteger;
 pub const UIAlertActionStyleDefault: UIAlertActionStyle = 0;
@@ -26,12 +26,17 @@ pub type UIAlertControllerStyle = NSInteger;
 pub const UIAlertControllerStyleActionSheet: UIAlertControllerStyle = 0;
 pub const UIAlertControllerStyleAlert: UIAlertControllerStyle = 1;
 
+/// `UIModalPresentationCustom`
+const UIModalPresentationCustom: NSInteger = 4;
+
 #[derive(Default)]
 struct UIAlertActionHostObject {
     title: id,
     style: UIAlertActionStyle,
     handler: id,
     enabled: bool,
+    /// Weak reference to the view that shows this action's button, if any.
+    card: id,
 }
 impl HostObject for UIAlertActionHostObject {}
 
@@ -44,7 +49,8 @@ struct UIAlertControllerHostObject {
     actions: id,
     text_fields: id,
     preferred_action: id,
-    presented: bool,
+    /// The view that shows the alert while it is on screen. Strong reference.
+    card: id,
 }
 impl_HostObject_with_superclass!(UIAlertControllerHostObject);
 
@@ -79,6 +85,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         style: UIAlertActionStyleDefault,
         handler: nil,
         enabled: true,
+        card: nil,
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
@@ -121,7 +128,25 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setEnabled:(bool)enabled {
-    env.objc.borrow_mut::<UIAlertActionHostObject>(this).enabled = enabled;
+    let host = env.objc.borrow_mut::<UIAlertActionHostObject>(this);
+    host.enabled = enabled;
+    let (card, title) = (host.card, host.title);
+    if card == nil {
+        return;
+    }
+    let button_class: Class = msg_class![env; UIButton class];
+    let subviews: id = msg![env; card subviews];
+    let count: NSUInteger = msg![env; subviews count];
+    for index in 0..count {
+        let view: id = msg![env; subviews objectAtIndex:index];
+        if !msg![env; view isKindOfClass:button_class] {
+            continue;
+        }
+        let button_title: id = msg![env; view currentTitle];
+        if msg![env; button_title isEqual:title] {
+            () = msg![env; view setEnabled:enabled];
+        }
+    }
 }
 
 - (id)handler {
@@ -141,7 +166,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         actions: nil,
         text_fields: nil,
         preferred_action: nil,
-        presented: false,
+        card: nil,
     });
     env.objc.alloc_object(this, host_object, &mut env.mem)
 }
@@ -153,7 +178,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithTitle:(id)title message:(id)message preferredStyle:(UIAlertControllerStyle)style {
-    let _: id = msg![env; this init];
+    let this: id = msg_super![env; this init];
+    if this == nil {
+        return nil;
+    }
+    // Not a full-screen presentation: the presenting view stays visible.
+    () = msg![env; this setModalPresentationStyle:UIModalPresentationCustom];
     let title = retain(env, title);
     let message = retain(env, message);
     let actions: id = msg_class![env; NSMutableArray new];
@@ -166,13 +196,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
-    let host = std::mem::take(env.objc.borrow_mut::<UIAlertControllerHostObject>(this));
-    release(env, host.title);
-    release(env, host.message);
-    release(env, host.actions);
-    release(env, host.text_fields);
-    release(env, host.preferred_action);
-    env.objc.dealloc_object(this, &mut env.mem);
+    let host = env.objc.borrow::<UIAlertControllerHostObject>(this);
+    let objects = [
+        host.title,
+        host.message,
+        host.actions,
+        host.text_fields,
+        host.preferred_action,
+        host.card,
+    ];
+    ui_alert_panel::close(env, objects[5]);
+    for object in objects {
+        release(env, object);
+    }
+    msg_super![env; this dealloc]
 }
 
 - (id)title {
@@ -252,104 +289,101 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())viewDidLoad {
-    // No native view hierarchy; presentation is handled by the host dialog.
+    // The card is in a window of its own. This view only has to exist.
+    let view: id = msg![env; this view];
+    () = msg![env; view setHidden:true];
 }
 
-- (())viewDidAppear:(bool)_animated {
-    let already_presented = env.objc.borrow::<UIAlertControllerHostObject>(this).presented;
-    if already_presented {
+- (())viewDidAppear:(bool)animated {
+    () = msg_super![env; this viewDidAppear:animated];
+    let host = env.objc.borrow::<UIAlertControllerHostObject>(this);
+    if host.card != nil {
         return;
     }
-    env.objc.borrow_mut::<UIAlertControllerHostObject>(this).presented = true;
-
-    let (title, message, actions) = {
-        let host = env.objc.borrow::<UIAlertControllerHostObject>(this);
-        (host.title, host.message, host.actions)
-    };
-
-    let count: NSUInteger = if actions == nil {
-        0
-    } else {
-        msg![env; actions count]
-    };
-
-    let mut ordered_actions: Vec<id> = Vec::new();
-    let mut ordered_titles: Vec<String> = Vec::new();
-    let mut cancel_action: id = nil;
-    let mut cancel_title: String = String::new();
-
-    for i in 0..count {
-        let action: id = msg![env; actions objectAtIndex:i];
-        if action == nil {
-            continue;
-        }
-        let style: UIAlertActionStyle = msg![env; action style];
-        let title_id: id = msg![env; action title];
-        let title_str = if title_id == nil {
-            format!("Button {}", i)
-        } else {
-            ns_string::to_rust_string(env, title_id).into_owned()
-        };
-        if style == UIAlertActionStyleCancel && cancel_action == nil {
-            cancel_action = action;
-            cancel_title = title_str;
-        } else {
-            ordered_actions.push(action);
-            ordered_titles.push(title_str);
-        }
-    }
-
-    if cancel_action != nil {
-        ordered_actions.push(cancel_action);
-        ordered_titles.push(cancel_title);
-    }
-
-    if ordered_actions.is_empty() {
-        ordered_titles.push("OK".to_string());
-    }
-
-    let title_str = if title == nil {
-        "Alert".to_string()
-    } else {
-        ns_string::to_rust_string(env, title).into_owned()
-    };
-    let message_str = if message == nil {
-        String::new()
-    } else {
-        ns_string::to_rust_string(env, message).into_owned()
-    };
-
-    let clicked = window::show_alert_dialog(
-        env,
-        &title_str,
-        &message_str,
-        &ordered_titles.iter().map(|s| s.as_str()).collect::<Vec<_>>(),
+    let (title, message, actions, text_fields, style) = (
+        host.title,
+        host.message,
+        host.actions,
+        host.text_fields,
+        host.preferred_style,
     );
-
-    let selected_action = ordered_actions
-        .get(clicked as usize)
-        .copied()
-        .or_else(|| ordered_actions.first().copied())
-        .unwrap_or(nil);
-    let selected_action = if selected_action != nil {
-        retain(env, selected_action)
+    let kind = if style == UIAlertControllerStyleActionSheet {
+        Kind::Sheet
     } else {
-        nil
+        Kind::Alert
     };
-    let handler = if selected_action != nil {
-        msg![env; selected_action handler]
-    } else {
-        nil
+    let mut buttons = Vec::new();
+    let count: NSUInteger = msg![env; actions count];
+    for index in 0..count {
+        let action: id = msg![env; actions objectAtIndex:index];
+        let title: id = msg![env; action title];
+        let style: UIAlertActionStyle = msg![env; action style];
+        buttons.push(Button {
+            title: ui_alert_panel::text(env, title),
+            style: match style {
+                UIAlertActionStyleCancel => ButtonStyle::Cancel,
+                UIAlertActionStyleDestructive => ButtonStyle::Destructive,
+                _ => ButtonStyle::Normal,
+            },
+            enabled: msg![env; action isEnabled],
+        });
+    }
+    let mut fields = Vec::new();
+    let count: NSUInteger = msg![env; text_fields count];
+    for index in 0..count {
+        fields.push(msg![env; text_fields objectAtIndex:index]);
+    }
+    let first_field = fields.first().copied().unwrap_or(nil);
+    let contents = Contents {
+        kind,
+        title: ui_alert_panel::text(env, title),
+        message: ui_alert_panel::text(env, message),
+        fields,
+        buttons,
+        target: this,
+        action: "_touchHLE_actionTapped:",
     };
-
-    let _: () = msg![env; this dismissViewControllerAnimated:false completion:nil];
-
-    if handler != nil {
-        invoke_block(env, handler, selected_action);
+    log!("UIAlertController: {:?}: {:?}", contents.title, contents.message);
+    let card: id = msg_class![env; UIView new];
+    ui_alert_panel::lay_out(env, card, &contents);
+    env.objc.borrow_mut::<UIAlertControllerHostObject>(this).card = card;
+    ui_alert_panel::open(env, card, kind);
+    for index in 0..contents.buttons.len() {
+        // Lets -[UIAlertAction setEnabled:] update the button.
+        let action: id = msg![env; actions objectAtIndex:(index as NSUInteger)];
+        env.objc.borrow_mut::<UIAlertActionHostObject>(action).card = card;
     }
-    if selected_action != nil {
-        release(env, selected_action);
+    if first_field != nil {
+        let _: bool = msg![env; first_field becomeFirstResponder];
     }
+}
+
+- (())viewDidDisappear:(bool)animated {
+    () = msg_super![env; this viewDidDisappear:animated];
+    let host = env.objc.borrow_mut::<UIAlertControllerHostObject>(this);
+    let actions = host.actions;
+    let card = std::mem::replace(&mut host.card, nil);
+    if card == nil {
+        return;
+    }
+    let count: NSUInteger = msg![env; actions count];
+    for index in 0..count {
+        let action: id = msg![env; actions objectAtIndex:index];
+        env.objc.borrow_mut::<UIAlertActionHostObject>(action).card = nil;
+    }
+    ui_alert_panel::close(env, card);
+    release(env, card);
+}
+
+- (())_touchHLE_actionTapped:(id)sender {
+    let index: NSInteger = msg![env; sender tag];
+    let actions = env.objc.borrow::<UIAlertControllerHostObject>(this).actions;
+    let action: id = msg![env; actions objectAtIndex:(index as NSUInteger)];
+    retain(env, action);
+    () = msg![env; this dismissViewControllerAnimated:true completion:nil];
+    let handler: id = msg![env; action handler];
+    invoke_block(env, handler, action);
+    release(env, action);
 }
 
 @end

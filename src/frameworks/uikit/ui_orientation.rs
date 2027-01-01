@@ -7,7 +7,7 @@
 
 use super::ui_application::*;
 use super::ui_device;
-use super::ui_view::ui_window;
+use super::ui_view::{ui_alert_panel, ui_window};
 use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
 use crate::frameworks::core_graphics::{CGPoint, CGRect};
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -34,6 +34,41 @@ pub(super) struct State {
     choosing: bool,
     /// What the app passed to `-setStatusBarOrientation:` during that.
     requested: Option<UIInterfaceOrientation>,
+    /// A view whose geometry was just set, with its geometry before that, see
+    /// [replaced_geometry].
+    replaced: Option<ReplacedGeometry>,
+}
+
+#[derive(Copy, Clone)]
+struct ReplacedGeometry {
+    view: id,
+    center: CGPoint,
+    bounds: CGRect,
+}
+
+/// Before iOS 6, UIKit only rotates the first view that was added to a window.
+/// We also rotate a view that is there to replace it, since most apps look
+/// better with that. An app that rotates such a view itself, right after
+/// adding it, counts on the geometry that UIKit has left alone, though.
+/// <https://developer.apple.com/library/archive/qa/qa1688/_index.html>
+pub(super) fn remember_geometry(env: &mut Environment, view: id, center: CGPoint, bounds: CGRect) {
+    env.framework_state.uikit.orientation.replaced = Some(ReplacedGeometry {
+        view,
+        center,
+        bounds,
+    });
+}
+
+/// The center and bounds that `view` had before we rotated it, if that was in
+/// the same pass of the run loop.
+pub(super) fn replaced_geometry(env: &mut Environment, view: id) -> Option<(CGPoint, CGRect)> {
+    let replaced = &mut env.framework_state.uikit.orientation.replaced;
+    let geometry = replaced.take_if(|replaced| replaced.view == view)?;
+    Some((geometry.center, geometry.bounds))
+}
+
+pub(super) fn forget_replaced_geometry(env: &mut Environment) {
+    env.framework_state.uikit.orientation.replaced = None;
 }
 
 pub(super) fn for_device(pose: DeviceOrientation) -> UIInterfaceOrientation {
@@ -56,7 +91,10 @@ fn device_for(interface: UIInterfaceOrientation) -> Option<DeviceOrientation> {
 }
 
 pub(super) fn current(env: &Environment) -> UIInterfaceOrientation {
-    env.framework_state.uikit.orientation.interface
+    env.framework_state
+        .uikit
+        .orientation
+        .interface
         .unwrap_or_else(|| for_device(env.options.initial_orientation))
 }
 
@@ -65,8 +103,16 @@ pub(super) fn display_pose(env: &Environment) -> DeviceOrientation {
 }
 
 pub(super) fn uses_modern_rotation(env: &Environment) -> bool {
-    let os = env.options.ios_version.unwrap_or(crate::options::LATEST_IOS_VERSION);
-    os.0 >= 6 && env.bins.first().and_then(|app| app.ios_sdk_major).is_some_and(|sdk| sdk >= 6)
+    let os = env
+        .options
+        .ios_version
+        .unwrap_or(crate::options::LATEST_IOS_VERSION);
+    os.0 >= 6
+        && env
+            .bins
+            .first()
+            .and_then(|app| app.ios_sdk_major)
+            .is_some_and(|sdk| sdk >= 6)
 }
 
 // Controller autorotation changed in iOS 6. The screen coordinate
@@ -81,17 +127,34 @@ pub(crate) fn use_interface_oriented_screen(env: &Environment) -> bool {
     // iOS 8 introduced the interface-oriented screen coordinate space.
     // Keep fixed coordinates for the legacy launch and manual rotation paths.
     // https://developer.apple.com/documentation/uikit/uiscreen/bounds
-    let os = env.options.ios_version.unwrap_or(crate::options::LATEST_IOS_VERSION);
+    let os = env
+        .options
+        .ios_version
+        .unwrap_or(crate::options::LATEST_IOS_VERSION);
     let sdk = env.bins.first().and_then(|app| app.ios_sdk_major);
     supports_rotating_screen(os.0, sdk)
         && !env.options.manual_ui_rotation
         && env.options.present_rotate.is_none()
         && !env.options.landscape_uiscreen_bounds
-        && env.bundle.uses_supported_launch_orientations(env.device_family())
+        && env
+            .bundle
+            .uses_supported_launch_orientations(env.device_family())
+}
+
+fn opposite_landscape(orientation: UIInterfaceOrientation) -> Option<UIInterfaceOrientation> {
+    match orientation {
+        UIInterfaceOrientationLandscapeRight => Some(UIInterfaceOrientationLandscapeLeft),
+        UIInterfaceOrientationLandscapeLeft => Some(UIInterfaceOrientationLandscapeRight),
+        _ => None,
+    }
 }
 
 fn mask_for(orientation: UIInterfaceOrientation) -> NSUInteger {
-    if PLACEMENTS.contains(&orientation) { 1 << orientation } else { 0 }
+    if PLACEMENTS.contains(&orientation) {
+        1 << orientation
+    } else {
+        0
+    }
 }
 
 pub(super) fn default_controller_mask(env: &Environment) -> NSUInteger {
@@ -107,11 +170,16 @@ pub(super) fn default_app_mask(env: &mut Environment) -> NSUInteger {
     if let Some(mask) = env.framework_state.uikit.orientation.app_mask {
         return mask;
     }
-    let declared = env.bundle.supported_interface_orientations(env.device_family());
+    let declared = env
+        .bundle
+        .supported_interface_orientations(env.device_family());
     let mask = if declared.is_empty() {
         default_controller_mask(env)
     } else {
-        declared.into_iter().map(|pose| mask_for(for_device(pose))).fold(0, |a, b| a | b)
+        declared
+            .into_iter()
+            .map(|pose| mask_for(for_device(pose)))
+            .fold(0, |a, b| a | b)
     };
     env.framework_state.uikit.orientation.app_mask = Some(mask);
     mask
@@ -123,9 +191,13 @@ fn app_mask(env: &mut Environment, window: id) -> NSUInteger {
         return default_app_mask(env);
     }
     let delegate: id = msg![env; app delegate];
-    if delegate != nil && env.objc.object_has_method_named(
-        &env.mem, delegate, "application:supportedInterfaceOrientationsForWindow:",
-    ) {
+    if delegate != nil
+        && env.objc.object_has_method_named(
+            &env.mem,
+            delegate,
+            "application:supportedInterfaceOrientationsForWindow:",
+        )
+    {
         msg![env; delegate application:app supportedInterfaceOrientationsForWindow:window]
     } else {
         msg![env; app supportedInterfaceOrientationsForWindow:window]
@@ -155,14 +227,18 @@ pub(super) fn full_screen_presented(env: &mut Environment, window: id, animated:
 
 pub(super) fn window_removed(env: &mut Environment, window: id) {
     let state = &mut env.framework_state.uikit.orientation;
-    if state.active_controller.is_some_and(|(active, _, _)| active == window) {
+    if state
+        .active_controller
+        .is_some_and(|(active, _, _)| active == window)
+    {
         state.active_controller = None;
         env.framework_state.uikit.autorotation_transform_applied = false;
     }
 }
 
 fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool) {
-    if window == nil || env.options.manual_ui_rotation
+    if window == nil
+        || env.options.manual_ui_rotation
         || env.framework_state.uikit.orientation.changing
     {
         return;
@@ -174,9 +250,22 @@ fn reconsider(env: &mut Environment, window: id, reason: Reason, animated: bool)
 
     let modern = uses_modern_rotation(env);
     let controller = ui_window::orientation_controller(env, window, modern);
-    let view = if controller == nil { nil } else { super::ui_view_controller::loaded_view(env, controller) };
-    let active = (window, controller, view);
-    if reason == Reason::Attach && env.framework_state.uikit.orientation.active_controller == Some(active) {
+    let view = if controller == nil {
+        nil
+    } else {
+        super::ui_view_controller::loaded_view(env, controller)
+    };
+    // The view gets its layout once it is in the window.
+    let installed = view != nil
+        && env
+            .objc
+            .borrow::<super::ui_view::UIViewHostObject>(view)
+            .superview
+            == window;
+    let active = (window, controller, if installed { view } else { nil });
+    if reason == Reason::Attach
+        && env.framework_state.uikit.orientation.active_controller == Some(active)
+    {
         return;
     }
     env.framework_state.uikit.orientation.active_controller = Some(active);
@@ -231,28 +320,45 @@ fn choose_orientation(
         if controller == nil {
             return None;
         }
-        let target = if reason == Reason::Device { physical? } else { previous };
+        let target = if reason == Reason::Device {
+            physical?
+        } else {
+            previous
+        };
         let supported: bool = msg![env; controller shouldAutorotateToInterfaceOrientation:target];
         if supported || reason == Reason::Device {
             return supported.then_some(target);
         }
-        let declared = env.bundle.supported_interface_orientations(env.device_family());
+        let declared = env
+            .bundle
+            .supported_interface_orientations(env.device_family());
         // Pre-iOS 3.2 apps can express their entire policy through the
         // controller, without a UISupportedInterfaceOrientations array.
         // Only probe alternatives to the implicit portrait launch. A
         // legacy landscape launch may use a portrait controller with its
         // own rotated GL projection. Preserve that fixed coordinate space.
-        let candidates = if declared.is_empty() && reason == Reason::Attach
+        let candidates = if declared.is_empty()
+            && reason == Reason::Attach
             && target == UIInterfaceOrientationPortrait
             && env.framework_state.uikit.orientation.interface.is_none()
         {
             PLACEMENTS.to_vec()
         } else {
-            declared.into_iter().map(for_device).collect()
+            // A landscape launch can also go to the other landscape side:
+            // whoever holds an iPhone turns it until the interface follows.
+            // Red Ball declares one side, and its menu only supports the
+            // other.
+            // https://developer.apple.com/library/archive/qa/qa1688/_index.html
+            declared
+                .into_iter()
+                .map(for_device)
+                .chain(opposite_landscape(target))
+                .collect()
         };
-        return candidates.into_iter().filter(|&pose| pose != target).find(|&pose| {
-            msg![env; controller shouldAutorotateToInterfaceOrientation:pose]
-        });
+        return candidates
+            .into_iter()
+            .filter(|&pose| pose != target)
+            .find(|&pose| msg![env; controller shouldAutorotateToInterfaceOrientation:pose]);
     }
 
     if reason == Reason::Device && controller != nil {
@@ -262,6 +368,17 @@ fn choose_orientation(
         }
     }
     let mut mask = app_mask(env, window);
+    // The app turned the status bar to a side that it doesn't support, so it
+    // draws its picture sideways (cocos2d's `setDeviceOrientation:` does).
+    // The player still has to hold the device like that. Going back would
+    // also tell the controller about a rotation that doesn't happen.
+    if reason == Reason::Attach
+        && env.framework_state.uikit.orientation.manually_set
+        && !env.options.interface_oriented_screen
+        && mask & mask_for(previous) == 0
+    {
+        return None;
+    }
     if controller != nil {
         let controller_mask: NSUInteger = msg![env; controller supportedInterfaceOrientations];
         mask &= controller_mask;
@@ -283,11 +400,21 @@ fn choose_orientation(
     if let Some(physical) = physical.filter(|&pose| allows(pose)) {
         return Some(physical);
     }
-    let declared = env.bundle.supported_interface_orientations(env.device_family());
-    declared.into_iter().map(for_device).chain(PLACEMENTS).find(|&pose| allows(pose))
+    let declared = env
+        .bundle
+        .supported_interface_orientations(env.device_family());
+    declared
+        .into_iter()
+        .map(for_device)
+        .chain(PLACEMENTS)
+        .find(|&pose| allows(pose))
 }
 
-pub(super) fn set_status_bar(env: &mut Environment, target: UIInterfaceOrientation, animated: bool) {
+pub(super) fn set_status_bar(
+    env: &mut Environment,
+    target: UIInterfaceOrientation,
+    animated: bool,
+) {
     if device_for(target).is_none() {
         return;
     }
@@ -305,25 +432,54 @@ pub(super) fn set_status_bar(env: &mut Environment, target: UIInterfaceOrientati
     if window != nil && !env.options.manual_ui_rotation {
         let modern = uses_modern_rotation(env);
         let controller = ui_window::orientation_controller(env, window, modern);
-        if controller != nil && (modern || env.framework_state.uikit.autorotation_transform_applied) {
+        if controller != nil && (modern || env.framework_state.uikit.autorotation_transform_applied)
+        {
             return;
+        }
+    }
+    if env.options.interface_oriented_screen
+        && default_app_mask(env) & mask_for(target) == 0
+    {
+        // The screen's coordinates turn with the interface, and that can't
+        // turn to an orientation the app doesn't support. Such an app draws
+        // its picture sideways in upright coordinates. Only the status bar,
+        // and the way the player holds the device, change.
+        // https://developer.apple.com/documentation/bundleresources/information-property-list/uisupportedinterfaceorientations
+        env.options.interface_oriented_screen = false;
+        if let Some(window) = &mut env.window {
+            window.set_interface_oriented_screen(false);
         }
     }
     env.framework_state.uikit.orientation.manually_set = true;
     env.framework_state.uikit.orientation.changing = true;
     transition(env, window, nil, target, animated);
     env.framework_state.uikit.orientation.changing = false;
+    super::legacy::update_status(env, window);
 }
 
-fn transition(env: &mut Environment, window: id, controller: id, target: UIInterfaceOrientation, animated: bool) {
+fn transition(
+    env: &mut Environment,
+    window: id,
+    controller: id,
+    target: UIInterfaceOrientation,
+    animated: bool,
+) {
     let previous = current(env);
     let changed = target != previous;
-    let duration = if animated { STATUS_BAR_ROTATION_DURATION } else { 0.0 };
+    let duration = if animated {
+        STATUS_BAR_ROTATION_DURATION
+    } else {
+        0.0
+    };
     if changed {
         if controller != nil {
             () = msg![env; controller willRotateToInterfaceOrientation:target duration:duration];
         }
-        status_bar_notification(env, UIApplicationWillChangeStatusBarOrientationNotification, target);
+        status_bar_notification(
+            env,
+            UIApplicationWillChangeStatusBarOrientationNotification,
+            target,
+        );
         let previous_bounds = if env.options.interface_oriented_screen {
             let screen: id = msg_class![env; UIScreen mainScreen];
             let bounds: CGRect = msg![env; screen bounds];
@@ -339,6 +495,7 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
         if let Some(bounds) = previous_bounds {
             ui_window::resize_fullscreen_windows(env, bounds);
         }
+        ui_alert_panel::orientation_changed(env);
     }
 
     let pose = display_pose(env);
@@ -354,7 +511,11 @@ fn transition(env: &mut Environment, window: id, controller: id, target: UIInter
         if controller != nil {
             () = msg![env; controller didRotateFromInterfaceOrientation:previous];
         }
-        status_bar_notification(env, UIApplicationDidChangeStatusBarOrientationNotification, previous);
+        status_bar_notification(
+            env,
+            UIApplicationDidChangeStatusBarOrientationNotification,
+            previous,
+        );
     }
     if crate::env_flag_cached!("TOUCHHLE_TRACE_ROTATION") {
         log!("ROTATION-DIAG interface {previous} -> {target}, controller={controller:?}");
@@ -378,7 +539,10 @@ fn status_bar_notification(
     () = msg![env; center postNotificationName:name object:app userInfo:info];
 }
 
-pub(super) fn oriented_view_geometry(bounds: CGRect, pose: DeviceOrientation) -> (CGRect, CGPoint, CGAffineTransform) {
+pub(super) fn oriented_view_geometry(
+    bounds: CGRect,
+    pose: DeviceOrientation,
+) -> (CGRect, CGPoint, CGAffineTransform) {
     let (center, _) = fixed_drawable_geometry(bounds, pose);
     let mut view_bounds = bounds;
     view_bounds.origin = CGPoint { x: 0.0, y: 0.0 };
@@ -401,7 +565,10 @@ fn fixed_drawable_geometry(
         x: bounds.origin.x + bounds.size.width / 2.0,
         y: bounds.origin.y + bounds.size.height / 2.0,
     };
-    (center, CGAffineTransform::make_rotation(pose.rotation_angle()))
+    (
+        center,
+        CGAffineTransform::make_rotation(pose.rotation_angle()),
+    )
 }
 
 #[cfg(test)]
@@ -421,10 +588,25 @@ mod tests {
     }
 
     #[test]
+    fn only_landscape_has_an_opposite_side() {
+        let left = UIInterfaceOrientationLandscapeLeft;
+        let right = UIInterfaceOrientationLandscapeRight;
+        assert_eq!(opposite_landscape(left), Some(right));
+        assert_eq!(opposite_landscape(right), Some(left));
+        assert_eq!(opposite_landscape(UIInterfaceOrientationPortrait), None);
+    }
+
+    #[test]
     fn interface_landscape_values_follow_uikit() {
         assert_eq!(for_device(DeviceOrientation::LandscapeLeft), 3);
         assert_eq!(for_device(DeviceOrientation::LandscapeRight), 4);
-        assert_eq!(PLACEMENTS.into_iter().map(mask_for).fold(0, |mask, bit| mask | bit), 0x1e);
+        assert_eq!(
+            PLACEMENTS
+                .into_iter()
+                .map(mask_for)
+                .fold(0, |mask, bit| mask | bit),
+            0x1e
+        );
         for orientation in PLACEMENTS {
             assert_eq!(for_device(device_for(orientation).unwrap()), orientation);
         }
@@ -435,7 +617,10 @@ mod tests {
     fn full_screen_drawable_retains_native_coordinates_inside_rotated_root() {
         let screen = CGRect {
             origin: CGPoint::default(),
-            size: CGSize { width: 320.0, height: 480.0 },
+            size: CGSize {
+                width: 320.0,
+                height: 480.0,
+            },
         };
         for orientation in PLACEMENTS {
             let pose = device_for(orientation).unwrap();
@@ -443,7 +628,10 @@ mod tests {
             let (center, child) = fixed_drawable_geometry(bounds, pose);
             assert_eq!(center.x * 2.0, { bounds.size.width });
             assert_eq!(center.y * 2.0, { bounds.size.height });
-            let p = CGPoint { x: 101.0, y: -173.0 };
+            let p = CGPoint {
+                x: 101.0,
+                y: -173.0,
+            };
             let mapped = root.apply_to_point(child.apply_to_point(p));
             assert!((mapped.x - p.x).abs() < 0.001);
             assert!((mapped.y - p.y).abs() < 0.001);
@@ -454,14 +642,20 @@ mod tests {
     fn root_bounds_and_transform_keep_interface_upright() {
         let window = CGRect {
             origin: CGPoint { x: 0.0, y: 0.0 },
-            size: CGSize { width: 768.0, height: 1024.0 },
+            size: CGSize {
+                width: 768.0,
+                height: 1024.0,
+            },
         };
         for orientation in PLACEMENTS {
             let pose = device_for(orientation).unwrap();
             let (bounds, center, transform) = oriented_view_geometry(window, pose);
             let size = bounds.size;
             let expected = if pose.is_landscape() {
-                CGSize { width: 1024.0, height: 768.0 }
+                CGSize {
+                    width: 1024.0,
+                    height: 768.0,
+                }
             } else {
                 window.size
             };
@@ -469,8 +663,10 @@ mod tests {
             assert_eq!(center, CGPoint { x: 384.0, y: 512.0 });
             let y_flip = Matrix::<2>::y_flip();
             let angle = transform.b.atan2(transform.a);
-            let composed = y_flip.multiply(&Matrix::z_rotation(pose.rotation_angle()))
-                .multiply(&y_flip).multiply(&Matrix::z_rotation(-angle));
+            let composed = y_flip
+                .multiply(&Matrix::z_rotation(pose.rotation_angle()))
+                .multiply(&y_flip)
+                .multiply(&Matrix::z_rotation(-angle));
             let [x, y] = composed.transform([0.25, 0.75]);
             assert!((x - 0.25).abs() < 1e-5 && (y - 0.75).abs() < 1e-5);
         }

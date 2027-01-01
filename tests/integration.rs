@@ -172,8 +172,16 @@ fn run_test_app(
         extra_compile_args,
     )?;
     let binary_path = env!("CARGO_BIN_EXE_HyperHLE");
+    // Not the player's own achievements.
+    let achievements_dir = std::env::temp_dir().join(format!(
+        "hyperhle-test-{}-{test_app_name}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&achievements_dir)?;
+    let achievements_file = achievements_dir.join("achievements.sqlite3");
     let mut cmd = Command::new(binary_path);
     let output = cmd
+        .env("HYPERHLE_ACHIEVEMENTS_FILE", &achievements_file)
         .arg(test_app_path)
         // headless mode avoids a distracting window briefly appearing during
         // testing, and works in CI.
@@ -187,6 +195,10 @@ fn run_test_app(
     std::io::stdout().write_all(&output.stdout).unwrap();
     std::io::stderr().write_all(&output.stderr).unwrap();
     assert!(output.status.success());
+    if test_app_name == "TestApp" {
+        check_achievements(&achievements_file)?;
+    }
+    std::fs::remove_dir_all(&achievements_dir)?;
     // sanity check: check that emulation actually happened
     assert_ne!(
         find_subsequence(output.stderr.as_slice(), b"CPU emulation begins now."),
@@ -202,6 +214,45 @@ fn run_test_app(
 }
 
 /// Recursively copy a directory's content to a destination skipping symlinks
+/// Checks what tests/TestApp_source/AchievementTests.m left in the database.
+fn check_achievements(path: &Path) -> Result<(), Box<dyn Error>> {
+    let db = rusqlite::Connection::open(path)?;
+    let list = |query: &str| -> rusqlite::Result<Vec<String>> {
+        let mut statement = db.prepare(query)?;
+        let rows = statement.query_map([], |row| row.get(0))?;
+        rows.collect()
+    };
+    assert_eq!(
+        list(
+            "SELECT provider || ' ' || achievement || ' ' || percent || ' '
+                || (unlocked_at IS NOT NULL) FROM progress ORDER BY 1"
+        )?,
+        [
+            "crystal 3002 100.0 1",
+            "game_center org.touchhle.testapp.first 50.0 0",
+            "game_center org.touchhle.testapp.secret 100.0 1",
+            "openfeint 1001 62.5 0",
+            "openfeint 1002 100.0 1",
+        ]
+    );
+    assert_eq!(
+        list(
+            "SELECT provider || ' ' || leaderboard || ' ' || value
+             FROM scores ORDER BY provider, value"
+        )?,
+        [
+            "crystal 3001 59.25",
+            "game_center org.touchhle.testapp.score 7",
+            "game_center org.touchhle.testapp.score 12",
+            "game_center org.touchhle.testapp.score 9007199254740993",
+            "openfeint 2001 -5000000000",
+        ]
+    );
+    assert_eq!(list("SELECT title FROM definitions WHERE achievement = '3002'")?, ["Smashed!"]);
+    assert_eq!(list("SELECT game FROM games")?, ["com.yourcompany.TestApp"]);
+    Ok(())
+}
+
 fn copy_dir_all(source: PathBuf, destination: PathBuf) -> std::io::Result<()> {
     std::fs::create_dir_all(&destination)?;
     for entry in std::fs::read_dir(source)? {

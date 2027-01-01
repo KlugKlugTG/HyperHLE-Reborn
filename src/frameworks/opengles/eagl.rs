@@ -18,6 +18,7 @@ use crate::frameworks::uikit;
 use crate::gles::gles11_raw as gles11; // constants only
 use crate::gles::gles11_raw::types::*;
 use crate::gles::present::{present_frame, FpsCounter};
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::{
     create_gles1_ctx, create_gles2_ctx, create_gles3_ctx, gles1_on_gl2, GLESContext, GLES,
 };
@@ -30,8 +31,70 @@ use crate::Environment;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+
+/// How many times the app has presented a renderbuffer.
+static FRAME_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub fn presented_frames() -> u64 {
+    FRAME_COUNTER.load(Ordering::Relaxed)
+}
+
+/// A frame that was presented without composition.
+pub(super) struct DirectPresent {
+    context: id,
+    renderbuffer: GLuint,
+    drawable: id,
+    options: EaglPresentOptions,
+    context_token: usize,
+}
+
+/// Whether the app hasn't presented a frame for so long that HyperHLE has to
+/// draw its own menus on top of the last one. Games that wait for a menu would
+/// otherwise not show it: e.g. Fruit Ninja stops rendering in
+/// `-dashboardWillAppear`.
+pub fn is_idle(env: &Environment) -> bool {
+    let last = env.framework_state.opengles.last_present_by_app;
+    last.is_some_and(|last| last.elapsed() >= Duration::from_millis(100))
+}
+
+/// Presents the app's last frame again.
+pub fn present_last_frame_again(env: &mut Environment) {
+    let Some(last) = &env.framework_state.opengles.last_direct_present else {
+        return;
+    };
+    let &DirectPresent {
+        context,
+        renderbuffer,
+        drawable,
+        options,
+        context_token,
+        ..
+    } = last;
+    let is_bound = env
+        .objc
+        .borrow::<EAGLContextHostObject>(context)
+        .renderbuffer_drawable_bindings
+        .borrow()
+        .get(&renderbuffer)
+        == Some(&drawable);
+    if !is_bound {
+        env.framework_state.opengles.last_direct_present = None;
+        return;
+    }
+    // It may have been presented by another thread.
+    let thread = env.current_thread;
+    let opengles = &mut env.framework_state.opengles;
+    let old = opengles
+        .current_ctx_for_thread(thread)
+        .replace(context);
+    unsafe {
+        present_renderbuffer(env, renderbuffer, drawable, options, context_token);
+    }
+    let opengles = &mut env.framework_state.opengles;
+    *opengles.current_ctx_for_thread(thread) = old;
+}
 
 #[derive(Copy, Clone)]
 struct EaglPresentOptions {
@@ -999,6 +1062,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())dealloc {
+    let last = &mut env.framework_state.opengles.last_direct_present;
+    if last.as_ref().is_some_and(|last| last.context == this) {
+        *last = None;
+    }
     let group = detach_sharegroup(&mut env.objc, this);
     let (resource_group_token, drawables) = {
         let host_obj = env.objc.borrow_mut::<EAGLContextHostObject>(this);
@@ -1479,8 +1546,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     // sink"). The milestones are roughly logarithmic so they cover the range
     // from sub-second to ~10 minutes at 60 FPS without flooding.
     {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static FRAME_COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = FRAME_COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
         if matches!(n, 10 | 60 | 300 | 1800 | 3600 | 7200 | 18000 | 36000) {
             log!(
@@ -1488,8 +1553,14 @@ pub const CLASSES: ClassExports = objc_classes! {
                 n
             );
         }
-        if n == 3000 && crate::env_flag_cached!("TOUCHHLE_TRACE_FRAME_CALLS") {
-            crate::dyld::TRACE_HOST_CALLS.store(400, Ordering::Relaxed);
+        // Diagnostics: the number of the frame whose host calls are logged.
+        static TRACED_FRAME: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        let traced_frame = TRACED_FRAME.get_or_init(|| {
+            let value = std::env::var("TOUCHHLE_TRACE_FRAME_CALLS").ok()?;
+            value.trim().parse().ok()
+        });
+        if *traced_frame == Some(n.into()) {
+            crate::dyld::TRACE_HOST_CALLS.store(4000, Ordering::Relaxed);
         }
     }
 
@@ -1644,6 +1715,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if bypass_composition {
+        env.framework_state.opengles.last_present_by_app = Some(Instant::now());
         // Decide between presenting on the GPU (copy the renderbuffer into a
         // texture and draw it into the window — cheap) and reading the frame
         // back to RAM and pushing it through the compositor (a full pipeline
@@ -1734,6 +1806,13 @@ pub const CLASSES: ClassExports = objc_classes! {
             unsafe {
                 let context_token = env.objc.borrow::<EAGLContextHostObject>(this).present_token.get();
                 present_renderbuffer(env, renderbuffer, drawable, options, context_token);
+                env.framework_state.opengles.last_direct_present = Some(DirectPresent {
+                    context: this,
+                    renderbuffer,
+                    drawable,
+                    options,
+                    context_token,
+                });
             }
         }
     } else {
@@ -2157,6 +2236,7 @@ mod presentation_buffer_tests {
             *value = match pname {
                 gles11::RENDERBUFFER_BINDING_OES => self.renderbuffer as GLint,
                 gles11::FRAMEBUFFER_BINDING_OES => self.framebuffer as GLint,
+                gles11::PACK_ALIGNMENT => 1,
                 _ => panic!("unexpected query {pname:#x}"),
             };
         }
@@ -2235,6 +2315,7 @@ mod presentation_buffer_tests {
             *value = match pname {
                 gles11::RENDERBUFFER_BINDING_OES => 1,
                 0x8caa => self.read as GLint,
+                gles11::PACK_ALIGNMENT => 1,
                 _ => panic!("unexpected query {pname:#x}"),
             };
         }
@@ -2307,8 +2388,11 @@ mod presentation_buffer_tests {
         impl GLES for Probe {
             fn supports_separate_framebuffer_bindings(&self) -> bool { true }
             unsafe fn GetIntegerv(&mut self, name: GLenum, out: *mut GLint) {
-                assert_eq!(name, 0x8caa);
-                *out = self.read as GLint;
+                *out = match name {
+                    gles11::PACK_ALIGNMENT => 1,
+                    0x8caa => self.read as GLint,
+                    _ => panic!("unexpected query {name:#x}"),
+                };
             }
             unsafe fn BindFramebufferOES(&mut self, target: GLenum, id: GLuint) {
                 assert_eq!(target, 0x8ca8);
@@ -2642,15 +2726,17 @@ unsafe fn read_renderbuffer(gles: &mut dyn GLES, renderbuffer: GLuint, mut pixel
     pixel_buffer.clear();
     pixel_buffer.resize(size, 0);
     let before = Instant::now();
-    gles.ReadPixels(
-        0,
-        0,
-        width,
-        height,
-        gles11::RGBA,
-        gles11::UNSIGNED_BYTE,
-        pixel_buffer.as_mut_ptr() as *mut _,
-    );
+    with_tight_rows(gles, Rows::Read, |gles| {
+        gles.ReadPixels(
+            0,
+            0,
+            width,
+            height,
+            gles11::RGBA,
+            gles11::UNSIGNED_BYTE,
+            pixel_buffer.as_mut_ptr() as *mut _,
+        )
+    });
     log_dbg!(
         "glReadPixels(0, 0, {}, {}, …) took {:?}",
         width,
@@ -2981,6 +3067,8 @@ unsafe fn present_renderbuffer_es2(
         probe_direct_present(gles, viewport, source_max, window_framebuffer);
     }
 
+    crate::achievements::dashboard::capture(gles, viewport);
+
     // Cheat Engine-style trainer overlay (floating button + panel), drawn
     // with a dedicated ES 2.0 shader so it also works on native ES 2.0
     // drivers (Android), where the fixed-function GLES 1.x path is unusable.
@@ -2988,6 +3076,8 @@ unsafe fn present_renderbuffer_es2(
     crate::trainer_ui::draw_es2(gles, viewport, context_token);
     crate::quick_menu::draw_es2(gles, viewport, context_token);
     crate::button_bind::draw_es2(gles, viewport, context_token);
+    crate::achievements::dashboard::draw_es2(gles, viewport, context_token);
+    crate::achievements::banner::draw_es2(gles, viewport, context_token);
 
     // Optional: virtual cursor.
     if let Some((cx, cy, pressed)) = virtual_cursor_visible_at {
@@ -3276,15 +3366,17 @@ unsafe fn probe_max_channel(
     let mut max = 0u8;
     for (x, y) in points {
         let mut pixel = [0u8; 4];
-        gles.ReadPixels(
-            x0 + x,
-            y0 + y,
-            1,
-            1,
-            gles11::RGBA,
-            gles11::UNSIGNED_BYTE,
-            pixel.as_mut_ptr() as *mut _,
-        );
+        with_tight_rows(gles, Rows::Read, |gles| {
+            gles.ReadPixels(
+                x0 + x,
+                y0 + y,
+                1,
+                1,
+                gles11::RGBA,
+                gles11::UNSIGNED_BYTE,
+                pixel.as_mut_ptr() as *mut _,
+            )
+        });
         max = max.max(pixel[0]).max(pixel[1]).max(pixel[2]);
     }
     // Never leak probe errors into the guest's error queue.
@@ -3489,12 +3581,10 @@ unsafe fn ensure_present_objects(gles: &mut dyn GLES) -> PresentObjects {
         return o;
     }
 
-    let mut framebuffer: GLuint = 0;
-    gles.GenFramebuffers(1, &mut framebuffer);
-    let mut texture: GLuint = 0;
-    gles.GenTextures(1, &mut texture);
-    let mut quad_vbo: GLuint = 0;
-    gles.GenBuffers(1, &mut quad_vbo);
+    use crate::gles::util::{gen_private_buffer, gen_private_framebuffer, gen_private_texture};
+    let framebuffer = gen_private_framebuffer(gles);
+    let texture = gen_private_texture(gles);
+    let quad_vbo = gen_private_buffer(gles);
     gles.BindBuffer(crate::gles::gles2_raw::ARRAY_BUFFER, quad_vbo);
     #[rustfmt::skip]
     let verts: [f32; 24] = [
@@ -4051,15 +4141,17 @@ unsafe fn present_renderbuffer(
                 (xmax, ymax, &mut tr),
                 (xmid, ymid, &mut cc),
             ] {
-                gles.ReadPixels(
-                    x,
-                    y,
-                    1,
-                    1,
-                    gles11::RGBA,
-                    gles11::UNSIGNED_BYTE,
-                    buf.as_mut_ptr() as *mut _,
-                );
+                with_tight_rows(gles, Rows::Read, |gles| {
+                    gles.ReadPixels(
+                        x,
+                        y,
+                        1,
+                        1,
+                        gles11::RGBA,
+                        gles11::UNSIGNED_BYTE,
+                        buf.as_mut_ptr() as *mut _,
+                    )
+                });
             }
             // Drain any GL error this probe may have generated; it must
             // not leak into the guest-visible error queue.
@@ -4717,24 +4809,12 @@ fn attach_orphaned_eagl_view_to_root(env: &mut Environment, drawable: id) -> boo
     {
         return false;
     }
-    let window_count = env.framework_state.uikit.ui_view.ui_window.windows.len();
+    let mut windows = crate::frameworks::uikit::ui_view::ui_window::app_windows(env);
+    // The topmost first, but the key window before all others.
+    windows.reverse();
     let key_window = env.framework_state.uikit.ui_view.ui_window.key_window;
-    let search_count = window_count + if key_window.is_some() { 1 } else { 0 };
-    for search_index in 0..search_count {
-        let window = match key_window {
-            Some(key_window) if search_index == 0 => key_window,
-            Some(key_window) => {
-                let window = env.framework_state.uikit.ui_view.ui_window.windows
-                    [window_count - search_index];
-                if window == key_window {
-                    continue;
-                }
-                window
-            }
-            None => {
-                env.framework_state.uikit.ui_view.ui_window.windows[window_count - search_index - 1]
-            }
-        };
+    windows.sort_by_key(|&window| Some(window) != key_window);
+    for window in windows {
         let window_hidden: bool = msg![env; window isHidden];
         if window_hidden {
             continue;

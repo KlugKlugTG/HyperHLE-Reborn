@@ -10,7 +10,7 @@
 //! will probably take a lot of shortcuts.
 
 use crate::{msg, msg_class, Environment};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 mod orientation_diagnostics;
 mod ui_orientation;
@@ -1093,7 +1093,8 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
 #[derive(Default)]
 pub struct State {
     ui_accelerometer: ui_accelerometer::State,
-    ui_alert_view: ui_view::ui_alert_view::State,
+    ui_activity_indicator_view: ui_activity_indicator_view::State,
+    ui_alert_panel: ui_view::ui_alert_panel::State,
     ui_application: ui_application::State,
     ui_appearance: ui_appearance::State,
     ui_color: ui_color::State,
@@ -1123,8 +1124,12 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
     use crate::window::TextInputEvent;
 
     legacy::refresh_clock(env);
+    ui_orientation::forget_replaced_geometry(env);
+    ui_view::ui_web_view::handle_page_events(env);
+    crate::frameworks::foundation::ns_user_defaults::synchronize_periodically(env);
     let next_rotation = orientation_diagnostics::handle_events(env)
-        .into_iter().chain(ui_device::sample_hardware_orientation(env)).min();
+        .into_iter().chain(ui_device::sample_hardware_orientation(env))
+        .chain(ui_activity_indicator_view::animate(env)).min();
     ui_device::publish_initial_orientation(env);
     // In headless mode there is no window to pull events from. This used to be
     // assumed unreachable without a window, but an app that fully finishes
@@ -1273,7 +1278,16 @@ pub fn handle_events(env: &mut Environment) -> Option<Instant> {
         }
     }
 
-    next_rotation.into_iter().chain(ui_accelerometer::handle_accelerometer(env)).min()
+    // Look again soon if an event has to wait for the app's next frame.
+    let next_event = env
+        .window()
+        .has_early_event()
+        .then(|| Instant::now() + Duration::from_millis(4));
+    next_rotation
+        .into_iter()
+        .chain(ui_accelerometer::handle_accelerometer(env))
+        .chain(next_event)
+        .min()
 }
 
 #[cfg(test)]

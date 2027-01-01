@@ -484,7 +484,7 @@ fn arc4random_addrandom(env: &mut Environment) -> u32 {
     env.libc_state.stdlib.arc4random
 }
 
-fn arc4random(env: &mut Environment) -> u32 {
+pub fn arc4random(env: &mut Environment) -> u32 {
     env.libc_state.stdlib.arc4random = prng(env.libc_state.stdlib.arc4random);
     env.libc_state.stdlib.arc4random
 }
@@ -878,6 +878,9 @@ pub(crate) fn end_guest_termination(
 ) {
     if matches!(result, GuestTermination::Signal(_)) {
         env.libc_state.mmap.log_recent_calls();
+    } else {
+        // `exit()` does not lose changes that iOS would still have written.
+        crate::frameworks::foundation::ns_user_defaults::synchronize_all(env);
     }
     echo!(
         "App called {}; ending the guest session through the return-to-host \
@@ -1772,40 +1775,6 @@ fn ldiv(_env: &mut Environment, numer: i32, denom: i32) -> ldiv_t {
 // The extended attribute calls (`listxattr(2)` and friends) are implemented
 // in `libc::sys::xattr`, which `libc::DYLIB` exports from there.
 
-// ===========================================================================
-// MARK: - zlib supplemental
-// ===========================================================================
-
-/// `int inflateReset2(z_streamp strm, int windowBits)`
-///
-/// Per the [zlib manual](https://www.zlib.net/manual.html): "This function is
-/// equivalent to inflateEnd followed by inflateInit2, but does not free and
-/// reallocate the internal decompression state. The stream will keep attributes
-/// that may have been set by inflateInit2." It was added in zlib 1.2.3.4.
-///
-/// The bundled libz.1.2.3.dylib does not export this symbol, so apps that link
-/// against a newer SDK (e.g. Flappy Bird built for iOS 7) fail at lazy-bind
-/// time. We provide a minimal host implementation that calls through to the
-/// guest's `inflateReset` (same as calling inflateReset on the stream — window
-/// bits are stored in the stream structure anyway from the initial inflateInit2
-/// call).
-///
-/// Return value: Z_OK (0) on success.
-fn inflateReset2(_env: &mut Environment, _strm: MutVoidPtr, _window_bits: i32) -> i32 {
-    // Z_OK = 0. We cannot easily call back into the guest's inflateReset
-    // from host code without the full z_stream layout. However, the most
-    // common pattern is that inflateReset2 is called right after inflateInit2
-    // (which already set window bits) or before any actual inflate call.
-    // Returning Z_OK lets the app proceed — the stream state was already
-    // initialized by the guest's inflateInit2 which IS in the old libz.
-    log_dbg!(
-        "inflateReset2(strm={:?}, windowBits={}) -> Z_OK (stubbed)",
-        _strm,
-        _window_bits
-    );
-    0 // Z_OK
-}
-
 /// `int getloadavg(double loadavg[], int nelem)`
 ///
 /// Samples the system load averages. There is no real load on an emulated
@@ -1987,11 +1956,36 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(putenv(_)),
     export_c_func!(div(_, _)),
     export_c_func!(ldiv(_, _)),
-    // zlib supplemental — inflateReset2 was added in zlib 1.2.3.4 but the
-    // bundled libz.1.2.3.dylib doesn't have it. Some apps (Flappy Bird)
-    // import it.
-    export_c_func!(inflateReset2(_, _)),
 ];
+
+/// The number at the start of a string, like `strtod` reads it, and its
+/// length. Whatever follows is ignored: "10.0.2" is 10 and "12em" is 12.
+pub fn float_prefix(string: &str) -> Option<(f64, usize)> {
+    let bytes = string.as_bytes();
+    let digits = |from: usize| {
+        let rest = bytes.get(from..).unwrap_or_default();
+        from + rest.iter().take_while(|byte| byte.is_ascii_digit()).count()
+    };
+    let start = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
+    let mut end = digits(start);
+    let mut has_digits = end > start;
+    if bytes.get(end) == Some(&b'.') {
+        let fraction = digits(end + 1);
+        has_digits |= fraction > end + 1;
+        end = fraction;
+    }
+    if !has_digits {
+        return None;
+    }
+    if matches!(bytes.get(end), Some(b'e' | b'E')) {
+        let sign = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
+        let exponent = digits(end + 1 + sign);
+        if exponent > end + 1 + sign {
+            end = exponent;
+        }
+    }
+    string[..end].parse().ok().map(|value| (value, end))
+}
 
 pub fn atof_inner(
     env: &mut Environment,
@@ -2080,7 +2074,10 @@ where
 
     let s = std::str::from_utf8(&chars).unwrap();
     log_dbg!("atof_inner_generic('{}')", s);
-    s.parse().map(|result| (result, whitespace_len + len))
+    match float_prefix(s) {
+        Some((result, read)) => Ok((result, whitespace_len + read as u32)),
+        None => s.parse().map(|result| (result, whitespace_len + len)),
+    }
 }
 
 fn strtol_inner(env: &mut Environment, str: ConstPtr<u8>, base: u32) -> Result<(i32, u32), ()> {

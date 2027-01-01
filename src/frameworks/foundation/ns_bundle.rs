@@ -20,28 +20,143 @@ use crate::objc::{
     NSZonePtr,
 };
 use crate::Environment;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::rc::Rc;
 
-// Should be ISO 639-1 (or ISO 639-2) compliant
-// Legacy projects use language names while newer ones use language code lprojs
-const LANG_ID_TO_LANG_PROJ: &[(&str, &[&str])] = &[
-    ("da", &["Danish.lproj", "da.lproj"]),
-    ("nl", &["Dutch.lproj", "nl.lproj"]),
-    ("en", &["English.lproj", "en.lproj"]),
-    ("fi", &["Finnish.lproj", "fi.lproj"]),
-    ("fr", &["French.lproj", "fr.lproj"]),
-    ("de", &["German.lproj", "de.lproj"]),
-    ("it", &["Italian.lproj", "it.lproj"]),
-    ("ja", &["Japanese.lproj", "ja.lproj"]),
-    ("ko", &["Korean.lproj", "ko.lproj"]),
-    ("no", &["Norwegian.lproj", "no.lproj"]),
-    ("pt", &["Portuguese.lproj", "pt.lproj"]),
-    ("ru", &["Russian.lproj", "ru.lproj"]),
-    ("zh", &["Chinese.lproj", "zh.lproj"]),
-    ("es", &["Spanish.lproj", "es.lproj"]),
-    ("sv", &["Swedish.lproj", "sv.lproj"]),
-    ("tr", &["Turkish.lproj", "tr.lproj"]),
+/// Every other way to name a language in a `.lproj` folder: the ISO 639-2 code
+/// and the name that old versions of Xcode used.
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFLocaleIdentifier.c>
+const LANGUAGE_ALIASES: &[(&str, &[&str])] = &[
+    ("ar", &["ara", "arabic"]),
+    ("ca", &["cat", "catalan"]),
+    ("cs", &["ces", "cze", "czech"]),
+    ("da", &["dan", "danish"]),
+    ("de", &["deu", "ger", "german"]),
+    ("el", &["ell", "gre", "greek"]),
+    ("en", &["eng", "english"]),
+    ("es", &["spa", "spanish"]),
+    ("fi", &["fin", "finnish"]),
+    ("fr", &["fra", "fre", "french"]),
+    ("he", &["iw", "heb", "hebrew"]),
+    ("hr", &["hrv", "croatian"]),
+    ("hu", &["hun", "hungarian"]),
+    ("id", &["in", "ind", "indonesian"]),
+    ("it", &["ita", "italian"]),
+    ("ja", &["jpn", "japanese"]),
+    ("ko", &["kor", "korean"]),
+    ("ms", &["msa", "may", "malay"]),
+    ("nl", &["nld", "dut", "dutch"]),
+    ("no", &["nb", "nob", "nor", "norwegian"]),
+    ("pl", &["pol", "polish"]),
+    ("pt", &["por", "portuguese"]),
+    ("ro", &["ron", "rum", "romanian"]),
+    ("ru", &["rus", "russian"]),
+    ("sk", &["slk", "slo", "slovak"]),
+    ("sv", &["swe", "swedish"]),
+    ("th", &["tha", "thai"]),
+    ("tr", &["tur", "turkish"]),
+    ("uk", &["ukr", "ukrainian"]),
+    ("vi", &["vie", "vietnamese"]),
+    ("zh", &["zho", "chi", "chinese"]),
 ];
+
+/// Split a localization's name into an ISO 639-1 code and what follows it, a
+/// script or a region, both in lower case.
+fn canonical_localization(name: &str) -> (String, String) {
+    let name = name.to_ascii_lowercase().replace('_', "-");
+    let (language, rest) = name.split_once('-').unwrap_or((&name, ""));
+    let language = LANGUAGE_ALIASES
+        .iter()
+        .find(|(_, aliases)| aliases.contains(&language))
+        .map_or(language, |&(code, _)| code);
+    let rest = match (language, rest) {
+        ("zh", "cn" | "sg" | "hans-cn") => "hans",
+        ("zh", "tw" | "hk" | "mo" | "hant-tw" | "hant-hk") => "hant",
+        _ => rest,
+    };
+    (language.to_owned(), rest.to_owned())
+}
+
+/// The localizations that suit a preferred language, the best one first: the
+/// same region, then none, then another one.
+fn localizations_for_language<'a>(available: &'a [String], preferred: &str) -> Vec<&'a str> {
+    let wanted = canonical_localization(preferred);
+    let mut matches: Vec<(u8, &str)> = available
+        .iter()
+        .filter_map(|name| {
+            let (language, rest) = canonical_localization(name);
+            let rank = match () {
+                _ if language != wanted.0 => return None,
+                _ if rest == wanted.1 => 0,
+                _ if rest.is_empty() => 1,
+                // Readers of one Chinese script can't be assumed to read the
+                // other.
+                _ if language == "zh" && !wanted.1.is_empty() => return None,
+                _ => 2,
+            };
+            Some((rank, name.as_str()))
+        })
+        .collect();
+    matches.sort_by_key(|&(rank, _)| rank);
+    matches.into_iter().map(|(_, name)| name).collect()
+}
+
+/// Order localizations by what the user prefers. Like Core Foundation, only
+/// the first language that is available counts, or the first localization if
+/// none is.
+pub fn preferred_localizations(available: &[String], languages: &[String]) -> Vec<String> {
+    let matches = languages
+        .iter()
+        .map(|language| localizations_for_language(available, language))
+        .find(|matches| !matches.is_empty())
+        .unwrap_or_else(|| available.first().map(String::as_str).into_iter().collect());
+    matches.into_iter().map(str::to_owned).collect()
+}
+
+/// The names of the `.lproj` folders of a bundle.
+pub fn lproj_names(env: &mut Environment, bundle: id) -> Rc<[String]> {
+    let root: id = msg![env; bundle resourcePath];
+    if root == nil {
+        return Rc::new([]);
+    }
+    let root = ns_string::to_rust_string(env, root).into_owned();
+    if let Some(names) = env.framework_state.foundation.ns_bundle.lproj_names.get(&root) {
+        return names.clone();
+    }
+    let mut names: Vec<String> = env
+        .fs
+        .enumerate(crate::fs::GuestPath::new(&root))
+        .map(|entries| {
+            entries
+                .filter_map(|entry| entry.strip_suffix(".lproj").map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    let names: Rc<[String]> = names.into();
+    let state = &mut env.framework_state.foundation.ns_bundle;
+    state.lproj_names.insert(root, names.clone());
+    names
+}
+
+#[test]
+fn lproj_folders_match_languages_by_any_of_their_names() {
+    let names = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let all = names(&["Base", "French", "deu", "en_GB", "eng", "zh-Hant", "zh_CN", "pt-BR"]);
+    let best = |language| localizations_for_language(&all, language).first().copied();
+    assert_eq!(best("en"), Some("eng"));
+    assert_eq!(best("en-GB"), Some("en_GB"));
+    assert_eq!(best("en-US"), Some("eng"));
+    assert_eq!(best("fr"), Some("French"));
+    assert_eq!(best("de-AT"), Some("deu"));
+    assert_eq!(best("zh-Hans"), Some("zh_CN"));
+    assert_eq!(best("zh-HK"), Some("zh-Hant"));
+    assert_eq!(best("pt"), Some("pt-BR"));
+    assert_eq!(best("ja"), None);
+    assert_eq!(preferred_localizations(&all, &names(&["ja", "de", "fr"])), ["deu"]);
+    assert_eq!(preferred_localizations(&all, &names(&["ja"])), ["Base"]);
+    assert!(preferred_localizations(&[], &names(&["ja"])).is_empty());
+}
 
 #[derive(Default)]
 pub struct State {
@@ -49,6 +164,8 @@ pub struct State {
     // Keyed by bundle path String → NSBundle*
     bundle_cache: HashMap<String, id>,
     localization_tables: HashMap<id, id>, // NSString* → NSDictionary*
+    // Keyed by resource path
+    lproj_names: HashMap<String, Rc<[String]>>,
 }
 
 #[derive(Default)]
@@ -986,6 +1103,17 @@ fn paths_for_resources(env: &mut Environment, ext: id, dir_path: id) -> id {
     array
 }
 
+pub fn preferred_language_codes(env: &mut Environment) -> Vec<String> {
+    let languages: id = msg_class![env; NSLocale preferredLanguages];
+    let count: NSUInteger = msg![env; languages count];
+    (0..count)
+        .map(|i| {
+            let language: id = msg![env; languages objectAtIndex:i];
+            ns_string::to_rust_string(env, language).into_owned()
+        })
+        .collect()
+}
+
 fn path_for_resource(
     env: &mut Environment,
     bundle: id,
@@ -1000,50 +1128,22 @@ fn path_for_resource(
     if path != nil {
         return path;
     }
-    // Try preferred languages in order.
-    let langs: id = msg_class![env; NSLocale preferredLanguages];
-    let lang_count: NSUInteger = msg![env; langs count];
-    let mut unknown_codes = HashSet::new();
-    for i in 0..lang_count {
-        let lang_code: id = msg![env; langs objectAtIndex:i];
-        let lang_code_str = ns_string::to_rust_string(env, lang_code);
-        if let Some(&(_, lprojs)) = LANG_ID_TO_LANG_PROJ
-            .iter()
-            .find(|&&(code, _)| code == lang_code_str)
-        {
-            for lproj in lprojs {
-                let lproj_ns: id = ns_string::get_static_str(env, lproj);
-                let localized_path =
-                    path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
-                if localized_path != nil {
-                    return localized_path;
-                }
-            }
-        } else {
-            unknown_codes.insert(lang_code_str.into_owned());
-        }
-    }
-    if !unknown_codes.is_empty() {
-        log!(
-            "TODO: language codes {:?} aren't mapped to a language name, falling back to English",
-            unknown_codes
-        );
-    }
-    // Fallback to English.
-    for lproj in ["English.lproj", "en.lproj"] {
-        let lproj_ns: id = ns_string::get_static_str(env, lproj);
-        let path = path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
-        }
-    }
+    let lprojs = lproj_names(env, bundle);
+    let mut languages = preferred_language_codes(env);
+    let development: id = msg![env; bundle developmentLocalization];
+    languages.push(ns_string::to_rust_string(env, development).into_owned());
+    languages.push("en".to_owned());
     // Base.lproj is Apple's Base internationalization fallback used by
     // storyboards and other resources that don't have a per-language copy.
-    {
-        let lproj_ns: id = ns_string::get_static_str(env, "Base.lproj");
-        let path = path_for_resource_helper(env, bundle, name, lproj_ns, directory, extension);
-        if path != nil {
-            return path;
+    languages.push("Base".to_owned());
+    for language in languages {
+        for lproj in localizations_for_language(&lprojs, &language) {
+            let lproj = ns_string::from_rust_string(env, format!("{lproj}.lproj"));
+            let path = path_for_resource_helper(env, bundle, name, lproj, directory, extension);
+            release(env, lproj);
+            if path != nil {
+                return path;
+            }
         }
     }
     find_unqualified_resource(env, bundle, name, directory, extension)

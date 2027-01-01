@@ -191,6 +191,14 @@ extern unsigned glCheckFramebufferStatus(unsigned);
 extern unsigned char glIsFramebuffer(unsigned);
 extern void glPixelStorei(unsigned, int);
 extern void glBindFramebuffer(unsigned, unsigned);
+extern void glGenFramebuffers(int, unsigned *);
+extern void glDeleteFramebuffers(int, const unsigned *);
+extern void glGenRenderbuffers(int, unsigned *);
+extern void glDeleteRenderbuffers(int, const unsigned *);
+extern void glBindRenderbuffer(unsigned, unsigned);
+extern void glRenderbufferStorage(unsigned, unsigned, int, int);
+extern void glFramebufferRenderbuffer(unsigned, unsigned, unsigned, unsigned);
+extern void glReadPixels(int, int, int, int, unsigned, unsigned, void *);
 extern void glGetFramebufferAttachmentParameteriv(unsigned, unsigned, unsigned,
                                                   int *);
 extern void glVertexAttrib1fv(unsigned, const float *);
@@ -344,6 +352,43 @@ static int test_framebuffer_hints(void) {
   return glGetError() == 0x0501 ? 0 : -5;
 }
 
+// Only what the app attaches is attached: a packed buffer used only for stencil
+// tests must not get a second depth buffer, which makes the framebuffer
+// unsupported. "If depth testing is disabled or if no depth buffer exists, it is
+// as if the depth test always passes."
+// https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.9.sdk/usr/share/man/man3/glDepthFunc.3G
+static int test_framebuffer_without_depth(void) {
+  int previous = 0, depth_type = -1, result = 0;
+  unsigned framebuffer, buffers[2];
+  unsigned char pixel[4] = {0};
+  glGetIntegerv(0x8ca6, &previous);
+  glGenFramebuffers(1, &framebuffer);
+  glBindFramebuffer(0x8d40, framebuffer);
+  glGenRenderbuffers(2, buffers);
+  glBindRenderbuffer(0x8d41, buffers[0]);
+  glRenderbufferStorage(0x8d41, 0x8058, 4, 4); // GL_RGBA8_OES
+  glFramebufferRenderbuffer(0x8d40, 0x8ce0, 0x8d41, buffers[0]);
+  glGetFramebufferAttachmentParameteriv(0x8d40, 0x8d00, 0x8cd0, &depth_type);
+  if (depth_type != 0)
+    result = -1;
+  glBindRenderbuffer(0x8d41, buffers[1]);
+  glRenderbufferStorage(0x8d41, 0x88f0, 4, 4); // GL_DEPTH24_STENCIL8_OES
+  glFramebufferRenderbuffer(0x8d40, 0x8d20, 0x8d41, buffers[1]);
+  if (!result && glCheckFramebufferStatus(0x8d40) != 0x8cd5)
+    result = -2;
+  glClearColor(0, 1, 0, 1);
+  glClear(0x4000);
+  glReadPixels(0, 0, 1, 1, 0x1908, 0x1401, pixel);
+  if (!result && (pixel[0] != 0 || pixel[1] != 255))
+    result = -3;
+  if (!result && glGetError() != 0)
+    result = -4;
+  glBindFramebuffer(0x8d40, previous);
+  glDeleteFramebuffers(1, &framebuffer);
+  glDeleteRenderbuffers(2, buffers);
+  return result;
+}
+
 // Run this probe graphically in CI with Xvfb, using the same TestApp binary
 // produced by the full headless suite. No game assets are needed.
 int test_GLKView_drawable_graphics(void) {
@@ -362,6 +407,8 @@ int test_GLKView_drawable_graphics(void) {
     result = -11;
   if (test_gl_name_counts())
     result = -12;
+  if (test_framebuffer_without_depth())
+    result = -13;
   const int configurations[][4] = {
       {0, 0, 0, 0}, {0, 1, 0, 0}, {0, 2, 1, 0},
       {0, 2, 1, 1}, {1, 0, 0, 1}, {2, 0, 0, 1},

@@ -38,6 +38,8 @@ pub enum AudioFormat {
     Mpeg4Aac,
     /// MPEG-1/2 Audio Layer III. Each packet is one frame, header included.
     MpegLayer3,
+    /// Apple IMA 4:1 ADPCM. Each packet holds 34 bytes per channel.
+    AppleIma4,
 }
 
 #[derive(Debug)]
@@ -98,6 +100,30 @@ impl CompressedPackets {
     }
 }
 
+/// Apple IMA4 packets: 34 bytes and 64 frames per channel, all the same size.
+#[derive(Clone)]
+pub struct Ima4Packets {
+    sample_rate: f64,
+    channels: u32,
+    bytes: Vec<u8>,
+}
+
+impl Ima4Packets {
+    /// Drops an incomplete packet at the end. [None] if there are no packets.
+    fn new(sample_rate: f64, channels: u32, data: &[u8]) -> Option<Self> {
+        if !matches!(channels, 1 | 2) || sample_rate.is_nan() || sample_rate <= 0.0 {
+            return None;
+        }
+        let packet_size = 34 * channels as usize;
+        let bytes = data[..data.len() / packet_size * packet_size].to_vec();
+        (!bytes.is_empty()).then_some(Ima4Packets {
+            sample_rate,
+            channels,
+            bytes,
+        })
+    }
+}
+
 pub struct AudioFile {
     raw_data: std::sync::Arc<Vec<u8>>,
     inner: AudioFileInner,
@@ -108,6 +134,7 @@ impl Clone for AudioFile {
         let inner = match self.inner {
             AudioFileInner::Mp3(ref mp3) => AudioFileInner::Mp3(mp3.clone()),
             AudioFileInner::Aac(ref aac) => AudioFileInner::Aac(aac.clone()),
+            AudioFileInner::Ima4(ref ima4) => AudioFileInner::Ima4(ima4.clone()),
             AudioFileInner::Symphonia(ref pcm) => AudioFileInner::Symphonia(pcm.clone()),
             AudioFileInner::Wave(_) => Self::parse_inner(self.raw_data.as_ref().clone()).unwrap(),
         };
@@ -148,6 +175,11 @@ impl AudioFile {
                 }
             }
             AudioFileInner::Symphonia(ref pcm) => AudioFileInner::Symphonia(pcm.clone()),
+            // This decodes the packets, unlike `read_for_guest`.
+            AudioFileInner::Ima4(ref ima4) => {
+                Self::parse_inner(self.raw_data.as_ref().clone())
+                    .unwrap_or_else(|_| AudioFileInner::Ima4(ima4.clone()))
+            }
             AudioFileInner::Wave(_) => Self::parse_inner(self.raw_data.as_ref().clone()).unwrap(),
         };
         AudioFile {
@@ -163,12 +195,30 @@ enum AudioFileInner {
     Aac(CompressedPackets),
     /// Only produced by [AudioFile::read_mp3_packets_from_vec].
     Mp3(CompressedPackets),
+    /// Only produced by [AudioFile::read_for_guest].
+    Ima4(Ima4Packets),
 }
 
 impl AudioFile {
     pub fn open_for_reading<P: AsRef<GuestPath>>(
         path: P,
         fs: &Fs,
+    ) -> Result<Self, AudioFileOpenError> {
+        Self::open_with(path, fs, Self::read_from_vec)
+    }
+
+    /// Like [Self::open_for_reading], see [Self::read_for_guest].
+    pub fn open_for_guest<P: AsRef<GuestPath>>(
+        path: P,
+        fs: &Fs,
+    ) -> Result<Self, AudioFileOpenError> {
+        Self::open_with(path, fs, Self::read_for_guest)
+    }
+
+    fn open_with<P: AsRef<GuestPath>>(
+        path: P,
+        fs: &Fs,
+        read: fn(Vec<u8>) -> Result<Self, AudioFileOpenError>,
     ) -> Result<Self, AudioFileOpenError> {
         let bytes = match fs.read(path.as_ref()) {
             Ok(bytes) => bytes,
@@ -196,7 +246,7 @@ impl AudioFile {
         };
         let file_size = bytes.len();
         let header = bytes[..bytes.len().min(24)].to_vec();
-        match Self::read_from_vec(bytes) {
+        match read(bytes) {
             Ok(file) => {
                 log_once!("Audio: first decoded file {:?}: {:?}", path.as_ref(), file.audio_description());
                 log_dbg!("Audio: opened {:?}: {:?}", path.as_ref(), file.audio_description());
@@ -239,6 +289,32 @@ impl AudioFile {
             raw_data: std::sync::Arc::new(bytes),
             inner: AudioFileInner::Mp3(mp3),
         })
+    }
+
+    /// Audio File Services never convert: a guest that opens an IMA4 file gets
+    /// its data format and its packets. Some games have their own decoder and
+    /// wait forever for it to produce samples from PCM.
+    /// <https://developer.apple.com/documentation/audiotoolbox/audio-file-services>
+    ///
+    /// The samples aren't decoded here: that takes half a second for a song on
+    /// a slow phone, and the game stands still meanwhile.
+    ///
+    /// Everything else is the same as with [Self::read_from_vec].
+    pub fn read_for_guest(bytes: Vec<u8>) -> Result<Self, AudioFileOpenError> {
+        let ima4 = if bytes.starts_with(b"caff") {
+            caf_decoder::ima4_packets(&bytes)
+        } else if is_aiff_aifc(&bytes) {
+            aifc_decoder::ima4_packets(&bytes)
+        } else {
+            None
+        };
+        match ima4 {
+            Some(ima4) => Ok(AudioFile {
+                raw_data: std::sync::Arc::new(bytes),
+                inner: AudioFileInner::Ima4(ima4),
+            }),
+            None => Self::read_from_vec(bytes),
+        }
     }
 
     /// Fully decodes the file to 16-bit little-endian interleaved PCM for the
@@ -439,6 +515,14 @@ impl AudioFile {
                 channels_per_frame: mp3.channels_per_frame,
                 bits_per_channel: 0,
             },
+            AudioFileInner::Ima4(ref ima4) => AudioDescription {
+                sample_rate: ima4.sample_rate,
+                format: AudioFormat::AppleIma4,
+                bytes_per_packet: 34 * ima4.channels,
+                frames_per_packet: 64,
+                channels_per_frame: ima4.channels,
+                bits_per_channel: 0,
+            },
         }
     }
 
@@ -495,12 +579,14 @@ impl AudioFile {
             AudioFileInner::Aac(ref packets) | AudioFileInner::Mp3(ref packets) => {
                 packets.byte_count()
             }
+            AudioFileInner::Ima4(ref ima4) => ima4.bytes.len() as u64,
         }
     }
 
     pub fn packet_count(&self) -> u64 {
         match self.inner {
             AudioFileInner::Wave(_)
+            | AudioFileInner::Ima4(_)
             | AudioFileInner::Symphonia(symphonia_formats::SymphoniaDecodedToPcm { .. }) => {
                 self.byte_count() / u64::from(self.packet_size_fixed())
             }
@@ -576,7 +662,8 @@ impl AudioFile {
             AudioFileInner::Symphonia(symphonia_formats::SymphoniaDecodedToPcm {
                 ref bytes,
                 ..
-            }) => {
+            })
+            | AudioFileInner::Ima4(Ima4Packets { ref bytes, .. }) => {
                 let bytes = bytes.get(offset as usize..).ok_or(())?;
                 let bytes_to_read = buffer.len().min(bytes.len());
                 let bytes = &bytes[..bytes_to_read];
@@ -1114,14 +1201,14 @@ fn decode_wav_companded(
             // Per Apple documentation on the µ-law WAVE variant and the
             // standard ITU-T G.711 specification (11/88).
             for &byte in raw {
-                let s16 = ulaw_to_linear_wav(byte);
+                let s16 = caf_decoder::ulaw_to_linear(byte);
                 out_pcm.extend_from_slice(&s16.to_le_bytes());
             }
         }
         0x0006 => {
             // WAVE_FORMAT_ALAW — ITU-T G.711 A-law
             for &byte in raw {
-                let s16 = alaw_to_linear_wav(byte);
+                let s16 = caf_decoder::alaw_to_linear(byte);
                 out_pcm.extend_from_slice(&s16.to_le_bytes());
             }
         }
@@ -1200,7 +1287,7 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         // 1: 8-bit G.711 µ-law
         1 => {
             for &byte in raw {
-                out_pcm.extend_from_slice(&ulaw_to_linear_wav(byte).to_le_bytes());
+                out_pcm.extend_from_slice(&caf_decoder::ulaw_to_linear(byte).to_le_bytes());
             }
         }
         // 2: 8-bit signed linear PCM
@@ -1228,7 +1315,7 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
         // 27: 8-bit G.711 A-law
         27 => {
             for &byte in raw {
-                out_pcm.extend_from_slice(&alaw_to_linear_wav(byte).to_le_bytes());
+                out_pcm.extend_from_slice(&caf_decoder::alaw_to_linear(byte).to_le_bytes());
             }
         }
         other => {
@@ -1257,41 +1344,47 @@ fn decode_au_to_pcm(bytes: &[u8]) -> Result<symphonia_formats::SymphoniaDecodedT
     })
 }
 
-/// Decode a single 8-bit µ-law (G.711) sample to 16-bit signed linear PCM.
-///
-/// This mirrors `caf_decoder::ulaw_to_linear` but is a standalone copy so
-/// the WAV decoder does not depend on the CAF module's private API.
-///
-/// Reference: ITU-T Rec. G.711 (11/88); Sun Microsystems g711.c (public domain).
-fn ulaw_to_linear_wav(u_val: u8) -> i16 {
-    let u_val = !u_val;
-    let segment = ((u_val & 0x70) >> 4) as i32;
-    let quantization = (u_val & 0x0F) as i32;
-    const BIAS: i32 = 0x84;
-    let mut t = (quantization << 3) + BIAS;
-    t <<= segment;
-    if (u_val & 0x80) != 0 {
-        (t - BIAS) as i16
-    } else {
-        (BIAS - t) as i16
-    }
-}
+#[cfg(test)]
+mod ima4_packet_tests {
+    use super::*;
 
-/// Decode a single 8-bit A-law (G.711) sample to 16-bit signed linear PCM.
-///
-/// Reference: ITU-T Rec. G.711 (11/88).
-fn alaw_to_linear_wav(a_val: u8) -> i16 {
-    let a_val = a_val ^ 0x55;
-    let segment = ((a_val & 0x70) >> 4) as i32;
-    let quantization = (a_val & 0x0F) as i32;
-    let t = if segment == 0 {
-        (quantization << 4) + 8
-    } else {
-        ((quantization << 4) + 0x108) << (segment - 1)
-    };
-    if (a_val & 0x80) != 0 {
-        t as i16
-    } else {
-        -(t as i16)
+    fn caf(channels: u32, packets: &[u8]) -> Vec<u8> {
+        let mut caf = b"caff\0\x01\0\0desc".to_vec();
+        caf.extend_from_slice(&32i64.to_be_bytes());
+        caf.extend_from_slice(&22050.0f64.to_be_bytes());
+        caf.extend_from_slice(b"ima4");
+        for value in [0, 34 * channels, 64, channels, 0] {
+            caf.extend_from_slice(&value.to_be_bytes());
+        }
+        caf.extend_from_slice(b"data");
+        caf.extend_from_slice(&(-1i64).to_be_bytes());
+        caf.extend_from_slice(&0u32.to_be_bytes());
+        caf.extend_from_slice(packets);
+        caf
+    }
+
+    #[test]
+    fn guests_get_the_packets_of_ima4_files() {
+        let packets: Vec<u8> = (0..34 * 6).map(|i| i as u8).collect();
+        for channels in [1, 2] {
+            let mut data = packets.clone();
+            data.push(0xff); // An incomplete packet is not served.
+            let file = AudioFile::read_from_vec(caf(channels, &data)).unwrap();
+            assert_eq!(file.packet_size_fixed(), 2 * channels);
+
+            let mut file = AudioFile::read_for_guest(caf(channels, &data)).unwrap();
+            let desc = file.audio_description();
+            assert!(matches!(desc.format, AudioFormat::AppleIma4));
+            assert_eq!((desc.bytes_per_packet, desc.frames_per_packet), (34 * channels, 64));
+            assert_eq!(file.packet_count(), u64::from(6 / channels));
+            assert_eq!(file.byte_count(), packets.len() as u64);
+            let mut read = vec![0; packets.len() + 10];
+            assert_eq!(file.read_bytes(0, &mut read), Ok(packets.len()));
+            assert_eq!(read[..packets.len()], packets);
+
+            let pcm = file.clone_decoded_to_pcm();
+            assert_eq!(pcm.packet_size_fixed(), 2 * channels);
+            assert_eq!(pcm.packet_count(), u64::from(64 * 6 / channels));
+        }
     }
 }

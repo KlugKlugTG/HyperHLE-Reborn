@@ -22,6 +22,7 @@
 
 #[cfg(target_os = "android")]
 mod imp {
+    use crate::android_jni::on_java_thread;
     use std::ffi::CString;
     use std::os::raw::{c_char, c_int, c_void};
     use std::sync::OnceLock;
@@ -388,97 +389,107 @@ mod imp {
     }
 
     pub fn has_camera(front: bool) -> bool {
-        let Some(c) = cached() else {
-            return false;
-        };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.has_camera, &[bool_arg(front)])
+        on_java_thread(|| {
+            let Some(c) = cached() else {
+                return false;
+            };
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.has_camera, &[bool_arg(front)])
+        })
     }
 
     /// Take a still photo; returns JPEG bytes or None.
     pub fn take_photo(front: bool) -> Option<Vec<u8>> {
-        let jni = Jni::attach()?;
-        let c = cached()?;
-        // Resolve every function pointer up front, so a slot that cannot be
-        // resolved bails out before any JNI local reference exists.
-        let len_f: unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int =
-            jni.slot(slots::GET_ARRAY_LENGTH)?;
-        // GetByteArrayElements(env, array, &isCopy) - the third argument is an
-        // *out* parameter for "did JNI copy the bytes?", not a destination
-        // buffer.
-        let get_f: unsafe extern "C" fn(
-            *mut c_void,
-            *mut c_void,
-            *mut u8,
-        ) -> *mut u8 = jni.slot(slots::GET_BYTE_ARRAY_ELEMENTS)?;
-        let rel_f: unsafe extern "C" fn(
-            *mut c_void,
-            *mut c_void,
-            *mut u8,
-            c_int,
-        ) = jni.slot(slots::RELEASE_BYTE_ARRAY_ELEMENTS)?;
-        let arr = jni.call_static_object(c.class, c.take_photo, &[bool_arg(front)]);
-        if arr.is_null() {
-            // Java returns null for "permission denied, no such camera, or the
-            // capture failed"; HostMedia logs which one to logcat.
-            log!("android_media: the host camera returned no photo");
-            return None;
-        }
-        let len = unsafe { len_f(jni.env, arr) };
-        if len <= 0 {
-            jni.delete_local_ref(arr);
-            log!("android_media: the host camera returned an empty photo");
-            return None;
-        }
-        let mut bytes = vec![0u8; len as usize];
-        let mut is_copy: u8 = 0;
-        let ptr = unsafe { get_f(jni.env, arr, &mut is_copy) };
-        if ptr.is_null() {
-            jni.delete_local_ref(arr);
-            return None;
-        }
-        if ptr != bytes.as_mut_ptr() {
-            unsafe {
-                std::ptr::copy_nonoverlapping(ptr, bytes.as_mut_ptr(), len as usize);
+        on_java_thread(|| {
+            let jni = Jni::attach()?;
+            let c = cached()?;
+            // Resolve every function pointer up front, so a slot that cannot be
+            // resolved bails out before any JNI local reference exists.
+            let len_f: unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int =
+                jni.slot(slots::GET_ARRAY_LENGTH)?;
+            // GetByteArrayElements(env, array, &isCopy) - the third argument is an
+            // *out* parameter for "did JNI copy the bytes?", not a destination
+            // buffer.
+            let get_f: unsafe extern "C" fn(
+                *mut c_void,
+                *mut c_void,
+                *mut u8,
+            ) -> *mut u8 = jni.slot(slots::GET_BYTE_ARRAY_ELEMENTS)?;
+            let rel_f: unsafe extern "C" fn(
+                *mut c_void,
+                *mut c_void,
+                *mut u8,
+                c_int,
+            ) = jni.slot(slots::RELEASE_BYTE_ARRAY_ELEMENTS)?;
+            let arr = jni.call_static_object(c.class, c.take_photo, &[bool_arg(front)]);
+            if arr.is_null() {
+                // Java returns null for "permission denied, no such camera, or the
+                // capture failed"; HostMedia logs which one to logcat.
+                log!("android_media: the host camera returned no photo");
+                return None;
             }
-        }
-        unsafe { rel_f(jni.env, arr, ptr, 0) };
-        jni.delete_local_ref(arr);
-        Some(bytes)
+            let len = unsafe { len_f(jni.env, arr) };
+            if len <= 0 {
+                jni.delete_local_ref(arr);
+                log!("android_media: the host camera returned an empty photo");
+                return None;
+            }
+            let mut bytes = vec![0u8; len as usize];
+            let mut is_copy: u8 = 0;
+            let ptr = unsafe { get_f(jni.env, arr, &mut is_copy) };
+            if ptr.is_null() {
+                jni.delete_local_ref(arr);
+                return None;
+            }
+            if ptr != bytes.as_mut_ptr() {
+                unsafe {
+                    std::ptr::copy_nonoverlapping(ptr, bytes.as_mut_ptr(), len as usize);
+                }
+            }
+            unsafe { rel_f(jni.env, arr, ptr, 0) };
+            jni.delete_local_ref(arr);
+            Some(bytes)
+        })
     }
 
     pub fn has_microphone() -> bool {
-        let Some(c) = cached() else {
-            return false;
-        };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        jni.call_static_bool(c.class, c.has_microphone, &[])
+        on_java_thread(|| {
+            let Some(c) = cached() else {
+                return false;
+            };
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            jni.call_static_bool(c.class, c.has_microphone, &[])
+        })
     }
 
     pub fn start_mic() -> bool {
-        let Some(c) = cached() else {
-            return false;
-        };
-        let Some(jni) = Jni::attach() else {
-            return false;
-        };
-        let accepted = jni.call_static_bool(c.class, c.start_mic, &[]);
-        log!("Android microphone: capture request accepted={}", accepted);
-        accepted
+        on_java_thread(|| {
+            let Some(c) = cached() else {
+                return false;
+            };
+            let Some(jni) = Jni::attach() else {
+                return false;
+            };
+            let accepted = jni.call_static_bool(c.class, c.start_mic, &[]);
+            log!("Android microphone: capture request accepted={}", accepted);
+            accepted
+        })
     }
 
     pub fn stop_mic() {
-        let Some(c) = cached() else {
-            return;
-        };
-        let Some(jni) = Jni::attach() else {
-            return;
-        };
-        jni.call_static_void(c.class, c.stop_mic, &[]);
+        on_java_thread(|| {
+            let Some(c) = cached() else {
+                return;
+            };
+            let Some(jni) = Jni::attach() else {
+                return;
+            };
+            jni.call_static_void(c.class, c.stop_mic, &[]);
+        })
     }
 
     pub fn mic_diagnostics() -> Option<String> {

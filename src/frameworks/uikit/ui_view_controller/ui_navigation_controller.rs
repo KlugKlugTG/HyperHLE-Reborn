@@ -6,7 +6,7 @@
 //! `UINavigationController`.
 
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::core_graphics::{CGRect, CGSize};
+use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::get_static_str;
 use crate::frameworks::foundation::{ns_array, NSUInteger};
 use crate::frameworks::uikit::ui_application::UIInterfaceOrientation;
@@ -18,7 +18,7 @@ use crate::objc::{
 use crate::Environment;
 
 #[derive(Default)]
-struct UINavigationControllerHostObject {
+pub(crate) struct UINavigationControllerHostObject {
     superclass: super::UIViewControllerHostObject,
     delegate: id,
     navigation_stack: Vec<id>,
@@ -27,6 +27,10 @@ struct UINavigationControllerHostObject {
     toolbar: id,
     /// Whether the navigation bar is hidden.
     navigation_bar_hidden: bool,
+    /// Holds the view of the top controller, and is below the bar. An app that
+    /// sets the frame of its view itself expects it to start at the top of
+    /// this one. UIKit calls it `UIViewControllerWrapperView`. Retained.
+    content_view: id,
     /// Whether the bottom toolbar is hidden (default true in UIKit).
     toolbar_hidden: bool,
     /// Whether an interactive pop gesture recogniser is enabled (iOS 7+).
@@ -40,6 +44,25 @@ struct UINavigationControllerHostObject {
     hides_bars_when_browsing: bool,
 }
 impl_HostObject_with_superclass!(UINavigationControllerHostObject);
+
+fn content_view(env: &mut Environment, this: id) -> id {
+    let host = env.objc.borrow::<UINavigationControllerHostObject>(this);
+    let mut content = host.content_view;
+    let view: id = msg![env; this view];
+    if content == nil {
+        let bounds: CGRect = msg![env; view bounds];
+        content = msg_class![env; UIView alloc];
+        content = msg![env; content initWithFrame:bounds];
+        env.objc
+            .borrow_mut::<UINavigationControllerHostObject>(this)
+            .content_view = content;
+    }
+    let parent: id = msg![env; content superview];
+    if parent != view {
+        () = msg![env; view insertSubview:content atIndex:0i32];
+    }
+    content
+}
 
 /// Legacy UIKit owns the bar and fits the top controller below opaque bars.
 /// https://developer.apple.com/library/archive/documentation/WindowsViews/Conceptual/ViewControllerPGforiOSLegacy/NavigationControllers/NavigationControllers.html
@@ -78,8 +101,19 @@ fn layout_navigation_controller(env: &mut Environment, this: id) {
         let mut frame = bounds;
         frame.origin.y += inset;
         frame.size.height = (frame.size.height - inset).max(0.0);
+        let content = content_view(env, this);
+        () = msg![env; content setFrame:frame];
+        // The controller may have got its view after it was pushed.
+        let child_parent: id = msg![env; child superview];
+        if child != nil && child_parent != content {
+            () = msg![env; content addSubview:child];
+        }
+        frame.origin = CGPoint { x: 0.0, y: 0.0 };
         () = msg![env; child setFrame:frame];
-        () = msg![env; child layoutSubviews];
+        // Not at once: some views only take the size of their first layout,
+        // which has to be the one after the launch and its rotation.
+        // https://developer.apple.com/documentation/uikit/uiview/layoutsubviews()
+        () = msg![env; child setNeedsLayout];
     }
     let parent: id = msg![env; bar superview];
     if parent != view {
@@ -124,6 +158,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::new(UINavigationControllerHostObject {
+        content_view: nil,
         toolbar_hidden: true,
         interactve_pop_gesture_enabled: true,
         ..Default::default()
@@ -264,12 +299,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     // pushed view controller's view to fill its content area; views loaded
     // from a nib often arrive with a zero (or stale) frame, which would
     // otherwise leave the screen blank.
-    let self_view: id = msg![env; this view];
+    let content = content_view(env, this);
     let vc_view:   id = msg![env; view_controller view];
     if previous != nil {
         let old_view = env.objc.borrow::<super::UIViewControllerHostObject>(previous).view;
         let parent: id = msg![env; old_view superview];
-        if parent == self_view {
+        if parent == content {
             () = msg![env; previous viewWillDisappear:animated];
             () = msg![env; old_view removeFromSuperview];
             () = msg![env; previous viewDidDisappear:animated];
@@ -277,7 +312,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     update_navigation_items(env, this);
     let _: () = msg![env; view_controller viewWillAppear:animated];
-    let _: () = msg![env; self_view addSubview:vc_view];
+    let _: () = msg![env; content addSubview:vc_view];
     layout_navigation_controller(env, this);
     let _: () = msg![env; view_controller viewDidAppear:animated];
 
@@ -330,10 +365,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         .copied()
         .unwrap_or(nil);
     if new_top != nil {
-        let self_view: id = msg![env; this view];
+        let content = content_view(env, this);
         let child: id = msg![env; new_top view];
         let _: () = msg![env; new_top viewWillAppear:animated];
-        () = msg![env; self_view addSubview:child];
+        () = msg![env; content addSubview:child];
         update_navigation_items(env, this);
         let _: () = msg![env; new_top viewDidAppear:animated];
         // Delegate: didShow new top.
@@ -386,10 +421,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     if view_controller != nil {
-        let self_view: id = msg![env; this view];
+        let content = content_view(env, this);
         let child: id = msg![env; view_controller view];
         let _: () = msg![env; view_controller viewWillAppear:animated];
-        () = msg![env; self_view addSubview:child];
+        () = msg![env; content addSubview:child];
         update_navigation_items(env, this);
         let _: () = msg![env; view_controller viewDidAppear:animated];
     }
@@ -635,9 +670,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 // =========================================================================
 
 - (())dealloc {
-    let (stack, bar, tb) = {
+    let (stack, bar, tb, content) = {
         let h = env.objc.borrow::<UINavigationControllerHostObject>(this);
-        (h.navigation_stack.clone(), h.navigation_bar, h.toolbar)
+        (h.navigation_stack.clone(), h.navigation_bar, h.toolbar, h.content_view)
     };
     for vc in stack {
         let _: () = msg![env; vc setNavigationController:nil];
@@ -646,6 +681,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, bar);
     release(env, tb);
+    release(env, content);
     () = msg_super![env; this dealloc];
 }
 

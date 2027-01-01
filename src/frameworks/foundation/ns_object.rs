@@ -16,9 +16,10 @@ use crate::abi::{CallFromHost, GuestFunction};
 use crate::dyld::{export_c_func, FunctionExports};
 use crate::frameworks::foundation::ns_thread::{self, detach_new_thread_inner};
 use crate::libc::semaphore::{host_create_semaphore, host_destroy_semaphore, sem_post, sem_wait};
-use crate::mem::MutVoidPtr;
+use crate::mem::{GuestUSize, MutPtr, MutVoidPtr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, msg_send, msg_send_no_type_checking, nil, objc_classes,
+    autorelease, class_createInstance, id, msg, msg_class, msg_send, msg_send_no_type_checking, nil,
+    object_dispose, objc_classes,
     release, retain, Class, ClassExports, NSZonePtr, ObjC, TrivialHostObject, SEL,
 };
 use crate::Environment;
@@ -28,7 +29,7 @@ use std::sync::Mutex;
 mod kvc_helpers;
 use self::kvc_helpers::{
     box_kvc_getter_result, box_kvc_ivar_value, kvc_setter_argument_encoding,
-    send_numeric_kvc_setter, send_nsvalue_kvc_setter,
+    send_kvc_setter, set_kvc_ivar_value,
 };
 
 // Хранилище для динамических свойств KVC (когда NIB устанавливает кастомные IBOutlet на базовые классы)
@@ -85,10 +86,29 @@ fn NSCopyObject(
     env.objc.object_copy(object, extra_bytes, &mut env.mem)
 }
 
-/// Exports `NSCopyObject` for the dynamic linker. `NSAllocateObject` is
-/// already exported from `ns_file_manager::FUNCTIONS` — do not duplicate it
-/// here or the linker will see two definitions for the same symbol.
-pub const FUNCTIONS: FunctionExports = &[export_c_func!(NSCopyObject(_, _, _))];
+/// `+[NSObject allocWithZone:]` is implemented with this function, so it must
+/// not send that message: object pools override it and call this function.
+/// https://developer.apple.com/documentation/foundation/1587930-nsallocateobject
+fn NSAllocateObject(
+    env: &mut Environment,
+    class: Class,
+    extra_bytes: NSUInteger,
+    _zone: NSZonePtr,
+) -> id {
+    class_createInstance(env, class, extra_bytes)
+}
+
+/// Frees the object without sending it a message, like `-[NSObject dealloc]`.
+/// https://developer.apple.com/documentation/foundation/1587934-nsdeallocateobject
+fn NSDeallocateObject(env: &mut Environment, object: id) {
+    object_dispose(env, object);
+}
+
+pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(NSAllocateObject(_, _, _)),
+    export_c_func!(NSDeallocateObject(_)),
+    export_c_func!(NSCopyObject(_, _, _)),
+];
 
 /// Builds a KVO change dictionary and sends
 /// `observeValueForKeyPath:ofObject:change:context:` to one observer.
@@ -303,8 +323,8 @@ fn object_class_hierarchy(env: &Environment, object: id) -> Vec<Class> {
 }
 
 pub(crate) fn invoke_cxx_constructors(env: &mut Environment, object: id) -> id {
-    if object == nil {
-        return nil;
+    if !env.objc.start_construction(object) {
+        return object;
     }
     let Some(selector) = env.objc.lookup_selector(".cxx_construct") else {
         return object;
@@ -349,8 +369,131 @@ fn invoke_cxx_destructors_for_classes(env: &mut Environment, object: id, hierarc
 }
 
 pub(crate) fn invoke_cxx_destructors(env: &mut Environment, object: id) {
+    if !env.objc.start_destruction(object) {
+        return;
+    }
     let hierarchy = object_class_hierarchy(env, object);
     invoke_cxx_destructors_for_classes(env, object, &hierarchy);
+}
+
+/// The instance variable that key-value coding uses for a key, and its
+/// `@encode` type.
+fn kvc_ivar(
+    env: &Environment,
+    object: id,
+    key: &str,
+) -> Option<(MutPtr<GuestUSize>, Vec<u8>)> {
+    let mut capitalized = key.to_owned();
+    if let Some(first) = capitalized.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    [
+        format!("_{key}"),
+        format!("_is{capitalized}"),
+        key.to_owned(),
+        format!("is{capitalized}"),
+    ]
+    .iter()
+    .find_map(|name| env.objc.object_lookup_ivar_with_type(&env.mem, object, name))
+}
+
+/// The value of a collection operator such as `@sum.price`, without the `@`.
+/// `None` if the operator is unknown.
+fn collection_operator(
+    env: &mut Environment,
+    collection: id,
+    operator: &str,
+    path: Option<&str>,
+) -> Option<id> {
+    if operator == "count" {
+        let count: NSUInteger = msg![env; collection count];
+        return Some(msg_class![env; NSNumber numberWithUnsignedInt:count]);
+    }
+    let union = matches!(
+        operator,
+        "unionOfObjects"
+            | "distinctUnionOfObjects"
+            | "unionOfArrays"
+            | "distinctUnionOfArrays"
+            | "unionOfSets"
+            | "distinctUnionOfSets"
+    );
+    if !union && !matches!(operator, "sum" | "avg" | "min" | "max") {
+        return None;
+    }
+    let path = from_rust_string(env, path?.to_string());
+    autorelease(env, path);
+    let array_class: Class = msg_class![env; NSArray class];
+    let is_array = |env: &mut Environment, object: id| -> bool {
+        msg![env; object isKindOfClass:array_class]
+    };
+    let members = |env: &mut Environment, object: id| -> Vec<id> {
+        let objects: id = if is_array(env, object) {
+            object
+        } else {
+            msg![env; object allObjects]
+        };
+        let count: NSUInteger = msg![env; objects count];
+        (0..count)
+            .map(|index| msg![env; objects objectAtIndex:index])
+            .collect()
+    };
+    let ns_null: id = msg_class![env; NSNull null];
+    let mut values: Vec<id> = Vec::new();
+    for object in members(env, collection) {
+        if operator.ends_with("Arrays") || operator.ends_with("Sets") {
+            for object in members(env, object) {
+                values.push(msg![env; object valueForKeyPath:path]);
+            }
+        } else {
+            values.push(msg![env; object valueForKeyPath:path]);
+        }
+    }
+    values.retain(|&value| value != nil && value != ns_null);
+
+    if union {
+        let result: id = if is_array(env, collection) {
+            msg_class![env; NSMutableArray array]
+        } else {
+            msg_class![env; NSMutableSet set]
+        };
+        for value in values {
+            if operator.starts_with("distinct") {
+                let known: bool = msg![env; result containsObject:value];
+                if known {
+                    continue;
+                }
+            }
+            () = msg![env; result addObject:value];
+        }
+        return Some(result);
+    }
+    if matches!(operator, "min" | "max") {
+        // These return one of the values, which don't have to be numbers.
+        let mut result = nil;
+        for value in values {
+            let order: super::NSComparisonResult = if result == nil {
+                0
+            } else {
+                msg![env; value compare:result]
+            };
+            if result == nil || (operator == "min" && order < 0) || (operator == "max" && order > 0)
+            {
+                result = value;
+            }
+        }
+        return Some(result);
+    }
+    let mut sum = 0.0;
+    let count = values.len();
+    for value in values {
+        let value: f64 = msg![env; value doubleValue];
+        sum += value;
+    }
+    if operator == "avg" && count != 0 {
+        sum /= count as f64;
+    }
+    Some(msg_class![env; NSNumber numberWithDouble:sum])
 }
 
 pub const CLASSES: ClassExports = objc_classes! {
@@ -485,6 +628,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     ns_run_loop::cancel_delayed_performs(env, run_loop, target, None);
 }
 
+// For classes that override them, like `-forwardInvocation:` below.
++ (bool)resolveInstanceMethod:(SEL)_selector {
+    false
+}
+
++ (bool)resolveClassMethod:(SEL)_selector {
+    false
+}
+
 - (id)init {
     this
 }
@@ -516,6 +668,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     log_dbg!("[{:?} release]", this);
     if env.objc.decrement_refcount(this) {
         () = msg![env; this dealloc];
+        env.objc.revive(this);
     }
 }
 - (id)autorelease {
@@ -612,6 +765,17 @@ pub const CLASSES: ClassExports = objc_classes! {
                 return;
             }
         }
+        let access: SEL = env.objc.register_host_selector(
+            "accessInstanceVariablesDirectly".to_string(),
+            &mut env.mem,
+        );
+        if msg_send(env, (class, access)) {
+            if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_string) {
+                if set_kvc_ivar_value(env, ivar_ptr, &encoding, nil) {
+                    return;
+                }
+            }
+        }
         // Per Apple's KVC contract: when -setValue:forKey: receives nil for
         // a key that maps to a scalar (non-object) property, it must call
         // -setNilValueForKey: on the receiver. The default NSObject impl of
@@ -641,66 +805,15 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
     }
 
-    if let Some(sel) = env.objc.lookup_selector(&format!("set{camel_case_key_string}:")) {
+    for prefix in ["set", "_set"] {
+        let Some(sel) = env.objc.lookup_selector(&format!("{prefix}{camel_case_key_string}:"))
+        else {
+            continue;
+        };
         if env.objc.class_has_method(class, sel) {
-            if is_number || is_value {
-                if let Some(argument_encoding) = kvc_setter_argument_encoding(env, class, sel) {
-                    if is_number {
-                        if let Some(&argument_type) = argument_encoding.first() {
-                            if send_numeric_kvc_setter(
-                                env,
-                                this,
-                                sel,
-                                value,
-                                argument_type,
-                            ) {
-                                return;
-                            }
-                        }
-                    } else if send_nsvalue_kvc_setter(
-                        env,
-                        this,
-                        sel,
-                        value,
-                        &argument_encoding,
-                    ) {
-                        return;
-                    }
-                }
+            if !send_kvc_setter(env, class, this, sel, value, is_number, is_value) {
+                let _: () = msg_send(env, (this, sel, value));
             }
-            let _: () = msg_send(env, (this, sel, value));
-            return;
-        }
-    }
-
-    if let Some(sel) = env.objc.lookup_selector(&format!("_set{camel_case_key_string}:")) {
-        if env.objc.class_has_method(class, sel) {
-            if is_number || is_value {
-                if let Some(argument_encoding) = kvc_setter_argument_encoding(env, class, sel) {
-                    if is_number {
-                        if let Some(&argument_type) = argument_encoding.first() {
-                            if send_numeric_kvc_setter(
-                                env,
-                                this,
-                                sel,
-                                value,
-                                argument_type,
-                            ) {
-                                return;
-                            }
-                        }
-                    } else if send_nsvalue_kvc_setter(
-                        env,
-                        this,
-                        sel,
-                        value,
-                        &argument_encoding,
-                    ) {
-                        return;
-                    }
-                }
-            }
-            let _: () = msg_send(env, (this, sel, value));
             return;
         }
     }
@@ -710,15 +823,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         .register_host_selector("accessInstanceVariablesDirectly".to_string(), &mut env.mem);
     let access_ivars: bool = msg_send(env, (class, access_sel));
     if access_ivars {
-        if let Some(ivar_ptr) = env.objc
-            .object_lookup_ivar(&env.mem, this, &format!("_{key_string}"))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("_is{camel_case_key_string}")))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("{key_string}")))
-            .or_else(|| env.objc.object_lookup_ivar(&env.mem, this, &format!("is{camel_case_key_string}")))
-        {
-            retain(env, value);
-            env.mem.write(ivar_ptr.cast(), value);
-            return;
+        if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_string) {
+            if set_kvc_ivar_value(env, ivar_ptr, &encoding, value) {
+                return;
+            }
         }
     }
 
@@ -789,7 +897,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (bool)respondsToSelector:(SEL)selector {
-    env.objc.object_has_method(&env.mem, this, selector)
+    env.objc.object_has_method(&env.mem, this, selector) || {
+        let class = ObjC::read_isa(this, &env.mem);
+        crate::objc::resolve_method(env, class, selector)
+    }
 }
 
 - (bool)conformsToProtocol:(id)protocol {
@@ -818,6 +929,24 @@ pub const CLASSES: ClassExports = objc_classes! {
         );
     }
     implementation.to_bits()
+}
+
+// These are for classes that override them and call the superclass's method.
+// `objc_msgSend` skips the ones here.
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ObjCRuntimeGuide/Articles/ocrtForwarding.html
+
+- (id)forwardingTargetForSelector:(SEL)_selector {
+    nil
+}
+
+- (())forwardInvocation:(id)invocation {
+    let selector: SEL = msg![env; invocation selector];
+    log!(
+        "Warning: {:?} ({}) doesn't handle \"{}\", ignoring",
+        this,
+        env.objc.get_class_name(ObjC::read_isa(this, &env.mem)),
+        selector.as_str(&env.mem)
+    );
 }
 
 - (id)methodSignatureForSelector:(SEL)selector {
@@ -1145,25 +1274,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     // 2. Чтение реальных ivars
     let class = msg![env; this class];
-    if let Some(access_sel) = env.objc.lookup_selector("accessInstanceVariablesDirectly") {
-        if env.objc.class_has_method(class, access_sel) {
-            let access_ivars: bool = msg_send(env, (class, access_sel));
-            if access_ivars {
-                if let Some((ivar_ptr, encoding)) = env.objc
-                    .object_lookup_ivar_with_type(&env.mem, this, &format!("_{key_str}"))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("_is{camel_case_key_string}")))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("{key_str}")))
-                    .or_else(|| env.objc.object_lookup_ivar_with_type(&env.mem, this, &format!("is{camel_case_key_string}")))
-                {
-                    if !encoding.is_empty() {
-                        if let Some(boxed) = box_kvc_ivar_value(env, ivar_ptr, &encoding) {
-                            return boxed;
-                        }
-                    }
-                    let val: id = env.mem.read(ivar_ptr.cast());
-                    return val;
-                }
+    let access_sel = env
+        .objc
+        .register_host_selector("accessInstanceVariablesDirectly".to_string(), &mut env.mem);
+    if msg_send(env, (class, access_sel)) {
+        if let Some((ivar_ptr, encoding)) = kvc_ivar(env, this, &key_str) {
+            if let Some(boxed) = box_kvc_ivar_value(env, ivar_ptr, &encoding) {
+                return boxed;
             }
+            return env.mem.read(ivar_ptr.cast());
         }
     }
 
@@ -1199,46 +1318,40 @@ pub const CLASSES: ClassExports = objc_classes! {
     nil
 }
 
+// https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/KeyValueCoding/CollectionOperators.html
 - (id)valueForKeyPath:(id)key_path {
-    let key_path_string = to_rust_string(env, key_path).into_owned();
-    if key_path_string == "@count" {
-        return msg![env; this count];
-    }
-
-    if let Some((operator, remainder)) = key_path_string.split_once('.') {
-        if matches!(operator, "@sum" | "@avg" | "@min" | "@max") {
-            let remainder_id = from_rust_string(env, remainder.to_string());
-            let values: id = msg![env; this valueForKey:remainder_id];
-            let count: NSUInteger = if values == nil {
-                0
-            } else {
-                msg![env; values count]
-            };
-            let mut numbers = Vec::with_capacity(count as usize);
-            for index in 0..count {
-                let value: id = msg![env; values objectAtIndex:index];
-                if value != nil {
-                    numbers.push(msg![env; value doubleValue]);
-                }
-            }
-            let result = match operator {
-                "@sum" => numbers.iter().sum::<f64>(),
-                "@avg" => numbers
-                    .first()
-                    .map(|_| numbers.iter().sum::<f64>() / numbers.len() as f64)
-                    .unwrap_or(0.0),
-                "@min" => numbers.iter().copied().reduce(f64::min).unwrap_or(0.0),
-                "@max" => numbers.iter().copied().reduce(f64::max).unwrap_or(0.0),
-                _ => unreachable!(),
-            };
-            return msg_class![env; NSNumber numberWithDouble:result];
+    let path = to_rust_string(env, key_path).into_owned();
+    let (first, rest) = match path.split_once('.') {
+        Some((first, rest)) => (first, Some(rest)),
+        None => (&*path, None),
+    };
+    if let Some(operator) = first.strip_prefix('@') {
+        if let Some(value) = collection_operator(env, this, operator, rest) {
+            return value;
         }
     }
-    msg![env; this valueForKey:key_path]
+    let Some(rest) = rest else {
+        return msg![env; this valueForKey:key_path];
+    };
+    let first = from_rust_string(env, first.to_string());
+    autorelease(env, first);
+    let value: id = msg![env; this valueForKey:first];
+    let rest = from_rust_string(env, rest.to_string());
+    autorelease(env, rest);
+    msg![env; value valueForKeyPath:rest]
 }
 
 - (())setValue:(id)value forKeyPath:(id)key_path {
-    msg![env; this setValue:value forKey:key_path]
+    let path = to_rust_string(env, key_path).into_owned();
+    let Some((first, rest)) = path.split_once('.') else {
+        return msg![env; this setValue:value forKey:key_path];
+    };
+    let first = from_rust_string(env, first.to_string());
+    autorelease(env, first);
+    let object: id = msg![env; this valueForKey:first];
+    let rest = from_rust_string(env, rest.to_string());
+    autorelease(env, rest);
+    msg![env; object setValue:value forKeyPath:rest]
 }
 
 // Per Apple's NSKeyValueCoding informal protocol

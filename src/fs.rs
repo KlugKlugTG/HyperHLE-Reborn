@@ -253,6 +253,8 @@ const SYSTEM_FONT_FILES: &[&str] = &[
     "NotoSansJP-Bold.otf",
     "NotoSansSC-Regular.otf",
     "NotoSansSC-Bold.otf",
+    "NotoSansKR-Regular.ttf",
+    "NotoSansKR-Bold.ttf",
 ];
 
 /// Like [Path] but for the virtual filesystem.
@@ -1090,6 +1092,15 @@ impl Fs {
             .with_child(
                 "libc++abi.dylib",
                 FsNode::resource_file(format!("{DYLIBS_DIR}/libc++abi.dylib")),
+            )
+            .with_child(
+                "libxml2.2.dylib",
+                FsNode::resource_file(format!("{DYLIBS_DIR}/libxml2.2.dylib")),
+            )
+            .with_child(
+                // symlink
+                "libxml2.dylib",
+                FsNode::resource_file(format!("{DYLIBS_DIR}/libxml2.2.dylib")),
             )
             .with_child(
                 "libsqlite3.dylib",

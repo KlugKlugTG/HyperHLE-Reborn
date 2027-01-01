@@ -5,12 +5,14 @@
  */
 //! `GKLocalPlayer`.
 
+use super::{callbacks, gk_leaderboard, gk_player};
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::achievements::{players, sync, Provider};
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::foundation::ns_string;
+use crate::frameworks::foundation::{ns_array, ns_string};
 use crate::mem::{ConstVoidPtr, MutPtr, Ptr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
 use crate::Environment;
@@ -22,6 +24,9 @@ use crate::Environment;
 /// local authentication emulation is disabled. Online Game Center
 /// connectivity is unavailable either way.
 const GK_ERROR_NOT_AUTHENTICATED: i32 = 6;
+/// `GKErrorCommunicationsFailure`:
+/// <https://developer.apple.com/documentation/gamekit/gkerror/code/communicationsfailure>
+const GK_ERROR_COMMUNICATIONS_FAILURE: i32 = 3;
 
 /// Apple Block ABI: word offset 3 (== byte offset 12) of a block
 /// struct holds its `invoke` function pointer.
@@ -33,18 +38,27 @@ const BLOCK_INVOKE_WORD_OFFSET: u32 = 3;
 /// code = `GKErrorNotAuthenticated`, with a localized description so
 /// games that surface the error to the user get a sensible message.
 pub fn make_not_authenticated_error(env: &mut Environment) -> id {
-    use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
-    let domain = from_rust_string(env, "GKErrorDomain".to_string());
-    autorelease(env, domain);
+    let text = "The requested operation could not be completed because local \
+                player has not been authenticated. (touchHLE: Game Center is \
+                offline)";
+    make_error(env, GK_ERROR_NOT_AUTHENTICATED, text)
+}
 
+/// The error for what needs other players: there is no connection to any.
+pub fn make_no_connection_error(env: &mut Environment) -> id {
+    if !env.options.game_center_authenticated {
+        return make_not_authenticated_error(env);
+    }
+    let text = "The requested operation could not be completed due to an error \
+                communicating with the server.";
+    make_error(env, GK_ERROR_COMMUNICATIONS_FAILURE, text)
+}
+
+fn make_error(env: &mut Environment, code: i32, text: &str) -> id {
+    use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str};
+    let domain = get_static_str(env, "GKErrorDomain");
     let desc_key = get_static_str(env, "NSLocalizedDescription");
-    let desc_val = from_rust_string(
-        env,
-        "The requested operation could not be completed because local \
-         player has not been authenticated. (touchHLE: Game Center is \
-         offline)"
-            .to_string(),
-    );
+    let desc_val = from_rust_string(env, text.to_string());
     autorelease(env, desc_val);
 
     let user_info: id = msg_class![env; NSMutableDictionary new];
@@ -52,12 +66,8 @@ pub fn make_not_authenticated_error(env: &mut Environment) -> id {
     () = msg![env; user_info setObject:desc_val forKey:desc_key];
 
     let error: id = msg_class![env; NSError alloc];
-    let error: id = msg![env;
-        error initWithDomain:domain
-                        code:(GK_ERROR_NOT_AUTHENTICATED)
-                    userInfo:user_info];
-    autorelease(env, error);
-    error
+    let error: id = msg![env; error initWithDomain:domain code:code userInfo:user_info];
+    autorelease(env, error)
 }
 
 /// Read the `invoke` function pointer of an ObjC block, returning `None`
@@ -83,11 +93,11 @@ fn block_invoke(env: &mut Environment, block: id) -> Option<GuestFunction> {
 
 /// `Block_copy`/`Block_release` for the stored handlers. Blocks don't respond
 /// to `copy`/`release` messages in touchHLE.
-fn copy_block(env: &mut Environment, block: id) -> id {
+pub(super) fn copy_block(env: &mut Environment, block: id) -> id {
     let copy = crate::libc::blocks::_Block_copy(env, Ptr::from_bits(block.to_bits()));
     Ptr::from_bits(copy.to_bits())
 }
-fn release_block(env: &mut Environment, block: id) {
+pub(super) fn release_block(env: &mut Environment, block: id) {
     crate::libc::blocks::_Block_release(env, Ptr::from_bits(block.to_bits()));
 }
 
@@ -120,12 +130,17 @@ fn invoke_vc_error_block(env: &mut Environment, block: id, vc: id, error: id) {
     );
 }
 
+/// The `playerID` of the local player. Games save it.
+pub(super) const IDENTIFIER: &str = "GKLocalPlayer:touchHLE";
+
 // MARK: - Per-process state
 
 /// Singleton cache for `[GKLocalPlayer localPlayer]`.
 #[derive(Default)]
 pub struct State {
     local_player: Option<id>,
+    /// Whether the app has signed the player in since it was started.
+    is_authenticated: bool,
 }
 
 impl State {
@@ -163,7 +178,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
 
-@implementation GKLocalPlayer: NSObject
+@implementation GKLocalPlayer: GKPlayer
 
 + (id)allocWithZone:(NSZonePtr)_zone {
     let host_object = Box::<GKLocalPlayerHostObject>::default();
@@ -186,10 +201,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let player_id = ns_string::from_rust_string(
         env,
-        "GKLocalPlayer:touchHLE".to_string(),
+        IDENTIFIER.to_string(),
     );
-    let alias   = ns_string::from_rust_string(env, "Player".to_string());
-    let display = ns_string::from_rust_string(env, "Player".to_string());
+    let name = crate::achievements::with_store(|store| store.profile())
+        .map_or_else(|| "Player".to_string(), |profile| profile.name);
+    let alias   = ns_string::from_rust_string(env, name.clone());
+    let display = ns_string::from_rust_string(env, name);
     let friends = msg_class![env; NSArray new];
 
     {
@@ -205,41 +222,42 @@ pub const CLASSES: ClassExports = objc_classes! {
     player
 }
 
-// MARK: - Score / achievement convenience (class-level)
+// MARK: - Default leaderboard
 
-// Apple reference (iOS 7+):
-// <https://developer.apple.com/documentation/gamekit/gklocalplayer/1521031-setdefaultleaderboardidentifier>
-// "The completion handler is called with a nil error if the
-//  identifier was set, or an NSError if the request failed."
-//
-// touchHLE has no Game Center connectivity, so the request always
-// fails with `GKErrorNotAuthenticated`. We still invoke the
-// completion handler so the caller can proceed.
-+ (())setDefaultLeaderboardIdentifier:(id)_identifier
-               withCompletionHandler:(id)handler {
-    let error = make_not_authenticated_error(env);
-    invoke_error_block(env, handler, error);
-}
-
-// Apple reference (iOS 7+):
-// <https://developer.apple.com/documentation/gamekit/gklocalplayer/1521090-loaddefaultleaderboardidentifier>
-// "If the default leaderboard identifier was loaded successfully,
-//  this block receives a string. […] Otherwise the error parameter
-//  contains an NSError describing the failure."
-//
-// The completion block signature is
-//   void (^)(NSString *leaderboardIdentifier, NSError *error)
-// which is the same ABI as `void (^)(id, id)`.
-+ (())loadDefaultLeaderboardIdentifierWithCompletionHandler:(id)handler {
-    let Some(invoke) = block_invoke(env, handler) else {
-        return;
+// The names since iOS 6 and since iOS 7. `GKLocalPlayer.h` of the OS X SDKs:
+// https://github.com/phracker/MacOSX-SDKs
+- (())loadDefaultLeaderboardCategoryIDWithCompletionHandler:(id)handler {
+    // NSString*, NSError*
+    let error = callbacks::authentication_error(env);
+    let identifier = match gk_leaderboard::default_leaderboard() {
+        Some(identifier) if error == nil => {
+            let identifier = ns_string::from_rust_string(env, identifier);
+            autorelease(env, identifier)
+        }
+        _ => nil,
     };
-    let block_arg: ConstVoidPtr = Ptr::from_bits(handler.to_bits()).cast_const();
-    let error = make_not_authenticated_error(env);
-    <GuestFunction as CallFromHost<(), (ConstVoidPtr, id, id)>>::call_from_host(
-        &invoke, env, (block_arg, nil, error),
-    );
+    callbacks::call_later(env, handler, [identifier, error, nil]);
 }
+- (())setDefaultLeaderboardCategoryID:(id)identifier // NSString*
+                    completionHandler:(id)handler { // NSError*
+    gk_leaderboard::set_default_leaderboard(env, identifier, handler);
+}
+- (())loadDefaultLeaderboardIdentifierWithCompletionHandler:(id)handler {
+    msg![env; this loadDefaultLeaderboardCategoryIDWithCompletionHandler:handler]
+}
+- (())setDefaultLeaderboardIdentifier:(id)identifier // NSString*
+                    completionHandler:(id)handler { // NSError*
+    gk_leaderboard::set_default_leaderboard(env, identifier, handler);
+}
+
+// MARK: - Event listeners
+
+// The events are challenges, invitations and turns from other players. The
+// emulated Game Center never sends any, so there is nobody to keep a list for.
+// https://developer.apple.com/documentation/gamekit/gklocalplayer/register(_:)
+- (())registerListener:(id)_listener {} // id<GKLocalPlayerListener>
+- (())unregisterListener:(id)_listener {}
+- (())unregisterAllListeners {}
 
 // MARK: - Init / dealloc
 
@@ -287,8 +305,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Authentication state
 
+// It's NO until the app has signed the player in, also if the player did that
+// the last time. Apps only ask for it when this is NO, and Unity loads the
+// player's photo when it's done.
+// https://developer.apple.com/documentation/gamekit/gklocalplayer/isauthenticated
 - (bool)isAuthenticated {
-    env.options.game_center_authenticated
+    env.options.game_center_authenticated && State::get(env).is_authenticated
 }
 
 - (bool)isUnderage {
@@ -448,26 +470,51 @@ pub const CLASSES: ClassExports = objc_classes! {
 //
 // The completion block signature is
 //   void (^)(NSArray *friends, NSError *error)
-// We have no remote service, but we *do* have a deterministic local
-// friends array (always empty) — so we report success with an empty
-// array, matching what a real device returns when the local player
-// is authenticated but has no friends.
-- (())loadFriendsWithCompletionHandler:(id)completion_handler {
-    let Some(invoke) = block_invoke(env, completion_handler) else {
+//
+// The friends are all others who play this game and have an account on the
+// achievement server. It has no friendships: players follow each other, and
+// its community is small. So games that only compare friends show everyone.
+// Nobody is made up: without an account the list is empty, as for a player
+// who has no friends yet.
+- (())loadFriendsWithCompletionHandler:(id)handler {
+    let error = callbacks::authentication_error(env);
+    if error != nil {
+        callbacks::call_later(env, handler, [nil, error, nil]);
         return;
-    };
-    let block_arg: ConstVoidPtr =
-        Ptr::from_bits(completion_handler.to_bits()).cast_const();
-
-    // Hand back the cached empty friends array; do NOT autorelease, the
-    // contract is that the block borrows the reference for the call.
-    let friends: id = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
-    let error: id = nil;
-    <GuestFunction as CallFromHost<(), (ConstVoidPtr, id, id)>>::call_from_host(
-        &invoke, env, (block_arg, friends, error),
+    }
+    if !sync::is_signed_in() {
+        let friends = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
+        callbacks::call_later(env, handler, [friends, nil, nil]);
+        return;
+    }
+    let handler = copy_block(env, handler);
+    callbacks::in_background(
+        env,
+        || players::all(Provider::GameCenter),
+        move |env, result| {
+            match result {
+                Some(Ok(players)) => {
+                    let mut friends = Vec::new();
+                    for player in players {
+                        let player = gk_player::object(env, &Some(player));
+                        let player_id: id = msg![env; player playerID];
+                        retain(env, player_id);
+                        friends.push(player_id);
+                    }
+                    let friends = ns_array::from_vec(env, friends);
+                    let host = env.objc.borrow_mut::<GKLocalPlayerHostObject>(this);
+                    let old = std::mem::replace(&mut host.friends, friends);
+                    autorelease(env, old);
+                }
+                Some(Err(error)) => log!("Game Center: the friends aren't known: {error}"),
+                None => (),
+            }
+            let friends = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
+            callbacks::call_later(env, handler, [friends, nil, nil]);
+            release_block(env, handler);
+        },
     );
 }
-
 // Saved games require iCloud Drive. Never report an empty successful
 // list when no cloud container is available (which could erase saves).
 - (())fetchSavedGamesWithCompletionHandler:(id)handler {
@@ -510,10 +557,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
+/// The sign-in has ended, whatever its result.
+///
 /// Post `GKPlayerAuthenticationDidChangeNotificationName` so registered
 /// observers see the local authentication state, matching the
 /// ordering GameKit uses before invoking authentication callbacks.
 fn post_auth_change_notification(env: &mut Environment) {
+    State::get(env).is_authenticated = true;
     let notif_center: id = msg_class![env; NSNotificationCenter defaultCenter];
     let name = ns_string::from_rust_string(
         env,

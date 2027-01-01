@@ -1,0 +1,20 @@
+# The secrets of the server, for trying it on your own computer.
+# Copy this file to ".dev.vars" and fill it in. Never commit that file.
+#
+# On the real server, they are set with "npx wrangler secret put NAME": see
+# docs/deployment.md. What isn't secret is in wrangler.jsonc.
+
+# 32 random bytes: "npm run new-key". Needed.
+# Passwords and second factors can't be checked without it, so keep a copy at
+# a safe place. Never change it on a server that has members.
+SECRET_KEY=
+
+# Signing in with GitHub. Optional.
+GITHUB_CLIENT_SECRET=
+
+# Weekly backups. Optional, but recommended.
+# 32 random bytes: "npm run new-key". Backups can't be opened without it.
+BACKUP_KEY=
+# A fine-grained token of GitHub, only for the backup repository, with the
+# permission "Contents: Read and write".
+BACKUP_TOKEN=

@@ -15,7 +15,7 @@
 //! the adding thread, before `addOperation:` returns.
 
 use super::ns_string::{get_static_str, to_rust_string};
-use super::NSUInteger;
+use super::{ns_array, NSUInteger};
 use crate::environment::ThreadId;
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports,
@@ -33,7 +33,7 @@ enum OperationState {
 }
 
 #[derive(Debug, Default)]
-struct NSOperationHostObject {
+pub(crate) struct NSOperationHostObject {
     // State tracking
     state: OperationState,
     cancelled: bool,
@@ -93,27 +93,12 @@ impl State {
     }
 }
 
-/// Snapshot an NSArray, or nil, as retained and autoreleased objects.
-fn array_objects(env: &mut Environment, array: id) -> Vec<id> {
-    if array == nil {
-        return Vec::new();
-    }
-    let count: NSUInteger = msg![env; array count];
-    (0..count)
-        .map(|i| {
-            let object: id = msg![env; array objectAtIndex:i];
-            retain(env, object);
-            autorelease(env, object)
-        })
-        .collect()
-}
-
 fn pending_operations(env: &mut Environment, queue: id) -> Vec<id> {
     let operations = env
         .objc
         .borrow::<NSOperationQueueHostObject>(queue)
         .operations;
-    array_objects(env, operations)
+    ns_array::to_vec(env, operations)
 }
 
 /// `operations` and `operationCount` are documented to be KVO-compliant. Apps
@@ -500,13 +485,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Completion block
 
 - (())setCompletionBlock:(id)block {
-    let old_block = env.objc.borrow::<NSOperationHostObject>(this).completion_block;
+    // It's usually on the stack of the caller, and a copy of the property.
+    // https://developer.apple.com/documentation/foundation/operation/completionblock
+    let block: id = msg![env; block copy];
+    let host = env.objc.borrow_mut::<NSOperationHostObject>(this);
+    let old_block = std::mem::replace(&mut host.completion_block, block);
     release(env, old_block);
-
-    if block != nil {
-        retain(env, block);
-    }
-    env.objc.borrow_mut::<NSOperationHostObject>(this).completion_block = block;
 }
 
 - (id)completionBlock {
@@ -638,7 +622,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     if block != nil {
         () = msg![env; op addExecutionBlock:block];
     }
-    op
+    autorelease(env, op)
 }
 
 - (())addExecutionBlock:(id)block {
@@ -671,8 +655,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             .borrow::<NSOperationHostObject>(this)
             .execution_blocks
     };
-    retain(env, block);
+    // As above: only a copy outlives the function that made the block.
+    let block: id = msg![env; block copy];
     () = msg![env; blocks addObject:block];
+    release(env, block);
 }
 
 - (id)executionBlocks {
@@ -822,7 +808,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    let ops = array_objects(env, ops);
+    let ops = ns_array::to_vec(env, ops);
     for &op in &ops {
         () = msg![env; this addOperation:op];
     }

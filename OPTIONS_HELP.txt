@@ -301,6 +301,9 @@ Game controller options:
         stick to control a touch within a 100x100 pixel region starting at
         (10,10) on the screen.
 
+        On desktop platforms, this is also where the movement keys (WASD) are
+        used by default. Press F6 in a game to change them.
+
         Except where specified in HyperHLE_default_options.txt, this is not used
         by default. There is however a virtual cursor that is controlled by the
         right analog stick (tap/hold by pressing the stick or right shoulder
@@ -391,6 +394,13 @@ Debugging options:
         app quits during launch, which is indistinguishable from a crash.
         With this option the request simply times out and the game keeps
         running. Enabled by default for Zombie Catchers.
+
+    --report-network-reachable / --no-report-network-reachable
+        Tell the app that a network is available even though network access is
+        disabled. Connections still fail. This is what an iPhone with a working
+        network sees when a game's server no longer exists, and helps games
+        that get stuck when they are told that there is no network at all.
+        Enabled by default for NOM 5.
 
     --preserve-dyld-stubs / --no-preserve-dyld-stubs
         Resolve lazy imports through their data pointers at startup, preserving
@@ -520,6 +530,12 @@ Other options:
     --no-print-fps
         Separately log FPS to the console once per second.
 
+    --date=YYYY-MM-DD|default
+        Choose Date in Settings > Device. The app sees this date, with the
+        current time of day, as if it had been changed in the settings of
+        the iPhone. Useful for apps that only offer something on certain
+        days. "default" is the date of this computer or device.
+
     --game-speed=0.25x|0.5x|1x|1.5x|2x|4x
         Choose Game speed in Settings > Display. Default keeps per-app
         settings, while 1x explicitly selects normal time. The FPS limiter
@@ -587,6 +603,13 @@ Other options:
     --trainer / --no-trainer
         Enable or disable the in-game memory trainer overlay. The trainer
         is disabled by default; --trainer opts in.
+
+    --achievement-server=https://...
+        The server that the "Account" page of the achievements signs in to
+        ("Achievements" in the graphical settings screen or in the quick
+        menu). An address that was pasted there comes first. Without an
+        account, nothing is ever sent anywhere and everything stays on this
+        device.
 
     --a8-money
         Make cars and upgrades free in Asphalt 8 1.0.0 (ARMv7). Race
@@ -845,10 +868,10 @@ Other options:
 
     --game-center-authenticated
     --no-game-center-authenticated
-        Report the local Game Center player as signed in. This can let games
-        that require authentication at startup enter their offline content.
+        Report the local player as signed in to Game Center. Games only send
+        their achievements and scores then, which HyperHLE keeps.
         Also available as "Local Game Center sign-in" in Settings > Emulation.
-        Disabled by default. Online Game Center services remain unavailable.
+        Enabled by default. Apple's own servers aren't used.
 
     --ignore-gl-errors
         Ignore host OpenGL errors as queried by glGetError function.

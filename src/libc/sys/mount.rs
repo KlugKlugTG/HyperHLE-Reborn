@@ -52,10 +52,12 @@ const BLOCK_SIZE: u32 = 4096;
 /// `statfs` fields as 32-bit integers, and then compare the result with the
 /// space they need. A multiple of 4 GiB truncates to 0 bytes and other values
 /// can turn negative, so that apps report a full device. Both sizes are
-/// chosen so that their low 32 bits are a large positive `i32` too.
-pub const FILESYSTEM_SIZE: u64 = 0x3_7000_0000;
+/// chosen so that their low 32 bits are a large positive `i32` too. Every bit
+/// of a whole block count is set below that, because some apps also mask the
+/// value: Inotia 2 uses `0x8fffffff`.
+pub const FILESYSTEM_SIZE: u64 = 0x3_7fff_f000;
 /// Free space on the fake filesystem. See [FILESYSTEM_SIZE].
-pub const FILESYSTEM_FREE_SIZE: u64 = 0x2_6000_0000;
+pub const FILESYSTEM_FREE_SIZE: u64 = 0x2_6fff_f000;
 pub const FILESYSTEM_NODES: u64 = FILESYSTEM_SIZE / BLOCK_SIZE as u64;
 pub const FILESYSTEM_FREE_NODES: u64 = FILESYSTEM_FREE_SIZE / BLOCK_SIZE as u64;
 
@@ -202,6 +204,8 @@ mod tests {
         assert_eq!(total * u64::from(block), FILESYSTEM_SIZE);
         for size in [FILESYSTEM_FREE_SIZE, FILESYSTEM_SIZE] {
             assert!(size as i32 > 1024 * 1024 * 1024);
+            // Inotia 2 clears these bits before it compares the size.
+            assert!(size as u32 & 0x8fff_ffff > 100 * 1024 * 1024);
         }
         assert!((available as i32).wrapping_mul(block as i32) > 1024 * 1024 * 1024);
     }

@@ -522,7 +522,7 @@ fn futimes(
         return -1;
     }
     let (accessed, modified) = if times.is_null() {
-        let now = std::time::SystemTime::now();
+        let now = env.guest_clock.system_time();
         (now, now)
     } else {
         let Some(accessed) = file_time(env.mem.read(times)) else {

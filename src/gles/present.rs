@@ -209,6 +209,8 @@ pub unsafe fn present_frame(
         gles.DrawArrays(gles11::TRIANGLES, 0, 6);
     }
 
+    crate::achievements::dashboard::capture(gles, viewport);
+
     if onscreen_fps_enabled() {
         crate::gles::perf_overlay::draw(gles, viewport, context_token);
     }
@@ -220,6 +222,9 @@ pub unsafe fn present_frame(
     crate::quick_menu::draw(gles, viewport, context_token);
     // "Bind buttons" overlay (gamepad-to-touch markers and their menu).
     crate::button_bind::draw(gles, viewport, context_token);
+    // The player's achievements, and the banner for an unlocked one.
+    crate::achievements::dashboard::draw(gles, viewport, context_token);
+    crate::achievements::banner::draw(gles, viewport, context_token);
 
     gles.ColorMask(gles11::TRUE, gles11::TRUE, gles11::TRUE, gles11::TRUE);
 }

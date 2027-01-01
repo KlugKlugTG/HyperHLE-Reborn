@@ -2,35 +2,39 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Build dynarmic's arm64 backend with the changes in the arm64_*.patch files.
-# Only the files the patches touch are copied and patched; the submodule stays
-# untouched.
-function(touchHLE_patch_arm64_backend)
+# Build dynarmic's backend for the target with the changes in the *.patch
+# files. Only the files the patches touch are copied and patched; the submodule
+# stays untouched.
+function(touchHLE_patch_dynarmic)
     get_target_property(sources dynarmic SOURCES)
     get_target_property(source_dir dynarmic SOURCE_DIR)
-    if(NOT "backend/arm64/address_space.cpp" IN_LIST sources)
-        return() # not an arm64 build
+    if("backend/arm64/address_space.cpp" IN_LIST sources)
+        # Applied in this order.
+        set(patch_files
+            arm64_fast_dispatch.patch
+            arm64_fpsr.patch
+            arm64_fpcr.patch
+            arm64_halt_reason.patch)
+        set(files
+            backend/arm64/address_space.h
+            backend/arm64/address_space.cpp
+            backend/arm64/a32_address_space.cpp
+            backend/arm64/a64_address_space.cpp
+            backend/arm64/emit_arm64_a32.cpp
+            backend/arm64/emit_arm64_a64.cpp
+            backend/arm64/emit_arm64_packed.cpp
+            backend/arm64/emit_arm64_vector_floating_point.cpp
+            backend/arm64/fpsr_manager.cpp
+            backend/arm64/fpsr_manager.h)
+    elseif("backend/x64/a32_interface.cpp" IN_LIST sources)
+        set(patch_files x64_compile_mxcsr.patch)
+        set(files backend/x64/a32_interface.cpp)
+    else()
+        message(FATAL_ERROR "Unknown dynarmic backend")
     endif()
-
-    # Applied in this order.
-    set(patch_files
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fast_dispatch.patch"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpsr.patch"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_fpcr.patch"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/arm64_halt_reason.patch")
+    list(TRANSFORM patch_files PREPEND "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/")
     set(staging "${CMAKE_BINARY_DIR}/touchHLE_patching")
     set(patched "${CMAKE_BINARY_DIR}/touchHLE_patched")
-    set(files
-        backend/arm64/address_space.h
-        backend/arm64/address_space.cpp
-        backend/arm64/a32_address_space.cpp
-        backend/arm64/a64_address_space.cpp
-        backend/arm64/emit_arm64_a32.cpp
-        backend/arm64/emit_arm64_a64.cpp
-        backend/arm64/emit_arm64_packed.cpp
-        backend/arm64/emit_arm64_vector_floating_point.cpp
-        backend/arm64/fpsr_manager.cpp
-        backend/arm64/fpsr_manager.h)
 
     file(REMOVE_RECURSE "${staging}")
     foreach(file IN LISTS files)
@@ -67,6 +71,6 @@ function(touchHLE_patch_arm64_backend)
         list(TRANSFORM sources REPLACE "^${file}$" "${patched}/dynarmic/${file}")
     endforeach()
     set_property(TARGET dynarmic PROPERTY SOURCES "${sources}")
-    # Other files include the patched headers as "dynarmic/backend/arm64/….h".
+    # Other files include the patched headers as "dynarmic/backend/….h".
     target_include_directories(dynarmic BEFORE PRIVATE "${patched}")
 endfunction()

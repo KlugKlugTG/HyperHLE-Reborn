@@ -17,9 +17,12 @@ pub(crate) mod desktop_controls;
 mod geometry;
 mod native_aspect_ratio;
 mod overlay_touches;
+mod touch_pacing;
 
 use crate::button_bind::MarkerAction as TouchAction;
+use crate::frameworks::graphics_services::has_capability;
 use crate::gles::present::present_frame;
+use crate::gles::util::{with_tight_rows, Rows};
 use crate::gles::{
     create_gles1_ctx_no_parent_stack, create_gles2_ctx_no_parent_stack, GLESContext,
     LoggingGLESContext, GLESImplementation, GLES,
@@ -32,7 +35,7 @@ use sdl2::mouse::MouseButton;
 use sdl2::pixels::PixelFormatEnum;
 use sdl2::surface::Surface;
 use sdl2_sys::SDL_PowerState;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::env;
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::num::NonZeroU32;
@@ -415,6 +418,58 @@ impl DeviceFamily {
             DeviceFamily::iPodTouch4 => "iPod4,1",
             DeviceFamily::iPodTouch5 => "iPod5,1",
         }
+    }
+
+    /// The last iOS version (major, minor) Apple released for the model.
+    /// <https://en.wikipedia.org/wiki/List_of_iOS_and_iPadOS_devices>
+    pub fn last_os_version(&self) -> (u32, u32) {
+        match self {
+            DeviceFamily::iPhone | DeviceFamily::iPodTouch => (3, 1),
+            DeviceFamily::iPhone3G | DeviceFamily::iPodTouch2 => (4, 2),
+            DeviceFamily::iPad | DeviceFamily::iPodTouch3 => (5, 1),
+            DeviceFamily::iPhone3GS | DeviceFamily::iPodTouch4 => (6, 1),
+            DeviceFamily::iPhone4 => (7, 1),
+            DeviceFamily::iPhone4s
+            | DeviceFamily::iPad2
+            | DeviceFamily::iPad3
+            | DeviceFamily::iPadMini
+            | DeviceFamily::iPodTouch5 => (9, 3),
+            DeviceFamily::iPhone5 | DeviceFamily::iPhone5c | DeviceFamily::iPad4 => (10, 3),
+            DeviceFamily::iPhone6 | DeviceFamily::iPadMini2 | DeviceFamily::iPadMini3 => (12, 5),
+            DeviceFamily::iPad5 => (16, 7),
+        }
+    }
+
+    /// This model, or if it never got the iOS version an app needs or lacks
+    /// a feature it requires, the oldest model of the same kind that didn't.
+    /// Newer systems than the models know get the last model with a 32-bit
+    /// processor.
+    pub fn at_least(self, minimum_os: (u32, u32), capabilities: &[&str]) -> DeviceFamily {
+        let successors = if self.is_ipad() {
+            [DeviceFamily::iPad2, DeviceFamily::iPad4].as_slice()
+        } else {
+            [
+                DeviceFamily::iPhone3GS,
+                DeviceFamily::iPhone4,
+                DeviceFamily::iPhone4s,
+                DeviceFamily::iPhone5,
+            ]
+            .as_slice()
+        };
+        let candidates = std::iter::once(&self).chain(successors);
+        let has_os = |model: &&DeviceFamily| model.last_os_version() >= minimum_os;
+        // Features none of the models has don't count.
+        let has_capabilities = |model: &&DeviceFamily| {
+            capabilities.iter().all(|name| {
+                has_capability(**model, name)
+                    || !successors.iter().any(|&other| has_capability(other, name))
+            })
+        };
+        *candidates
+            .clone()
+            .find(|model| has_os(model) && has_capabilities(model))
+            .or_else(|| candidates.clone().find(has_os))
+            .unwrap_or(successors.last().unwrap())
     }
 
     /// Amount of physical RAM (in bytes) the modelled device shipped with.
@@ -917,11 +972,18 @@ pub enum GLVersion {
     GL33Core,
 }
 
-pub struct GLContext(sdl2::video::GLContext);
+pub struct GLContext {
+    context: sdl2::video::GLContext,
+    share_group: u32,
+}
 
 impl GLContext {
+    /// Contexts with the same number share their textures and other objects.
+    pub fn share_group(&self) -> u32 {
+        self.share_group
+    }
     pub fn is_current(&self) -> bool {
-        self.0.is_current()
+        self.context.is_current()
     }
 }
 
@@ -1370,6 +1432,7 @@ pub struct Window {
     event_pump: sdl2::EventPump,
     event_queue: VecDeque<Event>,
     overlay_touches: overlay_touches::OverlayTouches,
+    touch_pacing: touch_pacing::TouchPacing,
     last_polled: Instant,
     /// The time of the poll before it, which is the step the "Bind buttons"
     /// camera integrates over.
@@ -1818,6 +1881,7 @@ impl Window {
             window,
             event_pump,
             event_queue: VecDeque::new(),
+            touch_pacing: Default::default(),
             overlay_touches: Default::default(),
             auto_taps: {
                 let mut taps = Vec::new();
@@ -2324,6 +2388,11 @@ impl Window {
                 self.presentation_revision = self.presentation_revision.wrapping_add(1);
             }
 
+            // Before the key bindings, which would take letters.
+            if crate::achievements::dashboard::take_event(&event) {
+                continue;
+            }
+
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if self.desktop.is_some() && matches!(&event,
                 E::KeyDown { .. } | E::KeyUp { .. } | E::TextInput { .. }
@@ -2390,6 +2459,11 @@ impl Window {
                     win_event: sdl2::event::WindowEvent::Close,
                     ..
                 } => Event::CloseWindow,
+                // AcBack is the back button of Android.
+                E::KeyDown {
+                    keycode: Some(sdl2::keyboard::Keycode::Escape | sdl2::keyboard::Keycode::AcBack),
+                    ..
+                } if crate::achievements::dashboard::back() => continue,
                 E::MouseButtonDown {
                     x,
                     y,
@@ -2637,9 +2711,15 @@ impl Window {
                                 Event::TouchesUp(HashMap::from([(FingerId::StickToTouch, coords)]))
                             }
                         } else if !self.stick_active {
-                            // New touch
+                            // New touch. Most sticks on a screen only react to
+                            // a finger that begins to touch them in the middle.
                             self.stick_active = true;
-                            Event::TouchesDown(HashMap::from([(FingerId::StickToTouch, coords)]))
+                            let center = (x + w / 2.0, y + h / 2.0);
+                            let center = transform_input_coords(self, center, true);
+                            let touch = (FingerId::StickToTouch, center);
+                            self.event_queue
+                                .push_back(Event::TouchesDown(HashMap::from([touch])));
+                            Event::TouchesMove(HashMap::from([(FingerId::StickToTouch, coords)]))
                         } else {
                             // Move existing touch
                             Event::TouchesMove(HashMap::from([(FingerId::StickToTouch, coords)]))
@@ -2846,6 +2926,7 @@ impl Window {
                     repeat: false,
                     ..
                 } => Event::ArrowKey(1),
+                E::MouseWheel { y, .. } if crate::achievements::dashboard::wheel(y) => continue,
                 E::MouseWheel { y, .. } => Event::MouseWheel(y),
                 E::KeyDown {
                     keycode: Some(sdl2::keyboard::Keycode::Return),
@@ -3041,9 +3122,26 @@ impl Window {
             self.auto_taps
                 .retain(|(tap_frame, _, _)| *tap_frame > frame);
         }
-        self.high_priority_event
-            .take()
-            .or_else(|| self.event_queue.pop_front())
+        if let Some(event) = self.high_priority_event.take() {
+            return Some(event);
+        }
+        let now = Instant::now();
+        let frame = crate::frameworks::opengles::presented_frames();
+        self.touch_pacing.update(frame, now);
+        if self
+            .touch_pacing
+            .is_early(self.event_queue.front()?, now)
+        {
+            return None;
+        }
+        let event = self.event_queue.pop_front()?;
+        self.touch_pacing.handled(&event);
+        Some(event)
+    }
+
+    /// Whether [Self::pop_event] has kept an event for the next frame.
+    pub fn has_early_event(&self) -> bool {
+        !self.event_queue.is_empty()
     }
 
     fn controller_added(&mut self, joystick_idx: u32) {
@@ -3075,8 +3173,12 @@ impl Window {
         log!("Warning: Controller disconnected: {}", controller.name());
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub fn init_desktop_controls(&mut self, app_id: &str) {
-        self.desktop = Some(desktop_controls::Controls::new(app_id));
+    pub fn init_desktop_controls(&mut self, app_id: &str, options: &Options) {
+        // Same as for `--stick-to-touch=` in [Self::poll_for_events].
+        let scale = NonZeroU32::new(1).unwrap();
+        let screen = size_for_orientation(self.device_family, self.device_orientation, scale);
+        let stick = options.stick_to_touch;
+        self.desktop = Some(desktop_controls::Controls::new(app_id, stick, screen));
         echo!("F6 edits desktop controls, F7 toggles them, Esc releases the mouse.");
     }
 
@@ -3406,7 +3508,25 @@ impl Window {
             }
         }
 
+        // Contexts are identified by address. A new one at an old address
+        // replaces it here.
+        static SHARE_GROUPS: std::sync::Mutex<(u32, BTreeMap<usize, u32>)> =
+            std::sync::Mutex::new((0, BTreeMap::new()));
+        let current_context = || unsafe { sdl2::sys::SDL_GL_GetCurrentContext() } as usize;
+        let share_with = attr.share_with_current_context().then(current_context);
+
         let gl_ctx = self.window.gl_create_context()?;
+
+        let share_group = {
+            let (last_group, groups) = &mut *SHARE_GROUPS.lock().unwrap();
+            let shared = share_with.and_then(|context| groups.get(&context).copied());
+            let group = shared.unwrap_or_else(|| {
+                *last_group += 1;
+                *last_group
+            });
+            groups.insert(current_context(), group);
+            group
+        };
 
         // SDL can create a Windows EGL context whose GLES dispatch DLL
         // has no current driver. Reject it before loading global bindings
@@ -3434,7 +3554,10 @@ impl Window {
             }
         }
 
-        Ok(GLContext(gl_ctx))
+        Ok(GLContext {
+            context: gl_ctx,
+            share_group,
+        })
     }
 
     pub fn gl_get_proc_address(&self, procname: &str) -> *const std::ffi::c_void {
@@ -3450,7 +3573,7 @@ impl Window {
     }
 
     pub unsafe fn make_gl_context_current(&self, gl_ctx: &GLContext) {
-        self.window.gl_make_current(&gl_ctx.0).unwrap();
+        self.window.gl_make_current(&gl_ctx.context).unwrap();
     }
 
     /// Make the internal OpenGL ES context (for splash screen and UI rendering)
@@ -3465,7 +3588,7 @@ impl Window {
                 .as_mut()
                 .unwrap()
                 .make_current_unchecked_for_window(
-                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.0).unwrap(),
+                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.context).unwrap(),
                     &mut |s| self.video_ctx.gl_get_proc_address(s) as *const _,
                 )
         };
@@ -3503,7 +3626,7 @@ impl Window {
                 .as_mut()
                 .unwrap()
                 .make_current_unchecked_for_window(
-                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.0).unwrap(),
+                    &mut |gl_ctx| self.window.gl_make_current(&gl_ctx.context).unwrap(),
                     &mut |s| self.video_ctx.gl_get_proc_address(s) as *const _,
                 );
 
@@ -3512,17 +3635,19 @@ impl Window {
             let mut texture = 0;
             gl_ctx.GenTextures(1, &mut texture);
             gl_ctx.BindTexture(gles11::TEXTURE_2D, texture);
-            gl_ctx.TexImage2D(
-                gles11::TEXTURE_2D,
-                0,
-                gles11::RGBA as _,
-                image_width as _,
-                image_height as _,
-                0,
-                gles11::RGBA,
-                gles11::UNSIGNED_BYTE,
-                image.pixels().as_ptr() as *const _,
-            );
+            with_tight_rows(gl_ctx.as_mut(), Rows::Upload, |gles| {
+                gles.TexImage2D(
+                    gles11::TEXTURE_2D,
+                    0,
+                    gles11::RGBA as _,
+                    image_width as _,
+                    image_height as _,
+                    0,
+                    gles11::RGBA,
+                    gles11::UNSIGNED_BYTE,
+                    image.pixels().as_ptr() as *const _,
+                )
+            });
             gl_ctx.TexParameteri(
                 gles11::TEXTURE_2D,
                 gles11::TEXTURE_MIN_FILTER,
@@ -4219,46 +4344,6 @@ pub fn get_preferred_country_codes(env: &mut Environment) -> Vec<String> {
             .collect()
     })
 }
-
-/// Show a UIAlertView-style dialog using SDL2 message box.
-/// Returns the index of the clicked button, or 0 if closed.
-pub fn show_alert_dialog(
-    env: &mut Environment,
-    title: &str,
-    message: &str,
-    buttons: &[&str],
-) -> i32 {
-    let title = title.to_string();
-    let message = message.to_string();
-    let buttons: Vec<String> = buttons.iter().map(|s| s.to_string()).collect();
-
-    env.on_parent_stack_in_coroutine(move |window, _options| {
-        use sdl2::messagebox;
-
-        let button_data: Vec<messagebox::ButtonData> = buttons
-            .iter()
-            .enumerate()
-            .map(|(i, text)| messagebox::ButtonData {
-                flags: messagebox::MessageBoxButtonFlag::NOTHING,
-                button_id: i as i32,
-                text: text.as_str(),
-            })
-            .collect();
-
-        match messagebox::show_message_box(
-            messagebox::MessageBoxFlag::INFORMATION,
-            &button_data,
-            &title,
-            &message,
-            Some(&window.window),
-            None,
-        ) {
-            Ok(messagebox::ClickedButton::CustomButton(btn)) => btn.button_id,
-            _ => 0,
-        }
-    })
-}
-
 
 #[cfg(test)]
 mod device_family_tests {

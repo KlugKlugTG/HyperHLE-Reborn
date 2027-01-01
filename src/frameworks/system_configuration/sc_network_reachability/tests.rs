@@ -121,18 +121,80 @@ fn reachable_route_is_wifi_without_connection_or_intervention_requirements() {
     }
 }
 
-// The two tests that used to live here (`scheduling_queues_one_initial_
-// notification_for_the_run_loop` and `queued_notification_is_dropped_after_
-// unschedule_or_unregister`) were written for 2636d89, which queued the
-// initial callout through `ns_run_loop`. That machinery came from PR #259 and
-// was reverted in 24a2107; 5984633 then restored the synchronous delivery
-// `SCNetworkReachabilityScheduleWithRunLoop` does today. The host object no
-// longer has `schedule()`, `begin_scheduled_callback()`, `scheduled` or
-// `notification_pending`, so those tests could not be kept, and they cannot be
-// re-expressed as unit tests either: delivering the callout needs a live
-// `Environment` and a guest function, which the `test_app` integration test
-// covers on macOS.
-//
-// What is testable without an `Environment` — context lifetime, replacement and
-// the nested-callback release queue — is covered above by
-// `replace_unregister_and_nested_callbacks_release_each_old_context_once`.
+static CALLS: std::sync::Mutex<Vec<(u32, u32)>> = std::sync::Mutex::new(Vec::new());
+
+/// Like Disney's EasyReachability, start over from inside the callback.
+fn callout(
+    env: &mut Environment,
+    target: SCNetworkReachabilityRef,
+    flags: SCNetworkReachabilityFlags,
+    info: MutVoidPtr,
+) {
+    CALLS.lock().unwrap().push((flags, info.to_bits()));
+    let run_loop: id = msg_class![env; NSRunLoop currentRunLoop];
+    let mode = ns_string::get_static_str(env, "kCFRunLoopDefaultMode");
+    assert!(SCNetworkReachabilityUnscheduleFromRunLoop(env, target, run_loop, mode));
+    assert!(SCNetworkReachabilityScheduleWithRunLoop(env, target, run_loop, mode));
+}
+
+// https://developer.apple.com/documentation/systemconfiguration/scnetworkreachabilityschedulewithrunloop(_:_:_:)
+#[test]
+fn the_run_loop_delivers_one_initial_notification() {
+    let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
+    let options = crate::options::Options {
+        headless: true,
+        popup_errors: false,
+        ..Default::default()
+    };
+    let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+    let mut env = Environment::new_without_app(options, icon).unwrap();
+    let env = &mut env;
+    let pool: id = msg_class![env; NSAutoreleasePool new];
+    let run_loop: id = msg_class![env; NSRunLoop currentRunLoop];
+    let mode = ns_string::get_static_str(env, "kCFRunLoopDefaultMode");
+    let callback = env.dyld.create_guest_function(
+        &mut env.mem,
+        "[test reachability callout]",
+        &(callout as fn(&mut Environment, SCNetworkReachabilityRef, u32, MutVoidPtr)),
+    );
+    let context = env.mem.alloc_and_write(SCNetworkReachabilityContext {
+        info: MutVoidPtr::from_bits(0x1234),
+        ..Default::default()
+    });
+    let address: MutPtr<u8> = env.mem.calloc(16).cast(); // 0.0.0.0
+    env.mem.write(address, 16);
+    env.mem.write(address + 1, 2);
+    let target = SCNetworkReachabilityCreateWithAddress(env, ConstPtr::null(), address.cast_const());
+    assert!(SCNetworkReachabilitySetCallback(
+        env,
+        target,
+        callback,
+        context.cast_const()
+    ));
+    let turn = |env: &mut Environment| {
+        for _ in 0..3 {
+            // Without an app, the run loop does not sleep between turns.
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            crate::frameworks::foundation::ns_run_loop::run_run_loop_single_iteration(
+                env, run_loop,
+            );
+        }
+        std::mem::take(&mut *CALLS.lock().unwrap())
+    };
+
+    assert!(SCNetworkReachabilityScheduleWithRunLoop(env, target, run_loop, mode));
+    assert!(SCNetworkReachabilityScheduleWithRunLoop(env, target, run_loop, mode));
+    assert!(CALLS.lock().unwrap().is_empty()); // not from inside the call
+    assert_eq!(turn(env), [(0, 0x1234)]);
+
+    // A notification that was not delivered yet is cancelled.
+    assert!(SCNetworkReachabilityUnscheduleFromRunLoop(env, target, run_loop, mode));
+    assert!(!SCNetworkReachabilityUnscheduleFromRunLoop(env, target, run_loop, mode));
+    assert!(SCNetworkReachabilityScheduleWithRunLoop(env, target, run_loop, mode));
+    assert!(SCNetworkReachabilityUnscheduleFromRunLoop(env, target, run_loop, mode));
+    assert_eq!(turn(env), []);
+
+    assert!(!SCNetworkReachabilityScheduleWithRunLoop(env, target, nil, mode));
+    CFRelease(env, target);
+    () = msg![env; pool drain];
+}

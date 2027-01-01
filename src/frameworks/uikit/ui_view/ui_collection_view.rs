@@ -101,6 +101,7 @@ impl HostObject for UICollectionViewLayoutHostObject {}
 // ============================================================================
 
 struct UICollectionViewFlowLayoutHostObject {
+    superclass: UICollectionViewLayoutHostObject,
     scroll_direction: UICollectionViewScrollDirection,
     minimum_line_spacing: CGFloat,
     minimum_interitem_spacing: CGFloat,
@@ -113,11 +114,12 @@ struct UICollectionViewFlowLayoutHostObject {
     header_reference_size: CGSize,
     footer_reference_size: CGSize,
 }
-impl HostObject for UICollectionViewFlowLayoutHostObject {}
+impl_HostObject_with_superclass!(UICollectionViewFlowLayoutHostObject);
 
 impl Default for UICollectionViewFlowLayoutHostObject {
     fn default() -> Self {
         UICollectionViewFlowLayoutHostObject {
+            superclass: Default::default(),
             scroll_direction: UICollectionViewScrollDirectionVertical,
             minimum_line_spacing: 10.0,
             minimum_interitem_spacing: 10.0,

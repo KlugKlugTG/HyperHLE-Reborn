@@ -125,6 +125,45 @@ fn CFAllocatorDeallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: 
     }
 }
 
+/// A buffer that an app handed over to an object. The object frees it when it
+/// is deallocated, like `contentsDeallocator` in CoreFoundation.
+#[derive(Default)]
+pub struct OwnedBuffer {
+    buffer: MutVoidPtr,
+    allocator: CFAllocatorRef,
+}
+
+impl OwnedBuffer {
+    pub fn new(env: &mut Environment, buffer: ConstVoidPtr, deallocator: CFAllocatorRef) -> Self {
+        let allocator = effective_allocator(env, deallocator);
+        if allocator_context(env, allocator).is_some() {
+            retain(env, id::from_bits(allocator.to_bits()));
+        }
+        OwnedBuffer {
+            buffer: buffer.cast_mut(),
+            allocator,
+        }
+    }
+
+    /// Whether the app frees the buffer with its own function.
+    pub fn is_custom(&self, env: &Environment) -> bool {
+        allocator_context(env, self.allocator).is_some()
+    }
+
+    /// Whether the buffer comes from `malloc()`. It stays with the app if the
+    /// deallocator is `kCFAllocatorNull`.
+    pub fn is_freed(&self, env: &Environment) -> bool {
+        self.allocator.is_null() || env.mem.read(self.allocator).is_system_default()
+    }
+
+    pub fn free(self, env: &mut Environment) {
+        CFAllocatorDeallocate(env, self.allocator, self.buffer);
+        if allocator_context(env, self.allocator).is_some() {
+            release(env, id::from_bits(self.allocator.to_bits()));
+        }
+    }
+}
+
 fn CFAllocatorReallocate(env: &mut Environment, allocator: CFAllocatorRef, ptr: MutVoidPtr, size: i32, hint: u32) -> MutVoidPtr {
     if size < 0 { return Ptr::null(); }
     if ptr.is_null() { return CFAllocatorAllocate(env, allocator, size, hint); }

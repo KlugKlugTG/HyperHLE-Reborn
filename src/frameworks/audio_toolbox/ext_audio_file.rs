@@ -19,7 +19,7 @@ use crate::frameworks::audio_toolbox::audio_file::{
 use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger,
-    kAudioFormatLinearPCM, AudioStreamBasicDescription,
+    kAudioFormatAppleIMA4, kAudioFormatLinearPCM, AudioStreamBasicDescription,
 };
 use crate::frameworks::core_foundation::cf_url::CFURLRef;
 use crate::frameworks::foundation::ns_url::to_rust_path;
@@ -901,6 +901,17 @@ fn build_asbd(audio_file: &AudioFileHostObject) -> AudioStreamBasicDescription {
                 audio::AudioFormat::MpegLayer3 => AudioStreamBasicDescription {
                     sample_rate,
                     format_id: fourcc(b".mp3"),
+                    format_flags: 0,
+                    bytes_per_packet,
+                    frames_per_packet,
+                    bytes_per_frame: 0,
+                    channels_per_frame,
+                    bits_per_channel,
+                    _reserved: 0,
+                },
+                audio::AudioFormat::AppleIma4 => AudioStreamBasicDescription {
+                    sample_rate,
+                    format_id: kAudioFormatAppleIMA4,
                     format_flags: 0,
                     bytes_per_packet,
                     frames_per_packet,

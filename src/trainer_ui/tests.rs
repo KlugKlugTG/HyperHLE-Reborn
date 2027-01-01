@@ -526,8 +526,10 @@ fn glyph_atlas_does_not_reuse_a_game_texture_after_switching_contexts() {
             u8::from(texture != 0 && texture < self.next_texture)
         }
 
-        unsafe fn GetIntegerv(&mut self, name: GLenum, _params: *mut GLint) {
-            panic!("Unexpected GL state query during atlas upload: {name:#x}");
+        unsafe fn GetIntegerv(&mut self, name: GLenum, params: *mut GLint) {
+            // The upload has to know how the game stores its pixels.
+            assert_eq!(name, gles11::UNPACK_ALIGNMENT);
+            *params = 1;
         }
 
         unsafe fn PixelStorei(&mut self, name: GLenum, _param: GLint) {
@@ -535,9 +537,16 @@ fn glyph_atlas_does_not_reuse_a_game_texture_after_switching_contexts() {
         }
 
         unsafe fn GenTextures(&mut self, n: GLsizei, textures: *mut GLuint) {
-            assert_eq!(n, 1);
-            *textures = self.next_texture;
-            self.next_texture += 1;
+            for i in 0..n as usize {
+                *textures.add(i) = self.next_texture;
+                self.next_texture += 1;
+            }
+        }
+
+        // The names that are only generated to leave them to the game.
+        unsafe fn DeleteTextures(&mut self, n: GLsizei, textures: *const GLuint) {
+            let deleted = std::slice::from_raw_parts(textures, n as usize);
+            assert!(!deleted.contains(&(self.next_texture - 1)));
         }
 
         unsafe fn BindTexture(&mut self, target: GLenum, texture: GLuint) {
@@ -574,12 +583,15 @@ fn glyph_atlas_does_not_reuse_a_game_texture_after_switching_contexts() {
     };
 
     unsafe {
-        assert_eq!(atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex, 7);
-        // Texture 7 belongs to the game in context 2.
-        assert_eq!(atlas_for_context(&mut atlases, &mut second, 2).unwrap().tex, 8);
-        assert_eq!(atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex, 7);
+        let first_atlas = atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex;
+        assert_eq!(first_atlas, first.next_texture - 1);
+        // The first atlas's texture belongs to the game in context 2.
+        second.next_texture = first_atlas + 1;
+        let second_atlas = atlas_for_context(&mut atlases, &mut second, 2).unwrap().tex;
+        assert!(second_atlas > first_atlas);
+        assert_eq!(second_atlas, second.next_texture - 1);
+        // The atlas is kept, and no other texture is made for it.
+        assert_eq!(atlas_for_context(&mut atlases, &mut first, 1).unwrap().tex, first_atlas);
+        assert_eq!(first_atlas, first.next_texture - 1);
     }
-
-    assert_eq!(first.next_texture, 8);
-    assert_eq!(second.next_texture, 9);
 }

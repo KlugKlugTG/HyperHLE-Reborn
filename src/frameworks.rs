@@ -56,9 +56,12 @@ pub mod foundation;
 pub mod game_controller;
 pub mod game_kit;
 pub mod gl_kit;
+pub mod graphics_services;
 pub mod image_io;
 pub mod javascript_core;
 pub mod libbz2;
+pub mod libz;
+mod icu_converter;
 pub mod icu_regex;
 pub mod libicucore;
 pub mod libsqlite3;
@@ -108,6 +111,7 @@ pub struct State {
     openal: openal::State,
     opengles: opengles::State,
     replay_kit: replay_kit::State,
+    system_configuration: system_configuration::State,
     uikit: uikit::State,
     user_notifications: user_notifications::State,
     watch_connectivity: watch_connectivity::State,

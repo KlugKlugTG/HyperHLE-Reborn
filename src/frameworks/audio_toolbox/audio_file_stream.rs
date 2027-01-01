@@ -30,7 +30,7 @@ use crate::frameworks::carbon_core::OSStatus;
 use crate::frameworks::core_audio_types::{
     debug_fourcc, fourcc, kAudioFormatFlagIsBigEndian, kAudioFormatFlagIsFloat,
     kAudioFormatFlagIsPacked, kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM,
-    kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3, AudioStreamBasicDescription,
+    kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3, kAudioFormatAppleIMA4, AudioStreamBasicDescription,
 };
 use crate::mem::{guest_size_of, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead};
 use std::collections::HashMap;
@@ -339,13 +339,14 @@ fn describe_format(description: &AudioDescription) -> AudioStreamBasicDescriptio
                 | (u32::from(!is_little_endian) * kAudioFormatFlagIsBigEndian);
             (true, flags)
         }
-        AudioFormat::Mpeg4Aac | AudioFormat::MpegLayer3 => (false, 0),
+        AudioFormat::Mpeg4Aac | AudioFormat::MpegLayer3 | AudioFormat::AppleIma4 => (false, 0),
     };
     AudioStreamBasicDescription {
         sample_rate: description.sample_rate,
         format_id: match description.format {
             AudioFormat::Mpeg4Aac => kAudioFormatMPEG4AAC,
             AudioFormat::MpegLayer3 => kAudioFormatMPEGLayer3,
+            AudioFormat::AppleIma4 => kAudioFormatAppleIMA4,
             AudioFormat::LinearPcm { .. } => kAudioFormatLinearPCM,
         },
         format_flags,

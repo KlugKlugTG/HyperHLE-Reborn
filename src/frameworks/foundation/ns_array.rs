@@ -39,6 +39,17 @@ pub(super) struct ArrayHostObject {
 }
 impl HostObject for ArrayHostObject {}
 
+/// Replaces every element with its copy, for `initWithArray:copyItems:`.
+fn copy_all_elements(env: &mut Environment, this: id) {
+    let mut array = std::mem::take(&mut env.objc.borrow_mut::<ArrayHostObject>(this).array);
+    for object in &mut array {
+        let original: id = *object;
+        *object = msg![env; original copy];
+        release(env, original);
+    }
+    env.objc.borrow_mut::<ArrayHostObject>(this).array = array;
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -91,7 +102,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (id)arrayWithObject:(id)object {
     retain(env, object);
     let objects = vec![object];
-    let array = from_vec(env, objects);
+    let mutable_class = env.objc.get_known_class("NSMutableArray", &mut env.mem);
+    let array = if env.objc.class_is_subclass_of(this, mutable_class) {
+        mutable_from_vec(env, objects)
+    } else {
+        from_vec(env, objects)
+    };
     autorelease(env, array)
 }
 + (id)arrayWithObjects:(id)first_obj, ...args {
@@ -531,7 +547,13 @@ pub const CLASSES: ClassExports = objc_classes! {
     let mut result = Vec::with_capacity(count as usize);
     for i in 0..count {
         let obj: id = msg![env; this objectAtIndex:i];
-        let val: id = msg![env; obj valueForKey:key];
+        let mut val: id = msg![env; obj valueForKey:key];
+        if val == nil {
+            // "The returned array contains NSNull elements for each object
+            // that returns nil."
+            // https://developer.apple.com/documentation/foundation/nsarray/1412219-valueforkey
+            val = msg_class![env; NSNull null];
+        }
         retain(env, val);
         result.push(val);
     }
@@ -899,7 +921,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)initWithArray:(id)array copyItems:(bool)copy_items { // NSArray*
     let new = msg![env; this initWithArray:array];
     if copy_items {
-        () = msg![env; this _touchHLE_copyAllElements];
+        copy_all_elements(env, this);
     }
     new
 }
@@ -933,20 +955,6 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())addObject:(id)object {
     retain(env, object);
     env.objc.borrow_mut::<ArrayHostObject>(this).array.push(object);
-}
-
-// Private helper: replaces every element with its -copyWithZone:nil result.
-// Only called on the immutable subclass from initWithArray:copyItems:.
-- (())_touchHLE_copyAllElements {
-    let host_object: &mut ArrayHostObject = env.objc.borrow_mut(this);
-    let mut array = std::mem::take(&mut host_object.array);
-    for object in &mut array {
-        let original: id = *object;
-        let copy: id = msg![env; original copy];
-        release(env, original);
-        *object = copy;
-    }
-    env.objc.borrow_mut::<ArrayHostObject>(this).array = array;
 }
 
 - (id)subarrayWithRange:(NSRange)range {
@@ -1032,6 +1040,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     env.objc.borrow_mut::<ArrayHostObject>(this).array = objects;
     this
+}
+
+- (id)initWithArray:(id)array copyItems:(bool)copy_items { // NSArray*
+    let new = msg![env; this initWithArray:array];
+    if copy_items {
+        copy_all_elements(env, this);
+    }
+    new
 }
 
 - (id)initWithObjects:(id)firstObj, ...args {
@@ -1499,6 +1515,21 @@ pub fn from_vec(env: &mut Environment, objects: Vec<id>) -> id {
     let array: id = msg_class![env; NSArray alloc];
     env.objc.borrow_mut::<ArrayHostObject>(array).array = objects;
     array
+}
+
+/// The objects of an `NSArray*`, which still belong to it.
+pub fn to_vec(env: &mut Environment, array: id) -> Vec<id> {
+    if array == nil {
+        return Vec::new();
+    }
+    let count: NSUInteger = msg![env; array count];
+    (0..count)
+        .map(|i| {
+            let object: id = msg![env; array objectAtIndex:i];
+            retain(env, object);
+            autorelease(env, object)
+        })
+        .collect()
 }
 
 /// Shortcut for host code, roughly equivalent to

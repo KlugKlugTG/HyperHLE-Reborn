@@ -6,15 +6,18 @@
  */
 //! `UIWebView`.
 
-use crate::android_web_view;
+use crate::android_web_view::{self, WebEvent, WebEventKind};
+use crate::frameworks::core_animation::ca_layer::CALayerHostObject;
 use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
+use crate::frameworks::foundation::ns_error::NSURLErrorDomain;
 use crate::frameworks::foundation::ns_string::{self, to_rust_string};
-use crate::frameworks::foundation::NSUInteger;
+use crate::frameworks::foundation::url_loading::{self, HttpRequest};
+use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_view::UIViewHostObject;
 use crate::image::Image;
 use crate::objc::{
-    id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes, release,
-    retain, Class, ClassExports, NSZonePtr,
+    autorelease, id, impl_HostObject_with_superclass, msg, msg_class, msg_super, nil, objc_classes,
+    release, retain, Class, ClassExports, NSZonePtr,
 };
 use crate::Environment;
 use std::path::PathBuf;
@@ -46,8 +49,12 @@ pub const UIDataDetectorTypeAll: UIDataDetectorTypes = u32::MAX as UIDataDetecto
 #[derive(Clone)]
 enum PendingLoad {
     Url(String),
-    /// (payload, MIME type)
-    Data(String, String),
+    Post(String, Vec<u8>),
+    Data {
+        payload: String,
+        mime: String,
+        base: Option<String>,
+    },
 }
 
 #[derive(Default)]
@@ -75,9 +82,12 @@ struct UIWebViewHostObject {
     back_stack: Vec<id>,
     forward_stack: Vec<id>,
     /// Host-side native overlay (Android WebView) id. `-2` = no overlay has
-    /// been created yet (first `show` seeds it with a page); `-1` = a show
-    /// was attempted but unavailable/zero-size; `>= 0` = live overlay id.
+    /// been created yet; `>= 0` = live overlay id.
     overlay_id: i32,
+    /// Where the overlay is, in window pixels. No size means hidden.
+    overlay_bounds: (i32, i32, i32, i32),
+    /// What the overlay leaves free for the views in front of the web view.
+    overlay_holes: Vec<WindowRect>,
     /// Load deferred until the view has an on-screen extent.
     pending_load: Option<PendingLoad>,
     snapshot: Option<Snapshot>,
@@ -122,6 +132,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         back_stack: Vec::new(),
         forward_stack: Vec::new(),
         overlay_id: -2,
+        overlay_bounds: (0, 0, 0, 0),
+        overlay_holes: Vec::new(),
         pending_load: None,
         snapshot: None,
         snapshot_timer: false,
@@ -201,7 +213,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     } else {
         String::new()
     };
-    log!("UIWebView loadRequest: {}", url_string);
+    log!("UIWebView loadRequest: {}", without_secrets(&url_string));
+    if !should_start_load(env, this, request, UIWebViewNavigationTypeOther) {
+        return;
+    }
+    // The page reports its own progress once there is an overlay for it.
+    let native = android_web_view::native_webview_available();
+    let is_file: bool = url != nil && msg![env; url isFileURL];
+    let is_file = is_file || url_string.starts_with('/');
 
     // Push current URL onto back stack before navigating.
     let old_url = env.objc.borrow::<UIWebViewHostObject>(this).current_url;
@@ -222,21 +241,20 @@ pub const CLASSES: ClassExports = objc_classes! {
         host.current_url = ns_url;
         host.loading = true;
     }
-    fire_did_start_load(env, this);
+    if !native || is_file {
+        fire_did_start_load(env, this);
+    }
 
     // File requests refer to the guest filesystem, including zipped apps.
     // Never give a guest file path to the host browser.
-    let is_file: bool = url != nil && msg![env; url isFileURL];
-    if is_file || url_string.starts_with('/') {
+    if is_file {
         let path: id = msg![env; url path];
         if path != nil {
             let path = to_rust_string(env, path);
             let extension = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
             if matches!(extension.as_str(), "html" | "htm" | "xhtml") {
                 if let Ok(bytes) = env.fs.read(crate::fs::GuestPath::new(&path)) {
-                    let html = ns_string::from_rust_string(env, decode_html(&bytes));
-                    () = msg![env; this loadHTMLString:html baseURL:url];
-                    release(env, html);
+                    load_content(env, this, decode_html(&bytes), "text/html", None);
                     return;
                 }
             }
@@ -246,27 +264,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    // Real engine path: hand the request to a genuine Android WebView
-    // overlay; did-finish is scheduled for after the native page loads.
-    if android_web_view::native_webview_available() {
-        if overlay_load(env, this, Some(&url_string), None) {
-            schedule_did_finish_load(env, this);
-            return;
-        }
-        // The bridge is up, but the view has no on-screen extent yet.
-        // Remember the load and retry it from -setFrame: once the view
-        // is laid out.
-        log!(
-            "UIWebView: deferring load of {} until the view is laid out ({})",
-            url_string,
-            deferred_load_context(env, this)
-        );
-        {
-            let host_obj = env.objc.borrow_mut::<UIWebViewHostObject>(this);
-            host_obj.pending_load = Some(PendingLoad::Url(url_string));
-            host_obj.deferred_polls = 0;
-        }
-        schedule_did_finish_load(env, this);
+    if native {
+        let load = match request_body(env, request) {
+            Some(body) => PendingLoad::Post(url_string, body),
+            None => PendingLoad::Url(url_string),
+        };
+        load_in_overlay(env, this, load);
         return;
     }
     log!("UIWebView: native WebView bridge not available; using fallback rendering");
@@ -279,7 +282,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     {
         let width = frame.size.width.max(1.0) as u32;
         let height = frame.size.height.max(1.0) as u32;
-        let task = move || snapshot_url_with_chromium(&url_string, width, height);
+        let network_access = env.options.network_access;
+        let task = move || {
+            // A browser also draws a page about an error, so find out here
+            // whether the server can be reached.
+            let request = HttpRequest::get(url_string.clone());
+            if let Err(error) = url_loading::send(Ok(request), network_access) {
+                log!("UIWebView: page not loaded: {}", error.description);
+                return Err(error.code);
+            }
+            Ok(snapshot_url_with_chromium(&url_string, width, height))
+        };
         if let Some(snapshot) = Snapshot::start(task) {
             env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = Some(snapshot);
             schedule_snapshot_poll(env, this);
@@ -292,101 +305,28 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())loadHTMLString:(id)html     // NSString*
-            baseURL:(id)_base_url { // NSURL*
-    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
+            baseURL:(id)base_url {  // NSURL*
     let html_str = if html != nil {
         to_rust_string(env, html).into_owned()
     } else { String::new() };
     log_dbg!("UIWebView loadHTMLString: ({} chars)", html_str.len());
-
-    if android_web_view::native_webview_available() {
-        if overlay_load(env, this, None, Some((&html_str, "text/html"))) {
-            schedule_did_finish_load(env, this);
-            return;
-        }
-        // The bridge is up, but the view has no on-screen extent yet.
-        log!(
-            "UIWebView: deferring HTML load until the view is laid out ({})",
-            deferred_load_context(env, this)
-        );
-        {
-            let host_obj = env.objc.borrow_mut::<UIWebViewHostObject>(this);
-            host_obj.pending_load = Some(PendingLoad::Data(html_str, "text/html".to_string()));
-            host_obj.deferred_polls = 0;
-        }
-        schedule_did_finish_load(env, this);
-        return;
+    if let Some(base) = should_load_content(env, this, base_url) {
+        load_content(env, this, html_str, "text/html", base);
     }
-    log!("UIWebView: native WebView bridge not available; using fallback rendering");
-
-    // Desktop fallback: write the HTML to a temp file and snapshot it.
-    if !html_str.is_empty() {
-        let idx = SNAP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let tmp = std::env::temp_dir().join(format!("touchhle_uiwebview_{}.html", idx));
-        if std::fs::write(&tmp, html_str.as_bytes()).is_ok() {
-            let url = format!("file://{}", tmp.display());
-            let frame: CGRect = msg![env; this frame];
-            render_url_to_layer(env, this, &url, frame);
-            let _ = std::fs::remove_file(&tmp);
-        }
-    }
-    finish_load(env, this);
 }
 
 - (())loadData:(id)data            // NSData*
       MIMEType:(id)mime            // NSString*
       textEncodingName:(id)_enc    // NSString*
-       baseURL:(id)_base_url {     // NSURL*
-    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
+       baseURL:(id)base_url {      // NSURL*
     let mime_str = if mime != nil { to_rust_string(env, mime).into_owned() } else { "(null)".into() };
     log_dbg!("UIWebView loadData:MIMEType:{}", mime_str);
 
     // Read the payload out of the guest NSData.
-    let payload = if data != nil {
-        let len: NSUInteger = msg![env; data length];
-        let bytes_ptr: crate::mem::ConstPtr<u8> = msg![env; data bytes];
-        if len > 0 && !bytes_ptr.is_null() {
-            let bytes = env.mem.bytes_at(bytes_ptr, len);
-            String::from_utf8_lossy(bytes).into_owned()
-        } else {
-            String::new()
-        }
-    } else {
-        String::new()
-    };
-
-    if android_web_view::native_webview_available() {
-        if overlay_load(env, this, None, Some((&payload, mime_str.as_str()))) {
-            schedule_did_finish_load(env, this);
-            return;
-        }
-        // The bridge is up, but the view has no on-screen extent yet.
-        log!(
-            "UIWebView: deferring data load until the view is laid out ({})",
-            deferred_load_context(env, this)
-        );
-        {
-            let host_obj = env.objc.borrow_mut::<UIWebViewHostObject>(this);
-            host_obj.pending_load = Some(PendingLoad::Data(payload, mime_str));
-            host_obj.deferred_polls = 0;
-        }
-        schedule_did_finish_load(env, this);
-        return;
+    let payload = String::from_utf8_lossy(&data_bytes(env, data)).into_owned();
+    if let Some(base) = should_load_content(env, this, base_url) {
+        load_content(env, this, payload, &mime_str, base);
     }
-    log!("UIWebView: native WebView bridge not available; using fallback rendering");
-
-    // Desktop fallback: only HTML payloads can be rendered (temp file route).
-    if mime_str.starts_with("text/html") && !payload.is_empty() {
-        let idx = SNAP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let tmp = std::env::temp_dir().join(format!("touchhle_uiwebview_{}.html", idx));
-        if std::fs::write(&tmp, payload.as_bytes()).is_ok() {
-            let url = format!("file://{}", tmp.display());
-            let frame: CGRect = msg![env; this frame];
-            render_url_to_layer(env, this, &url, frame);
-            let _ = std::fs::remove_file(&tmp);
-        }
-    }
-    finish_load(env, this);
 }
 
 // =========================================================================
@@ -432,20 +372,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     if overlay_id >= 0 {
         android_web_view::stop_loading(overlay_id);
     }
-    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
-    env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = false;
-
-    let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
-    if delegate != nil {
-        let sel = env.objc.register_host_selector(
-            "webView:didFailLoadWithError:".to_string(),
-            &mut env.mem,
-        );
-        let responds: bool = msg![env; delegate respondsToSelector:sel];
-        if responds {
-            let error: id = nil;
-            let _: () = msg![env; delegate webView:this didFailLoadWithError:error];
-        }
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    host.snapshot = None;
+    host.pending_load = None;
+    if std::mem::take(&mut host.loading) {
+        fire_did_fail_load(env, this, NSURLErrorDomain, NSURLErrorCancelled);
     }
 }
 
@@ -459,21 +390,27 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (bool)canGoBack {
     let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 && android_web_view::can_go_back(overlay_id) {
-        return true;
+    if overlay_id >= 0 {
+        return android_web_view::can_go_back(overlay_id);
     }
     !env.objc.borrow::<UIWebViewHostObject>(this).back_stack.is_empty()
 }
 
 - (bool)canGoForward {
     let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 && android_web_view::can_go_forward(overlay_id) {
-        return true;
+    if overlay_id >= 0 {
+        return android_web_view::can_go_forward(overlay_id);
     }
     !env.objc.borrow::<UIWebViewHostObject>(this).forward_stack.is_empty()
 }
 
 - (())goBack {
+    // The page keeps its own history, and tells which one it went to.
+    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
+    if overlay_id >= 0 {
+        android_web_view::go_back(overlay_id);
+        return;
+    }
     let back_url = {
         let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
         host.back_stack.pop()
@@ -488,13 +425,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, current);
 
-    // Android: the native WebView keeps its own history; just drive it.
-    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 && android_web_view::native_webview_available() {
-        android_web_view::go_back(overlay_id);
-    } else if android_web_view::native_webview_available() {
+    if android_web_view::native_webview_available() {
         let url_str = to_rust_string(env, back_url).into_owned();
-        overlay_load(env, this, Some(&url_str), None);
+        overlay_load(env, this, &PendingLoad::Url(url_str));
     }
     env.objc.borrow_mut::<UIWebViewHostObject>(this).current_url = back_url;
     env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
@@ -503,6 +436,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())goForward {
+    // The page keeps its own history, and tells which one it went to.
+    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
+    if overlay_id >= 0 {
+        android_web_view::go_forward(overlay_id);
+        return;
+    }
     let fwd_url = {
         let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
         host.forward_stack.pop()
@@ -516,12 +455,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
     release(env, current);
 
-    let overlay_id = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
-    if overlay_id >= 0 && android_web_view::native_webview_available() {
-        android_web_view::go_forward(overlay_id);
-    } else if android_web_view::native_webview_available() {
+    if android_web_view::native_webview_available() {
         let url_str = to_rust_string(env, fwd_url).into_owned();
-        overlay_load(env, this, Some(&url_str), None);
+        overlay_load(env, this, &PendingLoad::Url(url_str));
     }
     env.objc.borrow_mut::<UIWebViewHostObject>(this).current_url = fwd_url;
     env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
@@ -547,12 +483,17 @@ pub const CLASSES: ClassExports = objc_classes! {
         if let Some(result) = android_web_view::eval_js(overlay_id, &script_str) {
             let unwrapped = unwrap_js_result(&result);
             let s = ns_string::from_rust_string(env, unwrapped);
-            return crate::objc::autorelease(env, s);
+            return autorelease(env, s);
         }
+    }
+    // Libraries ask an empty web view for this, to use it in own requests.
+    if script_str.trim().trim_end_matches(';') == "navigator.userAgent" {
+        let user_agent = ns_string::from_rust_string(env, user_agent(env));
+        return autorelease(env, user_agent);
     }
     // Return empty NSString rather than nil — some apps check the return value.
     let empty = ns_string::from_rust_string(env, String::new());
-    crate::objc::autorelease(env, empty)
+    autorelease(env, empty)
 }
 
 // =========================================================================
@@ -719,10 +660,18 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some(snapshot) = host.snapshot.as_ref() {
         if let Some(result) = snapshot.poll() {
             host.snapshot = None;
-            if let Some(png) = result {
-                install_snapshot(env, this, &png);
+            match result {
+                Ok(png) => {
+                    if let Some(png) = png {
+                        install_snapshot(env, this, &png);
+                    }
+                    finish_load(env, this);
+                }
+                Err(code) => {
+                    host.loading = false;
+                    fire_did_fail_load(env, this, NSURLErrorDomain, code);
+                }
             }
-            finish_load(env, this);
         } else {
             schedule_snapshot_poll(env, this);
         }
@@ -730,18 +679,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, this);
 }
 
-// Called by an NSTimer scheduled in loadRequest:/loadHTMLString:/loadData:.
-// The timer argument is the (retained) NSTimer; we release our retain of
-// `this` here to keep refcounts balanced.
+// Called by an NSTimer while a load is deferred, which retains `this`.
 //
 // A deferred load normally retries from -setFrame:, but a view that was
 // sized via initWithFrame: and never re-laid-out never receives -setFrame:
-// again — so this handler doubles as a poll: while a load stays deferred,
-// keep retrying on a timer until the overlay can be shown (or we give up
-// and simply report the load as finished).
-- (())touchhleWebViewLoadDidFinish:(id)_timer {
-    env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = false;
-    let mut poll_again = false;
+// again, so keep retrying until the overlay can be shown (or we give up).
+- (())touchhleRetryDeferredLoad:(id)_timer {
     if env.objc.borrow::<UIWebViewHostObject>(this).pending_load.is_some() {
         retry_pending_load(env, this);
         if env.objc.borrow::<UIWebViewHostObject>(this).pending_load.is_some() {
@@ -763,22 +706,15 @@ pub const CLASSES: ClassExports = objc_classes! {
                 );
             }
             if host_obj.deferred_polls < 100 {
-                poll_again = true;
+                schedule_deferred_poll(env, this);
             } else {
                 log!(
                     "UIWebView: giving up on deferred load (view never got a frame)"
                 );
                 host_obj.pending_load = None;
+                finish_load(env, this);
             }
         }
-    }
-    if poll_again {
-        // Schedule_did_finish_load re-retains `this`, balancing the
-        // release below; the delegate's webViewDidFinishLoad: fires only
-        // once, after the overlay is really up (or on give-up).
-        schedule_did_finish_load(env, this);
-    } else {
-        fire_did_finish_load(env, this);
     }
     release(env, this);
 }
@@ -842,6 +778,19 @@ fn decode_html(bytes: &[u8]) -> String {
 }
 
 #[test]
+fn page_leaves_views_in_front_free() {
+    let page = (45, 100, 450, 780);
+    // A close button over the corner.
+    let hole = overlay_hole(page, (20, 80, 50, 50), false);
+    assert_eq!(hole, Some((45, 100, 25, 30)));
+    // Beside the page.
+    assert_eq!(overlay_hole(page, (0, 0, 45, 45), true), None);
+    // A frame around the page, and a view that hides it.
+    assert_eq!(overlay_hole(page, (0, 0, 540, 960), false), None);
+    assert_eq!(overlay_hole(page, (0, 0, 540, 960), true), Some(page));
+}
+
+#[test]
 fn local_html_respects_legacy_charset_and_bom() {
     let page = b"<meta charset='euc-kr'>\xb0\xa1";
     assert_eq!(decode_html(page), "\u{feff}<meta charset='euc-kr'>가");
@@ -892,7 +841,10 @@ fn snapshot_url_with_chromium(url: &str, width: u32, height: u32) -> Option<Vec<
         .arg("--headless=new")
         .arg("--disable-gpu")
         .arg("--hide-scrollbars")
-        .args(url.starts_with("file://").then_some("--default-background-color=00000000"))
+        .args(
+            url.starts_with("file://")
+                .then_some("--default-background-color=00000000"),
+        )
         .arg("--no-sandbox")
         .arg("--disable-dev-shm-usage")
         .arg(format!("--window-size={},{}", width, height))
@@ -950,12 +902,20 @@ fn render_url_to_layer(env: &mut Environment, this: id, url: &str, frame: CGRect
 // Trim a uniform trailing canvas without cutting into the viewport.
 fn document_height(image: &Image, minimum: u32) -> u32 {
     let (width, height) = image.dimensions();
-    if height <= minimum || width == 0 { return height; }
+    if height <= minimum || width == 0 {
+        return height;
+    }
     let stride = width as usize * 4;
     let pixels = image.pixels();
     let last = &pixels[pixels.len() - stride..];
-    let trailing = pixels.rchunks_exact(stride).take_while(|row| *row == last).count();
-    (height - trailing as u32).saturating_add(8).max(minimum).min(height)
+    let trailing = pixels
+        .rchunks_exact(stride)
+        .take_while(|row| *row == last)
+        .count();
+    (height - trailing as u32)
+        .saturating_add(8)
+        .max(minimum)
+        .min(height)
 }
 
 fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
@@ -966,7 +926,9 @@ fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
     let scroll: id = msg![env; this scrollView];
     let bounds: CGRect = msg![env; scroll bounds];
     let (w, h) = image.dimensions();
-    if w == 0 || h == 0 { return; }
+    if w == 0 || h == 0 {
+        return;
+    }
     let width = bounds.size.width.max(1.0);
     let scale = width / w as f32;
     let minimum = (bounds.size.height / scale).ceil() as u32;
@@ -977,8 +939,14 @@ fn install_snapshot(env: &mut Environment, this: id, png: &[u8]) {
     } else {
         image
     };
-    let size = CGSize { width, height: height as f32 * scale };
-    let frame = CGRect { origin: CGPoint::default(), size };
+    let size = CGSize {
+        width,
+        height: height as f32 * scale,
+    };
+    let frame = CGRect {
+        origin: CGPoint::default(),
+        size,
+    };
     let mut document = env.objc.borrow::<UIWebViewHostObject>(this).document;
     if document == nil {
         document = msg_class![env; UIView new];
@@ -1010,6 +978,7 @@ pub(super) fn sync_overlays(env: &mut Environment) {
     }
     for view in views {
         overlay_show_or_update(env, view);
+        update_overlay_holes(env, view);
         release(env, view);
     }
 }
@@ -1040,7 +1009,7 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
     let current = env.objc.borrow::<UIWebViewHostObject>(this).overlay_id;
     let visible = overlay_visible(env, this);
     if current >= 0 && !visible {
-        android_web_view::set_bounds(current, 0, 0, 0, 0);
+        set_overlay_bounds(env, this, (0, 0, 0, 0));
         return Some(current);
     }
     let bounds: CGRect = msg![env; this bounds];
@@ -1070,23 +1039,130 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
         return None;
     }
     if current == -2 {
-        // First show: create the overlay seeded with a blank page; the
-        // caller immediately navigates or loads data into it.
-        let oid = android_web_view::show("about:blank", x, y, w, h);
-        env.objc.borrow_mut::<UIWebViewHostObject>(this).overlay_id = oid;
+        // First show: create an empty overlay; the caller immediately
+        // navigates or loads data into it.
+        // Android's engine is up to date, and sites such as Facebook refuse
+        // the version of iOS that the games see.
+        let ipad = env.device_family().is_ipad();
+        android_web_view::set_user_agent(&user_agent_for((18, 6, 0), ipad));
+        let oid = android_web_view::show("", x, y, w, h);
         if oid < 0 {
+            log!("UIWebView: Android didn't create a WebView");
             return None;
         }
+        let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+        host.overlay_id = oid;
+        host.overlay_bounds = (x, y, w, h);
         env.framework_state.uikit.ui_view.web_overlays.push(this);
         if !visible {
-            android_web_view::set_bounds(oid, 0, 0, 0, 0);
+            set_overlay_bounds(env, this, (0, 0, 0, 0));
         }
         Some(oid)
     } else if current >= 0 {
-        android_web_view::set_bounds(current, x, y, w, h);
+        set_overlay_bounds(env, this, (x, y, w, h));
         Some(current)
     } else {
         None
+    }
+}
+
+/// Left, top, width and height in pixels of the host's window.
+type WindowRect = (i32, i32, i32, i32);
+
+/// The part of a page that a view in front of it needs. An image with clear
+/// parts, such as a frame, would hide most of the page, so those only count
+/// if they are small, like a button.
+fn overlay_hole(page: WindowRect, view: WindowRect, covers: bool) -> Option<WindowRect> {
+    let left = page.0.max(view.0);
+    let top = page.1.max(view.1);
+    let width = (page.0 + page.2).min(view.0 + view.2) - left;
+    let height = (page.1 + page.3).min(view.1 + view.3) - top;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let area = i64::from(width) * i64::from(height);
+    let page_area = i64::from(page.2) * i64::from(page.3);
+    (covers || area * 2 <= page_area).then_some((left, top, width, height))
+}
+
+/// Find what `view` and its subviews show in front of a page.
+fn collect_overlay_holes(
+    env: &mut Environment,
+    view: id,
+    page: WindowRect,
+    holes: &mut Vec<WindowRect>,
+) {
+    let layer = env.objc.borrow::<UIViewHostObject>(view).layer;
+    let hidden: bool = msg![env; layer isHidden];
+    let opacity: f32 = msg![env; layer opacity];
+    if hidden || opacity <= 0.01 {
+        return;
+    }
+    let before = holes.len();
+    for subview in env.objc.borrow::<UIViewHostObject>(view).subviews.clone() {
+        collect_overlay_holes(env, subview, page, holes);
+    }
+    let coverage = env.objc.borrow::<CALayerHostObject>(layer).coverage();
+    // All of a button can be tapped, not only its image.
+    let control_class = env.objc.get_known_class("UIControl", &mut env.mem);
+    let is_control: bool = msg![env; view isKindOfClass:control_class];
+    if coverage.is_none() && !(is_control && holes.len() > before) {
+        return;
+    }
+    let bounds: CGRect = msg![env; view bounds];
+    let frame: CGRect = msg![env; view convertRect:bounds toView:nil];
+    let rect = env.window().guest_frame_to_window_px(frame);
+    if let Some(hole) = overlay_hole(page, rect, coverage == Some(true)) {
+        holes.truncate(before);
+        holes.push(hole);
+    }
+}
+
+/// An overlay is in front of everything that the app draws. Leave the places
+/// free where views are in front of the web view, for example the button that
+/// closes it, so that they can be seen and tapped.
+/// <https://developer.apple.com/documentation/uikit/uiview/subviews>
+fn update_overlay_holes(env: &mut Environment, this: id) {
+    let host = env.objc.borrow::<UIWebViewHostObject>(this);
+    let (overlay, page) = (host.overlay_id, host.overlay_bounds);
+    if overlay < 0 || page.2 <= 0 || page.3 <= 0 {
+        return;
+    }
+    let mut holes = Vec::new();
+    let mut view = this;
+    loop {
+        let superview = env.objc.borrow::<UIViewHostObject>(view).superview;
+        if superview == nil {
+            break;
+        }
+        let siblings = &env.objc.borrow::<UIViewHostObject>(superview).subviews;
+        let in_front = siblings.iter().rposition(|&other| other == view);
+        let in_front = in_front.map_or(Vec::new(), |index| siblings[index + 1..].to_vec());
+        for other in in_front {
+            collect_overlay_holes(env, other, page, &mut holes);
+        }
+        view = superview;
+    }
+    // Windows are in the order from back to front.
+    let windows = &env.framework_state.uikit.ui_view.ui_window.windows;
+    let in_front = windows.iter().rposition(|&other| other == view);
+    let in_front = in_front.map_or(Vec::new(), |index| windows[index + 1..].to_vec());
+    for window in in_front {
+        collect_overlay_holes(env, window, page, &mut holes);
+    }
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    if host.overlay_holes != holes {
+        android_web_view::set_holes(overlay, &holes);
+        host.overlay_holes = holes;
+    }
+}
+
+/// This is checked for every frame, but overlays rarely move.
+fn set_overlay_bounds(env: &mut Environment, this: id, bounds: (i32, i32, i32, i32)) {
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    if std::mem::replace(&mut host.overlay_bounds, bounds) != bounds {
+        let (x, y, w, h) = bounds;
+        android_web_view::set_bounds(host.overlay_id, x, y, w, h);
     }
 }
 
@@ -1094,7 +1170,12 @@ fn overlay_show_or_update(env: &mut Environment, this: id) -> Option<i32> {
 /// extent when the app initiated it. Called from `-setFrame:`; keeps the
 /// load deferred if the view still can't be shown.
 fn retry_pending_load(env: &mut Environment, this: id) {
-    if env.objc.borrow::<UIWebViewHostObject>(this).pending_load.is_none() {
+    if env
+        .objc
+        .borrow::<UIWebViewHostObject>(this)
+        .pending_load
+        .is_none()
+    {
         return;
     }
     if !android_web_view::native_webview_available() {
@@ -1121,14 +1202,12 @@ fn retry_pending_load(env: &mut Environment, this: id) {
         .take()
         .unwrap();
     log!("UIWebView: retrying deferred load now that the view is laid out");
-    let shown = match &pending {
-        PendingLoad::Url(url) => overlay_load(env, this, Some(url), None),
-        PendingLoad::Data(payload, mime) => overlay_load(env, this, None, Some((payload, mime))),
-    };
-    if !shown {
+    if !overlay_load(env, this, &pending) {
         // The overlay still couldn't be shown (e.g. the host window
         // viewport isn't ready); keep the load deferred.
-        env.objc.borrow_mut::<UIWebViewHostObject>(this).pending_load = Some(pending);
+        env.objc
+            .borrow_mut::<UIWebViewHostObject>(this)
+            .pending_load = Some(pending);
     }
 }
 
@@ -1180,21 +1259,6 @@ pub(crate) fn retry_pending_loads_in_subtree(env: &mut Environment, root: id) {
             root
         );
         retry_pending_load(env, root);
-        if env
-            .objc
-            .borrow::<UIWebViewHostObject>(root)
-            .pending_load
-            .is_none()
-            && cfg!(target_os = "android")
-        {
-            // The retry just showed the overlay, which completes the load.
-            // The NSTimer that would normally deliver webViewDidFinishLoad:
-            // has never been observed to fire on Android, so finish the
-            // load here instead. (If the timer ever does fire as well, a
-            // second webViewDidFinishLoad: is harmless — real UIWebView
-            // delivers it once per frame navigation.)
-            finish_load(env, root);
-        }
     }
     let subviews: id = msg![env; root subviews];
     if subviews != nil {
@@ -1212,10 +1276,9 @@ pub(crate) fn retry_pending_loads_in_subtree(env: &mut Environment, root: id) {
 fn fire_did_finish_load(env: &mut Environment, this: id) {
     let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
     if delegate != nil {
-        let sel = env.objc.register_host_selector(
-            "webViewDidFinishLoad:".to_string(),
-            &mut env.mem,
-        );
+        let sel = env
+            .objc
+            .register_host_selector("webViewDidFinishLoad:".to_string(), &mut env.mem);
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let _: () = msg![env; delegate webViewDidFinishLoad:this];
@@ -1227,10 +1290,9 @@ fn fire_did_finish_load(env: &mut Environment, this: id) {
 fn fire_did_start_load(env: &mut Environment, this: id) {
     let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
     if delegate != nil {
-        let sel = env.objc.register_host_selector(
-            "webViewDidStartLoad:".to_string(),
-            &mut env.mem,
-        );
+        let sel = env
+            .objc
+            .register_host_selector("webViewDidStartLoad:".to_string(), &mut env.mem);
         let responds: bool = msg![env; delegate respondsToSelector:sel];
         if responds {
             let _: () = msg![env; delegate webViewDidStartLoad:this];
@@ -1238,15 +1300,13 @@ fn fire_did_start_load(env: &mut Environment, this: id) {
     }
 }
 
-/// Schedule the async `webViewDidFinishLoad:` callback. On Android a real
-/// page load is in flight, so we delay briefly (matching real-UIWebView
-/// timing); the timer holds a retain of `this` which is released in
-/// `touchhleWebViewLoadDidFinish:`.
-fn schedule_did_finish_load(env: &mut Environment, this: id) {
+/// Try a deferred load again soon. The timer retains `this`, which is released
+/// in `touchhleRetryDeferredLoad:`.
+fn schedule_deferred_poll(env: &mut Environment, this: id) {
     retain(env, this);
     let sel = env
         .objc
-        .register_host_selector("touchhleWebViewLoadDidFinish:".to_string(), &mut env.mem);
+        .register_host_selector("touchhleRetryDeferredLoad:".to_string(), &mut env.mem);
     let _timer: id = msg_class![env;
         NSTimer scheduledTimerWithTimeInterval:0.6
         target:this
@@ -1256,28 +1316,392 @@ fn schedule_did_finish_load(env: &mut Environment, this: id) {
     ];
 }
 
-/// Show (or update) the native overlay and load `url` / `data` into it.
-/// `url` is `Some` for URL loads; `data` is `(payload, mime)` for data loads.
-/// Returns `true` when the native path was taken.
-fn overlay_load(
-    env: &mut Environment,
-    this: id,
-    url: Option<&str>,
-    data: Option<(&str, &str)>,
-) -> bool {
+/// Show (or update) the native overlay and load something into it. Returns
+/// `false` if the overlay can't be shown yet.
+fn overlay_load(env: &mut Environment, this: id, load: &PendingLoad) -> bool {
     let Some(overlay) = overlay_show_or_update(env, this) else {
         return false;
     };
-    if let Some((payload, mime)) = data {
-        android_web_view::load_data(overlay, payload, mime);
-    } else if let Some(url) = url {
-        if url.is_empty() {
-            android_web_view::load_data(overlay, "<html><body></body></html>", "text/html");
-        } else {
-            android_web_view::navigate(overlay, url);
+    match load {
+        PendingLoad::Url(url) if url.is_empty() => {
+            let blank = "<html><body></body></html>";
+            android_web_view::load_data(overlay, blank, "text/html", None);
         }
+        PendingLoad::Url(url) => android_web_view::navigate(overlay, url),
+        PendingLoad::Post(url, body) => android_web_view::post(overlay, url, body),
+        PendingLoad::Data {
+            payload,
+            mime,
+            base,
+        } => android_web_view::load_data(overlay, payload, mime, base.as_deref()),
     }
     true
+}
+
+/// Load into the overlay, now or once the view has an on-screen extent.
+fn load_in_overlay(env: &mut Environment, this: id, load: PendingLoad) {
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    host.loading = true;
+    host.pending_load = None;
+    if overlay_load(env, this, &load) {
+        return;
+    }
+    log!(
+        "UIWebView: deferring load until the view is laid out ({})",
+        deferred_load_context(env, this)
+    );
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    host.pending_load = Some(load);
+    host.deferred_polls = 0;
+    schedule_deferred_poll(env, this);
+}
+
+/// Load a document that the app has, instead of an address.
+fn load_content(
+    env: &mut Environment,
+    this: id,
+    payload: String,
+    mime: &str,
+    base: Option<String>,
+) {
+    env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = None;
+    if android_web_view::native_webview_available() {
+        let mime = mime.to_string();
+        let load = PendingLoad::Data {
+            payload,
+            mime,
+            base,
+        };
+        load_in_overlay(env, this, load);
+        return;
+    }
+    log!("UIWebView: native WebView bridge not available; using fallback rendering");
+
+    // Desktop fallback: only HTML can be rendered, from a temporary file.
+    if mime.starts_with("text/html") && !payload.is_empty() {
+        let idx = SNAP_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let tmp = std::env::temp_dir().join(format!("touchhle_uiwebview_{}.html", idx));
+        if std::fs::write(&tmp, payload.as_bytes()).is_ok() {
+            let url = format!("file://{}", tmp.display());
+            let frame: CGRect = msg![env; this frame];
+            render_url_to_layer(env, this, &url, frame);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+    finish_load(env, this);
+}
+
+// =========================================================================
+// MARK: - Navigation decisions and page events
+// =========================================================================
+
+/// Ask the delegate whether to go to an address.
+/// <https://developer.apple.com/documentation/uikit/uiwebviewdelegate/webview(_:shouldstartloadwith:navigationtype:)>
+fn should_start_load(
+    env: &mut Environment,
+    this: id,
+    request: id,
+    navigation_type: UIWebViewNavigationType,
+) -> bool {
+    let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
+    if delegate == nil {
+        return true;
+    }
+    let sel = env.objc.register_host_selector(
+        "webView:shouldStartLoadWithRequest:navigationType:".to_string(),
+        &mut env.mem,
+    );
+    let responds: bool = msg![env; delegate respondsToSelector:sel];
+    !responds
+        || msg![env; delegate webView:this
+            shouldStartLoadWithRequest:request
+                        navigationType:navigation_type]
+}
+
+/// Ask about a document that the app has. It is at its base address, or at
+/// `about:blank`. Returns what a browser can use of the base address.
+fn should_load_content(env: &mut Environment, this: id, base_url: id) -> Option<Option<String>> {
+    let base = if base_url == nil {
+        "about:blank".to_string()
+    } else {
+        let string: id = msg![env; base_url absoluteString];
+        to_rust_string(env, string).into_owned()
+    };
+    let request = request_for(env, &base);
+    if !should_start_load(env, this, request, UIWebViewNavigationTypeOther) {
+        return None;
+    }
+    let web = matches!(scheme(&base).as_str(), "http" | "https");
+    Some(web.then_some(base))
+}
+
+/// The body, if it is a `POST` request.
+fn request_body(env: &mut Environment, request: id) -> Option<Vec<u8>> {
+    if request == nil {
+        return None;
+    }
+    let method: id = msg![env; request HTTPMethod];
+    if method == nil || !to_rust_string(env, method).eq_ignore_ascii_case("POST") {
+        return None;
+    }
+    let body: id = msg![env; request HTTPBody];
+    Some(data_bytes(env, body))
+}
+
+fn data_bytes(env: &mut Environment, data: id) -> Vec<u8> {
+    if data == nil {
+        return Vec::new();
+    }
+    let len: NSUInteger = msg![env; data length];
+    let bytes: crate::mem::ConstPtr<u8> = msg![env; data bytes];
+    if len == 0 || bytes.is_null() {
+        return Vec::new();
+    }
+    env.mem.bytes_at(bytes, len).to_vec()
+}
+
+fn scheme(url: &str) -> String {
+    let scheme = url.split_once(':').map_or("", |(scheme, _)| scheme);
+    scheme.to_ascii_lowercase()
+}
+
+/// An address for the log. Its query and fragment can have the keys to
+/// someone's account, and people attach their logs to public reports.
+pub(crate) fn without_secrets(url: &str) -> String {
+    match url.find(['?', '#']) {
+        Some(end) => format!("{}{}…", &url[..end], &url[end..=end]),
+        None => url.to_string(),
+    }
+}
+
+/// Browsers leave some characters as they are that `NSURL` doesn't accept.
+fn escape_url(url: &str) -> String {
+    let mut escaped = String::with_capacity(url.len());
+    let mut in_fragment = false;
+    for byte in url.bytes() {
+        let allowed = byte.is_ascii_alphanumeric()
+            || b"-._~:/?[]@!$&'()*+,;=%".contains(&byte)
+            || byte == b'#' && !in_fragment;
+        in_fragment |= byte == b'#';
+        if allowed {
+            escaped.push(byte.into());
+        } else {
+            escaped.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    escaped
+}
+
+fn request_for(env: &mut Environment, url: &str) -> id {
+    let string = ns_string::from_rust_string(env, escape_url(url));
+    autorelease(env, string);
+    let url: id = msg_class![env; NSURL URLWithString:string];
+    msg_class![env; NSURLRequest requestWithURL:url]
+}
+
+/// What `UIWebView` says it is, for the version of iOS that is emulated.
+/// The builds are the last ones of each version, except that games see 10.0.
+fn user_agent(env: &Environment) -> String {
+    let version = env.options.ios_version;
+    user_agent_for(
+        version.unwrap_or(crate::options::LATEST_IOS_VERSION),
+        env.device_family().is_ipad(),
+    )
+}
+
+fn user_agent_for((major, minor, patch): (i32, i32, i32), ipad: bool) -> String {
+    let (webkit, build) = match major {
+        ..=3 => ("528.18", "7E18"),
+        4 => ("533.17.9", "8L1"),
+        5 => ("534.46", "9B206"),
+        6 => ("536.26", "10B329"),
+        7 => ("537.51.2", "11D257"),
+        8 => ("600.1.4", "12H321"),
+        9 => ("601.1.46", "13G36"),
+        10 => ("602.1.50", "14A346"),
+        // Safari and web views stopped telling the version.
+        _ => ("605.1.15", "15E148"),
+    };
+    let mut version = format!("{major}_{minor}");
+    if patch != 0 {
+        version.push_str(&format!("_{patch}"));
+    }
+    let device = if ipad {
+        format!("iPad; CPU OS {version}")
+    } else {
+        format!("iPhone; CPU iPhone OS {version}")
+    };
+    format!(
+        "Mozilla/5.0 ({device} like Mac OS X) AppleWebKit/{webkit} (KHTML, like Gecko) \
+         Mobile/{build}"
+    )
+}
+
+/// Tell the app what happened in its pages. Called from the main run loop.
+pub(crate) fn handle_page_events(env: &mut Environment) {
+    for event in android_web_view::take_events() {
+        let views = env.framework_state.uikit.ui_view.web_overlays.clone();
+        let view = views
+            .into_iter()
+            .find(|&view| env.objc.borrow::<UIWebViewHostObject>(view).overlay_id == event.overlay);
+        // An event can be older than the end of its view.
+        let Some(view) = view else { continue };
+        retain(env, view);
+        handle_page_event(env, view, event);
+        release(env, view);
+    }
+}
+
+fn handle_page_event(env: &mut Environment, this: id, event: WebEvent) {
+    let url = &event.url;
+    match event.kind {
+        WebEventKind::Navigate { link } => {
+            log!("UIWebView: page goes to {}", without_secrets(url));
+            navigate(env, this, event.overlay, url, link);
+        }
+        WebEventKind::Started => {
+            set_current_url(env, this, url);
+            env.objc.borrow_mut::<UIWebViewHostObject>(this).loading = true;
+            fire_did_start_load(env, this);
+        }
+        WebEventKind::Finished => {
+            // Also comes after a load that was stopped.
+            if env.objc.borrow::<UIWebViewHostObject>(this).loading {
+                set_current_url(env, this, url);
+                finish_load(env, this);
+            }
+        }
+        WebEventKind::Failed(code) => {
+            log!(
+                "UIWebView: {} failed (Android error {})",
+                without_secrets(url),
+                code
+            );
+            let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+            if std::mem::take(&mut host.loading) {
+                fire_did_fail_load(env, this, NSURLErrorDomain, url_error(code));
+            }
+        }
+    }
+}
+
+/// Decide where a page goes that stopped to ask.
+fn navigate(env: &mut Environment, this: id, overlay: i32, url: &str, link: bool) {
+    let navigation_type = if link {
+        UIWebViewNavigationTypeLinkClicked
+    } else {
+        UIWebViewNavigationTypeOther
+    };
+    let request = request_for(env, url);
+    let allowed = should_start_load(env, this, request, navigation_type);
+    let browser = matches!(
+        scheme(url).as_str(),
+        "http" | "https" | "about" | "data" | "blob" | "javascript"
+    );
+    if allowed && browser {
+        android_web_view::continue_to(overlay, url);
+        return;
+    }
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    let interrupted = std::mem::take(&mut host.loading);
+    if !allowed {
+        // A redirect ends the load that led to it.
+        if interrupted {
+            fire_did_fail_load(env, this, WebKitErrorDomain, FrameLoadInterrupted);
+        }
+        return;
+    }
+    // Links to other apps, such as the App Store, open these.
+    let ns_url: id = msg![env; request URL];
+    let application: id = msg_class![env; UIApplication sharedApplication];
+    let can_open: bool = msg![env; application canOpenURL:ns_url];
+    if can_open {
+        let _: bool = msg![env; application openURL:ns_url];
+        if interrupted {
+            fire_did_fail_load(env, this, WebKitErrorDomain, FrameLoadInterrupted);
+        }
+    } else {
+        fire_did_fail_load(env, this, NSURLErrorDomain, NSURLErrorUnsupportedURL);
+    }
+}
+
+fn set_current_url(env: &mut Environment, this: id, url: &str) {
+    // This is how Android calls a document without a base address.
+    let url = if url.starts_with("data:") {
+        "about:blank"
+    } else {
+        url
+    };
+    let new = ns_string::from_rust_string(env, escape_url(url));
+    let host = env.objc.borrow_mut::<UIWebViewHostObject>(this);
+    let old = std::mem::replace(&mut host.current_url, new);
+    release(env, old);
+}
+
+/// The WebKit error for a page that the delegate or another app took over.
+const WebKitErrorDomain: &str = "WebKitErrorDomain";
+const FrameLoadInterrupted: NSInteger = 102;
+const NSURLErrorCancelled: NSInteger = -999;
+const NSURLErrorUnsupportedURL: NSInteger = -1002;
+
+/// `NSURLError*` for
+/// <https://developer.android.com/reference/android/webkit/WebViewClient#ERROR_AUTHENTICATION>
+/// and the constants below it.
+fn url_error(android: i32) -> NSInteger {
+    match android {
+        -2 => -1003, // host lookup: cannot find host
+        -4 => -1013, // authentication: user authentication required
+        -6 => -1004, // connect: cannot connect to host
+        -7 => -1005, // input/output: network connection lost
+        -8 => -1001, // timeout: timed out
+        -9 => -1007, // redirect loop: too many redirects
+        -10 => NSURLErrorUnsupportedURL,
+        -11 => -1200,       // TLS handshake: secure connection failed
+        -12 => -1000,       // bad URL
+        -13 | -14 => -1100, // file: file does not exist
+        _ => -1,
+    }
+}
+
+fn fire_did_fail_load(env: &mut Environment, this: id, domain: &'static str, code: NSInteger) {
+    let delegate = env.objc.borrow::<UIWebViewHostObject>(this).delegate;
+    if delegate == nil {
+        return;
+    }
+    let sel = env
+        .objc
+        .register_host_selector("webView:didFailLoadWithError:".to_string(), &mut env.mem);
+    let responds: bool = msg![env; delegate respondsToSelector:sel];
+    if responds {
+        let domain = ns_string::get_static_str(env, domain);
+        let error: id = msg_class![env; NSError errorWithDomain:domain code:code userInfo:nil];
+        () = msg![env; delegate webView:this didFailLoadWithError:error];
+    }
+}
+
+#[test]
+fn page_addresses() {
+    let login = "fbconnect://success#access_token=12|ab&expires_in=0";
+    assert_eq!(
+        escape_url(login),
+        "fbconnect://success#access_token=12%7Cab&expires_in=0"
+    );
+    assert_eq!(escape_url("http://a/%20 #b#c"), "http://a/%20%20#b%23c");
+    assert_eq!(without_secrets(login), "fbconnect://success#…");
+    assert_eq!(without_secrets("https://a/b?code=1#c"), "https://a/b?…");
+    assert_eq!(without_secrets("https://a/b"), "https://a/b");
+    assert_eq!(scheme("FBConnect:success"), "fbconnect");
+    assert_eq!(scheme("nothing"), "");
+}
+
+#[test]
+fn page_user_agents() {
+    assert_eq!(
+        user_agent_for((6, 1, 3), false),
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 6_1_3 like Mac OS X) AppleWebKit/536.26 \
+         (KHTML, like Gecko) Mobile/10B329"
+    );
+    assert!(user_agent_for((5, 1, 0), true).contains("(iPad; CPU OS 5_1 like"));
 }
 
 /// Mark the load as finished and fire `webViewDidFinishLoad:`.
@@ -1300,7 +1724,7 @@ fn unwrap_js_result(result: &str) -> String {
             .replace("\\n", "\n")
             .replace("\\r", "\r")
             .replace("\\t", "\t")
-            .replace("\\\"","\"")
+            .replace("\\\"", "\"")
             .replace('\u{1}', "\\");
     }
     t.to_string()
@@ -1308,13 +1732,17 @@ fn unwrap_js_result(result: &str) -> String {
 
 // Never wait for a remote page on the guest thread. The worker owns only
 // host data. Dropping its receiver discards a superseded or cancelled load.
+/// The picture of a page, if there is a browser to draw it, or why the page
+/// couldn't be loaded.
+type SnapshotResult = Result<Option<Vec<u8>>, NSInteger>;
+
 struct Snapshot {
-    rx: std::sync::mpsc::Receiver<Option<Vec<u8>>>,
+    rx: std::sync::mpsc::Receiver<SnapshotResult>,
     _active: std::sync::Arc<()>,
 }
 
 impl Snapshot {
-    fn start(task: impl FnOnce() -> Option<Vec<u8>> + Send + 'static) -> Option<Self> {
+    fn start(task: impl FnOnce() -> SnapshotResult + Send + 'static) -> Option<Self> {
         use std::sync::{mpsc, Arc, OnceLock};
         type Job = Box<dyn FnOnce() + Send>;
         // Serialize Chromium launches, as on the old synchronous path.
@@ -1335,20 +1763,26 @@ impl Snapshot {
         let active = Arc::new(());
         let pending = Arc::downgrade(&active);
         let (tx, rx) = mpsc::channel();
-        worker.as_ref()?.send(Box::new(move || {
-            if pending.upgrade().is_some() {
-                let _ = tx.send(task());
-            }
-        })).ok()?;
-        Some(Self { rx, _active: active })
+        worker
+            .as_ref()?
+            .send(Box::new(move || {
+                if pending.upgrade().is_some() {
+                    let _ = tx.send(task());
+                }
+            }))
+            .ok()?;
+        Some(Self {
+            rx,
+            _active: active,
+        })
     }
 
-    fn poll(&self) -> Option<Option<Vec<u8>>> {
+    fn poll(&self) -> Option<SnapshotResult> {
         use std::sync::mpsc::TryRecvError;
         match self.rx.try_recv() {
             Ok(result) => Some(result),
             Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(None),
+            Err(TryRecvError::Disconnected) => Some(Ok(None)),
         }
     }
 }
@@ -1375,14 +1809,14 @@ fn schedule_snapshot_poll(env: &mut Environment, this: id) {
 #[test]
 fn web_snapshot_poll_does_not_wait_for_the_page() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let snapshot = Snapshot::start(move || rx.recv().ok()).unwrap();
+    let snapshot = Snapshot::start(move || Ok(rx.recv().ok())).unwrap();
     assert_eq!(snapshot.poll(), None);
     let cancelled = Snapshot::start(|| panic!("cancelled snapshot executed")).unwrap();
     drop(cancelled);
     tx.send(vec![42]).unwrap();
     let result = snapshot.rx.recv_timeout(std::time::Duration::from_secs(5));
-    assert_eq!(result.unwrap(), Some(vec![42]));
-    let next = Snapshot::start(|| Some(vec![7])).unwrap();
+    assert_eq!(result.unwrap(), Ok(Some(vec![42])));
+    let next = Snapshot::start(|| Err(-1003)).unwrap();
     let result = next.rx.recv_timeout(std::time::Duration::from_secs(5));
-    assert_eq!(result.unwrap(), Some(vec![7]));
+    assert_eq!(result.unwrap(), Err(-1003));
 }

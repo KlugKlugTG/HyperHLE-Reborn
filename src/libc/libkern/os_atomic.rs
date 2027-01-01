@@ -12,7 +12,7 @@
 
 use crate::dyld::FunctionExports;
 use crate::export_c_func;
-use crate::mem::{MutPtr, MutVoidPtr};
+use crate::mem::{GuestUSize, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 
 // =========================================================================
@@ -370,6 +370,49 @@ fn OSAtomicTestAndClearBarrier(env: &mut Environment, n: u32, addr: MutPtr<u8>) 
 }
 
 // =========================================================================
+// MARK: - OSAtomicEnqueue, OSAtomicDequeue
+// =========================================================================
+
+/// "Atomically maintains a LIFO linked list". The app must initialize it with
+/// zeroes. The second member is a counter for the original implementation.
+/// <https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.6.sdk/usr/include/libkern/OSAtomic.h>
+#[repr(C, packed)]
+struct OSQueueHead {
+    first: MutVoidPtr,
+    _count: i32,
+}
+unsafe impl SafeRead for OSQueueHead {}
+
+/// `offset` is where the link to the next element is within an element.
+fn OSAtomicEnqueue(
+    env: &mut Environment,
+    list: MutPtr<OSQueueHead>,
+    new: MutVoidPtr,
+    offset: GuestUSize,
+) {
+    let first: MutPtr<MutVoidPtr> = list.cast();
+    let next: MutPtr<MutVoidPtr> = (new.cast::<u8>() + offset).cast();
+    let old_first = env.mem.read(first);
+    env.mem.write(next, old_first);
+    env.mem.write(first, new);
+}
+
+fn OSAtomicDequeue(
+    env: &mut Environment,
+    list: MutPtr<OSQueueHead>,
+    offset: GuestUSize,
+) -> MutVoidPtr {
+    let first: MutPtr<MutVoidPtr> = list.cast();
+    let element = env.mem.read(first);
+    if !element.is_null() {
+        let next: MutPtr<MutVoidPtr> = (element.cast::<u8>() + offset).cast();
+        let next = env.mem.read(next);
+        env.mem.write(first, next);
+    }
+    element
+}
+
+// =========================================================================
 // MARK: - OSMemoryBarrier
 // =========================================================================
 
@@ -410,6 +453,8 @@ fn OSSpinLockTry(env: &mut Environment, lock: MutPtr<i32>) -> bool {
 }
 
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(OSAtomicEnqueue(_, _, _)),
+    export_c_func!(OSAtomicDequeue(_, _)),
     // Add32
     export_c_func!(OSAtomicAdd32(_, _)),
     export_c_func!(OSAtomicAdd32Barrier(_, _)),

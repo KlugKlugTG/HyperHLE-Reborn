@@ -221,6 +221,39 @@ pub const CLASSES: ClassExports = objc_classes! {
     autorelease(env, new)
 }
 
+// https://developer.apple.com/documentation/foundation/nsset/1414930-setbyaddingobject
+- (id)setByAddingObject:(id)object {
+    let objects: id = msg_class![env; NSArray arrayWithObject:object];
+    msg![env; this setByAddingObjectsFromArray:objects]
+}
+
+// "Return a set containing the results of invoking -valueForKey: on each of
+// the receiver's members. The returned set might not have the same number of
+// members as the receiver."
+// https://developer.apple.com/documentation/foundation/nsset/1408081-valueforkey
+- (id)valueForKey:(id)key { // NSString*
+    let values: id = msg_class![env; NSMutableSet set];
+    let members: id = msg![env; this allObjects];
+    let count: NSUInteger = msg![env; members count];
+    for i in 0..count {
+        let member: id = msg![env; members objectAtIndex:i];
+        let value: id = msg![env; member valueForKey:key];
+        if value != nil {
+            () = msg![env; values addObject:value];
+        }
+    }
+    values
+}
+
+- (())setValue:(id)value forKey:(id)key { // NSString*
+    let members: id = msg![env; this allObjects];
+    let count: NSUInteger = msg![env; members count];
+    for i in 0..count {
+        let member: id = msg![env; members objectAtIndex:i];
+        () = msg![env; member setValue:value forKey:key];
+    }
+}
+
 // Apple: "Returns a new set containing the objects of the receiving set and
 // a given array." See setByAddingObjectsFromSet: for mutability rules.
 - (id)setByAddingObjectsFromArray:(id)other { // NSArray*
@@ -371,6 +404,19 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)copyWithZone:(NSZonePtr)zone {
     let copy: id = msg_class![env; NSSet allocWithZone:zone];
     msg![env; copy initWithSet:this]
+}
+
+// https://developer.apple.com/documentation/foundation/nsmutableset/1416654-filterusingpredicate
+- (())filterUsingPredicate:(id)predicate { // NSPredicate*
+    let members: id = msg![env; this allObjects];
+    let count: NSUInteger = msg![env; members count];
+    for i in 0..count {
+        let member: id = msg![env; members objectAtIndex:i];
+        let matches: bool = msg![env; predicate evaluateWithObject:member];
+        if !matches {
+            () = msg![env; this removeObject:member];
+        }
+    }
 }
 
 @end

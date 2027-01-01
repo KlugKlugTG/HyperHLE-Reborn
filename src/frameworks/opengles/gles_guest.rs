@@ -10,8 +10,8 @@ use super::buffer_mapping::{self, BufferObjects};
 use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::frameworks::opengles::eagl::{EAGLContextHostObject, GLShadowState};
 use crate::frameworks::opengles::software_vao::{self, ArrayPointer, FixedArray};
-use crate::gles::util::PalettedTextureFormat;
-use crate::gles::{gles11_raw as gles11, GuestGlesCallGuard, GLES};
+use crate::gles::util::{with_tight_rows, PalettedTextureFormat, Rows};
+use crate::gles::{gles11_raw as gles11, gles30_raw as gles3, GuestGlesCallGuard, GLES};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::nil;
 use crate::window::DeviceFamily;
@@ -621,6 +621,12 @@ fn glGetFloatv(env: &mut Environment, pname: GLenum, params: MutPtr<GLfloat>) {
         env.mem.write(params, 0.0);
         return;
     }
+    if let Some(rect) = guest_rect(env, pname) {
+        for (i, value) in (0..).zip(rect) {
+            env.mem.write(params + i, value as GLfloat);
+        }
+        return;
+    }
     with_ctx_and_mem(env, |gles, mem| {
         if query_program_binary_formats(gles, mem, pname, params) {
             return;
@@ -695,6 +701,12 @@ fn glGetIntegerv(env: &mut Environment, pname: GLenum, params: MutPtr<GLint>) {
                 .is_none()
             {
                 env.mem.write(params, 1);
+                return;
+            }
+            if let Some(rect) = guest_rect(env, pname) {
+                for (i, value) in (0..).zip(rect) {
+                    env.mem.write(params + i, value);
+                }
                 return;
             }
             with_ctx_and_mem(env, |gles, mem| {
@@ -990,12 +1002,61 @@ fn glScissor(env: &mut Environment, x: GLint, y: GLint, width: GLsizei, height: 
             seen.push(vp);
         }
     }
-    let factor = env.options.scale_hack.get() as GLsizei;
-    let (x, y) = (x * factor, y * factor);
-    let (width, height) = (width * factor, height * factor);
+    let thread = env.current_thread;
+    let state = &mut env.framework_state.opengles;
+    state.set_guest_scissor(thread, (x, y, width, height));
+    let factor = target_scale(env);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
-        gles.Scissor(x, y, width, height)
+        gles.Scissor(x * factor, y * factor, width * factor, height * factor)
     })
+}
+
+/// How much larger than the guest knows the bound framebuffer is, because of
+/// `--scale-hack=`. Textures that an app draws into keep their size.
+fn target_scale(env: &Environment) -> GLsizei {
+    let state = &env.framework_state.opengles;
+    if state.scale_hack_applies(env.current_thread) {
+        env.options.scale_hack.get() as GLsizei
+    } else {
+        1
+    }
+}
+
+/// Apply the guest's viewport and scissor box again, which are global state,
+/// after a change of the framebuffer that [target_scale] depends on.
+fn update_scaled_rects(env: &mut Environment) {
+    // Without the scale hack there is no difference between framebuffers.
+    if env.options.scale_hack.get() == 1 {
+        return;
+    }
+    let factor = target_scale(env);
+    let thread = env.current_thread;
+    let viewport = env.framework_state.opengles.guest_viewport(thread);
+    let scissor = env.framework_state.opengles.guest_scissor(thread);
+    with_ctx_and_mem(env, |gles, _mem| unsafe {
+        if let Some((x, y, width, height)) = viewport {
+            gles.Viewport(x * factor, y * factor, width * factor, height * factor);
+        }
+        if let Some((x, y, width, height)) = scissor {
+            gles.Scissor(x * factor, y * factor, width * factor, height * factor);
+        }
+    })
+}
+
+/// The viewport or scissor box as the guest set it, for queries of it. Apps
+/// save it, draw into a texture and then set it again. None without the scale
+/// hack, or if the guest didn't set it.
+fn guest_rect(env: &Environment, pname: GLenum) -> Option<[GLint; 4]> {
+    if env.options.scale_hack.get() == 1 {
+        return None;
+    }
+    let state = &env.framework_state.opengles;
+    let (x, y, width, height) = match pname {
+        gles11::VIEWPORT => state.guest_viewport(env.current_thread),
+        gles11::SCISSOR_BOX => state.guest_scissor(env.current_thread),
+        _ => None,
+    }?;
+    Some([x, y, width, height])
 }
 pub(crate) fn glViewport(
     env: &mut Environment,
@@ -1078,32 +1139,21 @@ pub(crate) fn glViewport(
             seen.push(vp);
         }
     }
-    let factor = env.options.scale_hack.get() as GLsizei;
     // The scale hack only enlarges the EAGL drawable's renderbuffer, not the
-    // framebuffer objects an app creates for itself. Scaling a viewport aimed
-    // at one of those draws the app's content `factor` times too large inside
-    // an unscaled target, which is why Flappy Bird (which renders through a
-    // 288x512 offscreen buffer at its native art size) appeared hugely zoomed
-    // in at any scale above 1, while apps that draw straight to the drawable
-    // (e.g. Touch & Go) were unaffected.
-    //
-    // GL_FRAMEBUFFER_BINDING_OES and GL_FRAMEBUFFER_BINDING are both 0x8CA6, so
-    // this single query is correct for ES 1.1 and ES 2.0 alike.
+    // textures an app draws into. Scaling a viewport aimed at one of those
+    // draws the app's content `factor` times too large inside an unscaled
+    // target, which is why Flappy Bird (which renders through a 288x512
+    // offscreen buffer at its native art size) appeared hugely zoomed in at any
+    // scale above 1, while apps that draw straight to the drawable (e.g. Touch
+    // & Go) were unaffected.
     let thread = env.current_thread;
     // Remember the request so it can be re-applied if the guest binds a
-    // different framebuffer afterwards (see glBindFramebufferOES).
+    // different framebuffer afterwards (see update_scaled_rects).
     env.framework_state
         .opengles
         .set_guest_viewport(thread, (x, y, width, height));
-    let apply_scale_hack = env
-        .framework_state
-        .opengles
-        .scale_hack_applies_to_viewport(thread);
-    let (x, y, width, height) = if apply_scale_hack {
-        (x * factor, y * factor, width * factor, height * factor)
-    } else {
-        (x, y, width, height)
-    };
+    let factor = target_scale(env);
+    let (x, y, width, height) = (x * factor, y * factor, width * factor, height * factor);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.Viewport(x, y, width, height)
     })
@@ -1786,7 +1836,8 @@ fn glGetTexParameteriv(
     params: MutPtr<GLint>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameteriv(target, pname, params) }
     })
 }
@@ -1797,7 +1848,8 @@ fn glGetTexParameterfv(
     params: MutPtr<GLfloat>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameterfv(target, pname, params) }
     })
 }
@@ -1808,7 +1860,8 @@ fn glGetTexParameterxv(
     params: MutPtr<GLfixed>,
 ) {
     with_ctx_and_mem(env, |gles, mem| {
-        let params = mem.ptr_at_mut(params, 1);
+        let count = if pname == gles11::TEXTURE_CROP_RECT_OES { 4 } else { 1 };
+        let params = mem.ptr_at_mut(params, count);
         unsafe { gles.GetTexParameterxv(target, pname, params) }
     })
 }
@@ -1926,32 +1979,36 @@ fn glCompressedTexSubImage2D(
                     .map(|texture| shadow.pvrtc_level_unallocated(target, texture, level))
                     .unwrap_or(false);
                 if level_unallocated {
-                    gles.TexImage2D(
-                        target,
-                        level,
-                        gles11::RGBA as GLint,
-                        width,
-                        height,
-                        0,
-                        gles11::RGBA,
-                        gles11::UNSIGNED_BYTE,
-                        pixels.as_ptr().cast(),
-                    );
+                    with_tight_rows(gles, Rows::Upload, |gles| {
+                        gles.TexImage2D(
+                            target,
+                            level,
+                            gles11::RGBA as GLint,
+                            width,
+                            height,
+                            0,
+                            gles11::RGBA,
+                            gles11::UNSIGNED_BYTE,
+                            pixels.as_ptr().cast(),
+                        )
+                    });
                     if let Some(texture) = bound_texture {
                         shadow.mark_pvrtc_level_allocated(target, texture, level);
                     }
                 } else {
-                    gles.TexSubImage2D(
-                        target,
-                        level,
-                        xoffset,
-                        yoffset,
-                        width,
-                        height,
-                        gles11::RGBA,
-                        gles11::UNSIGNED_BYTE,
-                        pixels.as_ptr().cast(),
-                    );
+                    with_tight_rows(gles, Rows::Upload, |gles| {
+                        gles.TexSubImage2D(
+                            target,
+                            level,
+                            xoffset,
+                            yoffset,
+                            width,
+                            height,
+                            gles11::RGBA,
+                            gles11::UNSIGNED_BYTE,
+                            pixels.as_ptr().cast(),
+                        )
+                    });
                 }
                 log_once!(
                     "Software-decoded a full PVRTC glCompressedTexSubImage2D update into RGBA storage"
@@ -1959,12 +2016,7 @@ fn glCompressedTexSubImage2D(
                 return;
             }
         }
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size_usize as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size_usize as GuestUSize);
         // DIAG: a PVRTC sub-update that did NOT take the decode path above
         // (partial / non-full-level) falls through to the raw driver call on
         // RGBA storage, which fails → that region of the atlas stays blank.
@@ -2090,6 +2142,54 @@ fn glDrawTexsvOES(env: &mut Environment, coords: ConstPtr<i16>) {
         unsafe { gles.DrawTexsvOES(coords) }
     })
 }
+/// Whether the driver has renderbuffers with 24 depth bits. Desktop OpenGL and
+/// OpenGL ES 3.0 always do, older OpenGL ES needs an extension:
+/// https://registry.khronos.org/OpenGL/extensions/OES/OES_depth24.txt
+fn driver_has_depth24(version: &str, extensions: &str) -> bool {
+    match version.strip_prefix("OpenGL ES") {
+        Some(rest) => {
+            let number = rest.trim_start_matches(|c: char| !c.is_ascii_digit());
+            number.starts_with('3')
+                || extensions
+                    .split_ascii_whitespace()
+                    .any(|name| name == "GL_OES_depth24")
+        }
+        None => true,
+    }
+}
+
+/// The format to allocate for a renderbuffer the app asks for. The size in
+/// the format is a request, and the implementation picks the resolution
+/// (OpenGL ES 2.0.25 specification, section 4.4.3). Apps rely on having more
+/// than 16 bits: Six Guns draws its sky with `GL_LESS` so close to the far
+/// plane that 16 bits round it to the cleared depth, which made it black.
+unsafe fn renderbuffer_format(gles: &mut dyn GLES, format: GLenum) -> GLenum {
+    use crate::gles::gles30_raw as gles30;
+    if format != gles11::DEPTH_COMPONENT16_OES {
+        return format;
+    }
+    let mut string = |name| {
+        let string = gles.GetString(name);
+        if string.is_null() {
+            return String::new();
+        }
+        std::ffi::CStr::from_ptr(string.cast())
+            .to_string_lossy()
+            .into_owned()
+    };
+    let version = string(gles11::VERSION);
+    let extensions = if version.starts_with("OpenGL ES") {
+        string(gles11::EXTENSIONS)
+    } else {
+        String::new()
+    };
+    if driver_has_depth24(&version, &extensions) {
+        gles30::DEPTH_COMPONENT24
+    } else {
+        format
+    }
+}
+
 fn glRenderbufferStorageMultisampleAPPLE(
     env: &mut Environment,
     target: GLenum,
@@ -2103,6 +2203,7 @@ fn glRenderbufferStorageMultisampleAPPLE(
     let factor = env.options.scale_hack.get() as GLsizei;
     let (width, height) = (width * factor, height * factor);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageMultisampleAPPLE(target, samples, internalformat, width, height)
     })
 }
@@ -3722,14 +3823,66 @@ fn glReadPixels(
     type_: GLenum,
     pixels: MutVoidPtr,
 ) {
-    with_ctx_and_mem(env, |gles, mem| {
-        let pixels = {
+    let factor = target_scale(env);
+    let mut scaled_bpp = (factor != 1 && width > 0 && height > 0)
+        .then(|| client_bytes_per_pixel(format, type_))
+        .flatten()
+        .map(|bpp| bpp as usize);
+    with_ctx_and_mem(env, |gles, mem| unsafe {
+        // The same rule as in upload_pointer(), for the other direction.
+        let pixels = if has_pixel_buffer(gles, gles3::PIXEL_PACK_BUFFER_BINDING) {
+            scaled_bpp = None;
+            pixels.to_bits() as usize as *mut GLvoid
+        } else {
             let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
             let size = image_size_estimate(pixel_count, format, type_);
             mem.ptr_at_mut(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
-        unsafe { gles.ReadPixels(x, y, width, height, format, type_, pixels) }
+        // The framebuffer has `factor` * `factor` pixels for each one that the
+        // guest knows of: read them all, and give it one of each.
+        if let Some(bpp) = scaled_bpp {
+            let mut alignment = 4;
+            gles.GetIntegerv(gles11::PACK_ALIGNMENT, &mut alignment);
+            gles.PixelStorei(gles11::PACK_ALIGNMENT, 1);
+            let mut large = vec![0u8; (width * factor * height * factor) as usize * bpp];
+            gles.ReadPixels(
+                x * factor,
+                y * factor,
+                width * factor,
+                height * factor,
+                format,
+                type_,
+                large.as_mut_ptr().cast(),
+            );
+            gles.PixelStorei(gles11::PACK_ALIGNMENT, alignment);
+            let (width, height, factor) = (width as usize, height as usize, factor as usize);
+            let stride = (width * bpp).next_multiple_of(alignment as usize);
+            let last_row = stride * (height - 1) + width * bpp;
+            let out = std::slice::from_raw_parts_mut(pixels.cast::<u8>(), last_row);
+            pick_pixels(&large, out, width, stride, factor, bpp);
+            return;
+        }
+        gles.ReadPixels(x, y, width, height, format, type_, pixels)
     })
+}
+
+/// Copy every `factor`th pixel of every `factor`th row. `width` and `stride`
+/// (in bytes) are those of the smaller image.
+fn pick_pixels(
+    large: &[u8],
+    out: &mut [u8],
+    width: usize,
+    stride: usize,
+    factor: usize,
+    bpp: usize,
+) {
+    for (y, row) in out.chunks_mut(stride).enumerate() {
+        let start = y * factor * width * factor * bpp;
+        for (x, pixel) in row[..width * bpp].chunks_exact_mut(bpp).enumerate() {
+            let offset = start + x * factor * bpp;
+            pixel.copy_from_slice(&large[offset..offset + bpp]);
+        }
+    }
 }
 fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
     if !has_object_names(env, n) {
@@ -3867,27 +4020,8 @@ fn glTexParameterx(env: &mut Environment, target: GLenum, pname: GLenum, param: 
 }
 fn glTexParameteriv(env: &mut Environment, target: GLenum, pname: GLenum, params: ConstPtr<GLint>) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameteriv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameteriv(target, pname, params_ptr)
+            gles.TexParameteriv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }
@@ -3913,27 +4047,8 @@ fn glTexParameterfv(
     params: ConstPtr<GLfloat>,
 ) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameterfv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameterfv(target, pname, params_ptr)
+            gles.TexParameterfv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }
@@ -3959,27 +4074,8 @@ fn glTexParameterxv(
     params: ConstPtr<GLfixed>,
 ) {
     if pname == gles11::TEXTURE_CROP_RECT_OES {
-        if !crate::env_flag_cached!("TOUCHHLE_ENABLE_TEXTURE_CROP_RECT") {
-            return;
-        }
-
         with_ctx_and_mem(env, |gles, mem| unsafe {
-            let params_ptr = mem.ptr_at(params, 4);
-            {
-                use std::sync::atomic::{AtomicBool, Ordering};
-                static SEEN: AtomicBool = AtomicBool::new(false);
-                if !SEEN.swap(true, Ordering::Relaxed) {
-                    let crop = from_raw_parts(params_ptr, 4);
-                    log!(
-                        "TOUCHHLE_ENABLE_TEXTURE_CROP_RECT=1: first glTexParameterxv(GL_TEXTURE_CROP_RECT_OES) = [{}, {}, {}, {}]",
-                        crop[0],
-                        crop[1],
-                        crop[2],
-                        crop[3]
-                    );
-                }
-            }
-            gles.TexParameterxv(target, pname, params_ptr)
+            gles.TexParameterxv(target, pname, mem.ptr_at(params, 4))
         });
         return;
     }
@@ -3998,24 +4094,77 @@ fn glTexParameterxv(
         gles.TexParameterxv(target, pname, params_ptr)
     })
 }
+/// The size of one pixel in the app's memory, for the combinations of
+/// OpenGL ES 3.0 tables 3.2 and 3.3 and the ES 1.1/2.0 extensions.
+/// <https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf>
+fn client_bytes_per_pixel(format: GLenum, type_: GLenum) -> Option<GuestUSize> {
+    let components = match format {
+        gles11::ALPHA
+        | gles11::LUMINANCE
+        | gles3::RED
+        | gles3::RED_INTEGER
+        | gles3::DEPTH_COMPONENT => 1,
+        gles11::LUMINANCE_ALPHA | gles3::RG | gles3::RG_INTEGER => 2,
+        gles11::RGB | gles3::RGB_INTEGER => 3,
+        gles11::RGBA | gles11::BGRA_EXT | gles3::RGBA_INTEGER => 4,
+        // Always packed, see below.
+        gles3::DEPTH_STENCIL => 0,
+        _ => return None,
+    };
+    let bytes = match type_ {
+        gles11::UNSIGNED_BYTE | gles3::BYTE => components,
+        // 0x8D61 is GL_HALF_FLOAT_OES
+        gles3::SHORT | gles3::UNSIGNED_SHORT | gles3::HALF_FLOAT | 0x8D61 => components * 2,
+        gles3::INT | gles3::UNSIGNED_INT | gles3::FLOAT => components * 4,
+        // The last two are GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT and 1_5_5_5_REV.
+        gles11::UNSIGNED_SHORT_5_6_5
+        | gles11::UNSIGNED_SHORT_4_4_4_4
+        | gles11::UNSIGNED_SHORT_5_5_5_1
+        | 0x8365
+        | 0x8366 => 2,
+        gles3::UNSIGNED_INT_2_10_10_10_REV
+        | gles3::UNSIGNED_INT_10F_11F_11F_REV
+        | gles3::UNSIGNED_INT_5_9_9_9_REV
+        | gles3::UNSIGNED_INT_24_8 => 4,
+        gles3::FLOAT_32_UNSIGNED_INT_24_8_REV => 8,
+        _ => 0,
+    };
+    (bytes != 0).then_some(bytes)
+}
+
+/// Resolve the data argument of a texture upload. With a buffer bound to
+/// `GL_PIXEL_UNPACK_BUFFER` it is an offset into that buffer, not an address,
+/// and must reach the driver as it is (OpenGL ES 3.0 §3.7.1).
+unsafe fn upload_pointer(
+    gles: &mut dyn GLES,
+    mem: &Mem,
+    data: ConstVoidPtr,
+    size: GuestUSize,
+) -> *const GLvoid {
+    if has_pixel_buffer(gles, gles3::PIXEL_UNPACK_BUFFER_BINDING) {
+        data.to_bits() as usize as *const GLvoid
+    } else if data.is_null() {
+        std::ptr::null()
+    } else {
+        mem.ptr_at(data.cast::<u8>(), size).cast()
+    }
+}
+
+unsafe fn has_pixel_buffer(gles: &mut dyn GLES, binding: GLenum) -> bool {
+    if !gles.is_es3() {
+        return false;
+    }
+    let mut buffer: GLint = 0;
+    gles.GetIntegerv(binding, &mut buffer);
+    buffer != 0
+}
+
 fn image_size_estimate(pixel_count: GuestUSize, format: GLenum, type_: GLenum) -> GuestUSize {
     // This is only an upper-bound estimate used for memory tracking, not
     // anything OpenGL actually needs. Unknown combos should yield a
     // conservative "don't try to copy guest pixels" sentinel (0) and log,
     // not crash the host. The driver will catch real format issues.
-    let bytes_per_pixel: Option<GuestUSize> = match type_ {
-        gles11::UNSIGNED_BYTE => match format {
-            gles11::ALPHA | gles11::LUMINANCE => Some(1),
-            gles11::LUMINANCE_ALPHA => Some(2),
-            gles11::RGB => Some(3),
-            gles11::RGBA | gles11::BGRA_EXT => Some(4),
-            _ => None,
-        },
-        gles11::UNSIGNED_SHORT_5_6_5
-        | gles11::UNSIGNED_SHORT_4_4_4_4
-        | gles11::UNSIGNED_SHORT_5_5_5_1 => Some(2),
-        _ => None,
-    };
+    let bytes_per_pixel = client_bytes_per_pixel(format, type_);
     let Some(bpp) = bytes_per_pixel else {
         log!(
             "Warning: image_size_estimate(): unsupported format/type combination (format={:#x}, type={:#x}); treating as 0 bytes.",
@@ -4037,23 +4186,11 @@ fn texture_level_bytes(width: GLsizei, height: GLsizei, format: GLenum, type_: G
     if width <= 0 || height <= 0 {
         return 0;
     }
-    let bytes_per_pixel = match type_ {
-        gles11::UNSIGNED_BYTE => match format {
-            gles11::ALPHA | gles11::LUMINANCE => Some(1),
-            gles11::LUMINANCE_ALPHA => Some(2),
-            gles11::RGB => Some(3),
-            gles11::RGBA | gles11::BGRA_EXT => Some(4),
-            _ => None,
-        },
-        gles11::UNSIGNED_SHORT_5_6_5
-        | gles11::UNSIGNED_SHORT_4_4_4_4
-        | gles11::UNSIGNED_SHORT_5_5_5_1 => Some(2),
-        _ => None,
-    };
+    let bytes_per_pixel = client_bytes_per_pixel(format, type_);
     bytes_per_pixel.map_or(0, |bytes_per_pixel| {
         (width as u64)
             .saturating_mul(height as u64)
-            .saturating_mul(bytes_per_pixel)
+            .saturating_mul(bytes_per_pixel.into())
     })
 }
 
@@ -4170,13 +4307,9 @@ fn glTexImage2D(
         }
         let bound_texture = current_bound_texture(gles, target);
         let storage_size = texture_level_bytes(width, height, format, type_);
-        let pixels = if pixels.is_null() {
-            std::ptr::null()
-        } else {
-            let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
-            let size = image_size_estimate(pixel_count, format, type_);
-            mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>()
-        };
+        let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
+        let size = image_size_estimate(pixel_count, format, type_);
+        let pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexImage2D(
             target,
             level,
@@ -4258,7 +4391,7 @@ fn glTexSubImage2D(
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
         let size = image_size_estimate(pixel_count, format, type_);
-        let pixels = mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>();
+        let pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexSubImage2D(
             target, level, xoffset, yoffset, width, height, format, type_, pixels,
         )
@@ -4341,12 +4474,7 @@ fn glCompressedTexImage2D(
         // lazy-commit handler can't satisfy, crashing the process. (Minecraft
         // Story Mode allocates its 1024x1024 PVRTC atlases exactly this way.)
         let data_was_null = data.is_null();
-        let data: *const GLvoid = if data_was_null {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size_usize as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size_usize as GuestUSize);
         let emulate_pvrtc = crate::gles::util::pvrtc_format_properties(internalformat).is_some()
             && !gles.pvrtc_native();
         // PVRTC storage allocated with no data: desktop GL can't honour the
@@ -4728,30 +4856,10 @@ fn glBindFramebufferOES(env: &mut Environment, target: GLenum, framebuffer: GLui
     env.framework_state
         .opengles
         .set_bound_framebuffer(thread, framebuffer);
-    // The viewport is global GL state, so a viewport the guest set while a
-    // different framebuffer was bound may need different scale-hack treatment
-    // now. Re-apply the guest's last request against the new binding. Without
-    // the scale hack both treatments are identical, so there is nothing to do.
-    let factor = env.options.scale_hack.get() as GLsizei;
-    let viewport = if factor != 1 {
-        env.framework_state.opengles.guest_viewport(thread)
-    } else {
-        None
-    };
-    let apply_scale_hack = env
-        .framework_state
-        .opengles
-        .scale_hack_applies_to_viewport(thread);
     with_ctx_and_mem(env, |gles, _mem| unsafe {
-        gles.BindFramebufferOES(target, framebuffer);
-        if let Some((x, y, width, height)) = viewport {
-            if apply_scale_hack {
-                gles.Viewport(x * factor, y * factor, width * factor, height * factor)
-            } else {
-                gles.Viewport(x, y, width, height)
-            }
-        }
-    })
+        gles.BindFramebufferOES(target, framebuffer)
+    });
+    update_scaled_rects(env);
 }
 fn glBindRenderbufferOES(env: &mut Environment, target: GLenum, renderbuffer: GLuint) {
     fbo_trace!("BindRenderbuffer target={:#x} renderbuffer={}", target, renderbuffer);
@@ -4787,6 +4895,7 @@ fn glRenderbufferStorageOES(
         height
     );
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageOES(target, internalformat, width, height)
     })
 }
@@ -4813,81 +4922,10 @@ fn glFramebufferRenderbufferOES(
     }
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.FramebufferRenderbufferOES(target, attachment, renderbuffertarget, renderbuffer);
-        // When an iOS app attaches its drawable color renderbuffer to an FBO,
-        // it commonly forgets to also attach a depth renderbuffer. On real iOS
-        // GPUs / desktop GL the missing depth attachment is treated leniently,
-        // but a strict OpenGL ES 2.0 driver (e.g. Mesa or Mali) will then
-        // discard every drawn fragment when the app enables GL_DEPTH_TEST.
-        // To match the lenient behaviour we auto-create and attach a matching
-        // depth renderbuffer the first time a color attachment is set up on a
-        // user-managed framebuffer.
-        if gles.is_es2()
-            && attachment == gles11::COLOR_ATTACHMENT0_OES
-            && renderbuffertarget == gles11::RENDERBUFFER_OES
-            && renderbuffer != 0
-        {
-            // Don't clobber an explicitly-attached depth attachment.
-            let mut depth_attached: GLint = 0;
-            gles.GetFramebufferAttachmentParameterivOES(
-                target,
-                gles11::DEPTH_ATTACHMENT_OES,
-                gles11::FRAMEBUFFER_ATTACHMENT_OBJECT_NAME_OES,
-                &mut depth_attached,
-            );
-            // Drain any error from the lookup (e.g. on freshly-attached FBO).
-            while gles.GetError() != 0 {}
-            if depth_attached == 0 {
-                // Query renderbuffer size from the just-attached color RB.
-                let mut prev_rb: GLint = 0;
-                gles.GetIntegerv(gles11::RENDERBUFFER_BINDING_OES, &mut prev_rb);
-                gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, renderbuffer);
-                let mut w: GLint = 0;
-                let mut h: GLint = 0;
-                gles.GetRenderbufferParameterivOES(
-                    gles11::RENDERBUFFER_OES,
-                    gles11::RENDERBUFFER_WIDTH_OES,
-                    &mut w,
-                );
-                gles.GetRenderbufferParameterivOES(
-                    gles11::RENDERBUFFER_OES,
-                    gles11::RENDERBUFFER_HEIGHT_OES,
-                    &mut h,
-                );
-                fbo_trace!(
-                    "FramebufferRenderbuffer: auto-attaching depth, existing={} {}x{}",
-                    depth_attached,
-                    w,
-                    h
-                );
-                if w > 0 && h > 0 {
-                    let mut depth_rb: GLuint = 0;
-                    gles.GenRenderbuffersOES(1, &mut depth_rb);
-                    gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, depth_rb);
-                    gles.RenderbufferStorageOES(
-                        gles11::RENDERBUFFER_OES,
-                        gles11::DEPTH_COMPONENT16_OES,
-                        w,
-                        h,
-                    );
-                    gles.FramebufferRenderbufferOES(
-                        target,
-                        gles11::DEPTH_ATTACHMENT_OES,
-                        gles11::RENDERBUFFER_OES,
-                        depth_rb,
-                    );
-                    log_dbg!(
-                        "Auto-attached depth renderbuffer ({}x{}) to FBO target={:#x} attach={:#x}",
-                        w,
-                        h,
-                        target,
-                        attachment
-                    );
-                }
-                gles.BindRenderbufferOES(gles11::RENDERBUFFER_OES, prev_rb as GLuint);
-            }
-            while gles.GetError() != 0 {}
-        }
-    })
+    });
+    if attachment == gles11::COLOR_ATTACHMENT0_OES {
+        update_scaled_rects(env);
+    }
 }
 fn glFramebufferTexture2DOES(
     env: &mut Environment,
@@ -4905,7 +4943,10 @@ fn glFramebufferTexture2DOES(
     }
     with_ctx_and_mem(env, |gles, _mem| unsafe {
         gles.FramebufferTexture2DOES(target, attachment, textarget, texture, level)
-    })
+    });
+    if attachment == gles11::COLOR_ATTACHMENT0_OES {
+        update_scaled_rects(env);
+    }
 }
 fn glGetFramebufferAttachmentParameterivOES(
     env: &mut Environment,
@@ -4963,7 +5004,14 @@ fn glDeleteFramebuffersOES(env: &mut Environment, n: GLsizei, framebuffers: Cons
         let n_usize: GuestUSize = n.try_into().unwrap();
         let framebuffers = mem.ptr_at(framebuffers, n_usize);
         unsafe { gles.DeleteFramebuffersOES(n, framebuffers) }
-    })
+    });
+    let thread = env.current_thread;
+    for i in 0..n as GuestUSize {
+        let framebuffer = env.mem.read(framebuffers + i);
+        let state = &mut env.framework_state.opengles;
+        state.forget_framebuffer(thread, framebuffer);
+    }
+    update_scaled_rects(env);
 }
 fn glDeleteRenderbuffersOES(env: &mut Environment, n: GLsizei, renderbuffers: ConstPtr<GLuint>) {
     if !has_object_names(env, n) {
@@ -8521,6 +8569,7 @@ fn glRenderbufferStorageMultisample(
     height: GLsizei,
 ) {
     with_ctx_and_mem(env, |gles, _mem| unsafe {
+        let internalformat = renderbuffer_format(gles, internalformat);
         gles.RenderbufferStorageMultisample(target, samples, internalformat, width, height)
     });
 }
@@ -8590,14 +8639,9 @@ fn glTexImage3D(
 ) {
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         let bound_texture = current_bound_texture(gles, target);
-        let mut buf: GLint = 0;
-        gles.GetIntegerv(0x88EF, &mut buf);
-        let host_pixels: *const GLvoid = if buf != 0 || pixels.is_null() {
-            pixels.cast::<u8>().to_bits() as usize as *const GLvoid
-        } else {
-            let total = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize) * 4;
-            mem.bytes_at(pixels.cast(), total).as_ptr().cast()
-        };
+        let pixel_count = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize);
+        let size = image_size_estimate(pixel_count, format, type_);
+        let host_pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexImage3D(
             target,
             level,
@@ -8642,15 +8686,9 @@ fn glTexSubImage3D(
     pixels: ConstVoidPtr,
 ) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
-        let mut buf: GLint = 0;
-        // See `glTexImage3D` above for the rationale for the literal.
-        gles.GetIntegerv(0x88EF, &mut buf);
-        let host_pixels: *const GLvoid = if buf != 0 || pixels.is_null() {
-            pixels.cast::<u8>().to_bits() as usize as *const GLvoid
-        } else {
-            let total = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize) * 4;
-            mem.bytes_at(pixels.cast(), total).as_ptr().cast()
-        };
+        let pixel_count = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize);
+        let size = image_size_estimate(pixel_count, format, type_);
+        let host_pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexSubImage3D(
             target,
             level,
@@ -9049,12 +9087,7 @@ fn glCompressedTexImage3D(
 ) {
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         let bound_texture = current_bound_texture(gles, target);
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size.max(0) as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size.max(0) as GuestUSize);
         gles.CompressedTexImage3D(
             target,
             level,
@@ -9095,12 +9128,7 @@ fn glCompressedTexSubImage3D(
     data: ConstVoidPtr,
 ) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size.max(0) as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size.max(0) as GuestUSize);
         gles.CompressedTexSubImage3D(
             target, level, xoffset, yoffset, zoffset, width, height, depth, format, image_size,
             data,
@@ -10561,6 +10589,23 @@ pub const FUNCTIONS: FunctionExports = &[
 ];
 
 #[cfg(test)]
+mod depth_format_tests {
+    use super::driver_has_depth24;
+
+    #[test]
+    fn depth24_is_used_where_the_driver_has_it() {
+        assert!(driver_has_depth24("4.5 (Compatibility Profile) Mesa", ""));
+        assert!(driver_has_depth24("OpenGL ES 3.2 V@0502.0", ""));
+        assert!(driver_has_depth24(
+            "OpenGL ES-CM 1.1 (ANGLE 2.1)",
+            "GL_OES_x GL_OES_depth24"
+        ));
+        assert!(!driver_has_depth24("OpenGL ES 2.0", "GL_OES_depth24_x"));
+        assert!(!driver_has_depth24("OpenGL ES-CM 1.1", ""));
+    }
+}
+
+#[cfg(test)]
 mod es3_query_tests {
     use super::*;
     use crate::gles::gles30_raw as gl;
@@ -11225,6 +11270,21 @@ mod native_client_array_tests {
 
     // https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glEnableClientState.xml
     #[test]
+    fn client_pixel_sizes() {
+        let size = client_bytes_per_pixel;
+        assert_eq!(size(gles11::RGBA, gles11::UNSIGNED_BYTE), Some(4));
+        assert_eq!(size(gles11::RGB, gles11::UNSIGNED_SHORT_5_6_5), Some(2));
+        assert_eq!(size(gles3::RED, gles11::UNSIGNED_BYTE), Some(1));
+        assert_eq!(size(gles3::RG, gles3::HALF_FLOAT), Some(4));
+        assert_eq!(size(gles11::RGBA, gles3::FLOAT), Some(16));
+        assert_eq!(size(gles3::RGBA_INTEGER, gles3::INT), Some(16));
+        assert_eq!(size(gles11::RGB, 0x8C3B), Some(4));
+        assert_eq!(size(gles3::DEPTH_STENCIL, 0x84FA), Some(4));
+        assert_eq!(size(gles3::DEPTH_STENCIL, gles11::UNSIGNED_BYTE), None);
+        assert_eq!(size(0x1234, gles11::UNSIGNED_BYTE), None);
+    }
+
+    #[test]
     fn es1_client_arrays_work_on_shader_hosts_but_not_es2_contexts() {
         struct ShaderHost {
             fixed: bool,
@@ -11354,5 +11414,19 @@ mod native_client_array_tests {
         let mut host = NativeArrays::default();
         assert!(unsafe { guard_native_client_arrays(&mut host, &shadow) }.is_none());
         assert!(host.disabled.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod pick_pixels_tests {
+    use super::pick_pixels;
+
+    #[test]
+    fn picks_one_pixel_of_each_block_and_keeps_the_padding() {
+        // 4x4 pixels of two bytes, read for a 2x2 image with rows of 6 bytes.
+        let large: Vec<u8> = (0..32).collect();
+        let mut out = [0xff; 12];
+        pick_pixels(&large, &mut out, 2, 6, 2, 2);
+        assert_eq!(out, [0, 1, 4, 5, 255, 255, 16, 17, 20, 21, 255, 255]);
     }
 }

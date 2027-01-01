@@ -84,6 +84,11 @@ fn time(env: &mut Environment, out: MutPtr<time_t>) -> time_t {
     time
 }
 
+/// Seconds that local time is ahead of UTC.
+pub(crate) fn host_utc_offset() -> i64 {
+    -i64::from(query_host_timezone().0)
+}
+
 fn tzset(env: &mut Environment) {
     let (offset_sec, dst, std_name, dst_name) = query_host_timezone();
 
@@ -1035,12 +1040,18 @@ fn asctime_buf(env: &mut Environment) -> MutPtr<u8> {
 
 /// `char *asctime(const struct tm *timeptr)`
 fn asctime(env: &mut Environment, timeptr: ConstPtr<tm>) -> MutPtr<u8> {
-    if timeptr.is_null() {
+    let buf = asctime_buf(env);
+    asctime_r(env, timeptr, buf)
+}
+
+/// `char *asctime_r(const struct tm *timeptr, char *buf)`, with a buffer of at
+/// least 26 characters.
+fn asctime_r(env: &mut Environment, timeptr: ConstPtr<tm>, buf: MutPtr<u8>) -> MutPtr<u8> {
+    if timeptr.is_null() || buf.is_null() {
         return Ptr::null();
     }
     let calendar_date = env.mem.read(timeptr);
     let s = format_asctime(&calendar_date);
-    let buf = asctime_buf(env);
     write_cstr_to_buffer(env, buf, &s, ASCTIME_BUF_SIZE);
     buf
 }
@@ -1050,14 +1061,20 @@ fn asctime(env: &mut Environment, timeptr: ConstPtr<tm>) -> MutPtr<u8> {
 /// Equivalent to `asctime(localtime(timep))`: converts the timestamp to local
 /// calendar time, then formats it into the shared static buffer.
 fn ctime(env: &mut Environment, timep: ConstPtr<time_t>) -> MutPtr<u8> {
-    if timep.is_null() {
+    let buf = asctime_buf(env);
+    ctime_r(env, timep, buf)
+}
+
+/// `char *ctime_r(const time_t *timep, char *buf)`, with a buffer of at least
+/// 26 characters.
+fn ctime_r(env: &mut Environment, timep: ConstPtr<time_t>, buf: MutPtr<u8>) -> MutPtr<u8> {
+    if timep.is_null() || buf.is_null() {
         return Ptr::null();
     }
     let timestamp = env.mem.read(timep);
     let offset = env.libc_state.time.timezone_offset_seconds;
     let calendar_date = timestamp_to_calendar_date(timestamp.saturating_sub(offset));
     let s = format_asctime(&calendar_date);
-    let buf = asctime_buf(env);
     write_cstr_to_buffer(env, buf, &s, ASCTIME_BUF_SIZE);
     buf
 }
@@ -1215,5 +1232,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(strftime_l(_, _, _, _, _)),
     export_c_func!(difftime(_, _)),
     export_c_func!(asctime(_)),
+    export_c_func!(asctime_r(_, _)),
     export_c_func!(ctime(_)),
+    export_c_func!(ctime_r(_, _)),
 ];

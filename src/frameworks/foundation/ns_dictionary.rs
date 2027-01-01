@@ -510,6 +510,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (id)dictionaryWithObject:(id)object forKey:(id)key {
+    let mutable_class = env.objc.get_known_class("NSMutableDictionary", &mut env.mem);
+    if env.objc.class_is_subclass_of(this, mutable_class) {
+        let new_dict: id = msg![env; this dictionary];
+        () = msg![env; new_dict setObject:object forKey:key];
+        return new_dict;
+    }
     if key == nil {
         log!(
             "Warning: +[NSDictionary dictionaryWithObject:forKey:] called with nil key; \
@@ -701,24 +707,6 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 }
 
-// `- (id)valueForKeyPath:(NSString *)keyPath` — key-value coding with a
-// dot-separated path. For dictionary receivers we walk each component with
-// `-objectForKeyedSubscript:`, returning nil as soon as any component is
-// missing, which matches Apple's behaviour for NSDictionary.
-- (id)valueForKeyPath:(id)key_path {
-    let path = to_rust_string(env, key_path).into_owned();
-    let mut value: id = this;
-    for component in path.split('.') {
-        if value == nil {
-            return nil;
-        }
-        let key = from_rust_string(env, component.to_string());
-        value = msg![env; value objectForKeyedSubscript:key];
-        release(env, key);
-    }
-    value
-}
-
 // `- (NSArray<KeyType> *)keysSortedByValueUsingComparator:(NSComparator)cmptr`
 // — as `-keysSortedByValueUsingSelector:` above, but the comparison comes
 // from an ObjC block `^NSComparisonResult(id obj1, id obj2)` whose `invoke`
@@ -793,16 +781,15 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)valueForKey:(id)key { // NSString*
-    let key_str = to_rust_string(env, key);
-    // NSKeyValueCoding: keys starting with '@' (e.g. "@count") are KVC
-    // operators. We don't implement them; just log and fall back to a normal
-    // objectForKey: lookup so the guest doesn't crash.
-    if key_str.starts_with('@') {
-        log!(
-            "Warning: -[NSDictionary valueForKey:] KVC operator {:?} not implemented; \
-             falling back to objectForKey:.",
-            key_str
-        );
+    // "If key does not start with "@", invokes objectForKey:. If key does
+    // start with "@", strips the "@" and invokes [super valueForKey:] with
+    // the rest of the key."
+    // https://developer.apple.com/documentation/foundation/nsdictionary/1410210-valueforkey
+    let property = to_rust_string(env, key).strip_prefix('@').map(str::to_string);
+    if let Some(property) = property {
+        let property = from_rust_string(env, property);
+        autorelease(env, property);
+        return crate::msg_super![env; this valueForKey:property];
     }
     msg![env; this objectForKey:key]
 }
@@ -827,6 +814,56 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (id)fileType {
     let file_type_key = get_static_str(env, NSFileType);
     msg![env; this objectForKey:file_type_key]
+}
+- (id)fileCreationDate {
+    let key = get_static_str(env, "NSFileCreationDate");
+    msg![env; this objectForKey:key]
+}
+- (id)fileOwnerAccountName {
+    let key = get_static_str(env, "NSFileOwnerAccountName");
+    msg![env; this objectForKey:key]
+}
+- (id)fileGroupOwnerAccountName {
+    let key = get_static_str(env, "NSFileGroupOwnerAccountName");
+    msg![env; this objectForKey:key]
+}
+- (id)fileOwnerAccountID {
+    let key = get_static_str(env, "NSFileOwnerAccountID");
+    msg![env; this objectForKey:key]
+}
+- (id)fileGroupOwnerAccountID {
+    let key = get_static_str(env, "NSFileGroupOwnerAccountID");
+    msg![env; this objectForKey:key]
+}
+- (NSUInteger)filePosixPermissions {
+    let key = get_static_str(env, "NSFilePosixPermissions");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value unsignedIntegerValue]
+}
+- (super::NSInteger)fileSystemNumber {
+    let key = get_static_str(env, "NSFileSystemNumber");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value integerValue]
+}
+- (NSUInteger)fileSystemFileNumber {
+    let key = get_static_str(env, "NSFileSystemFileNumber");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value unsignedIntegerValue]
+}
+- (bool)fileIsImmutable {
+    let key = get_static_str(env, "NSFileImmutable");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
+}
+- (bool)fileIsAppendOnly {
+    let key = get_static_str(env, "NSFileAppendOnly");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
+}
+- (bool)fileExtensionHidden {
+    let key = get_static_str(env, "NSFileExtensionHidden");
+    let value: id = msg![env; this objectForKey:key];
+    msg![env; value boolValue]
 }
 
 // Apple's

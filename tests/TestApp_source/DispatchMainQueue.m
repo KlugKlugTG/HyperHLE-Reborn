@@ -661,3 +661,42 @@ int test_run_loop_block_modes(void) {
   [pool drain];
   return result;
 }
+
+@interface NSObject (OperationBlocks)
++ (id)blockOperationWithBlock:(void (^)(void))block;
+- (void)setCompletionBlock:(void (^)(void))block;
+- (void)addExecutionBlock:(void (^)(void))block;
+- (void)start;
+@end
+static __attribute__((noinline)) id make_operation(int *log, id object) {
+  int one = 1, two = 2, three = 3;
+  id operation = [objc_getClass("NSBlockOperation")
+      blockOperationWithBlock:^{ log[0] = [object retainCount] ? one : -1; }];
+  [operation addExecutionBlock:^{ log[1] = two; }];
+  [operation setCompletionBlock:^{ log[2] = [object retainCount] ? three : -1; }];
+  return operation;
+}
+static __attribute__((noinline)) void overwrite_stack(void) {
+  volatile unsigned char junk[4096];
+  for (int i = 0; i < sizeof(junk); i++)
+    junk[i] = 0xa5;
+}
+// Operations keep copies of blocks that were on the stack of a function.
+// https://developer.apple.com/documentation/foundation/operation/completionblock
+int test_operation_blocks(void) {
+  NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+  int log[3] = {0};
+  id object = [[NSObject alloc] init];
+  NSAutoreleasePool *inner = [[NSAutoreleasePool alloc] init];
+  id operation = make_operation(log, object);
+  overwrite_stack();
+  [operation start];
+  int result = log[0] == 1 && log[1] == 2 && log[2] == 3 ? 0 : -1;
+  [inner drain];
+  // The operation and its blocks are gone, and with them what they held.
+  if (!result && [object retainCount] != 1)
+    result = -2;
+  [object release];
+  [pool drain];
+  return result;
+}

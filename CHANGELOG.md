@@ -17,6 +17,115 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Leaderboards inside games show all players with their scores and avatars, not only the player of this device. They are those who have an account on the achievement server and a score in the game; they are also the Game Center friends that games ask for. Without an account or a connection, only the own score is there, as before.
+- The high score list of Subway Surfers shows everyone who plays it, and they are overtaken during a run. The game asked a server for that which doesn't know these players, so HyperHLE answers in its place. A record from before is handed in at the next start.
+- The Game Center player is signed in when a game asks for it, not before. Games skipped their own steps, and Unity games showed a black square instead of the player's avatar.
+- With a higher internal resolution (`--scale-hack`), only what is drawn to the screen is enlarged. Clipping areas and viewports were also enlarged while an app drew into one of its own pictures, and apps were told the enlarged values. Buddy was a black square in Kick the Buddy: Second Kick. Screenshots that apps take of themselves are right, too.
+- HyperHLE can be built for macOS and iOS again. The patches for the CPU emulation didn't expect how dynarmic is set up for Apple systems.
+- An image from `+[UIImage imageNamed:]` that an app released too often is loaded again the next time. Fly Kiwi Fly! showed white squares instead of its pictures. (#707)
+- Classic tables, bars and buttons look like they do on a device with iOS 6 or earlier: striped backgrounds, blue "Done" buttons, chevrons, checkmarks and detail buttons of table cells, system info and add buttons, rows that follow the width of the table, pictures in their own size. The status bar is at the top of a landscape interface in an upright window. The menu of Bike or Die uses all of it.
+- Views flip and cross-fade when an app asks for a transition. New content appeared at once. Page curls still do.
+- The view of a navigation controller's page is in a container below the bar, as on a device. Apps that place it themselves had it behind the bar.
+- Text views scroll long texts, and have a margin. Labels draw their text again when their size changes, instead of stretching it. Text is as wide as on a device, so it is no longer cut off in labels that just fit it.
+- Core Data: fetch requests filter, sort and limit their results, entities can be looked up by name, and `performBlock:` runs its block. Zombie Safari loaded a drive for minutes, because its statistics never found out that there was nothing left to delete.
+- Sorting with many elements and `NSSortDescriptor` comparator blocks works, and `qsort_r`, `heapsort` and `mergesort` are there.
+- Reading an audio file to its end is no error. Music stopped instead of starting again in Asphalt 4 and The Settlers HD.
+- `floatValue`, `doubleValue`, `atof` and `NSScanner` read the number at the start of a text such as "10.0.0", and `systemVersion` has no superfluous zero. Zenonia 4 used its iPhone layout on an iPad, and its settings couldn't be tapped.
+- Render callbacks of audio units can replace the buffers they get. Burnout Crash! had no sound.
+- Static OpenAL buffers that an app goes on filling play what it writes. (#703)
+- Korean text has its characters instead of boxes. Cookie Run for Kakao showed none of its messages.
+- Web pages that can't be reached tell the app so. NOM 5 and Cookie Run waited forever for their servers.
+- The screen stays upright if an app only turns the status bar to an orientation it doesn't support, and a window from the main nib is shown after the launch if the app doesn't do that. Real Football 2010 was black on an iPad.
+- Layers show the part of their picture that `contentsRect` chooses, OpenGL ES uploads and reads pixels with the offsets of a bound buffer, and sockets keep their timeouts. (#704, #705, #706)
+- Audio unit callbacks are never asked for more than one I/O buffer, even if they come late. Games size their own buffers from that. Tetris overwrote its memory: its pictures were missing and it crashed. (#702)
+- `-[NSMutableArray sortUsingDescriptors:]` and `-[NSArray sortedArrayUsingDescriptors:]` no longer release objects that only the array owns. Tetris stored a damaged file because of that. (#702)
+- Apps start if the name of an added library is longer than its load command says, as on a device. (#702)
+- Web pages in games work with the game on Android. The game is asked about every page a web view goes to, so it notices the end of a login, such as the one with Facebook in Subway Surfers. Web views report when a page really starts, ends or fails, run JavaScript without a pause of five seconds, open `http://` pages, send forms, open links to other apps, and present themselves as those of an iPhone. The log no longer has the keys that such addresses contain. On some devices, web pages, links, the camera and the microphone failed depending on where Android put a game's memory.
+- Android: buttons in front of a web page, such as the one that closes it, can be seen and tapped.
+- `glMapBufferOES` works with graphics drivers that don't have it. Subway Surfers crashed at the end of loading on them.
+- Strings, data and streams that take over a buffer without copying it free it when they are deallocated, and not too early or never. Other memory got damaged: Fast & Furious Adrenaline froze at random after the sound question. (#701)
+- Closing a file twice no longer closes a different file that was opened in between, and closed files stay closed. Sonic 2 lost its music or crashed. (#696)
+- HyperHLE's own graphics objects are out of the way of games that number theirs without asking OpenGL ES. Raging Thunder 2 had a black screen, and starts in landscape now. (#694)
+- Fragment shaders that choose the level of detail of a texture compile on more graphics drivers. (#694)
+- C++ members are constructed and destroyed in objects whose class comes from an iPhone OS class, such as a view. Fruit Nibblers crashed. (#693)
+- `-[NSArray initWithArray:copyItems:]` works. Hungry Piggy crashed. (#692)
+- Fonts of a negative or huge size no longer crash an app, as in Flunky Fighters. (#691)
+- Everyplay, which records games, is no longer replaced by an object that does nothing. Flappy Nyan waited for it forever. (#690)
+- Games that declare one landscape orientation can also start in the other one. The menu of Red Ball was upside down or incomplete. A controller that replaces another one in a window can also rotate its view itself: the levels of Red Ball were off the screen. (#689)
+- Navigation controllers show a view that a controller got after it was pushed, and lay it out when the screen has its final size. Mutant Fridge Mayhem works without a special case. (#695)
+- Images whose data provider is given too small a size load, as on early iPhone OS versions, and a controller on screen can change its view. Bubble Town 2 works. (#697)
+- `glDrawTex*OES()` follows the size and crop rectangle of a texture exactly. Fast & Furious and FF53D showed wrong graphics. (#698, #700)
+- AIFF sounds with 8 or 24 bits per sample, unusual sample rates or an odd number of bytes play correctly, and so do µ-law and A-law sounds in all file types.
+- `SCError()`, `SCErrorString()`, `glob()`, `fnmatch()`, `ctime_r()`, `asctime_r()` and `CFRunLoopTimerGetContext()` are available, and threads have the thread-specific data that iPhone OS keeps for itself.
+- Games find the player signed in to Game Center from the start, as on an iPhone with an account. Before, "Local Game Center sign-in" had to be switched on, and games such as 3D Rollercoaster Rush and Subway Surfers sent no scores without it. Buttons that open the Game Center app, as in 3D Rollercoaster Rush, open "Achievements". The Game Center window that looks for other players exists now, and tells games that there is no connection.
+- Operations keep their own copy of blocks. Geometry Dash 2.0 and other games with AFNetworking crashed at launch.
+- Achievements, scores and leaderboards work for games with Game Center, OpenFeint, Gameloft LIVE, Crystal, GREE and Heyzap. Everything is stored on the device, and the buttons of games open HyperHLE's own screens.
+- Classes of games that start with "OpenFeint" are no longer disabled together with that library. Fruit Ninja 1.3 has some, and lost its scores.
+- UNO no longer asks to update the firmware.
+- Many more settings made in Interface Builder are read from nibs: labels that shrink their text to fit, shadows and highlight colors, the titles of segmented controls, content sizes, paging and other settings of scroll views, disabled and selected controls, keyboard types and more. (#687)
+- An app delegate in the main nib is used even if the nib doesn't connect it to the application. S-Mind stayed at its launch picture. (#687)
+- Image pickers, search bars, split views, mail and message forms and other system views keep the title, frame and other properties that all views and view controllers have.
+- Apps can verify signatures and encrypt data with public keys (`SecKeyRawVerify()`, `SecKeyEncrypt()`, `SecCertificateCreateWithData()` and relatives). GameSalad games such as Birds Attack 2 said "Validation Failed". (#688)
+- Apps use the real libxml2 of iPhone OS for XML instead of an imitation, and strings are converted to numbers when an app sets number properties with key-value coding. Graphics in Contre Jour HD were scattered over the screen. (#685)
+- `GSSystemHasCapability()` and its relatives work. Contre Jour HD crashed at launch. (#685)
+- Values of `pthread_setspecific()` are stored in the thread's `pthread_t`, where the Mono runtime reads them. Apps made with MonoTouch such as AE Bubble crashed at launch. (#686)
+- The ad SDKs in apps, which HyperHLE disables, have objects that do nothing instead of none at all. (#686)
+- `-[UIView contentScaleFactor]` is always the `contentsScale` of the view's layer. MonoGame games only used a quarter of a Retina screen. (#686)
+- Apps that need a gyroscope or iOS 6 run as an iPhone 4 unless another device is chosen. My Om Nom was larger than the screen, and Asphalt 8: Airborne did not work as an iPhone 3GS. (#684)
+- Objects can handle messages they have no method for: `-forwardInvocation:`, `-forwardingTargetForSelector:` and `+resolveInstanceMethod:` work. Bean Dreams stopped at the logo of its developer. (#682)
+- `NSUndoManager` undoes and redoes changes.
+- Line ends and other control characters in texts are no longer shown as boxes, as in Sword & Poker. (#680)
+- Music in IMA4 files starts without a pause in the game. The whole song was decoded first. (#680)
+- Apps can compare the class names of their objects. `object_getClassName()` returned the class instead of its name. The penguin fell through the ice in Air Penguin. (#679)
+- OpenGL ES 2.0 framebuffers no longer get a depth buffer the app didn't ask for. Games that only use a stencil buffer, such as Cut the Rope: Magic, had a black screen. (#681)
+- Decimal numbers work wherever other numbers do. Games that read numbers from JSON files as decimal numbers often got zero. (#681)
+- Movies that an app turns itself, like the intro of Cut the Rope: Magic, are no longer shown sideways. (#681)
+- Audio converters answer what apps ask about their formats, buffer sizes and magic cookies. Apps that convert their sounds at the first launch with Apple's sample code were silent or crashed, such as Talking Roby. (#678)
+- Apps are told when a view of a controller enters or leaves a window, also in a container view (`-viewDidAppear:` and its relatives). "Play Game" works in Dragon's Lair. (#677)
+- Movies of apps from before iPhone OS 3.2 are shown in a `UIEventObservableWindow`, where apps like Dragon's Lair put their controls, and "Fix movie player" no longer stops these apps from starting a movie. (#677)
+- A thread that locks a normal mutex twice now waits until another thread unlocks it, like on a real device, instead of continuing at once. Games use this to wait for their loader threads. Payback 2 started its races before the textures were loaded and used up all memory, so the scenery was missing or in wrong colors and the race froze.
+- Games that need iOS 7 or later no longer run on an iPhone 3GS if no device is chosen in the settings, but on the oldest model that got the iOS version they need. This gives them more memory and a Retina display.
+- Arrays and dictionaries inside of property lists can be changed, like on a real device. Bunny In Island couldn't store its scores and progress correctly after a level was finished. (#663)
+- Converting more characters than a string has with `-[NSString getBytes:maxLength:…]` or `CFStringGetBytes()` now also copies the terminating zero, like on a real device. The Chronicles of Inotia 2 made the key for its saved games from what followed the device ID, so it couldn't load them again. Games that were saved with an older version stay unreadable. (#416)
+- H.264 movies with start codes and access unit delimiters within their samples are no longer black, a damaged picture no longer ends a movie, and `AVPlayerLayer` keeps the proportions of the video as set with `videoGravity`. Fixes the intro of Liberation Maiden. (#675)
+- Games which need `GL_OES_matrix_palette` use the translator when the native OpenGL ES driver lacks it, even if the native driver is chosen in the settings. This concerns Assassin's Creed II: Discovery on Android. (#540)
+- Characters animated with `GL_OES_matrix_palette` no longer have parts stretched across the screen on desktop computers, and are lit from the right side. Fixes Assassin's Creed II: Discovery. (#676)
+- Audio units no longer ask an app for several buffers in a row without letting its other threads run. FMOD, which most Unity games use, then repeated 43 ms of sound, which was audible as stuttering voices and music in Stargate SG-1: Unleashed Ep 2. (#573)
+- `AVAudioPlayer` now reports the end of a sound when it has been heard, not up to a second earlier when its file has been read, and only once. Games that release the player at that point no longer cut off the end. `currentTime` is what is audible now, `setCurrentTime:` takes effect immediately, `stop` keeps the position and `numberOfLoops` no longer changes while playing.
+- There is now only one `NSNumber` per boolean and per integer from -1 to 12, and it is never deallocated, like in Core Foundation. SpongeBob Tickler 2.0 stayed black after leaving the first scene. (#409)
+- Audio File Services now give games the original IMA4 packets of CAF and AIFF-C files instead of converted samples. Games with a decoder of their own waited forever at start-up, such as SpongeBob Diner Dash and SpongeBob Diner Dash Deluxe. (#409)
+- iOS: game icons in the library are now ordinary buttons, so that tapping one launches the game on iOS 15 as well. (#674)
+- The fixed-point calls of the OpenGL ES 1.1 translator (`glTexParameterx`, `glTexEnvx`, `glFogx`) no longer reject enumerants. The menu texts of Red Bull FMX were black boxes. (#672)
+- Depth buffers get 24 bits where the driver has them, also if the app asks for 16. Distant scenery was missing in 16 bits, for example a large part of the sky in Six Guns was black. (#410)
+- `UIFont` returns the same object for the same font again and keeps it, as on iOS. Chronicles of Inotia relies on it and showed no text in its help, high score list and dialogues. (#415)
+- The OpenGL ES 1.1 translator for devices without a usable driver ("OpenGL ES 1.1 on 2.0") follows the specification: textures with only alpha keep the color of the text, `GL_REPLACE` ignores the vertex color, indexed drawing uses the current alpha test and fog, `glDrawTexOES` shows the right part of a texture, point sprites have texture coordinates, mipmaps are made after the image is set, and coordinates are no longer rounded to half precision. Texts in Zombie Smash and other games were black or garbled. It is also faster, since it looks up its shader variables once instead of for each draw call. (#454, #450)
+- A button shows its image and its title next to each other, and lays them out again when the font changes. The title used to be hidden, so the "Skip" and "Subtitles" buttons in the cutscenes of Prince of Persia: Warrior Within were only arrows. Title shadows, and the font and line break mode of a button in a nib, are used too. (#670)
+- `NSPredicate` understands the whole format language, and `NSExpression`, `NSComparisonPredicate` and `NSCompoundPredicate` are implemented. 2K Drive aborted at launch because of an unknown predicate. (#587)
+- Key paths work with collection operators such as `@sum.price`, and `CALayer` can read, set and animate key paths such as `transform.rotation.z` and `position.x`.
+- A view that a nib puts in place of a window gets a real root view. (#587)
+- `CLGeocoder` reports a network error instead of being unknown.
+- The JIT on x86-64 no longer reports floating-point exceptions of its own compiler to the app.
+- Views are told when their superview or window changes (`-didMoveToSuperview`, `-willMoveToWindow:`, `-didAddSubview:` and so on). Views that set themselves up there, such as the one of the Sparrow engine, stayed black. (#472)
+- `ADBannerView` is a real view with a frame and a layer.
+- Alerts and action sheets are real UIKit views in a window of their own, and showing one returns at once, as on iOS. They used to be a dialog of the host system that stopped the app until it was answered, which left Gina, Doodle Fly and Heavy Mach 2 stuck. All buttons, text fields and delegate methods work, and an action sheet no longer cancels itself. (#405, #432, #458)
+- `UIWindow.windowLevel` decides which window is in front.
+- An image made with `CGImageCreate` follows the memory it was made from when it is copied, drawn or set as a layer's contents. Games that contain an emulator draw every frame that way, so Sonic the Hedgehog 1.0.0 stayed black. 16-bit, 1-, 2- and 4-bit and indexed images are decoded too; they were black. (#560)
+- Games that contain libpng 1.6 can read their images. It needs `inflateReset2` and a `windowBits` of 0, which the bundled zlib 1.2.3 does not know. (#572)
+- `-fileCreationDate` and the other attribute getters of `NSDictionary` are implemented. (#572)
+- Text is measured and drawn with `-[NSString boundingRectWithSize:options:attributes:context:]`, `-drawInRect:withAttributes:`, `-drawAtPoint:withAttributes:` and `-drawWithRect:…`, which apps for iOS 7 and later use. (#572)
+- `NSAllocateObject` creates the object itself instead of sending `+alloc`, and an object whose `-dealloc` keeps it can be used again. The object pools of the Sparrow framework need both. Red Ball 2 Pro showed black levels and crashed. (#472)
+- Localized resources are found in any `.lproj` folder iOS understands, such as `eng.lproj` or `pt_BR.lproj`, and `-localizations` and `-preferredLocalizations` report the folders. (#560)
+- `CTFontCreateForString`, `CTFontCopyDisplayName` and `CTFontGetUnderlinePosition` are implemented. Zenonia 4 waited forever for a font. (#423)
+- About 30 more string encodings, among them the Korean, Chinese, Greek and Hebrew ones of Windows. Text in an encoding that can't hold it uses the right substitute, and `CFStringGetBytes` no longer returns UTF-8 for Windows Latin 1. (#423)
+- `-setValue:forKey:` without a setter stores numbers and structs in the instance variable instead of a pointer to the `NSNumber`, and `-valueForKey:` reads variables directly. PocketGuitar froze on its effects. (#427)
+- Free disk space also stays large for apps that mask its value. Inotia 2 said there was not enough space. (#416)
+- `SCNetworkReachabilityScheduleWithRunLoop` delivers its first notification from the run loop, as iOS does, instead of from within the call. Where's My Water, Perry, Mickey and Summer start over from their callback and recursed until the emulator crashed. Notifications on a dispatch queue work as well. (#562)
+- Touches reach view controllers whose view is a plain transparent layer over the game's OpenGL view, as the iOS responder chain does. The emulator took such a view for an empty overlay and handed the touch to the view below. This fixes the touch controls of Advena, Zenonia 3 and NOM 5. (#413, #418, #422)
+- `UIActivityIndicatorView` is drawn and animated. It was invisible, so an app that waited for something looked frozen. Its style, size and nib keys are honoured.
+- User defaults that an app changes while it terminates, enters the background or calls `exit()` are saved, and changes are written every 10 seconds even if the app never calls `-synchronize`. Previously they were lost. (#432)
+- `+[NSMutableArray arrayWithObject:]` and `+[NSMutableDictionary dictionaryWithObject:forKey:]` return mutable collections. (#663)
+- New option `--report-network-reachable` tells an app that there is a network while connections still fail, like an iPhone whose game server is gone. Enabled for NOM 5, which otherwise never closes its loading overlay. (#413)
+- The date that apps see can be changed in Settings > Device > Date, or with `--date=YYYY-MM-DD`. (#666)
 - Apps that record and play through the same RemoteIO unit keep their output. `kAudioOutputUnitProperty_SetInputCallback` replaced a global-scope render callback, and otherwise the capture callback was played as if it produced output. It is now a separate callback that announces captured audio on bus 1, as on iOS. (#620)
 - Microphone audio is converted properly: `AudioUnitRender` resamples it, honours the capture format (output scope, element 1) including 8.24 fixed point, and doesn't drop samples between calls. The capture thread no longer inserts silence between the chunks a host delivers. (#620)
 - `AVAudioRecorder` implements `recordForDuration:`, resuming after `pause`, `deleteRecording`, WAVE files and the `audioRecorderDidFinishRecording:successfully:` delegate method, and no longer loses audio when the app doesn't poll it. (#620)
@@ -77,8 +186,25 @@ Compatibility:
 - Point size arrays (`glPointSizePointerOES`), which many particle effects use, work with desktop OpenGL. Enabling one ended the app, for example when a level of Blast Off started.
 - Audio queues use Apple's codes for the device sample rate, the number of channels, the packet size and the linear level meter. Added `CFDate`, `+[NSBundle pathsForResourcesOfType:inDirectory:]`, `CFAttributedStringRemoveAttribute`, `AudioQueueCreateTimeline`, `AudioQueueDisposeTimeline`, `CGBitmapContextGetColorSpace`, `fgetws`, `fgetwc`, `getwc`, `ungetwc`, `xmlNewPI`, `xmlNodeDumpOutput`, `xmlOutputBufferCreateIO`, `u_strlen` and `u_errorName`. (#657, #658, #662)
 
+Usability:
+
+- "Choose a Picture…" opens Android's photo picker on Android 13 and later.
+- A tap on a notification opens what it's about: the achievements of the game, the post, or the player.
+- Games, achievements and leaderboards are shown with their names instead of identifiers. Titles are also taken from the lists that many games have in their files, and from the achievement database, which has those of Fruit Ninja now. Where a title only was on a server that is gone, the identifier is written as words.
+- Photos in posts and profile pictures are sent again when the connection breaks, and have more time. Android forgets connections while a photo is chosen. The keyboard closes when a page is scrolled: it covered "Add a Photo". If a photo can't be read, or the title of a post is missing, HyperHLE says so.
+- Achievements have screens of their own, with several profiles, statistics and leaderboards: "Achievements" in the settings of the launcher, and in the quick menu of a game. Notifications slide in over the game with the sound of Steam, or with a sound of your own: `achievement.mp3` in the folder of HyperHLE. The older look is in the settings of "Achievements".
+- Achievements can be synchronized between devices. A name and a password are enough; HyperHLE never asks for the address of a server. Posts with photos and comments, profiles, rankings, challenges and administration are pages of HyperHLE itself, over the launcher or over a game: there is no website. The server fits into the free plan of Cloudflare: see `achievement-server/README.md`. Without an account, everything stays on the device. Your picture can be set right on your profile, and on Android from photos of all kinds that the phone can open, such as HEIC.
+- The menus of HyperHLE also appear while a game doesn't draw anything itself, for example because it is paused.
+- Touches that keys, gamepads or a quick mouse make stay where they begin for two frames of the game before they move or end. Many games, such as those made with Unity, missed quick taps and swipes, and did not react to the WASD keys at all when their stick only accepts a finger that begins inside of it. Fixes Granny. (#665)
+- The WASD keys use the place of the stick from `--stick-to-touch=`, if it is known for a game and there is no layout from the F6 editor. (#665)
+- Apps in the app picker can be moved to another place or page, and put into folders: hold an icon until all of them jiggle, then drag it. The order, the folders and their names are kept. (#404)
+- Shortcuts to apps can be added to the desktop on Windows, macOS and Linux, and to the home screen on Android: hold an icon until all of them jiggle, then tap it. Shortcuts start an app with the settings from the app picker. (#579)
+- Apps that are launched automatically (`HyperHLE_auto_launch.txt`) use the settings from the app picker, too.
+
 Quality and performance:
 
+- HyperHLE's own screens, banners and overlays are no longer slanted or garbled in games that change how OpenGL ES reads pixels, such as Geometry Dash.
+- The achievement database knows the names of all achievements in Geometry Dash.
 - Unity games and other apps with a pool of worker threads run much faster. `pthread_cond_timedwait_relative_np` dropped the sub-second part of its timeout, so workers that meant to sleep for a few milliseconds never slept at all and took CPU time from the thread that draws the game. In Talking Tom Gold Run the main thread needs roughly a quarter less CPU time while playing, and almost half less in quiet scenes.
 - Short host functions (mutexes, `memcpy` and other string functions, `malloc`, clocks, maths, OpenGL ES state changes) are called without leaving the JIT.
 - Apps that switch between several `EAGLContext`s no longer look up all OpenGL functions by name on every switch.

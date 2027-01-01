@@ -52,6 +52,15 @@ pub const MOBILE_CORE_SERVICES: super::HostDylib = super::HostDylib {
     function_exports: &[frameworks::mobile_core_services::FUNCTIONS],
 };
 
+// GraphicsServices (private, only what tells the features of the device)
+pub const GRAPHICS_SERVICES: super::HostDylib = super::HostDylib {
+    path: "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices",
+    aliases: &[],
+    class_exports: &[],
+    constant_exports: &[],
+    function_exports: &[frameworks::graphics_services::FUNCTIONS],
+};
+
 // CoreMedia (stub — function exports are currently registered with CoreVideo)
 pub const CORE_MEDIA: super::HostDylib = super::HostDylib {
     path: "/System/Library/Frameworks/CoreMedia.framework/CoreMedia",
@@ -256,6 +265,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::libsqlite3::DYLIB,
     &frameworks::libxml2::DYLIB,
     &frameworks::libbz2::DYLIB,
+    &frameworks::libz::DYLIB,
     &frameworks::common_crypto::DYLIB,
     &frameworks::core_surface::DYLIB,
     &frameworks::core_video::DYLIB,
@@ -270,6 +280,7 @@ pub const DYLIB_LIST: &[&super::HostDylib] = &[
     &frameworks::web_kit::DYLIB,
     &CF_NETWORK,
     &MOBILE_CORE_SERVICES,
+    &GRAPHICS_SERVICES,
     &CORE_MEDIA,
     &MAP_KIT,
     &MESSAGE_UI,

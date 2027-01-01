@@ -59,7 +59,7 @@ pub struct ChipmunkHastySpaceHostObject {
     /// Number of threads (ignored — we are single-threaded).
     pub threads: NSInteger,
 }
-impl HostObject for ChipmunkHastySpaceHostObject {}
+crate::objc::impl_HostObject_with_superclass!(ChipmunkHastySpaceHostObject);
 
 impl Default for ChipmunkHastySpaceHostObject {
     fn default() -> Self {

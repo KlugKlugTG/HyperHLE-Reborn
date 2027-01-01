@@ -135,11 +135,77 @@ pub(crate) struct CALayerHostObject {
 impl HostObject for CALayerHostObject {}
 
 impl CALayerHostObject {
+    /// `None` if the layer itself shows nothing (its sublayers may), otherwise
+    /// whether it covers everything behind it.
+    pub(crate) fn coverage(&self) -> Option<bool> {
+        let background = self.background_color.as_ref().map_or(0.0, |c| c.a) * self.opacity;
+        let shows = background > 0.01
+            || (self.opacity > 0.01
+                && (self.contents != nil
+                    || self.cg_context.is_some()
+                    || self.background_pattern_cg_image != nil));
+        shows.then_some(background >= 0.99)
+    }
+
     // UIView starts opaque. An explicit translucent background still
     // needs alpha for the parts of drawRect: left clear by the guest.
     // https://developer.apple.com/documentation/uikit/uiview/clearscontextbeforedrawing
     fn can_discard_drawing_alpha(&self) -> bool {
         self.opaque && self.background_color.is_none_or(|color| color.a == 1.0)
+    }
+
+    /// A number in the geometry of the layer, by its key path. The structures
+    /// themselves have no key-value coding.
+    /// <https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html>
+    pub(super) fn geometry_field(&self, path: &str) -> Option<CGFloat> {
+        if let Some(name) = path.strip_prefix("transform.") {
+            return self.transform_3d.field(name);
+        }
+        Some(match path {
+            "position.x" => self.position.x,
+            "position.y" => self.position.y,
+            "anchorPoint.x" => self.anchor_point.x,
+            "anchorPoint.y" => self.anchor_point.y,
+            "bounds.origin.x" => self.bounds.origin.x,
+            "bounds.origin.y" => self.bounds.origin.y,
+            "bounds.size.width" => self.bounds.size.width,
+            "bounds.size.height" => self.bounds.size.height,
+            "zPosition" => self.z_position,
+            _ => return None,
+        })
+    }
+
+    /// Changes only the stored value.
+    pub(super) fn set_geometry_field(&mut self, path: &str, value: CGFloat) {
+        if let Some(name) = path.strip_prefix("transform.") {
+            if let Some(transform) = self.transform_3d.with_field(name, value) {
+                self.transform_3d = transform;
+                self.affine_transform = transform.to_affine();
+            }
+            return;
+        }
+        match path {
+            "position.x" => self.position.x = value,
+            "position.y" => self.position.y = value,
+            "anchorPoint.x" => self.anchor_point.x = value,
+            "anchorPoint.y" => self.anchor_point.y = value,
+            "bounds.origin.x" => self.bounds.origin.x = value,
+            "bounds.origin.y" => self.bounds.origin.y = value,
+            "bounds.size.width" => self.bounds.size.width = value,
+            "bounds.size.height" => self.bounds.size.height = value,
+            "zPosition" => self.z_position = value,
+            _ => (),
+        }
+    }
+
+    /// The paths of the numbers that the value for a key path consists of.
+    pub(super) fn geometry_fields(path: &str) -> Vec<&str> {
+        match path {
+            "transform.translation" => vec!["transform.translation.x", "transform.translation.y"],
+            "bounds.origin" => vec!["bounds.origin.x", "bounds.origin.y"],
+            "bounds.size" => vec!["bounds.size.width", "bounds.size.height"],
+            _ => vec![path],
+        }
     }
 
     pub(super) fn compare_z_position(objc: &ObjC, a: id, b: id) -> std::cmp::Ordering {
@@ -685,11 +751,63 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)valueForKeyPath:(id)key_path {
     // https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html
-    if to_rust_string(env, key_path) == "transform.scale" {
-        let scale = env.objc.borrow::<CALayerHostObject>(this).transform_3d.uniform_scale();
-        return msg_class![env; NSNumber numberWithFloat:scale];
+    let path = to_rust_string(env, key_path);
+    let host_object = env.objc.borrow::<CALayerHostObject>(this);
+    if let Some(value) = host_object.geometry_field(&path) {
+        return msg_class![env; NSNumber numberWithFloat:value];
     }
-    msg_super![env; this valueForKeyPath:key_path]
+    match &*path {
+        "transform.translation" => {
+            let transform = host_object.transform_3d;
+            let size = CGSize { width: transform.m41, height: transform.m42 };
+            msg_class![env; NSValue valueWithCGSize:size]
+        }
+        "bounds.size" => {
+            let size = host_object.bounds.size;
+            msg_class![env; NSValue valueWithCGSize:size]
+        }
+        "bounds.origin" => {
+            let origin = host_object.bounds.origin;
+            msg_class![env; NSValue valueWithCGPoint:origin]
+        }
+        _ => msg_super![env; this valueForKeyPath:key_path],
+    }
+}
+
+- (())setValue:(id)value forKeyPath:(id)key_path {
+    let path = to_rust_string(env, key_path);
+    let fields = CALayerHostObject::geometry_fields(&path);
+    let host_object = env.objc.borrow::<CALayerHostObject>(this);
+    if host_object.geometry_field(fields[0]).is_none() {
+        return msg_super![env; this setValue:value forKeyPath:key_path];
+    }
+    let mut changed = host_object.clone();
+    for (index, field) in fields.iter().enumerate() {
+        let value = geometry_value(env, value, &path, index);
+        changed.set_geometry_field(field, value);
+    }
+    match path.split('.').next() {
+        Some("transform") => {
+            let transform = changed.transform_3d;
+            msg![env; this setTransform:transform]
+        }
+        Some("position") => {
+            let position = changed.position;
+            msg![env; this setPosition:position]
+        }
+        Some("anchorPoint") => {
+            let anchor_point = changed.anchor_point;
+            msg![env; this setAnchorPoint:anchor_point]
+        }
+        Some("bounds") => {
+            let bounds = changed.bounds;
+            msg![env; this setBounds:bounds]
+        }
+        _ => {
+            let z_position = changed.z_position;
+            msg![env; this setZPosition:z_position]
+        }
+    }
 }
 
 // https://developer.apple.com/documentation/quartzcore/calayer/1410631-modellayer
@@ -795,6 +913,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setBounds:(CGRect)bounds {
     let host_object = env.objc.borrow_mut::<CALayerHostObject>(this);
     let old_bounds = std::mem::replace(&mut host_object.bounds, bounds);
+    let changed = old_bounds != bounds;
     if host_object.display_when_sized
         && bounds.size.width.round() > 0.0 && bounds.size.height.round() > 0.0
     {
@@ -806,7 +925,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let bounds: id = msg_class![env; NSValue valueWithCGRect:bounds];
         add_default_implied_basic_animation(env, this, "bounds", old_bounds, bounds);
     }
-    if env.objc.borrow::<CALayerHostObject>(this).needs_display_on_bounds_change {
+    if changed && env.objc.borrow::<CALayerHostObject>(this).needs_display_on_bounds_change {
         () = msg![env; this setNeedsDisplay];
     }
 }
@@ -1181,6 +1300,8 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)contents { env.objc.borrow::<CALayerHostObject>(this).contents }
 - (())setContents:(id)new_contents {
+    // Not all contents are images, but this ignores anything else.
+    crate::frameworks::core_graphics::cg_image::refresh_image(env, new_contents);
     let host_obj = env.objc.borrow_mut::<CALayerHostObject>(this);
     host_obj.gles_texture_is_up_to_date = false;
     let old_contents = std::mem::replace(&mut host_obj.contents, new_contents);
@@ -1590,6 +1711,27 @@ fn transform_for_conversion(env: &mut Environment, this: id, other: id) -> CGAff
 
     let _ = common_ancestor;
     other_transform.concat(this_transform.invert())
+}
+
+/// One of the numbers in the value for a key path. See
+/// [`CALayerHostObject::geometry_fields`].
+pub(super) fn geometry_value(
+    env: &mut Environment,
+    value: id,
+    path: &str,
+    index: usize,
+) -> CGFloat {
+    match path {
+        "transform.translation" | "bounds.size" => {
+            let size: CGSize = msg![env; value CGSizeValue];
+            [size.width, size.height][index]
+        }
+        "bounds.origin" => {
+            let origin: CGPoint = msg![env; value CGPointValue];
+            [origin.x, origin.y][index]
+        }
+        _ => msg![env; value floatValue],
+    }
 }
 
 /// Add a default implicit `CABasicAnimation` for a property change on a layer.

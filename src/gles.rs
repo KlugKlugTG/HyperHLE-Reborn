@@ -1986,6 +1986,30 @@ pub fn internal_context_implementations(
     GLESImplementation::GLES1_IMPLEMENTATIONS.to_vec()
 }
 
+/// Ordered implementations for an app's OpenGL ES 1.1 context.
+///
+/// Apps that skin their characters with `GL_OES_matrix_palette` can't draw
+/// them on a native driver without it, such as ANGLE, whose entry points do
+/// nothing. All devices running iPhone OS have it. Hence there is always a
+/// translator to turn to, even if the user asked for the native driver.
+fn app_context_implementations(
+    options: &crate::options::Options,
+    requires_matrix_palette: bool,
+) -> Vec<GLESImplementation> {
+    let mut implementations = internal_context_implementations(options);
+    let automatic = requested_gles1_implementation(options).is_none();
+    let already_there = matches!(implementations[0], GLESImplementation::GLES1OnGLES2);
+    if !already_there && (requires_matrix_palette || (cfg!(target_os = "android") && automatic)) {
+        let translator = if cfg!(any(target_os = "android", target_os = "ios")) {
+            1
+        } else {
+            implementations.len()
+        };
+        implementations.insert(translator, GLESImplementation::GLES1OnGLES2);
+    }
+    implementations
+}
+
 /// Same as [create_gles1_ctx], but without calling
 /// [Environment::on_parent_stack_in_coroutine]. Only should be called by
 /// functions not inside a coroutine that can't use [Environment].
@@ -1997,18 +2021,8 @@ pub fn create_gles1_ctx_no_parent_stack(
     assert!(window.on_main_stack());
     log!("Creating an OpenGL ES 1.1 context:");
     let mut failures = Vec::new();
-    let require_palette =
-        requires_matrix_palette && requested_gles1_implementation(options).is_none();
-    let mut implementations = internal_context_implementations(options);
     let automatic = requested_gles1_implementation(options).is_none();
-    if require_palette || (cfg!(target_os = "android") && automatic) {
-        let translator = if cfg!(any(target_os = "android", target_os = "ios")) {
-            1
-        } else {
-            implementations.len()
-        };
-        implementations.insert(translator, GLESImplementation::GLES1OnGLES2);
-    }
+    let implementations = app_context_implementations(options, requires_matrix_palette);
     let mut native_without_palette = None;
     for implementation in implementations {
         let description = implementation.description();
@@ -2031,7 +2045,7 @@ pub fn create_gles1_ctx_no_parent_stack(
                         continue;
                     }
                 }
-                let lacks_palette = require_palette
+                let lacks_palette = requires_matrix_palette
                     && matches!(implementation, GLESImplementation::GLES1Native)
                     && !ctx.make_current(window).supports_matrix_palette();
                 if lacks_palette {
@@ -2083,5 +2097,21 @@ mod tests {
                 ));
             }
         }
+    }
+
+    #[test]
+    fn matrix_palette_apps_have_a_translator_behind_the_native_driver() {
+        let mut options = crate::options::Options::default();
+        options.gles1_implementation = Some(GLESImplementation::GLES1Native);
+        assert_eq!(app_context_implementations(&options, false).len(), 1);
+        assert!(matches!(
+            app_context_implementations(&options, true)[..],
+            [
+                GLESImplementation::GLES1Native,
+                GLESImplementation::GLES1OnGLES2
+            ]
+        ));
+        options.gles1_implementation = Some(GLESImplementation::GLES1OnGLES2);
+        assert_eq!(app_context_implementations(&options, true).len(), 1);
     }
 }

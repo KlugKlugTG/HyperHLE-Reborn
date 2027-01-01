@@ -28,12 +28,15 @@ use crate::frameworks::core_audio_types::{
     kAudioFormatFlagIsFloat, kAudioFormatFlagIsNonInterleaved, kAudioFormatLinearPCM,
     kAudioFormatMPEG4AAC, kAudioFormatMPEGLayer3, AudioStreamBasicDescription,
 };
-use crate::mem::{guest_size_of, ConstPtr, MutPtr, MutVoidPtr, SafeRead};
+use crate::mem::{guest_size_of, ConstPtr, GuestUSize, MutPtr, MutVoidPtr, SafeRead};
 use crate::Environment;
 use std::collections::HashMap;
 
 const kAudioConverterErr_InvalidInputSize: OSStatus = -50;
-const kAudioConverterErr_FormatNotSupported: OSStatus = fourcc(b"!cnv") as i32;
+// https://github.com/phracker/MacOSX-SDKs/blob/master/MacOSX10.8.sdk/System/Library/Frameworks/AudioToolbox.framework/Versions/A/Headers/AudioConverter.h
+const kAudioConverterErr_FormatNotSupported: OSStatus = fourcc(b"fmt?") as i32;
+const kAudioConverterErr_PropertyNotSupported: OSStatus = fourcc(b"prop") as i32;
+const kAudioConverterErr_BadPropertySizeError: OSStatus = fourcc(b"!siz") as i32;
 
 #[repr(C, packed)]
 #[derive(Clone, Copy)]
@@ -95,9 +98,18 @@ impl State {
 /// from Apple's `AudioConverter.h`.
 const kAudioConverterSampleRateConverterQuality: u32 = fourcc(b"srcq");
 const kAudioConverterSampleRateConverterComplexity: u32 = fourcc(b"srca");
-const kAudioConverterCurrentInputStreamDescription: u32 = fourcc(b"acis");
-const kAudioConverterCurrentOutputStreamDescription: u32 = fourcc(b"acos");
+const kAudioConverterCurrentInputStreamDescription: u32 = fourcc(b"acid");
+const kAudioConverterCurrentOutputStreamDescription: u32 = fourcc(b"acod");
+const kAudioConverterPropertyMinimumInputBufferSize: u32 = fourcc(b"mibs");
+const kAudioConverterPropertyMinimumOutputBufferSize: u32 = fourcc(b"mobs");
+const kAudioConverterPropertyMaximumInputPacketSize: u32 = fourcc(b"xips");
 const kAudioConverterPropertyMaximumOutputPacketSize: u32 = fourcc(b"xops");
+const kAudioConverterPropertyCalculateInputBufferSize: u32 = fourcc(b"cibs");
+const kAudioConverterPropertyCalculateOutputBufferSize: u32 = fourcc(b"cobs");
+const kAudioConverterPrimeMethod: u32 = fourcc(b"prmm");
+const kAudioConverterPrimeInfo: u32 = fourcc(b"prim");
+const kConverterPrimeMethod_Normal: u32 = 1;
+
 #[allow(dead_code)]
 pub mod converter_quality {
     pub const MAX: u32 = 0x7F00_0000;
@@ -736,6 +748,136 @@ fn AudioConverterReset(env: &mut Environment, in_audio_converter: AudioConverter
     0
 }
 
+/// The most bytes that a packet of this format can have.
+fn max_packet_size(format: &AudioStreamBasicDescription) -> u32 {
+    let channels = format.channels_per_frame.max(1);
+    match format.format_id {
+        _ if format.bytes_per_packet != 0 => format.bytes_per_packet,
+        // An AAC packet has at most 6144 bits per channel.
+        kAudioFormatMPEG4AAC => 768 * channels,
+        // 320 kbit/s at 32 kHz, with padding.
+        kAudioFormatMPEGLayer3 => 1441,
+        kAudioFormatAppleIMA4 => 34 * channels,
+        _ => (format.bytes_per_frame * format.frames_per_packet.max(1)).max(4),
+    }
+}
+
+fn frames_per_packet(format: &AudioStreamBasicDescription) -> u32 {
+    match format.format_id {
+        _ if format.frames_per_packet != 0 => format.frames_per_packet,
+        kAudioFormatMPEG4AAC => 1024,
+        kAudioFormatMPEGLayer3 => 1152,
+        kAudioFormatAppleIMA4 => 64,
+        _ => 1,
+    }
+}
+
+/// How many bytes of `to` as much audio as in `bytes` of `from` can have.
+fn converted_size(
+    bytes: u32,
+    from: &AudioStreamBasicDescription,
+    to: &AudioStreamBasicDescription,
+) -> u32 {
+    let packets = bytes / max_packet_size(from).max(1);
+    let frames = f64::from(packets) * f64::from(frames_per_packet(from));
+    let frames = if from.sample_rate > 0.0 && to.sample_rate > 0.0 {
+        frames * to.sample_rate / from.sample_rate
+    } else {
+        frames
+    };
+    let packets = (frames / f64::from(frames_per_packet(to))).ceil() as u32;
+    packets.saturating_mul(max_packet_size(to))
+}
+
+#[derive(Debug, PartialEq)]
+enum PropertyValue {
+    U32(u32),
+    Format(AudioStreamBasicDescription),
+    PrimeInfo { leading: u32, trailing: u32 },
+}
+impl PropertyValue {
+    fn size(&self) -> GuestUSize {
+        match self {
+            PropertyValue::U32(_) => 4,
+            PropertyValue::Format(_) => guest_size_of::<AudioStreamBasicDescription>(),
+            PropertyValue::PrimeInfo { .. } => 8,
+        }
+    }
+}
+
+/// Value of a property, or [None] if the converter doesn't have it. `argument`
+/// is what the app put in the buffer, for those that calculate something.
+fn property_value(
+    converter: &OpaqueAudioConverter,
+    property_id: u32,
+    argument: u32,
+) -> Option<PropertyValue> {
+    let source = converter.source_format;
+    let dest = converter.dest_format;
+    Some(match property_id {
+        kAudioConverterSampleRateConverterQuality => PropertyValue::U32(converter.src_quality),
+        kAudioConverterSampleRateConverterComplexity => {
+            PropertyValue::U32(converter.src_complexity)
+        }
+        kAudioConverterCurrentInputStreamDescription => PropertyValue::Format(source),
+        kAudioConverterCurrentOutputStreamDescription => PropertyValue::Format(dest),
+        kAudioConverterPropertyMinimumInputBufferSize
+        | kAudioConverterPropertyMaximumInputPacketSize => {
+            PropertyValue::U32(max_packet_size(&source))
+        }
+        kAudioConverterPropertyMinimumOutputBufferSize
+        | kAudioConverterPropertyMaximumOutputPacketSize => {
+            PropertyValue::U32(max_packet_size(&dest))
+        }
+        kAudioConverterPropertyCalculateInputBufferSize => {
+            PropertyValue::U32(converted_size(argument, &dest, &source))
+        }
+        kAudioConverterPropertyCalculateOutputBufferSize => {
+            PropertyValue::U32(converted_size(argument, &source, &dest))
+        }
+        kAudioConverterPrimeMethod => PropertyValue::U32(kConverterPrimeMethod_Normal),
+        kAudioConverterPrimeInfo => PropertyValue::PrimeInfo {
+            leading: 0,
+            trailing: 0,
+        },
+        _ => return None,
+    })
+}
+
+/// Apps ask with this whether there is e.g. a magic cookie, and how long it is.
+fn AudioConverterGetPropertyInfo(
+    env: &mut Environment,
+    in_audio_converter: AudioConverterRef,
+    in_property_id: u32,
+    out_size: MutPtr<u32>,
+    out_writable: MutPtr<bool>,
+) -> OSStatus {
+    if in_audio_converter.is_null() {
+        return kAudioConverterErr_InvalidInputSize;
+    }
+    let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
+    let Some(value) = property_value(&converter, in_property_id, 0) else {
+        log_dbg!(
+            "AudioConverterGetPropertyInfo({:?}, {}): not supported",
+            in_audio_converter,
+            debug_fourcc(in_property_id),
+        );
+        return kAudioConverterErr_PropertyNotSupported;
+    };
+    if !out_size.is_null() {
+        env.mem.write(out_size, value.size());
+    }
+    if !out_writable.is_null() {
+        let writable = matches!(
+            in_property_id,
+            kAudioConverterSampleRateConverterQuality
+                | kAudioConverterSampleRateConverterComplexity
+        );
+        env.mem.write(out_writable, writable);
+    }
+    0
+}
+
 fn AudioConverterGetProperty(
     env: &mut Environment,
     in_audio_converter: AudioConverterRef,
@@ -743,73 +885,38 @@ fn AudioConverterGetProperty(
     io_data_size: MutPtr<u32>,
     out_property_data: MutPtr<u8>,
 ) -> OSStatus {
-    if in_audio_converter.is_null() {
+    if in_audio_converter.is_null() || io_data_size.is_null() || out_property_data.is_null() {
         return kAudioConverterErr_InvalidInputSize;
     }
     let converter: OpaqueAudioConverter = env.mem.read(in_audio_converter);
-    let src_fmt = converter.source_format;
-    let dst_fmt = converter.dest_format;
-    match in_property_id {
-        kAudioConverterSampleRateConverterQuality => {
-            let size = env.mem.read(io_data_size);
-            if size < 4 {
-                return kAudioConverterErr_InvalidInputSize;
-            }
-            env.mem.write(io_data_size, 4u32);
-            env.mem.write(out_property_data.cast(), converter.src_quality);
-            0
-        }
-        kAudioConverterSampleRateConverterComplexity => {
-            let size = env.mem.read(io_data_size);
-            if size < 4 {
-                return kAudioConverterErr_InvalidInputSize;
-            }
-            env.mem.write(io_data_size, 4u32);
-            env.mem.write(out_property_data.cast(), converter.src_complexity);
-            0
-        }
-        kAudioConverterCurrentInputStreamDescription => {
-            let needed = guest_size_of::<AudioStreamBasicDescription>();
-            let size = env.mem.read(io_data_size);
-            if size < needed || out_property_data.is_null() {
-                return kAudioConverterErr_InvalidInputSize;
-            }
-            env.mem.write(io_data_size, needed);
-            env.mem.write(out_property_data.cast(), src_fmt);
-            0
-        }
-        kAudioConverterCurrentOutputStreamDescription => {
-            let needed = guest_size_of::<AudioStreamBasicDescription>();
-            let size = env.mem.read(io_data_size);
-            if size < needed || out_property_data.is_null() {
-                return kAudioConverterErr_InvalidInputSize;
-            }
-            env.mem.write(io_data_size, needed);
-            env.mem.write(out_property_data.cast(), dst_fmt);
-            0
-        }
-        kAudioConverterPropertyMaximumOutputPacketSize => {
-            let size = env.mem.read(io_data_size);
-            if size < 4 || out_property_data.is_null() {
-                return kAudioConverterErr_InvalidInputSize;
-            }
-            let max_pkt = dst_fmt
-                .bytes_per_packet
-                .max(dst_fmt.bytes_per_frame)
-                .max(4);
-            env.mem.write(io_data_size, 4u32);
-            env.mem.write(out_property_data.cast(), max_pkt);
-            0
-        }
-        _ => {
-            log_once!(
-                "Warning: AudioConverterGetProperty({:?}, {}) unimplemented",
-                in_audio_converter,
-                debug_fourcc(in_property_id),
-            );
-            -1 // Unimplemented
+    let size = env.mem.read(io_data_size);
+    let argument = if size >= 4 {
+        env.mem.read(out_property_data.cast())
+    } else {
+        0
+    };
+    let Some(value) = property_value(&converter, in_property_id, argument) else {
+        log_once!(
+            "Warning: AudioConverterGetProperty({:?}, {}): not supported",
+            in_audio_converter,
+            debug_fourcc(in_property_id),
+        );
+        return kAudioConverterErr_PropertyNotSupported;
+    };
+    if size < value.size() {
+        return kAudioConverterErr_BadPropertySizeError;
+    }
+    env.mem.write(io_data_size, value.size());
+    match value {
+        PropertyValue::U32(value) => env.mem.write(out_property_data.cast(), value),
+        PropertyValue::Format(format) => env.mem.write(out_property_data.cast(), format),
+        PropertyValue::PrimeInfo { leading, trailing } => {
+            let out: MutPtr<u32> = out_property_data.cast();
+            env.mem.write(out, leading);
+            env.mem.write(out + 1, trailing);
         }
     }
+    0
 }
 
 fn AudioConverterSetProperty(
@@ -1497,6 +1604,7 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(AudioConverterNew(_, _, _)),
     export_c_func!(AudioConverterDispose(_)),
     export_c_func!(AudioConverterReset(_)),
+    export_c_func!(AudioConverterGetPropertyInfo(_, _, _, _)),
     export_c_func!(AudioConverterGetProperty(_, _, _, _)),
     export_c_func!(AudioConverterSetProperty(_, _, _, _)),
     export_c_func!(AudioConverterConvertBuffer(_, _, _, _, _)),
