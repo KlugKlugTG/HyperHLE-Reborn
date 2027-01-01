@@ -135,21 +135,29 @@ fn scale(font_size: f32) -> Scale {
     // A font size is the size of the em square, but rusttype's scale is the
     // distance from the ascent to the descent. That's 2288 of the 2048 units
     // of an em in Liberation Sans, which has the widths of Helvetica.
-    Scale::uniform(font_size * (2288.0 / 2048.0))
+    uniform_scale(font_size * (2288.0 / 2048.0))
 }
 
-/// The pixels that a glyph covers, or [None] if it has none or is so large or
-/// far away that rusttype's calculation would overflow.
-fn pixel_bounds(glyph: &rusttype::PositionedGlyph) -> Option<rusttype::Rect<i32>> {
-    let (position, scale) = (glyph.position(), glyph.scale());
-    let sensible = |value: f32| value.abs() < 1e7;
-    if ![position.x, position.y, scale.x, scale.y]
-        .into_iter()
-        .all(sensible)
-    {
-        return None;
+/// The scale for a size, or zero (nothing is drawn) if it is so absurd that
+/// rusttype's calculations would overflow.
+fn uniform_scale(size: f32) -> Scale {
+    Scale::uniform(if size.abs() < 1e6 { size } else { 0.0 })
+}
+
+/// A position that rusttype can add the size of a glyph to without overflow.
+/// It does so as soon as a glyph gets a position.
+fn glyph_position(x: f32, y: f32) -> Point<f32> {
+    let limit = |value: f32| {
+        if value.is_nan() {
+            0.0
+        } else {
+            value.clamp(-1e8, 1e8)
+        }
+    };
+    Point {
+        x: limit(x),
+        y: limit(y),
     }
-    glyph.pixel_bounding_box()
 }
 
 /// Helper for [Font::draw], used for the `draw_glyph` callback.
@@ -298,7 +306,7 @@ impl Font {
     fn em_scale(&self, font_size: f32) -> Scale {
         let v_metrics = self.rt().v_metrics_unscaled();
         let height_per_em = (v_metrics.ascent - v_metrics.descent) / self.units_per_em() as f32;
-        Scale::uniform(font_size * height_per_em)
+        uniform_scale(font_size * height_per_em)
     }
 
     /// Returns the ascent, descent and line gap in design units.
@@ -373,7 +381,7 @@ impl Font {
             .glyph(glyph_id)
             .scaled(self.metrics_scale(font_size, em_metrics))
             .positioned(Point { x: 0.0, y: 0.0 });
-        match pixel_bounds(&glyph) {
+        match glyph.pixel_bounding_box() {
             Some(bb) => (
                 bb.min.x as f32,
                 // As in `glyph_bbox`, CoreText returns a baseline-relative
@@ -391,7 +399,8 @@ impl Font {
     /// With `em_metrics` it measures the way Core Text does; otherwise the
     /// historical scale is used (see [Self::metrics_scale]).
     pub(crate) fn text_advance_at_size(&self, font_size: f32, text: &str, em_metrics: bool) -> f32 {
-        let glyphs: Vec<_> = self.displayed_line(text)
+        let glyphs: Vec<_> = self
+            .displayed_line(text)
             .chars()
             .map(|ch| self.glyph_id_for_unicode(ch))
             .collect();
@@ -420,7 +429,7 @@ impl Font {
             .glyph(glyph_id)
             .scaled(self.em_scale(upm))
             .positioned(Point { x: 0.0, y: 0.0 });
-        match pixel_bounds(&g) {
+        match g.pixel_bounding_box() {
             Some(bb) => {
                 let x = bb.min.x as f32;
                 // rusttype's raster bounds use a top-left origin with y
@@ -845,12 +854,9 @@ impl Font {
             for glyph in self.rt().layout(
                 &shaped_line,
                 scale(layout_font_size),
-                Point {
-                    x: (origin.0 + line_x_offset) * raster_scale,
-                    y: baseline,
-                },
+                glyph_position((origin.0 + line_x_offset) * raster_scale, baseline),
             ) {
-                let Some(glyph_bounds) = pixel_bounds(&glyph) else {
+                let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
                     continue;
                 };
 
@@ -952,7 +958,7 @@ impl Font {
                 Some(next)
             });
         for glyph in iter {
-            let Some(glyph_bounds) = pixel_bounds(&glyph) else {
+            let Some(glyph_bounds) = glyph.pixel_bounding_box() else {
                 continue;
             };
             let Some(tmp_glyph_bitmap_bounds) = bitmap_size(glyph_bounds) else {
@@ -1065,9 +1071,9 @@ impl Font {
             let g = self
                 .glyph(*glyph_id)
                 .scaled(self.em_scale(font_size))
-                .positioned(Point { x, y: 0.0 });
+                .positioned(glyph_position(x, 0.0));
 
-            let Some(glyph_bounds) = pixel_bounds(&g) else {
+            let Some(glyph_bounds) = g.pixel_bounding_box() else {
                 continue;
             };
 
@@ -1117,12 +1123,9 @@ impl Font {
             let g = self
                 .glyph(*glyph_id)
                 .scaled(self.em_scale(font_size))
-                .positioned(Point {
-                    x: current_x,
-                    y: 0.0,
-                });
+                .positioned(glyph_position(current_x, 0.0));
 
-            let Some(glyph_bounds) = pixel_bounds(&g) else {
+            let Some(glyph_bounds) = g.pixel_bounding_box() else {
                 // Even if the glyph has no outline, advance the pen.
                 if i < advances.len() {
                     current_x += advances[i].0;
@@ -1700,7 +1703,9 @@ mod tests {
         let font = Font::sans_regular();
         for size in [-35.0, 0.0, 1e9, f32::NAN] {
             let left = TextAlignment::Left;
-            font.draw(size, "Loading", (0.0, 0.0), None, left, |_| panic!("{size}"));
+            font.draw(size, "Loading", (0.0, 0.0), None, left, |_| {
+                panic!("{size}")
+            });
         }
     }
 
