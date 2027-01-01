@@ -1,0 +1,119 @@
+name: Watch HyperHLE Achievement
+
+# Asks the achievement server from outside whether it is well. If it isn't, an
+# issue is opened here, and closed when it works again: GitHub sends an e-mail
+# about both. HyperHLE-Reborn has the same workflow, but that is a fork, where
+# GitHub may not start anything by itself.
+
+on:
+  schedule:
+    # GitHub leaves out some of them. Private repositories have 2000 free
+    # minutes a month: this is about 1100.
+    - cron: '11 * * * *'
+    - cron: '41 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: achievement-watch
+
+env:
+  SERVER: https://hyperhle-achievement.j92580498.workers.dev
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TITLE: The achievement server has a problem
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ask the server
+        id: ask
+        run: |
+          # One lost answer is no problem: only four in a row within minutes.
+          for attempt in 1 2 3 4; do
+            code="$(curl -sS -m 20 -o answer.json -w '%{http_code}' "$SERVER/v1/health" 2> error.txt || true)"
+            echo "Attempt $attempt: ${code:-none} $(head -c 300 answer.json 2>/dev/null)"
+            if [ "$code" = 200 ] && jq -e '.ok == true' answer.json > /dev/null 2>&1; then
+              echo "well=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ "$attempt" = 4 ] || sleep 45
+          done
+          echo "well=false" >> "$GITHUB_OUTPUT"
+          # Only fixed texts: nothing from the answer gets into an issue.
+          if jq -e '.error == "quota"' answer.json > /dev/null 2>&1; then
+            reason="The free daily limit is used up. The server continues by itself at 0:00 UTC."
+          elif jq -e '.background == false' answer.json > /dev/null 2>&1; then
+            reason="It answers, but its background work has stopped."
+          elif jq -e '.backup == "late"' answer.json > /dev/null 2>&1; then
+            reason="It works, but there was no backup for 36 hours. The reason is in Administration in HyperHLE."
+          elif [ "$code" = 000 ] || [ -z "$code" ]; then
+            reason="It can't be reached."
+          else
+            reason="It answers with the error ${code}."
+          fi
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+      # GitHub refuses the server itself, because it asks without a token. This
+      # one ends with the run, and can only read.
+      - name: Let the server look for new lists of achievements
+        if: steps.ask.outputs.well == 'true'
+        continue-on-error: true
+        run: |
+          for part in $(seq 20); do
+            curl -sS --fail-with-body -m 30 -o left.json -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" "$SERVER/v1/refresh" || { head -c 300 left.json; exit 1; }
+            cat left.json
+            [ "$(jq -r .left left.json)" = 0 ] && exit 0
+            sleep 5
+          done
+
+      # Most of the time, the server answers that there is one from today. So
+      # a backup doesn't depend on one timer alone: see backup.yml.
+      - name: Make the backup of the day, if there is none yet
+        if: always() && steps.ask.conclusion == 'success'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          for part in $(seq 150); do
+            code="$(curl -sS -m 30 -o answer.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $TOKEN" "$SERVER/v1/backup" || true)"
+            echo "Part $part: $code $(head -c 300 answer.json 2> /dev/null)"
+            if [ "$code" = 200 ] && jq -e '.done' answer.json > /dev/null; then
+              if jq -e '.error == ""' answer.json > /dev/null; then exit 0; fi
+              echo "::error::The backup failed: $(jq -r '.error' answer.json)"
+              exit 1
+            fi
+            if [ "$code" = 403 ]; then
+              echo "::error::The server refuses this repository"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "::error::The backup didn't end"
+          exit 1
+
+      - name: Open or close the issue
+        env:
+          WELL: ${{ steps.ask.outputs.well }}
+          REASON: ${{ steps.ask.outputs.reason }}
+        run: |
+          # Only issues of this bot: anybody can use the same title.
+          number="$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number][0] // empty")"
+          run="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          if [ "$WELL" = true ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "The server works again."
+            fi
+          elif [ -z "$number" ]; then
+            gh issue create --title "$TITLE" --body "$REASON
+
+          Games and achievements on the devices go on working, and are sent later. This issue closes itself when the server works again. [Details]($run)"
+          fi

@@ -15,7 +15,8 @@ const HOUR = 3600;
 const PAUSE = 6 * HOUR;
 /** The background work begins every ten minutes. */
 const SILENCE = 45 * 60;
-const BACKUP_LATE = 3 * 24 * HOUR;
+/** There is one a day, if GitHub begins its workflows on time. */
+export const BACKUP_LATE = 36 * HOUR;
 
 /** How many within an hour are unusual. One address alone can't reach most
  * of them because of the limits for each address. */

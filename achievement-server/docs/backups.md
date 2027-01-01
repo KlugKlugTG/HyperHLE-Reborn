@@ -14,7 +14,7 @@ the account there is lost, the backup is still there.
   the private repository asks for them, once a day.
 - "Administration" shows the last ones and has a button for one right now. The
   administrators get a notification if one fails five times in a row, or if
-  there was none for three days.
+  there was none for 36 hours.
 
 Try once a year whether you can open a backup, with step 1 and 2 below.
 

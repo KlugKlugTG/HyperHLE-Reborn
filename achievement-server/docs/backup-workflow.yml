@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: backup
+  group: achievement-watch # Never both at the same time.
 
 jobs:
   backup:

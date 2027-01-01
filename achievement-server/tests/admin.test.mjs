@@ -412,7 +412,7 @@ test("a watcher outside sees whether the server is well", async () => {
     assert.deepEqual(await health(503), { ...well, ok: false, background: false });
     await server.cron(1);
     const insert = "INSERT INTO backups (started_at, finished_at, error) VALUES (?1, ?1, '')";
-    await server.sql(insert, now() - 4 * DAY);
+    await server.sql(insert, now() - 1.6 * DAY);
     assert.deepEqual(await health(503), { ...well, ok: false, backup: "late" });
     await server.sql(insert, now());
     assert.deepEqual(await health(200), { ...well, backup: "ok" });

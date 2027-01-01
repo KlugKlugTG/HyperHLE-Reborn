@@ -117,8 +117,11 @@ async function clean(env: Env): Promise<void> {
         ),
     );
     const late = await db.value("SELECT max(finished_at) FROM backups WHERE error = ''");
-    if (late && time - late > 3 * day && time - late < 3 * day + 7200) {
-        await tellAdministrators(db, "backup_late", { last: late });
+    // Once a day, and not only once: it may have been overlooked.
+    const over = time - late - guard.BACKUP_LATE;
+    if (late && over > 0 && over % day < 3600) {
+        const error = "There was none for more than 36 hours";
+        await tellAdministrators(db, "backup_late", { last: late, error });
     }
 }
 

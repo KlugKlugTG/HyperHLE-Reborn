@@ -315,3 +315,22 @@ test("what isn't needed goes away", async () => {
     assert.deepEqual(await server.sql("SELECT * FROM rate_limits WHERE key = 'x'"), []);
     assert.equal((await server.sql("SELECT count(*) AS n FROM images"))[0].n, 5);
 });
+
+test("a missing backup is noticed", async () => {
+    const warnings = async () =>
+        (await server.sql("SELECT count(*) AS n FROM notifications WHERE kind = 'backup_late'"))[0].n;
+    const last = (hours) =>
+        server.sql("UPDATE backups SET finished_at = ? - ? * 3600 WHERE error = ''", now(), hours);
+    await last(35);
+    await server.cron(0);
+    assert.equal(await warnings(), 0);
+    for (const hours of [36.5, 48, 60.5]) {
+        await last(hours);
+        await server.cron(0);
+    }
+    const [{ n }] = await server.sql(
+        "SELECT count(*) AS n FROM users WHERE role IN ('administrator', 'owner')",
+    );
+    assert.ok(n > 0);
+    assert.equal(await warnings(), 2 * n);
+});
