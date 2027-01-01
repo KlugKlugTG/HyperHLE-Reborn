@@ -32,6 +32,7 @@ arabic! {
     NativeGles = "استخدام GLES الأصلي",
     NoGles3 = "تعطيل GLES 3",
     LegacyGlesBuffers = "ذاكرة GLES المؤقتة القديمة",
+    StretchFix = "إصلاح التمدد",
     ForceComposition = "قد يصلح مشكلات الرسوميات",
     PerformanceDisplay = "عرض الأداء",
     DisplayMode = "وضع العرض",

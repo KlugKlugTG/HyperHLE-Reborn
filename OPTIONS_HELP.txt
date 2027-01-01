@@ -38,16 +38,23 @@ View options:
         and it will automatically rotate the window, but some apps neglect to
         do this. These options may be useful in that case.
 
-    --landscape-uiscreen-bounds
+    --landscape-uiscreen-bounds / --no-landscape-uiscreen-bounds
         Report landscape UIScreen bounds for apps whose renderer allocates
         buffers before its view is attached to a window. This is a legacy
         per-app compatibility override, not a way to rotate the device.
         Leave it off unless needed to fix a clipped or stretched game.
+        Also part of the "Stretch fix" switch in Settings > Graphics, which
+        sets it together with --present-rotate=0.
 
     --present-rotate=0|90|180|270
+    --no-present-rotate
         Override the EAGL presenter's automatic rotation with an explicit
         angle in degrees. Use --present-rotate=0 when an app already draws
         its framebuffer in the correct orientation. Normally automatic.
+        --no-present-rotate drops an angle that an earlier option set and
+        returns to the automatic behaviour. The "Stretch fix" switch in
+        Settings > Graphics passes --landscape-uiscreen-bounds together with
+        --present-rotate=0, and its "off" state passes both no- forms.
 
     --scale-hack=...
         Set a scaling factor for the window. HyperHLE will attempt to run the

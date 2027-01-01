@@ -633,6 +633,8 @@ struct AppPickerDelegateHostObject {
     /// `Some(..)` only when the user just flipped the "Legacy GLES buffers"
     /// switch.
     legacy_gles_buffers: Option<bool>,
+    /// `Some(..)` only when the user just flipped the "Stretch fix" switch.
+    stretch_fix: Option<bool>,
     fps_limit_default: bool,
     fps_limit15: bool,
     fps_limit30: bool,
@@ -895,6 +897,14 @@ struct PickerSettings {
     /// buffer mapping cannot fail. `None` keeps the default storage policy,
     /// `Some(..)` is an explicit choice from Settings > Graphics.
     legacy_gles_buffers: Option<bool>,
+    /// "Stretch fix" (Settings > Graphics): launch the app with
+    /// `--landscape-uiscreen-bounds --present-rotate=0`. That makes an app
+    /// which allocates its renderbuffer before it is attached to a window see
+    /// landscape UIScreen bounds, and stops the presenter from rotating (and
+    /// so stretching) the frame a second time. `None` leaves the choice to
+    /// the command line and the app-specific profiles; `Some(..)` is an
+    /// explicit choice from Settings > Graphics.
+    stretch_fix: Option<bool>,
     /// `None` leaves the FPS limit to the command line and the app-specific
     /// options files. `Some(..)` is an explicit choice from the Display
     /// section, which is re-emitted on every later launch.
@@ -1041,6 +1051,14 @@ impl PickerSettings {
         if let Some(enabled) = self.legacy_gles_buffers {
             option_args.push(quick_options_legacy_gles_buffers_argument(enabled).to_string());
         }
+        // "Stretch fix": the two options always travel together, so an app
+        // that draws in interface orientation gets landscape UIScreen bounds
+        // and is not rotated a second time. An untouched switch emits
+        // nothing, so app-specific profiles and the command line keep their
+        // say, exactly like the other tri-state switches above.
+        if let Some(enabled) = self.stretch_fix {
+            option_args.extend(quick_options_stretch_fix_arguments(enabled));
+        }
         // Always emit the global driver preference. The selected app's options
         // can specify a different driver when required.
         option_args.push(quick_options_gles_native_argument(self.gles_native).to_string());
@@ -1102,6 +1120,9 @@ impl PickerSettings {
             fix_text: options.fix_text.then_some(true),
             no_gles3: options.no_gles3.then_some(true),
             legacy_gles_buffers: options.legacy_gles_buffers.then_some(true),
+            // The fix is the pair of options; a command line that already
+            // asked for both shows the switch as on.
+            stretch_fix: stretch_fix_requested(options),
             // Both start as "untouched": the command line already sticks
             // around and the options files still get their say. Only the saved
             // settings file below can make these explicit.
@@ -1170,6 +1191,7 @@ impl PickerSettings {
                 "legacy_gles_buffers" => {
                     set_bool_override(value, &mut settings.legacy_gles_buffers)
                 }
+                "stretch_fix" => set_bool_override(value, &mut settings.stretch_fix),
                 "guest_date" => settings.guest_date = GuestDate::parse(value),
                 "fps_limit" => {
                     settings.fps_limit = FpsLimit::from_short_name(value);
@@ -1232,6 +1254,7 @@ impl PickerSettings {
              fix_text={}\n\
              no_gles3={}\n\
              legacy_gles_buffers={}\n\
+             stretch_fix={}\n\
              guest_date={}\n\
              fps_limit={}\n\
              memory_limit_mb={}\n\
@@ -1263,6 +1286,7 @@ impl PickerSettings {
             optional_bool(self.fix_text),
             optional_bool(self.no_gles3),
             optional_bool(self.legacy_gles_buffers),
+            optional_bool(self.stretch_fix),
             self.guest_date.map_or_else(|| "default".to_string(), |date| date.to_string()),
             self.fps_limit.map_or("default", |limit| limit.short_name()),
             self.memory_limit_mb
@@ -1538,6 +1562,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())legacyGlesBuffers:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).legacy_gles_buffers = Some(switch_state);
+}
+- (())stretchFix:(id)switch {
+    let switch_state: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).stretch_fix = Some(switch_state);
 }
 - (())overlayModeFull {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).overlay_mode = Some(PerformanceOverlayMode::Full);
@@ -2036,6 +2064,7 @@ fn app_picker_inner(
     let mut quick_options_gles_native = picker_settings.gles_native;
     let mut quick_options_no_gles3 = picker_settings.no_gles3;
     let mut quick_options_legacy_gles_buffers = picker_settings.legacy_gles_buffers;
+    let mut quick_options_stretch_fix = picker_settings.stretch_fix;
     let mut device_state = DropdownState {
         selected: picker_settings.device_model_tag,
         ..Default::default()
@@ -2967,6 +2996,8 @@ fn app_picker_inner(
             std::mem::take(&mut host_obj.legacy_gles_buffers)
         {
             quick_options_legacy_gles_buffers = Some(legacy_gles_buffers);
+        } else if let Some(stretch_fix) = std::mem::take(&mut host_obj.stretch_fix) {
+            quick_options_stretch_fix = Some(stretch_fix);
         } else if let Some(fullscreen) = std::mem::take(&mut host_obj.fullscreen) {
             quick_options_fullscreen = fullscreen;
         }
@@ -3032,6 +3063,7 @@ fn app_picker_inner(
         picker_settings.fix_text = quick_options_fix_text;
         picker_settings.no_gles3 = quick_options_no_gles3;
         picker_settings.legacy_gles_buffers = quick_options_legacy_gles_buffers;
+        picker_settings.stretch_fix = quick_options_stretch_fix;
         picker_settings.fps_limit = quick_options_fps_limit;
         picker_settings.memory_limit_mb = quick_options_memory_limit_mb;
         picker_settings.cheat_engine = quick_options_cheat_engine;
@@ -6170,6 +6202,17 @@ fn setup_settings(
                 picker_settings.legacy_gles_buffers.unwrap_or(false),
                 true,
             ),
+            // "Stretch fix": apps that build their renderbuffer from
+            // UIScreen.bounds before the view is in a window get landscape
+            // bounds, and the presenter stops turning the frame a second
+            // time. Both options are the same pair the default options file
+            // uses for those apps (e.g. Asphalt Xtreme).
+            SettingsRow::Toggle(
+                Text::StretchFix,
+                "stretchFix:",
+                picker_settings.stretch_fix.unwrap_or(false),
+                true,
+            ),
             SettingsRow::Toggle(
                 Text::ForceComposition,
                 "forceComposition:",
@@ -7492,6 +7535,34 @@ fn quick_options_legacy_gles_buffers_argument(enabled: bool) -> &'static str {
     }
 }
 
+/// Whether the options already ask for the "Stretch fix" pair, so the
+/// Settings switch starts out on instead of "untouched".
+fn stretch_fix_requested(options: &Options) -> Option<bool> {
+    (options.landscape_uiscreen_bounds && options.present_rotate == Some(0)).then_some(true)
+}
+
+/// Launch arguments for the "Stretch fix" switch. The fix is the pair
+/// `--landscape-uiscreen-bounds --present-rotate=0`: an app that asks
+/// `UIScreen` for its size while its view is still detached gets landscape
+/// bounds, and its frame is presented without the automatic rotation that
+/// stretched the portrait buffer into a landscape window. The "off" pair
+/// names both options explicitly, like the other tri-state switches, so a
+/// global default (or a `TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS` from the
+/// environment) is cleared when the user turned the switch off.
+fn quick_options_stretch_fix_arguments(enabled: bool) -> Vec<String> {
+    if enabled {
+        vec![
+            "--landscape-uiscreen-bounds".to_string(),
+            "--present-rotate=0".to_string(),
+        ]
+    } else {
+        vec![
+            "--no-landscape-uiscreen-bounds".to_string(),
+            "--no-present-rotate".to_string(),
+        ]
+    }
+}
+
 fn quick_options_fix_movie_player_argument(enabled: bool) -> &'static str {
     if enabled {
         "--fix-movie-player"
@@ -7699,6 +7770,53 @@ mod quick_options_legacy_gles_buffers_tests {
         assert_eq!(setting, Some(true));
         set_bool_override("false", &mut setting);
         assert_eq!(setting, Some(false));
+    }
+}
+
+#[cfg(test)]
+mod quick_options_stretch_fix_tests {
+    use super::*;
+
+    #[test]
+    fn switch_emits_the_landscape_bounds_and_zero_rotation_pair() {
+        assert_eq!(
+            quick_options_stretch_fix_arguments(true),
+            vec!["--landscape-uiscreen-bounds", "--present-rotate=0"]
+        );
+        // Turning it off names both options explicitly, so a global default
+        // (an earlier launch's argument, or the environment variable the
+        // Options default reads) is cleared instead of staying in effect.
+        assert_eq!(
+            quick_options_stretch_fix_arguments(false),
+            vec!["--no-landscape-uiscreen-bounds", "--no-present-rotate"]
+        );
+    }
+
+    #[test]
+    fn the_arguments_parse_back_into_the_same_options() {
+        // Start from the "off" state explicitly so the test does not depend
+        // on TOUCHHLE_LANDSCAPE_UISCREEN_BOUNDS or any default.
+        let mut options = Options::default();
+        for arg in quick_options_stretch_fix_arguments(false) {
+            assert!(options.parse_argument(&arg).unwrap(), "{arg}");
+        }
+        assert!(!options.landscape_uiscreen_bounds);
+        assert_eq!(options.present_rotate, None);
+
+        for arg in quick_options_stretch_fix_arguments(true) {
+            assert!(options.parse_argument(&arg).unwrap(), "{arg}");
+        }
+        assert!(options.landscape_uiscreen_bounds);
+        assert_eq!(options.present_rotate, Some(0));
+
+        // An earlier option may have picked another angle; the "off"
+        // arguments have to clear it rather than leave it in place.
+        assert!(options.parse_argument("--present-rotate=180").unwrap());
+        for arg in quick_options_stretch_fix_arguments(false) {
+            assert!(options.parse_argument(&arg).unwrap(), "{arg}");
+        }
+        assert!(!options.landscape_uiscreen_bounds);
+        assert_eq!(options.present_rotate, None);
     }
 }
 
