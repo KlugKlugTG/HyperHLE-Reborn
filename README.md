@@ -44,7 +44,7 @@ The titles below have been tested with HyperHLE-Reborn and are known to run. Com
 - Minecraft 0.16.2+ (Playable-Ingame)
 - Oceanhorn (Playable)
 - Asphalt 7 (Playable)
-- Asphalt 8 1.0.0-1.7.2 (Playable)
+- Asphalt 8 1.0.0-2.0.0 (Playable)
 - Asphalt 9 (Starts, needs internet)
 - GTA 3 (Ingame)
 - GTA VC (Ingame, not tested)
