@@ -430,3 +430,29 @@ test("close to the limits of the free plan", async () => {
     const kinds = (await owner.get("/notifications")).notifications.map((row) => row.kind);
     assert.equal(kinds.filter((kind) => kind === "usage").length, 1);
 });
+
+test("the server saves before it reaches a limit", async () => {
+    const fresh = await start();
+    try {
+        const alice = await fresh.person();
+        const day = new Date().toISOString().slice(0, 10);
+        const use = async (rows) => {
+            await fresh.sql(
+                "INSERT INTO usage (day, rows_read) VALUES (?1, ?2) ON CONFLICT DO UPDATE SET rows_read = ?2",
+                day,
+                rows,
+            );
+        };
+        await use(4_800_000);
+        const busy = await alice.get("/rankings/points", { status: 503 });
+        assert.equal(busy.error, "economy");
+        await alice.get("/posts", { status: 503 });
+        // What nobody should lose goes on.
+        await alice.sync([event("progress")]);
+        assert.equal((await alice.post("/presence", {})).poll, 600);
+        await alice.get("/account");
+        await fresh.person();
+    } finally {
+        await fresh.stop();
+    }
+});

@@ -62,19 +62,25 @@ export class Database {
     }
 }
 
-const remembered = new Map<string, { until: number; answer: unknown }>();
-/** For answers that are the same for everybody and may be a little old. Each
- * process remembers its own. */
+/** For answers that are the same for everybody and may be a little old. They
+ * are in the database, because processes only live for a few requests here,
+ * and an address at workers.dev has no cache. */
 export async function remember<T>(
+    db: Database,
     key: string,
     seconds: number,
     compute: () => Promise<T>,
 ): Promise<T> {
-    const old = remembered.get(key);
-    if (old && old.until > now()) return old.answer as T;
+    const old = await db.value("SELECT answer FROM cache WHERE key = ? AND until > ?", key, now());
+    if (old !== null) return JSON.parse(old);
     const answer = await compute();
-    if (remembered.size > 200) remembered.clear();
-    remembered.set(key, { until: now() + seconds, answer });
+    await db.run(
+        `INSERT INTO cache VALUES (?1, ?2, ?3)
+         ON CONFLICT DO UPDATE SET until = excluded.until, answer = excluded.answer`,
+        key,
+        now() + seconds,
+        JSON.stringify(answer),
+    );
     return answer;
 }
 

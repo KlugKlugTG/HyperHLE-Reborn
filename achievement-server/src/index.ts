@@ -18,7 +18,7 @@ import { Refused, notFound, route, routes } from "./http";
 import { removeImages } from "./images";
 import * as metadata from "./metadata";
 import * as names from "./names";
-import { record, tellAdministrators, warn } from "./usage";
+import { record, refuseUnimportant, tellAdministrators, warn } from "./usage";
 
 /** What anybody may know before signing in. */
 route("GET", "/v1/server", async (c) => ({
@@ -44,6 +44,7 @@ async function answer(c: Context): Promise<Response> {
         throw notFound("page");
     }
     if (parts.some((part) => part.includes("\0"))) throw notFound("page");
+    await refuseUnimportant(c);
     const result = await entry.handler(c, ...parts);
     if (result instanceof Response) return result;
     if (result === undefined) return new Response(null, { status: 204, headers: c.answerHeaders });
@@ -95,6 +96,7 @@ async function clean(env: Env): Promise<void> {
     const day = 24 * 3600;
     await db.batch([
         db.query("DELETE FROM rate_limits WHERE expires < ?", time),
+        db.query("DELETE FROM cache WHERE until < ?", time),
         db.query("DELETE FROM github_codes WHERE expires < ?", time),
         db.query("DELETE FROM recovery_codes WHERE expires < ?", time),
         db.query("DELETE FROM sessions WHERE refresh_expires < ?", time),

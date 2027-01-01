@@ -258,7 +258,7 @@ route("GET", "/v1/games", async (c) => {
     await c.me();
     const wanted = pattern(c.parameter("q"));
     const page = c.whole("page", 0);
-    return remember(`games ${page} ${wanted}`, 60, () =>
+    const find = () =>
         c.db.all(
             `SELECT g.*, (SELECT count(*) FROM definitions WHERE game = g.id) AS achievements,
                     (SELECT count(*) FROM leaderboards WHERE game = g.id) AS leaderboards
@@ -268,8 +268,9 @@ route("GET", "/v1/games", async (c) => {
              ORDER BY g.players DESC, g.name`,
             wanted,
             page * SIZE,
-        ),
-    );
+        );
+    // Searches are too different from each other.
+    return wanted === "%%" ? remember(c.db, `games ${page}`, 300, find) : find();
 });
 route("GET", "/v1/games/:", async (c, game) => {
     const me = await c.me();
@@ -368,32 +369,33 @@ route("GET", "/v1/rankings/:", async (c, kind) => {
     }
     let source: string;
     if (period(c) === "all" && all) {
-        source = `SELECT u.id AS user_id, ${all} AS value FROM users u
-                  WHERE ${all} > 0 AND ?2 = 0 AND ${who}`;
+        source = `SELECT u.id AS user_id, ${all} AS value FROM users u WHERE ${all} > 0 AND ? = 0`;
     } else if (kind === "playtime") {
-        source = `SELECT u.id AS user_id, sum(s.seconds) AS value
-                  FROM plays s JOIN users u ON u.id = s.user_id
-                  WHERE s.at >= ?2 AND ${who} GROUP BY u.id`;
+        source = `SELECT user_id, sum(seconds) AS value FROM plays WHERE at >= ? GROUP BY user_id`;
     } else if (sum) {
         // What was imported wasn't done in this week or month.
-        source = `SELECT u.id AS user_id, ${sum} AS value FROM ${JOINED}
-                  JOIN users u ON u.id = p.user_id
-                  WHERE ${COUNTS} AND (?2 = 0 OR p.status <> 'imported')
-                      AND p.unlocked_at >= ?2 AND ${who}
-                  GROUP BY u.id HAVING ${sum} > 0`;
+        source = `SELECT p.user_id, ${sum} AS value FROM ${JOINED}
+                  WHERE ${COUNTS} AND (?1 = 0 OR p.status <> 'imported')
+                      AND p.unlocked_at >= ?1 GROUP BY p.user_id HAVING ${sum} > 0`;
     } else {
         throw badRequest("There is only one ranking of completed games");
     }
-    // All in one: adding up everything twice would be a waste.
+    // Adding up is the same for everybody. Who sees whom isn't.
+    const begin = since(period(c));
+    const sums = await remember(c.db, `ranking ${kind} ${period(c)}`, 300, () =>
+        c.db.all(source, begin),
+    );
     const page = c.whole("page", 0) * SIZE;
     const rows = await c.db.all(
-        `WITH sums AS (${source}),
+        `WITH sums AS (
+                 SELECT u.id AS user_id, s.value ->> 'value' AS value
+                 FROM json_each(?2) s JOIN users u ON u.id = s.value ->> 'user_id' WHERE ${who}),
              places AS (SELECT *, rank() OVER (ORDER BY value DESC) AS rank,
                             row_number() OVER (ORDER BY value DESC, user_id) AS place FROM sums)
          SELECT * FROM places WHERE user_id = ?1 OR (place > ?3 AND place <= ?3 + ${SIZE})
          ORDER BY place`,
         me.id,
-        since(period(c)),
+        sums,
         page,
     );
     const mine = rows.find((row) => row.user_id === me.id);
@@ -411,7 +413,7 @@ route("GET", "/v1/rankings/:", async (c, kind) => {
 /** Only sums: nothing here is about one player. */
 route("GET", "/v1/statistics", async (c) => {
     await c.me();
-    return remember("statistics", 300, () => statistics(c));
+    return remember(c.db, "statistics", 600, () => statistics(c));
 });
 
 async function statistics(c: Context): Promise<Row> {
@@ -423,7 +425,7 @@ async function statistics(c: Context): Promise<Row> {
     const results = await c.db.batch([
         c.db.query(
             `SELECT (SELECT count(*) FROM users) AS players,
-                 (SELECT count(*) FROM users WHERE last_seen > ?1) AS online,
+                 (SELECT count(DISTINCT user_id) FROM sessions WHERE seen_at > ?1) AS online,
                  ${active("?2")} AS active_day, ${active("?3")} AS active_week,
                  ${active("?4")} AS active_month,
                  (SELECT count(*) FROM games WHERE NOT hidden) AS games,

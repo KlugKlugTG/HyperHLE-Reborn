@@ -42,9 +42,6 @@ export interface Player {
     mfa: boolean;
 }
 
-/** Requests that aren't written down yet: see "limit". */
-const pending = new Map<string, number>();
-
 export class Context {
     readonly db: Database;
     readonly url: URL;
@@ -119,8 +116,8 @@ export class Context {
     }
 
     /** Allows something only so often. */
-    /** With "step", only each time after so many it is written down. That is
-     * for frequent and harmless requests, and less exact. */
+    /** With "step", only one of so many is written down, and counts for all of
+     * them. That is for frequent and harmless requests, and less exact. */
     async limit(
         name: string,
         who: string,
@@ -129,21 +126,14 @@ export class Context {
         step = 1,
     ): Promise<void> {
         const time = now();
-        const key = `${name}:${who}`;
-        const waiting = (pending.get(key) ?? 0) + 1;
-        if (waiting < step) {
-            if (pending.size > 10_000) pending.clear();
-            pending.set(key, waiting);
-            return;
-        }
-        pending.delete(key);
+        if (step > 1 && Math.random() * step >= 1) return;
         const used = await this.db.value(
             `INSERT INTO rate_limits VALUES (?1, ?4, ?2)
              ON CONFLICT (key) DO UPDATE SET
                  count = CASE WHEN expires <= ?3 THEN ?4 ELSE count + ?4 END,
                  expires = CASE WHEN expires <= ?3 THEN excluded.expires ELSE expires END
              RETURNING count`,
-            key,
+            `${name}:${who}`,
             time + seconds,
             time,
             step,

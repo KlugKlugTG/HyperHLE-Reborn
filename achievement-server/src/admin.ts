@@ -654,7 +654,7 @@ route("GET", "/v1/admin/overview", async (c) => {
             `SELECT
                  (SELECT count(*) FROM users) AS players,
                  (SELECT count(*) FROM users WHERE created_at > ?1) AS new_players,
-                 (SELECT count(*) FROM users WHERE last_seen > ?2) AS online,
+                 (SELECT count(DISTINCT user_id) FROM sessions WHERE seen_at > ?2) AS online,
                  (SELECT count(*) FROM errors WHERE at > ?1) AS errors,
                  (SELECT count(*) FROM images) AS images,
                  (SELECT coalesce(sum(bytes), 0) FROM images) AS image_bytes`,

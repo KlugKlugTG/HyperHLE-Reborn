@@ -20,7 +20,7 @@ import {
 } from "./http";
 import { unread } from "./social";
 import { recount, updatePlayTime, updateTotals } from "./totals";
-import { economy } from "./usage";
+import { stage } from "./usage";
 import { BURST, PACE_TIME, type Event, oddScore, refusal, status } from "./validation";
 
 const PAGE = 200;
@@ -313,6 +313,9 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
     else if (games("session").length) await updatePlayTime(c.db, me.id);
 }
 
+/** After how many seconds clients ask again, for each stage of saving. */
+const POLL = [60, 120, 300, 600];
+
 /** Tells that the player is there, and what is new for them. Clients ask this
  * now and then: "poll" says after how many seconds. */
 route("POST", "/v1/presence", async (c) => {
@@ -329,7 +332,7 @@ route("POST", "/v1/presence", async (c) => {
     const game = body.game ?? null;
     const same = session.game === game && time - session.seen_at < 900;
     // Every two minutes is enough to be "online".
-    if (!same || time - session.seen_at >= 120) {
+    if (!same || time - session.seen_at >= 110) {
         await c.db.batch([
             c.db.query(
                 "INSERT INTO games (id, name) SELECT ?1, ?1 WHERE ?1 IS NOT NULL ON CONFLICT DO NOTHING",
@@ -342,7 +345,10 @@ route("POST", "/v1/presence", async (c) => {
                 same ? session.game_since : time,
                 me.session,
             ),
-            c.db.query("UPDATE users SET last_seen = ? WHERE id = ?", time, me.id),
+            // Who is online is in the sessions: this is for later.
+            ...(time - me.row.last_seen >= 600
+                ? [c.db.query("UPDATE users SET last_seen = ? WHERE id = ?", time, me.id)]
+                : []),
         ]);
     }
     const latest =
@@ -361,6 +367,6 @@ route("POST", "/v1/presence", async (c) => {
         notification: news.at(-1)?.id ?? latest,
         notifications: news.map((row) => parsed(row, "data")),
         unread: await unread(c, me.id),
-        poll: (await economy(c)) ? 180 : 20,
+        poll: POLL[await stage(c.db)],
     };
 });

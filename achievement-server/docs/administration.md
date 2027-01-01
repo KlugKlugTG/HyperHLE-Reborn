@@ -61,6 +61,10 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
   a notification. It never locks out anybody itself.
 - Links in posts and comments of accounts from the last 7 days are reported to
   the moderators by themselves, because of scams. They stay visible.
+- The free plan has daily limits. From 60% on, HyperHLE asks the server less
+  often; from 85% on, there are no new photos; from 93% on, only playing,
+  unlocking, signing in and the administration work until 0:00 UTC. So the
+  server never has to stop completely. See `src/usage.ts`.
 - A bot at GitHub asks the server every 15 minutes whether it is well
   (`.github/workflows/achievement-watch.yml`). If not, it opens an issue, and
   closes it when the server works again. GitHub sends an e-mail about it to

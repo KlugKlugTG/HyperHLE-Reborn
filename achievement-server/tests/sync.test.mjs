@@ -392,7 +392,7 @@ test("signs of life and news", async () => {
     const alice = await server.person();
     const bob = await server.person();
     const first = await alice.post("/presence", {});
-    assert.deepEqual([first.notification, first.notifications, first.poll], [0, [], 20]);
+    assert.deepEqual([first.notification, first.notifications, first.poll], [0, [], 60]);
     await bob.put(`/following/${alice.id}`);
     const { notification, notifications, unread } = await alice.post("/presence", {
         game: GAME,
