@@ -4,6 +4,24 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/patches.cmake")
 
+# For Apple systems, the cmake crate and our iOS toolchain file choose the
+# architecture with CMAKE_OSX_ARCHITECTURES. dynarmic then builds for several
+# architectures at once and wraps its source files in generated ones
+# (DetectArchitecture.cmake), which can neither be patched nor grouped here.
+# We only ever need one, so choose it with the flag that CMake would use:
+# https://cmake.org/cmake/help/latest/variable/CMAKE_OSX_ARCHITECTURES.html
+list(LENGTH CMAKE_OSX_ARCHITECTURES architecture_count)
+if(architecture_count EQUAL 1)
+    if(APPLE)
+        foreach(language C CXX ASM)
+            string(APPEND CMAKE_${language}_FLAGS
+                   " -arch ${CMAKE_OSX_ARCHITECTURES}")
+        endforeach()
+    endif()
+    # Hides the cache entry for the rest of the project.
+    set(CMAKE_OSX_ARCHITECTURES "")
+endif()
+
 # build.rs injects this file into dynarmic's project() call:
 # https://cmake.org/cmake/help/latest/variable/CMAKE_PROJECT_PROJECT-NAME_INCLUDE.html
 #

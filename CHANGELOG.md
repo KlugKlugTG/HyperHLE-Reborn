@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- HyperHLE can be built for macOS and iOS again. The patches for the CPU emulation didn't expect how dynarmic is set up for Apple systems.
 - An image from `+[UIImage imageNamed:]` that an app released too often is loaded again the next time. Fly Kiwi Fly! showed white squares instead of its pictures. (#707)
 - Classic tables, bars and buttons look like they do on a device with iOS 6 or earlier: striped backgrounds, blue "Done" buttons, chevrons, checkmarks and detail buttons of table cells, system info and add buttons, rows that follow the width of the table, pictures in their own size. The status bar is at the top of a landscape interface in an upright window. The menu of Bike or Die uses all of it.
 - Views flip and cross-fade when an app asks for a transition. New content appeared at once. Page curls still do.
