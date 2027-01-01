@@ -615,6 +615,7 @@ struct AppPickerDelegateHostObject {
     overlay_mode: Option<PerformanceOverlayMode>,
     overlay_corner: Option<PerformanceOverlayCorner>,
     cheat_engine: Option<bool>,
+    granny_invincible: Option<bool>,
     quick_menu: Option<bool>,
     /// "Bind buttons" (Settings > Display): the BlueStacks-style overlay.
     bind_buttons: Option<bool>,
@@ -916,6 +917,7 @@ struct PickerSettings {
     /// `Some(..)` is an explicit "RAM Limiter" choice, in MiB.
     memory_limit_mb: Option<u32>,
     cheat_engine: bool,
+    granny_invincible: Option<bool>,
     /// Show the in-game quick menu (the pause button in the top-left corner).
     quick_menu: bool,
     /// Show the "Bind buttons" overlay (the gamepad-to-touch markers).
@@ -974,6 +976,12 @@ impl PickerSettings {
             option_args.push("--no-network-access".to_string());
         }
         option_args.push(quick_options_trainer_argument(self.cheat_engine).to_string());
+        if let Some(enabled) = self.granny_invincible {
+            option_args.push(
+                if enabled { "--granny-invincible" } else { "--no-granny-invincible" }
+                    .to_string(),
+            );
+        }
         option_args.push(
             if self.dladdr {
                 "--dladdr"
@@ -1130,6 +1138,7 @@ impl PickerSettings {
             guest_date: None,
             memory_limit_mb: None,
             cheat_engine: quick_options_trainer_enabled(options),
+            granny_invincible: options.granny_invincible.then_some(true),
             quick_menu: options.quick_menu,
             bind_buttons: options.bind_buttons,
             network: options.network_access,
@@ -1203,6 +1212,7 @@ impl PickerSettings {
                     };
                 }
                 "cheat_engine" => set_bool(value, &mut settings.cheat_engine),
+                "granny_invincible" => set_bool_override(value, &mut settings.granny_invincible),
                 "quick_menu" => set_bool(value, &mut settings.quick_menu),
                 "bind_buttons" => set_bool(value, &mut settings.bind_buttons),
                 "network" => set_bool(value, &mut settings.network),
@@ -1259,6 +1269,7 @@ impl PickerSettings {
              fps_limit={}\n\
              memory_limit_mb={}\n\
              cheat_engine={}\n\
+             granny_invincible={}\n\
              quick_menu={}\n\
              bind_buttons={}\n\
              network={}\n\
@@ -1292,6 +1303,7 @@ impl PickerSettings {
             self.memory_limit_mb
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
             self.cheat_engine,
+            optional_bool(self.granny_invincible),
             self.quick_menu,
             self.bind_buttons,
             self.network,
@@ -1650,6 +1662,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())cheatEngine:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).cheat_engine = Some(switch_state);
+}
+- (())grannyInvincible:(id)switch {
+    let switch_state: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).granny_invincible = Some(switch_state);
 }
 - (())quickMenu:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -2938,6 +2954,8 @@ fn app_picker_inner(
             picker_settings.debug_log = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.cheat_engine) {
             quick_options_cheat_engine = enabled;
+        } else if let Some(enabled) = std::mem::take(&mut host_obj.granny_invincible) {
+            picker_settings.granny_invincible = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.show_fps) {
             quick_options_show_fps = enabled;
             picker_settings.show_fps = enabled;
@@ -6279,6 +6297,12 @@ fn setup_settings(
         vec![
             SettingsRow::MemoryLimitDropdown,
             SettingsRow::Toggle(Text::CheatEngine, "cheatEngine:", picker_settings.cheat_engine, true),
+            SettingsRow::Toggle(
+                Text::GrannyInvincible,
+                "grannyInvincible:",
+                picker_settings.granny_invincible.unwrap_or(false),
+                true,
+            ),
             SettingsRow::Toggle(Text::QuickMenu, "quickMenu:", picker_settings.quick_menu, true),
             SettingsRow::Toggle(Text::ImplementDladdr, "dladdr:", picker_settings.dladdr, true),
             SettingsRow::Toggle(

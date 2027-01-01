@@ -622,6 +622,10 @@ Other options:
         Make credit purchases of cars and upgrades free in supported ARMv7
         builds of Asphalt 8 1.0.0, 1.7.2 and 2.0.0. Default is off.
 
+    --granny-invincible / --no-granny-invincible
+        Prevent Granny from capturing the player in Granny 1.0 (ARMv7).
+        Off by default. Also available in Settings > Emulation.
+
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
         runs ("Quick menu" in the graphical settings screen's Emulation

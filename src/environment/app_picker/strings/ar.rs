@@ -63,6 +63,7 @@ arabic! {
     Backspace = "حذف",
     Set = "تعيين",
     CheatEngine = "محرك الغش",
+    GrannyInvincible = "Granny: الحصانة",
     QuickMenu = "القائمة السريعة",
     ImplementDladdr = "تفعيل dladdr",
     DebugLog = "سجل التصحيح",

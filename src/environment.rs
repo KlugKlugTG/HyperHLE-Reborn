@@ -9,6 +9,7 @@
 //! via the re-exports one level up.
 
 mod a8_money;
+mod granny_invincible;
 pub mod app_picker;
 mod mutex;
 mod nullable_box;
@@ -722,6 +723,18 @@ impl Environment {
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
+        if options.granny_invincible
+            && bundle.bundle_identifier() == granny_invincible::BUNDLE_ID
+        {
+            if bundle.short_version() != "1.0" {
+                log!("Ignoring --granny-invincible: this option requires Granny 1.0.");
+            } else {
+                match granny_invincible::install(&executable, &mut mem) {
+                    Ok(()) => log!("Granny: protection from Granny's attacks enabled."),
+                    Err(reason) => log!("Ignoring --granny-invincible: {reason}"),
+                }
+            }
+        }
         let asphalt8_workarounds = bundle
             .bundle_identifier()
             .starts_with("com.gameloft.asphalt8");

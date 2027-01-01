@@ -759,6 +759,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Cheat Engine",
             "Hile motoru",
         ],
+        Text::GrannyInvincible => [
+            "Granny: бессмертие",
+            "Granny: безсмертя",
+            "Granny: nieśmiertelność",
+            "Granny: unverwundbar",
+            "Granny : invincibilité",
+            "Granny: invencibilidad",
+            "Granny: invincibilità",
+            "Granny: invencibilidade",
+            "Granny: onkwetsbaar",
+            "Granny: ölümsüzlük",
+        ],
         Text::QuickMenu => [
             "Быстрое меню",
             "Швидке меню",

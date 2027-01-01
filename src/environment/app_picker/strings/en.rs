@@ -72,6 +72,7 @@ english! {
     Backspace = "Del",
     Set = "Set",
     CheatEngine = "Cheat Engine",
+    GrannyInvincible = "Granny: invincibility",
     QuickMenu = "Quick menu",
     ImplementDladdr = "Implement dladdr",
     DebugLog = "Debug log",
