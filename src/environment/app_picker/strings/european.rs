@@ -387,6 +387,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Oude GLES-buffers",
             "Eski GLES arabellekleri",
         ],
+        Text::StretchFix => [
+            "Исправить растяжение",
+            "Виправити розтягнення",
+            "Napraw rozciągnięcie",
+            "Verzerrung korrigieren",
+            "Corriger l’étirement",
+            "Corregir el estiramiento",
+            "Correggi l’allungamento",
+            "Corrigir o esticamento",
+            "Uitrekken herstellen",
+            "Gerdirmeyi düzelt",
+        ],
         Text::ForceComposition => [
             "Исправление графики",
             "Виправлення графіки",

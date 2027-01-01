@@ -731,10 +731,11 @@ fn run_session<T: Iterator<Item = String>>(
         crate::log::start_log_filter(options.log_filter);
     }
     log!(
-        "Effective compatibility options for {}: dladdr={}, rotation_fix={}, fix_movie_player={}, skip_movie_player={}, fix_text={}, force_composition={}, no_gles3={}, legacy_gles_buffers={}",
+        "Effective compatibility options for {}: dladdr={}, rotation_fix={}, fix_movie_player={}, skip_movie_player={}, fix_text={}, force_composition={}, no_gles3={}, legacy_gles_buffers={}, landscape_uiscreen_bounds={}, present_rotate={:?}",
         app_id, options.dladdr, options.rotation_fix, options.fix_movie_player,
         options.skip_movie_player, options.fix_text, options.force_composition,
-        options.no_gles3, options.legacy_gles_buffers
+        options.no_gles3, options.legacy_gles_buffers,
+        options.landscape_uiscreen_bounds, options.present_rotate
     );
     // Discard any compatibility flags cached by the app picker.
     crate::env_flags::invalidate_caches();

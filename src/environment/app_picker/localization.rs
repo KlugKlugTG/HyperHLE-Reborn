@@ -391,6 +391,21 @@ mod tests {
     }
 
     #[test]
+    fn stretch_fix_is_localized_in_every_language() {
+        // Settings > Graphics shows this switch next to "Legacy GLES
+        // buffers"; every selectable language has to name it in its own
+        // words instead of falling back to English.
+        for preference in LanguagePreference::ALL.into_iter().skip(2) {
+            let language = preference.resolve(Language::English);
+            assert_ne!(
+                language.text(Text::StretchFix),
+                Text::StretchFix.english(),
+                "{language:?}"
+            );
+        }
+    }
+
+    #[test]
     fn arabic_templates_preserve_placeholders() {
         for &key in Text::ALL {
             assert_eq!(

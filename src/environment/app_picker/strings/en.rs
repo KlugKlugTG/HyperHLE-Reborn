@@ -41,6 +41,7 @@ english! {
     NativeGles = "GLES Native",
     NoGles3 = "No GLES 3",
     LegacyGlesBuffers = "Legacy GLES buffers",
+    StretchFix = "Stretch fix",
     ForceComposition = "May fix graphics issues",
     PerformanceDisplay = "Performance display",
     DisplayMode = "Display mode",

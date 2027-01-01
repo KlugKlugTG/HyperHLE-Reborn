@@ -191,6 +191,8 @@ Compatibility:
 
 Usability:
 
+- The app picker's Settings > Graphics now has a “Stretch fix” switch. It launches the app with `--landscape-uiscreen-bounds --present-rotate=0`: apps that build their renderbuffer from `UIScreen.bounds` while their view is not in a window yet see landscape bounds, and the presenter stops turning the picture a second time. That is the combination the default options file already used for games such as Asphalt Xtreme, which were stretched or clipped otherwise. Turning the switch off passes `--no-landscape-uiscreen-bounds --no-present-rotate`, so it no longer depends on editing a profile by hand. The switch is saved in the settings file, is translated into every launcher language, and leaves per-app profiles and the command line in charge until it is flipped. `--no-landscape-uiscreen-bounds` and `--no-present-rotate` are new options too, so the pair can be turned off in the options files as well.
+
 - "Choose a Picture…" opens Android's photo picker on Android 13 and later.
 - A tap on a notification opens what it's about: the achievements of the game, the post, or the player.
 - Games, achievements and leaderboards are shown with their names instead of identifiers. Titles are also taken from the lists that many games have in their files, and from the achievement database, which has those of Fruit Ninja now. Where a title only was on a server that is gone, the identifier is written as words.

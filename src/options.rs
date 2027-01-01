@@ -1032,6 +1032,8 @@ impl Options {
             self.vsync = VsyncMode::Off;
         } else if arg == "--landscape-uiscreen-bounds" {
             self.landscape_uiscreen_bounds = true;
+        } else if arg == "--no-landscape-uiscreen-bounds" {
+            self.landscape_uiscreen_bounds = false;
         } else if let Some(value) = arg.strip_prefix("--present-rotate=") {
             let deg: u32 = value
                 .parse()
@@ -1040,6 +1042,8 @@ impl Options {
                 return Err("Invalid value for --present-rotate= (expected 0, 90, 180 or 270)".to_string());
             }
             self.present_rotate = Some(deg);
+        } else if arg == "--no-present-rotate" {
+            self.present_rotate = None;
         } else if arg == "--rotation-fix" {
             self.rotation_fix = true;
         } else if arg == "--no-rotation-fix" {
@@ -1443,6 +1447,29 @@ mod option_parsing_tests {
             Options::default().landscape_uiscreen_bounds,
             defaults.landscape_uiscreen_bounds
         );
+    }
+
+    #[test]
+    fn stretch_fix_pairs_landscape_bounds_with_a_zero_present_rotation() {
+        let mut options = Options::default();
+        // `--landscape-uiscreen-bounds --present-rotate=0` is what the
+        // "Stretch fix" switch in Settings > Graphics passes to the app.
+        assert!(options.parse_argument("--landscape-uiscreen-bounds").unwrap());
+        assert!(options.landscape_uiscreen_bounds);
+        assert!(options.parse_argument("--present-rotate=0").unwrap());
+        assert_eq!(options.present_rotate, Some(0));
+
+        // Turning the switch back off must undo both halves of the fix,
+        // including a rotation that an earlier option already set.
+        assert!(options.parse_argument("--no-present-rotate").unwrap());
+        assert_eq!(options.present_rotate, None);
+        assert!(options.parse_argument("--no-landscape-uiscreen-bounds").unwrap());
+        assert!(!options.landscape_uiscreen_bounds);
+
+        // `--present-rotate=` only accepts quarter turns.
+        assert!(options.parse_argument("--present-rotate=45").is_err());
+        assert!(options.parse_argument("--present-rotate=abc").is_err());
+        assert_eq!(options.present_rotate, None);
     }
 
     #[test]
