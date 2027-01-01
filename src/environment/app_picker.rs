@@ -595,6 +595,7 @@ struct AppPickerDelegateHostObject {
     archive_store_tap: Option<CGPoint>,
     settings_show: bool,
     settings_hide: bool,
+    settings_page: Option<usize>,
     software_update_show: bool,
     software_update_back: bool,
     software_update_action: bool,
@@ -616,6 +617,7 @@ struct AppPickerDelegateHostObject {
     overlay_corner: Option<PerformanceOverlayCorner>,
     cheat_engine: Option<bool>,
     granny_invincible: Option<bool>,
+    a8_money: Option<bool>,
     quick_menu: Option<bool>,
     /// "Bind buttons" (Settings > Display): the BlueStacks-style overlay.
     bind_buttons: Option<bool>,
@@ -918,6 +920,7 @@ struct PickerSettings {
     memory_limit_mb: Option<u32>,
     cheat_engine: bool,
     granny_invincible: Option<bool>,
+    a8_money: Option<bool>,
     /// Show the in-game quick menu (the pause button in the top-left corner).
     quick_menu: bool,
     /// Show the "Bind buttons" overlay (the gamepad-to-touch markers).
@@ -976,6 +979,10 @@ impl PickerSettings {
             option_args.push("--no-network-access".to_string());
         }
         option_args.push(quick_options_trainer_argument(self.cheat_engine).to_string());
+        if let Some(enabled) = self.a8_money {
+            let flag = if enabled { "--a8-money" } else { "--no-a8-money" };
+            option_args.push(flag.to_string());
+        }
         if let Some(enabled) = self.granny_invincible {
             option_args.push(
                 if enabled { "--granny-invincible" } else { "--no-granny-invincible" }
@@ -1139,6 +1146,7 @@ impl PickerSettings {
             memory_limit_mb: None,
             cheat_engine: quick_options_trainer_enabled(options),
             granny_invincible: options.granny_invincible.then_some(true),
+            a8_money: options.a8_money.then_some(true),
             quick_menu: options.quick_menu,
             bind_buttons: options.bind_buttons,
             network: options.network_access,
@@ -1213,6 +1221,7 @@ impl PickerSettings {
                 }
                 "cheat_engine" => set_bool(value, &mut settings.cheat_engine),
                 "granny_invincible" => set_bool_override(value, &mut settings.granny_invincible),
+                "a8_money" => set_bool_override(value, &mut settings.a8_money),
                 "quick_menu" => set_bool(value, &mut settings.quick_menu),
                 "bind_buttons" => set_bool(value, &mut settings.bind_buttons),
                 "network" => set_bool(value, &mut settings.network),
@@ -1270,6 +1279,7 @@ impl PickerSettings {
              memory_limit_mb={}\n\
              cheat_engine={}\n\
              granny_invincible={}\n\
+             a8_money={}\n\
              quick_menu={}\n\
              bind_buttons={}\n\
              network={}\n\
@@ -1304,6 +1314,7 @@ impl PickerSettings {
                 .map_or_else(|| "default".to_string(), |mb| mb.to_string()),
             self.cheat_engine,
             optional_bool(self.granny_invincible),
+            optional_bool(self.a8_money),
             self.quick_menu,
             self.bind_buttons,
             self.network,
@@ -1464,6 +1475,13 @@ const CLASSES: ClassExports = objc_classes! {
 
 - (())settingsShow {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_show = true;
+}
+- (())settingsOpenPage:(id)sender {
+    let tag: NSInteger = msg![env; sender tag];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_page = Some(tag as usize);
+}
+- (())settingsBack {
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_page = Some(0);
 }
 - (())settingsHide {
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).settings_hide = true;
@@ -1662,6 +1680,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())cheatEngine:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).cheat_engine = Some(switch_state);
+}
+- (())a8Money:(id)switch {
+    let enabled: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).a8_money = Some(enabled);
 }
 - (())grannyInvincible:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -2044,7 +2066,7 @@ fn app_picker_inner(
     let overlay_hidden_by_environment = crate::gles::perf_overlay::hidden_by_environment();
     let initial_quick_options_show_fps =
         picker_settings.show_fps && !overlay_hidden_by_environment;
-    let settings = setup_settings(
+    let mut settings = setup_settings(
         env,
         delegate,
         main_view,
@@ -2586,6 +2608,7 @@ fn app_picker_inner(
                 echo!("Couldn't open IPA picker: {}", e);
             }
         } else if std::mem::take(&mut host_obj.settings_show) {
+            settings.select_page(env, 0);
             if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:false]; }
             show_settings_screen(env, main_run_loop, delegate, &settings);
         } else if std::mem::take(&mut host_obj.settings_hide) {
@@ -2632,6 +2655,10 @@ fn app_picker_inner(
             }
             hide_settings_screen(env, main_run_loop, delegate, &settings);
             if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:true]; }
+        } else if let Some(page) = host_obj.settings_page.take() {
+            if !msg![env; (settings.main_view) isHidden] {
+                settings.select_page(env, page);
+            }
         } else if std::mem::take(&mut host_obj.software_update_show) {
             software_update::run_software_update(
                 env,
@@ -2956,6 +2983,8 @@ fn app_picker_inner(
             quick_options_cheat_engine = enabled;
         } else if let Some(enabled) = std::mem::take(&mut host_obj.granny_invincible) {
             picker_settings.granny_invincible = Some(enabled);
+        } else if let Some(enabled) = std::mem::take(&mut host_obj.a8_money) {
+            picker_settings.a8_money = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.show_fps) {
             quick_options_show_fps = enabled;
             picker_settings.show_fps = enabled;
@@ -5553,7 +5582,7 @@ fn set_offscreen_scroll_items_hidden(
     hide_offscreen: bool,
 ) {
     if !hide_offscreen {
-        for &(view, _, _) in &settings.scroll_items {
+        for &(view, _, _) in &settings.pages[settings.active_page].items {
             () = msg![env; view setHidden:false];
         }
         return;
@@ -5563,7 +5592,7 @@ fn set_offscreen_scroll_items_hidden(
     let offset_y = offset.y;
     let top_limit = settings.scroll_origin_y;
     let bottom_limit = settings.full_height - 20.0;
-    for &(view, top_y, bottom_y) in &settings.scroll_items {
+    for &(view, top_y, bottom_y) in &settings.pages[settings.active_page].items {
         let top_in_settings = settings.scroll_origin_y + top_y - offset_y;
         let bottom_in_settings = settings.scroll_origin_y + bottom_y - offset_y;
         let offscreen = bottom_in_settings <= top_limit || top_in_settings >= bottom_limit;
@@ -5809,8 +5838,8 @@ enum SettingsRow {
     MemoryLimitDropdown,
     /// Label and switch: (label, selector, initial state, enabled).
     Toggle(Text, &'static str, bool, bool),
-    /// Tappable navigation row: (left label, right detail label, action selector).
-    Navigation(Text, Text, &'static str),
+    /// Navigation row with an optional Settings page index as its button tag.
+    Navigation(Text, Text, &'static str, Option<usize>),
 }
 
 const SETTINGS_NAV_BAR_HEIGHT: CGFloat = 44.0;
@@ -5819,8 +5848,6 @@ const SETTINGS_GROUP_INSET: CGFloat = 10.0;
 const SETTINGS_ROW_SIDE_INSET: CGFloat = 10.0;
 const SETTINGS_ROW_HEIGHT: CGFloat = 44.0;
 const SETTINGS_SEGMENT_ROW_HEIGHT: CGFloat = 71.0;
-const SETTINGS_HEADER_HEIGHT: CGFloat = 28.0;
-const SETTINGS_SECTION_GAP: CGFloat = 18.0;
 /// Width of the dropdown lists (list plus scrollbar).
 const SETTINGS_DROPDOWN_MENU_WIDTH: CGFloat = 280.0;
 
@@ -5831,6 +5858,13 @@ fn settings_row_height(row: &SettingsRow) -> CGFloat {
     }
 }
 
+struct SettingsPage {
+    title: id,
+    /// Direct scroll view children, with their top and bottom positions.
+    items: Vec<(id, CGFloat, CGFloat)>,
+    content_height: CGFloat,
+}
+
 /// The views of the Settings screen that the event loop needs to update.
 struct SettingsStuff {
     /// Dims the picker behind the Settings screen while it pops in or out.
@@ -5839,9 +5873,9 @@ struct SettingsStuff {
     main_view: id,
     /// Scrollable list of grouped rows below the navigation bar.
     scroll_view: id,
-    /// `(view, top_y, bottom_y)` for each child added directly to
-    /// `scroll_view`, used to hide off-screen rows while scaled.
-    scroll_items: Vec<(id, CGFloat, CGFloat)>,
+    pages: Vec<SettingsPage>,
+    active_page: usize,
+    back_button: id,
     /// Total height of `main_view`, including the status bar strip.
     full_height: CGFloat,
     /// Vertical origin of `scroll_view` inside `main_view`.
@@ -5860,6 +5894,34 @@ struct SettingsStuff {
     date_dropdown: SettingsDropdown,
     /// The "RAM Limiter" dropdown.
     memory_limit_dropdown: SettingsDropdown,
+}
+
+impl SettingsStuff {
+    fn select_page(&mut self, env: &mut Environment, index: usize) {
+        let Some(page) = self.pages.get(index) else {
+            return;
+        };
+        let old_page = &self.pages[self.active_page];
+        () = msg![env; (old_page.title) setHidden:true];
+        for &(view, _, _) in &old_page.items {
+            () = msg![env; view setHidden:true];
+        }
+
+        let scroll = self.scroll_view;
+        let bounds: CGRect = msg![env; scroll bounds];
+        let size = CGSize {
+            width: bounds.size.width,
+            height: page.content_height,
+        };
+        () = msg![env; scroll setContentSize:size];
+        () = msg![env; scroll setContentOffset:(CGPoint { x: 0.0, y: 0.0 })];
+        for &(view, _, _) in &page.items {
+            () = msg![env; view setHidden:false];
+        }
+        () = msg![env; (page.title) setHidden:false];
+        () = msg![env; (self.back_button) setHidden:(index == 0)];
+        self.active_page = index;
+    }
 }
 
 /// The views of one settings dropdown: a button in a settings row, and a list
@@ -6069,18 +6131,6 @@ fn setup_settings(
     classic::bar(env, nav_bar, rect(0.0, status_offset, width, SETTINGS_NAV_BAR_HEIGHT), classic::Finish::Navigation);
     () = msg![env; settings_view addSubview:nav_bar];
 
-    let title = localized.label(
-        env,
-        rect(60.0, status_offset, width - 120.0, SETTINGS_NAV_BAR_HEIGHT),
-        Text::Settings,
-        20.0,
-        true,
-        white,
-    );
-    () = msg![env; title setTextAlignment:UITextAlignmentCenter];
-    classic::etch(env, title, false);
-    () = msg![env; settings_view addSubview:title];
-
     let done: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; done setFrame:(rect(width - 57.0, status_offset + 7.0, 52.0, 30.0))];
     localized.button(done, Text::Done);
@@ -6098,6 +6148,22 @@ fn setup_settings(
                  forControlEvents:UIControlEventTouchUpInside];
     () = msg![env; settings_view addSubview:done];
 
+    let back: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
+    () = msg![env; back setFrame:(rect(5.0, status_offset + 7.0, 76.0, 30.0))];
+    localized.button(back, Text::DashboardBack);
+    () = msg![env; back layoutSubviews];
+    () = msg![env; back setTitleColor:white forState:UIControlStateNormal];
+    let back_label: id = msg![env; back titleLabel];
+    classic::button(env, back, classic::Finish::Navigation, 5.0);
+    classic::etch(env, back_label, false);
+    () = msg![env; back_label setFont:done_font];
+    let back_selector = env.objc.lookup_selector_or_register("settingsBack", &mut env.mem);
+    () = msg![env; back addTarget:delegate
+                           action:back_selector
+                 forControlEvents:UIControlEventTouchUpInside];
+    () = msg![env; back setHidden:true];
+    () = msg![env; settings_view addSubview:back];
+
     // Scrollable content below the navigation bar.
     let scroll: id = msg_class![env; UIScrollView alloc];
     let scroll: id = msg![env; scroll initWithFrame:(rect(
@@ -6113,7 +6179,7 @@ fn setup_settings(
     () = msg![env; settings_view addSubview:scroll];
     // The navigation bar must stay on top of the scrolled content.
     () = msg![env; settings_view bringSubviewToFront:nav_bar];
-    () = msg![env; settings_view bringSubviewToFront:title];
+    () = msg![env; settings_view bringSubviewToFront:back];
     () = msg![env; settings_view bringSubviewToFront:done];
 
     let mut sections: Vec<(Text, Vec<SettingsRow>)> = Vec::new();
@@ -6173,14 +6239,6 @@ fn setup_settings(
         "rotationFix:",
         picker_settings.rotation_fix.unwrap_or(false),
         true,
-    ));
-    sections.push((
-        Text::Achievements,
-        vec![SettingsRow::Navigation(
-            Text::Achievements,
-            Text::OpenAchievements,
-            "achievementsShow",
-        )],
     ));
     sections.push((Text::Display, display_rows));
     let overlay_mode_options: &'static [(Text, &'static str)] =
@@ -6297,12 +6355,6 @@ fn setup_settings(
         vec![
             SettingsRow::MemoryLimitDropdown,
             SettingsRow::Toggle(Text::CheatEngine, "cheatEngine:", picker_settings.cheat_engine, true),
-            SettingsRow::Toggle(
-                Text::GrannyInvincible,
-                "grannyInvincible:",
-                picker_settings.granny_invincible.unwrap_or(false),
-                true,
-            ),
             SettingsRow::Toggle(Text::QuickMenu, "quickMenu:", picker_settings.quick_menu, true),
             SettingsRow::Toggle(Text::ImplementDladdr, "dladdr:", picker_settings.dladdr, true),
             SettingsRow::Toggle(
@@ -6327,6 +6379,23 @@ fn setup_settings(
             ),
         ],
     ));
+    sections.push((
+        Text::Hacks,
+        vec![
+            SettingsRow::Toggle(
+                Text::Asphalt8MoneyHack,
+                "a8Money:",
+                picker_settings.a8_money.unwrap_or(false),
+                true,
+            ),
+            SettingsRow::Toggle(
+                Text::GrannyInvincible,
+                "grannyInvincible:",
+                picker_settings.granny_invincible.unwrap_or(false),
+                true,
+            ),
+        ],
+    ));
     if cfg!(target_os = "android") {
         sections.push((
             Text::General,
@@ -6335,11 +6404,32 @@ fn setup_settings(
                     Text::SoftwareUpdate,
                     Text::CheckUpdates,
                     "softwareUpdateShow",
+                    None,
                 ),
                 SettingsRow::UiLanguageDropdown,
             ],
         ));
     }
+
+    let mut landing_rows: Vec<_> = sections
+        .iter()
+        .enumerate()
+        .map(|(index, (title, _))| {
+            SettingsRow::Navigation(
+                *title,
+                Text::OpenAchievements,
+                "settingsOpenPage:",
+                Some(index + 1),
+            )
+        })
+        .collect();
+    landing_rows.push(SettingsRow::Navigation(
+        Text::Achievements,
+        Text::OpenAchievements,
+        "achievementsShow",
+        None,
+    ));
+    sections.insert(0, (Text::Settings, landing_rows));
 
     let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
     let side = SETTINGS_ROW_SIDE_INSET;
@@ -6354,27 +6444,27 @@ fn setup_settings(
     let mut memory_limit_dropdown: Option<SettingsDropdown> = None;
     let mut overlay_mode_buttons = Vec::new();
     let mut overlay_corner_buttons = Vec::new();
-    let mut scroll_items: Vec<(id, CGFloat, CGFloat)> = Vec::new();
+    let mut pages = Vec::with_capacity(sections.len());
     // Where the lists of both dropdowns open: just under the navigation bar.
     let menu_origin = CGPoint {
         x: (width - SETTINGS_DROPDOWN_MENU_WIDTH) / 2.0,
         y: SETTINGS_NAV_BAR_HEIGHT + status_offset + 12.0,
     };
 
-    let mut y: CGFloat = SETTINGS_TOP_PADDING;
-    for (header, rows) in sections {
-        let header_label = localized.label(
+    for (index, (header, rows)) in sections.into_iter().enumerate() {
+        let y = SETTINGS_TOP_PADDING;
+        let title = localized.label(
             env,
-            rect(SETTINGS_GROUP_INSET + 10.0, y, inner_width - 10.0, 23.0),
+            rect(85.0, status_offset, width - 170.0, SETTINGS_NAV_BAR_HEIGHT),
             header,
-            17.0,
+            20.0,
             true,
-            gray_text,
+            white,
         );
-        classic::etch(env, header_label, true);
-        () = msg![env; scroll addSubview:header_label];
-        scroll_items.push((header_label, y, y + 23.0));
-        y += SETTINGS_HEADER_HEIGHT;
+        () = msg![env; title setTextAlignment:UITextAlignmentCenter];
+        classic::etch(env, title, false);
+        () = msg![env; title setHidden:(index != 0)];
+        () = msg![env; settings_view addSubview:title];
 
         let group_height: CGFloat = rows.iter().map(settings_row_height).sum();
         let outline_color = classic::rgb(env, classic::RULE);
@@ -6382,7 +6472,7 @@ fn setup_settings(
         let outline_layer: id = msg![env; outline layer];
         () = msg![env; outline_layer setCornerRadius:(11.0 as CGFloat)];
         () = msg![env; scroll addSubview:outline];
-        scroll_items.push((outline, y, y + group_height));
+        () = msg![env; outline setHidden:(index != 0)];
         let group = new_view(
             env,
             rect(SETTINGS_GROUP_INSET, y, inner_width, group_height),
@@ -6391,7 +6481,11 @@ fn setup_settings(
         let group_layer: id = msg![env; group layer];
         () = msg![env; group_layer setCornerRadius:(10.0 as CGFloat)];
         () = msg![env; scroll addSubview:group];
-        scroll_items.push((group, y, y + group_height));
+        () = msg![env; group setHidden:(index != 0)];
+        let mut items = vec![
+            (outline, y - 1.0, y + group_height + 1.0),
+            (group, y, y + group_height),
+        ];
 
         let row_count = rows.len();
         let mut row_y: CGFloat = 0.0;
@@ -6511,7 +6605,7 @@ fn setup_settings(
                     localized.accessibility_label(switch, label_text);
                     () = msg![env; group addSubview:switch];
                 }
-                SettingsRow::Navigation(label_text, detail_text, selector) => {
+                SettingsRow::Navigation(label_text, detail_text, selector, page) => {
                     // Independent label frames leave a gap even for long
                     // translations. A transparent full-row button handles
                     // taps without letting its title overlap the left label.
@@ -6547,6 +6641,9 @@ fn setup_settings(
                     let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
                     () = msg![env; button setFrame:(rect(0.0, row_y, inner_width, SETTINGS_ROW_HEIGHT))];
                     localized.accessibility_label(button, label_text);
+                    if let Some(index) = page {
+                        () = msg![env; button setTag:(index as NSInteger)];
+                    }
                     let action_sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
                     () = msg![env; button addTarget:delegate
                                              action:action_sel
@@ -6566,30 +6663,37 @@ fn setup_settings(
                 () = msg![env; group addSubview:separator];
             }
         }
-        y += group_height + SETTINGS_SECTION_GAP;
+        let mut content_height = y + group_height + 18.0;
+        if index == 0 {
+            let footer = new_label(
+                env,
+                rect(0.0, content_height, width, 18.0),
+                &format!("{} ({})", crate::DISPLAY_NAME, crate::COMMIT_HASH),
+                12.0,
+                false,
+                gray_text,
+            );
+            () = msg![env; footer setTextAlignment:UITextAlignmentCenter];
+            () = msg![env; scroll addSubview:footer];
+            items.push((footer, content_height, content_height + 18.0));
+            content_height += 30.0;
+        }
+        pages.push(SettingsPage {
+            title,
+            items,
+            content_height,
+        });
     }
 
-    // Footer with the build identifier.
-    let footer = new_label(
-        env,
-        rect(0.0, y, width, 18.0),
-        &format!("{} ({})", crate::DISPLAY_NAME, crate::COMMIT_HASH),
-        12.0,
-        false,
-        gray_text,
-    );
-    () = msg![env; footer setTextAlignment:UITextAlignmentCenter];
-    () = msg![env; scroll addSubview:footer];
-    scroll_items.push((footer, y, y + 18.0));
-    y += 30.0;
-
-    () = msg![env; scroll setContentSize:(CGSize { width, height: y + 24.0 })];
+    () = msg![env; scroll setContentSize:(CGSize { width, height: pages[0].content_height })];
 
     SettingsStuff {
         dimmer,
         main_view: settings_view,
         scroll_view: scroll,
-        scroll_items,
+        pages,
+        active_page: 0,
+        back_button: back,
         full_height,
         scroll_origin_y: SETTINGS_NAV_BAR_HEIGHT + status_offset,
         scale_hack_buttons: scale_hack_buttons.try_into().unwrap(),

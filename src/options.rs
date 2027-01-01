@@ -1137,6 +1137,8 @@ impl Options {
             self.achievement_server = Some(value.to_string());
         } else if arg == "--a8-money" {
             self.a8_money = true;
+        } else if arg == "--no-a8-money" {
+            self.a8_money = false;
         } else if arg == "--granny-invincible" {
             self.granny_invincible = true;
         } else if arg == "--no-granny-invincible" {

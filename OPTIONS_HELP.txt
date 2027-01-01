@@ -618,13 +618,14 @@ Other options:
         account, nothing is ever sent anywhere and everything stays on this
         device.
 
-    --a8-money
+    --a8-money / --no-a8-money
         Make credit purchases of cars and upgrades free in supported ARMv7
-        builds of Asphalt 8 1.0.0, 1.7.2 and 2.0.0. Default is off.
+        builds of Asphalt 8 1.0.0, 1.7.2 and 2.0.0. Also in Settings > Hacks.
+        Off by default.
 
     --granny-invincible / --no-granny-invincible
         Prevent Granny from capturing the player in Granny 1.0 (ARMv7).
-        Off by default. Also available in Settings > Emulation.
+        Off by default. Also available in Settings > Hacks.
 
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app

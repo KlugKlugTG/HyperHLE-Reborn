@@ -63,6 +63,8 @@ arabic! {
     Backspace = "حذف",
     Set = "تعيين",
     CheatEngine = "محرك الغش",
+    Hacks = "الغش",
+    Asphalt8MoneyHack = "Asphalt 8: أموال مجانية",
     GrannyInvincible = "Granny: الحصانة",
     QuickMenu = "القائمة السريعة",
     ImplementDladdr = "تفعيل dladdr",

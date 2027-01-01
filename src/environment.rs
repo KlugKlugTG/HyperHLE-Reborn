@@ -738,7 +738,9 @@ impl Environment {
         let asphalt8_workarounds = bundle
             .bundle_identifier()
             .starts_with("com.gameloft.asphalt8");
-        let a8_money = if options.a8_money {
+        let a8_money = if options.a8_money
+            && bundle.bundle_identifier().eq_ignore_ascii_case("com.gameloft.asphalt8")
+        {
             match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
                 Ok(hooks) => {
                     log!("Asphalt 8: free cars and upgrades enabled.");
