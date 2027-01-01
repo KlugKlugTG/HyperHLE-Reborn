@@ -10,6 +10,7 @@
 import type { Env } from "./context";
 import { fromBase64, seal, toBase64, toHex } from "./crypto";
 import { Database, type Row, now } from "./db";
+import { Refused, route } from "./http";
 import { getImage } from "./images";
 import { tellAdministrators } from "./usage";
 
@@ -24,11 +25,19 @@ const PAGE_BYTES = 1_000_000;
 const SKIPPED = `sessions used_refresh_tokens github_codes rate_limits errors usage
     owner_change backups backup_files backup_images d1_migrations`.split(/\s+/);
 
-export const isConfigured = (env: Env) =>
-    !!(env.BACKUP_REPOSITORY && env.BACKUP_KEY && env.BACKUP_TOKEN);
+/** Where the backups are. The default branch has the workflow that asks for
+ * them, which the token of a workflow can't write. */
+const BRANCH = "backup";
+
+export const isConfigured = (env: Env) => !!(env.BACKUP_REPOSITORY && env.BACKUP_KEY);
 
 async function github(env: Env, method: string, path: string, body?: unknown): Promise<Row> {
-    const answer = await fetch(`https://api.github.com/repos/${env.BACKUP_REPOSITORY}${path}`, {
+    const answer = await ask(env, method, path, body);
+    if (!answer.ok) throw new Error(`GitHub: ${answer.status} for ${method} ${path || "/"}`);
+    return answer.json();
+}
+function ask(env: Env, method: string, path: string, body?: unknown): Promise<Response> {
+    return fetch(`https://api.github.com/repos/${env.BACKUP_REPOSITORY}${path}`, {
         method,
         headers: {
             Authorization: `Bearer ${env.BACKUP_TOKEN}`,
@@ -38,8 +47,6 @@ async function github(env: Env, method: string, path: string, body?: unknown): P
         },
         body: body ? JSON.stringify(body) : undefined,
     });
-    if (!answer.ok) throw new Error(`GitHub: ${answer.status} for ${method} ${path || "/"}`);
-    return answer.json();
 }
 
 /** The name that git has for this content. */
@@ -112,20 +119,21 @@ export async function begin(db: Database): Promise<void> {
     );
 }
 
-/** Called every few minutes. Returns whether there was something to do. */
-export async function step(env: Env): Promise<boolean> {
+/** Called every few minutes, if there is a token that always works, and else by
+ * the route below. Returns whether there was something to do. */
+export async function step(env: Env, pause = DAY - 3600, retry = pause): Promise<boolean> {
+    if (!isConfigured(env) || !env.BACKUP_TOKEN) return false;
     const db = new Database(env.DB);
     let backup = await db.one("SELECT * FROM backups WHERE finished_at IS NULL ORDER BY id LIMIT 1");
     if (!backup) {
         const last = await db.one("SELECT * FROM backups ORDER BY id DESC LIMIT 1");
         // The first one begins at once: then mistakes in the configuration
         // are seen early.
-        if (!isConfigured(env) || (last && now() - last.started_at < DAY - 3600)) return false;
+        if (last && now() - last.started_at < (last.error ? retry : pause)) return false;
         await begin(db);
         backup = (await db.one("SELECT * FROM backups WHERE finished_at IS NULL"))!;
     }
     try {
-        if (!isConfigured(env)) throw new Error("The backup isn't configured");
         await advance(env, db, backup);
         if (backup.failures) await db.run("UPDATE backups SET failures = 0 WHERE id = ?", backup.id);
     } catch (error) {
@@ -221,14 +229,16 @@ async function finish(env: Env, db: Database, backup: Row): Promise<void> {
             { ...entry("README.md"), content: README },
         ],
     });
-    const { default_branch } = await github(env, "GET", "");
-    const head = await github(env, "GET", `/git/ref/heads/${default_branch}`);
+    const head = await ask(env, "GET", `/git/ref/heads/${BRANCH}`);
+    if (!head.ok && head.status !== 404) throw new Error(`GitHub: ${head.status} for the branch`);
+    const parent = head.ok ? ((await head.json()) as Row).object.sha : null;
     const commit = await github(env, "POST", "/git/commits", {
         message: `Backup of ${date.slice(0, 10)}`,
         tree: tree.sha,
-        parents: [head.object.sha],
+        parents: parent ? [parent] : [],
     });
-    await github(env, "PATCH", `/git/refs/heads/${default_branch}`, { sha: commit.sha });
+    if (parent) await github(env, "PATCH", `/git/refs/heads/${BRANCH}`, { sha: commit.sha });
+    else await github(env, "POST", "/git/refs", { ref: `refs/heads/${BRANCH}`, sha: commit.sha });
     await db.batch([
         db.query(
             "UPDATE backups SET finished_at = ?, result = ?, error = '' WHERE id = ?",
@@ -241,6 +251,26 @@ async function finish(env: Env, db: Database, backup: Row): Promise<void> {
         db.query("DELETE FROM backup_files WHERE backup < ?", backup.id),
     ]);
 }
+
+/** Makes the next part of a backup. A workflow in the private repository calls
+ * this with the token that GitHub gives it, which ends with its run. So
+ * nobody has to make, keep and renew one. The token is the proof: the backup
+ * only goes to the repository from the configuration, and only with a token
+ * that can write there. See docs/backups.md. */
+route("POST", "/v1/backup", async (c) => {
+    await c.limit("backup", c.address, 400, 3600);
+    const token = /^Bearer ([\w.-]{20,2000})$/.exec(c.request.headers.get("Authorization") ?? "")?.[1];
+    if (!token || !isConfigured(c.env)) throw new Refused(403, "forbidden", "This isn't allowed");
+    const env = { ...c.env, BACKUP_TOKEN: token };
+    const repository = await ask(env, "GET", "");
+    if (!repository.ok || ((await repository.json()) as Row).private !== true) {
+        throw new Refused(403, "forbidden", "This isn't allowed");
+    }
+    // Workflows don't begin on time, and can be started again after a failure.
+    await step(env, DAY - 6 * 3600, 600);
+    const last = await c.db.one("SELECT * FROM backups ORDER BY id DESC LIMIT 1");
+    return { done: !!last?.finished_at, error: last?.error ?? "", commit: last?.result ?? "" };
+});
 
 const README = `# Backups of HyperHLE Achievement
 

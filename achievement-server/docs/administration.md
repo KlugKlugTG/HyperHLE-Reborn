@@ -52,10 +52,9 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
 - Second factors are encrypted in the database.
 - Private things never go into this public repository. There is a check for it
   in `scripts/check-config.mjs`.
-- If a secret became known: `BACKUP_TOKEN` can be
-  replaced at any time (make a new one, `npx wrangler secret put …`, delete the
-  old one). With a new `BACKUP_KEY`, older backups still need the old one. A
-  new `SECRET_KEY` makes all passwords and second factors invalid.
+- If a secret became known: with a new `BACKUP_KEY`, older backups still need
+  the old one. A new `SECRET_KEY` makes all passwords and second factors
+  invalid.
 - Once an hour, the server looks for signs of an attack: many failed sign-ins,
   new accounts, password resets, errors or requests over a limit, and a change
   of who is administrator or moderator (`src/guard.ts`). The administrators get
@@ -64,8 +63,6 @@ Every entry shows how it came here: see [architecture.md](architecture.md#trust)
   (`.github/workflows/achievement-watch.yml`). If not, it opens an issue, and
   closes it when the server works again. GitHub sends an e-mail about it to
   those who watch the repository.
-- GitHub removes a token that wasn't used for a year. The daily backup uses
-  it, so this only happens if backups have stopped for that long.
 
 Report security problems of the software privately to the administrators, not in
 a public issue.
@@ -77,7 +74,7 @@ a public issue.
 | "The server has reached its limit for today" | It continues at 0:00 UTC. "Administration" shows which limit it was. |
 | "Something went wrong here (1a2b3c4d)" | "Administration", "Errors" has the details under this number. |
 | Signing in with GitHub fails | "Enable Device Flow" must be on in the OAuth app at GitHub, and `GITHUB_CLIENT_ID` must be the one of this app. |
-| A backup failed | The reason is in "Administration". `401` or `403`: the token is wrong or has ended. `404`: the name of the repository is wrong, or the token isn't for it. |
+| A backup failed | The reason is in "Administration". The runs of the workflow in the private repository say more. `403` there: `BACKUP_REPOSITORY` has another name. |
 | Everything answers with an error after publishing | `npx wrangler tail` shows what happens. `npx wrangler rollback` returns to the version before. |
 | HyperHLE says that it can't reach the server | Open the address with `/v1/server` at the end in a browser. In HyperHLE, "Achievements", "More", "Account" shows the address that it uses. |
 | A new game from the database is missing | The server looks once an hour. Files with a mistake are in "Errors". |

@@ -1,0 +1,44 @@
+# For the private repository with the backups: .github/workflows/backup.yml
+# Asks the achievement server for the backup of the day. The server writes it
+# into the branch "backup", encrypted, with the token of this run. There is no
+# other token, and this one ends with the run.
+name: Backup
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SERVER: https://hyperhle-achievement.j92580498.workers.dev
+      TOKEN: ${{ github.token }}
+    steps:
+      - name: Ask the server until the backup is complete
+        run: |
+          for part in $(seq 150); do
+            code="$(curl -sS -m 30 -o answer.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $TOKEN" "$SERVER/v1/backup" || true)"
+            echo "Part $part: $code $(head -c 300 answer.json 2> /dev/null)"
+            if [ "$code" = 200 ] && jq -e '.done' answer.json > /dev/null; then
+              if jq -e '.error == ""' answer.json > /dev/null; then exit 0; fi
+              echo "::error::The backup failed: $(jq -r '.error' answer.json)"
+              exit 1
+            fi
+            if [ "$code" = 403 ]; then
+              echo "::error::The server refuses this repository"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "::error::The backup didn't end"
+          exit 1

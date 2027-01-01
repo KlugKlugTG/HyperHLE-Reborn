@@ -10,12 +10,15 @@ import { fileURLToPath } from "node:url";
 import { unstable_splitSqlQuery as split } from "wrangler";
 import { GAME, Person, event, gameFile, now, start, webp } from "./harness.mjs";
 
+const TOKEN = "ghs_the.token_of-a-workflow";
+
 /** GitHub, as far as the server uses it. */
 class GitHub {
     blobs = new Map();
     trees = new Map();
-    commits = new Map([["first", { tree: null, parents: [] }]]);
-    head = "first";
+    commits = new Map();
+    /** The branch of the backups. The first one makes it. */
+    head = null;
     private = true;
     fail = false;
     files = [];
@@ -33,7 +36,9 @@ class GitHub {
             const file = this.files.find((file) => url.pathname.endsWith(`/${file.name}`));
             return new Response(file.text);
         }
-        assert.equal(request.headers.get("authorization"), "Bearer token");
+        if (request.headers.get("authorization") !== `Bearer ${TOKEN}`) {
+            return new Response("Who?", { status: 404 });
+        }
         const body = request.method === "GET" ? null : await request.json();
         const name = path.replace("/repos/someone/backup", "");
         const id = (value) => createHash("sha1").update(JSON.stringify(value)).digest("hex");
@@ -50,13 +55,18 @@ class GitHub {
                 for (const file of body.tree) assert.ok(file.content || this.blobs.has(file.sha));
                 this.trees.set(id(body), body.tree);
                 return Response.json({ sha: id(body) }, { status: 201 });
-            case "GET /git/ref/heads/main":
+            case "GET /git/ref/heads/backup":
+                if (!this.head) return new Response("None", { status: 404 });
                 return Response.json({ object: { sha: this.head } });
             case "POST /git/commits":
-                assert.deepEqual(body.parents, [this.head]);
+                assert.deepEqual(body.parents, this.head ? [this.head] : []);
                 this.commits.set(id(body), body);
                 return Response.json({ sha: id(body) }, { status: 201 });
-            case "PATCH /git/refs/heads/main":
+            case "POST /git/refs":
+                assert.deepEqual([this.head, body.ref], [null, "refs/heads/backup"]);
+                this.head = body.sha;
+                return Response.json({}, { status: 201 });
+            case "PATCH /git/refs/heads/backup":
                 this.head = body.sha;
                 return Response.json({});
         }
@@ -84,7 +94,7 @@ before(async () => {
         vars: {
             SECRET_KEY: secret,
             BACKUP_REPOSITORY: "someone/backup",
-            BACKUP_TOKEN: "token",
+            BACKUP_TOKEN: TOKEN,
             BACKUP_KEY: key,
         },
     });
@@ -236,6 +246,31 @@ test("problems with the backup are reported", async () => {
     github.fail = false;
     const backup = await runBackup();
     assert.deepEqual([backup.error, github.head], ["", backup.result]);
+});
+
+test("a workflow in the private repository asks for the backup", async () => {
+    const before = await server.sql("SELECT max(id) AS id FROM backups");
+    await server.sql("UPDATE backups SET started_at = started_at - 100000");
+    const ask = (token, status = 200) =>
+        server.call("POST", "/backup", undefined, {
+            headers: token ? { authorization: `Bearer ${token}` } : {},
+            status,
+        });
+    // Without a token that GitHub accepts for this repository, nothing begins.
+    await ask(null, 403);
+    await ask("ghs_somebody.else_entirely", 403);
+    github.private = false;
+    await ask(TOKEN, 403);
+    github.private = true;
+    assert.deepEqual(await server.sql("SELECT max(id) AS id FROM backups"), before);
+    const head = github.head;
+    let answer;
+    for (let n = 0; n < 60 && !answer?.done; n++) answer = await ask(TOKEN);
+    assert.deepEqual(answer, { done: true, error: "", commit: github.head });
+    assert.notEqual(github.head, head);
+    assert.deepEqual(github.commits.get(github.head).parents, [head]);
+    // Once a day is enough.
+    assert.equal((await ask(TOKEN)).commit, github.head);
 });
 
 test("the achievement database follows its repository", async () => {

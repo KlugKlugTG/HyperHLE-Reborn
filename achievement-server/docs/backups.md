@@ -10,14 +10,13 @@ the account there is lost, the backup is still there.
 - Each commit is a complete backup, so you can return to any day.
 - Sessions, sign-in attempts and the like aren't in it. After a restore,
   everybody signs in again.
-- It's made in small steps, one every few minutes. What didn't change isn't
-  sent again.
+- It's made in small steps. What didn't change isn't sent again. A workflow in
+  the private repository asks for them, once a day.
 - "Administration" shows the last ones and has a button for one right now. The
   administrators get a notification if one fails five times in a row, or if
   there was none for three days.
 
-Try once a year whether you can open a backup, with step 1 and 2 below. That is
-also a use of the token: GitHub removes tokens that aren't used for a year.
+Try once a year whether you can open a backup, with step 1 and 2 below.
 
 ## Restoring
 
@@ -25,7 +24,7 @@ also a use of the token: GitHub removes tokens that aren't used for a year.
    its commit afterwards.
 
    ```
-   git clone https://github.com/YOU/hyperhle-backups
+   git clone --branch backup https://github.com/YOU/hyperhle-backups
    ```
 
 2. Open it. This changes nothing on any server.

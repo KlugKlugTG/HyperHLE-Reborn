@@ -55,7 +55,7 @@ if (process.argv.includes("--remote")) {
     const set = new Set(JSON.parse(output).map((secret) => secret.name));
     need(set.has("SECRET_KEY"), 'SECRET_KEY: "npx wrangler secret put SECRET_KEY"');
     if (vars.BACKUP_REPOSITORY) {
-        for (const name of ["BACKUP_KEY", "BACKUP_TOKEN"]) need(set.has(name), `${name} isn't set`);
+        need(set.has("BACKUP_KEY"), "BACKUP_KEY isn't set");
     }
 }
 for (const note of notes) console.log(`Note: ${note}`);

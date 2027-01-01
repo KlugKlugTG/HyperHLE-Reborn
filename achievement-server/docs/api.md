@@ -17,6 +17,7 @@ exact: scores need that, so use a parser that keeps them.
 |---|---|
 | `GET /v1/server` | the name, who can register, the rules |
 | `GET /v1/health` | for a watcher: whether the database, the background work and the backups are well. 503 if not |
+| `POST /v1/backup` | makes the next part of a backup, for the workflow in the private repository, with its token |
 | `POST /v1/auth/salt` | what is needed to derive the key from a password |
 | `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout` | |
 | `POST /v1/auth/refresh` | a new access token |

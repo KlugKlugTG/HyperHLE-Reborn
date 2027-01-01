@@ -69,14 +69,12 @@ by somebody else.
    this repository. The server refuses to write into a public one.
 2. Enter its name as `BACKUP_REPOSITORY` in `wrangler.jsonc`, for example
    `KlugKlugTG/hyperhle-backups`.
-3. Open <https://github.com/settings/personal-access-tokens/new>. Expiration:
-   "No expiration". Repository access: "Only select repositories", and only
-   the new one. Permissions: "Contents", "Read and write". Generate it, and
-   keep the page open for the next step.
+3. Copy [backup-workflow.yml](backup-workflow.yml) into the new repository as
+   `.github/workflows/backup.yml`, and enter the address of your server there.
 
-An organization can forbid tokens without an expiration. Then use a repository
-in your personal account, or the backups stop when it ends. The administrators
-get a notification if that happens.
+Nobody needs to make a token. Once a day, the workflow asks the server for a
+backup, with the token that GitHub gives it only for this run. The server
+writes into the branch `backup`.
 
 ## 5. The secrets
 
@@ -85,7 +83,6 @@ npm run new-key
 npx wrangler secret put SECRET_KEY
 npm run new-key
 npx wrangler secret put BACKUP_KEY
-npx wrangler secret put BACKUP_TOKEN
 ```
 
 Each `new-key` prints a random key for the command after it. The first time,
