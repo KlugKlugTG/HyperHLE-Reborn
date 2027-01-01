@@ -24,6 +24,26 @@ const CASH_CALL_172: [u8; 8] = [0x54, 0xf0, 0x74, 0xf9, 0x40, 0xec, 0x10, 0x0b];
 // mvn.w r0, #0x80000000
 const MAX_CREDITS: [u8; 4] = [0x6f, 0xf0, 0x00, 0x40];
 
+// The 2.0.0 checkout uses separate credit debit call sites for cars and upgrades.
+const ZERO_DEBIT: [u8; 4] = [0x4f, 0xf0, 0x00, 0x01]; // mov.w r1, #0
+const CHECKOUT_200: [(u32, [u8; 8], [u8; 4]); 3] = [
+    (
+        0x005f_14ba,
+        [0x46, 0xf4, 0xe3, 0xfb, 0x40, 0xec, 0x10, 0x0b],
+        MAX_CREDITS,
+    ),
+    (
+        0x005f_1992,
+        [0x18, 0xee, 0x10, 0x1a, 0x06, 0x46, 0x43, 0xf4],
+        ZERO_DEBIT,
+    ),
+    (
+        0x005f_1c0a,
+        [0x10, 0xee, 0x10, 0x1a, 0x43, 0xf4, 0x19, 0xfe],
+        ZERO_DEBIT,
+    ),
+];
+
 const THUMB_SVC: u32 = 0xa8;
 const HOOK_INSTRUCTION: [u8; 2] = [THUMB_SVC as u8, 0xdf];
 
@@ -44,7 +64,7 @@ impl Hooks {
         bundle: &Bundle,
         executable: &MachO,
         mem: &mut Mem,
-    ) -> Result<Self, &'static str> {
+    ) -> Result<Option<Self>, &'static str> {
         if !bundle
             .bundle_identifier()
             .eq_ignore_ascii_case("com.gameloft.asphalt8")
@@ -67,11 +87,26 @@ impl Hooks {
                 .copy_from_slice(&MAX_CREDITS);
             (spend, Build::Version172)
         } else {
-            return Err("the ARMv7 executable does not match the supported builds");
+            Self::patch_checkout_200(executable, mem)?;
+            return Ok(None);
         };
         mem.bytes_at_mut(MutPtr::from_bits(spend), 2)
             .copy_from_slice(&HOOK_INSTRUCTION);
-        Ok(Self { spend, build })
+        Ok(Some(Self { spend, build }))
+    }
+
+    fn patch_checkout_200(executable: &MachO, mem: &mut Mem) -> Result<(), &'static str> {
+        let mut sites = [0; CHECKOUT_200.len()];
+        for (site, (address, expected, _)) in sites.iter_mut().zip(CHECKOUT_200) {
+            *site = Self::find_site(executable, mem, address, &expected)
+                .ok_or("the ARMv7 executable does not match the supported builds")?;
+        }
+
+        for (site, (_, _, replacement)) in sites.into_iter().zip(CHECKOUT_200) {
+            mem.bytes_at_mut(MutPtr::from_bits(site), 4)
+                .copy_from_slice(&replacement);
+        }
+        Ok(())
     }
 
     fn find_site(

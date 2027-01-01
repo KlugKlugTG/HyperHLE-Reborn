@@ -729,7 +729,7 @@ impl Environment {
             match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
                 Ok(hooks) => {
                     log!("Asphalt 8: free cars and upgrades enabled.");
-                    Some(hooks)
+                    hooks
                 }
                 Err(reason) => {
                     log!("Ignoring --a8-money: {reason}");
