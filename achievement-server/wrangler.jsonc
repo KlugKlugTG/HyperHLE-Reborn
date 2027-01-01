@@ -30,8 +30,10 @@
   // "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "hyperhle-images" }],
   "vars": {
     // Account numbers at GitHub, from https://api.github.com/users/NAME
-    "OWNER_GITHUB_ID": "252151737",
-    "ADMIN_GITHUB_IDS": "236117407,132895841",
+    // Without an owner, the administrators do what they can do, and nobody
+    // makes other administrators or moderators.
+    "OWNER_GITHUB_ID": "",
+    "ADMIN_GITHUB_IDS": "236117407",
     // The same for accounts without GitHub: their permanent numbers here,
     // never names. Nekono.
     "ADMIN_ACCOUNT_IDS": "6a553ad2-e7b8-440d-b2cf-18780dd71104",

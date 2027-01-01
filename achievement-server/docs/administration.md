@@ -24,7 +24,8 @@
   reason, and is in the audit log. Deleting an account and changing a role need
   the name of the account as a confirmation.
 - If the owner loses the GitHub account: enter another number as
-  `OWNER_GITHUB_ID` and publish. Whoever can publish decides about this, so
+  `OWNER_GITHUB_ID` and publish. An account that it doesn't name any more is a
+  normal player again some minutes later. Whoever can publish decides about this, so
   protect the Cloudflare account with a second factor.
 
 ## Moderating

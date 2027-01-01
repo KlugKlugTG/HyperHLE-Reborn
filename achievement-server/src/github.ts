@@ -166,7 +166,7 @@ async function identify(c: Context, row: Row) {
 }
 
 /** Administrators by the permanent numbers of their accounts here, for those
- * without GitHub. This runs regularly. */
+ * without GitHub, and the end of an owner. This runs regularly. */
 export async function applyRoles(c: Context): Promise<void> {
     const ids = (c.env.ADMIN_ACCOUNT_IDS ?? "").split(/[\s,]+/).filter(Boolean);
     const users = await c.db.all(
@@ -175,6 +175,21 @@ export async function applyRoles(c: Context): Promise<void> {
          AND id NOT IN (SELECT user_id FROM revoked_accounts)`,
         ids,
     );
+    // Only the configuration makes an owner. One that it doesn't name any more
+    // is a normal player again.
+    const former = await c.db.all(
+        "SELECT * FROM users WHERE role = 'owner' AND github_id <> ?",
+        Number(c.env.OWNER_GITHUB_ID?.trim() || 0),
+    );
+    for (const user of former) {
+        const role = "user";
+        await c.db.batch([
+            c.db.query("INSERT OR IGNORE INTO owner_change VALUES (1)"),
+            c.db.query("UPDATE users SET role = ? WHERE id = ?", role, user.id),
+            c.db.query("DELETE FROM owner_change"),
+            audit(c, null, "role", user, "From the configuration of the server", { role }),
+        ]);
+    }
     for (const user of users) {
         const role = "administrator";
         // The administration also wants a second factor, so that a session

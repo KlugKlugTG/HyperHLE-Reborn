@@ -56,9 +56,8 @@ Who has which role is in `wrangler.jsonc`, too:
 - `OWNER_GITHUB_ID`: **the owner of the project. This is empty and must be
   filled in by the owner.** Open `https://api.github.com/users/YOUR-NAME` in a
   browser and take the number after `"id"`.
-- `ADMIN_GITHUB_IDS`: KlugKlugTG (236117407) and TimofeyLednev (132895841) are
-  there already. If one of them is the owner, that number belongs in
-  `OWNER_GITHUB_ID` instead.
+- `ADMIN_GITHUB_IDS`: KlugKlugTG (236117407) is there already. If that is the
+  owner, the number belongs in `OWNER_GITHUB_ID` instead.
 
 Only the number counts, never a name: names at GitHub can be changed and taken
 by somebody else.

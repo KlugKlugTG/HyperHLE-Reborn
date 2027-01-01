@@ -485,6 +485,14 @@ test("roles come from the number that GitHub confirms", async () => {
     await server.sql("UPDATE users SET github_id = 3000 WHERE id = ?", early.id);
     await githubPerson(3000, "late");
     await early.get("/account", { status: 401 });
+    // The configuration keeps its owner, and ends the role of another one.
+    await server.cron(1);
+    assert.equal((await owner.get("/account")).role, "owner");
+    await server.sql("UPDATE users SET github_id = 1001 WHERE id = ?", owner.id);
+    await server.cron(1);
+    assert.equal((await owner.get("/account")).role, "user");
+    const body2 = { role: "moderator", reason: "test", confirm: early.name };
+    await owner.post(`/admin/users/${early.id}/role`, body2, { status: 403 });
 });
 
 test("suspended members can appeal, and nothing else", async () => {
