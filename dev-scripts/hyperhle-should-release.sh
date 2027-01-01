@@ -9,6 +9,9 @@
 # The first number has no limit (v12.12.12 -> v13.0.0). Older tags from before
 # this scheme (e.g. v1.0.121) carry over the same way, so the next release
 # after v1.0.121 is v1.1.0.
+#
+# To jump to a higher number such as v2.0.0, set it as the version in
+# Cargo.toml. Counting goes on from there after that release.
 set -eu
 
 RELEASE_EVERY=6
@@ -48,6 +51,14 @@ else
 fi
 
 version="v${major}.${minor}.${patch}"
+
+# A higher version in Cargo.toml replaces the counted one.
+cargo_version="$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/v\1/p' \
+    "$(dirname "$0")/../Cargo.toml" | head -n 1)"
+if [ -n "$cargo_version" ]; then
+    version="$(printf '%s\n' "$version" "$cargo_version" |
+        sort -t . -k 1.2,1n -k 2,2n -k 3,3n | tail -n 1)"
+fi
 
 if [ "${FORCE_HYPERHLE_RELEASE:-}" = "true" ]; then
     should_release=true
