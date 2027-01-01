@@ -612,8 +612,8 @@ Other options:
         device.
 
     --a8-money
-        Make cars and upgrades free in Asphalt 8 1.0.0 (ARMv7). Race
-        rewards still earn credits. This option is off by default.
+        Make credit purchases of cars and upgrades free in supported ARMv7
+        builds of Asphalt 8 1.0.0 and 1.7.2. This option is off by default.
 
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
