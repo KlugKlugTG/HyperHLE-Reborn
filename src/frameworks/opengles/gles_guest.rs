@@ -11,7 +11,7 @@ use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::frameworks::opengles::eagl::{EAGLContextHostObject, GLShadowState};
 use crate::frameworks::opengles::software_vao::{self, ArrayPointer, FixedArray};
 use crate::gles::util::{with_tight_rows, PalettedTextureFormat, Rows};
-use crate::gles::{gles11_raw as gles11, GuestGlesCallGuard, GLES};
+use crate::gles::{gles11_raw as gles11, gles30_raw as gles3, GuestGlesCallGuard, GLES};
 use crate::mem::{ConstPtr, ConstVoidPtr, GuestISize, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr};
 use crate::objc::nil;
 use crate::window::DeviceFamily;
@@ -1966,12 +1966,7 @@ fn glCompressedTexSubImage2D(
                 return;
             }
         }
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size_usize as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size_usize as GuestUSize);
         // DIAG: a PVRTC sub-update that did NOT take the decode path above
         // (partial / non-full-level) falls through to the raw driver call on
         // RGBA storage, which fails → that region of the atlas stays blank.
@@ -3778,13 +3773,16 @@ fn glReadPixels(
     type_: GLenum,
     pixels: MutVoidPtr,
 ) {
-    with_ctx_and_mem(env, |gles, mem| {
-        let pixels = {
+    with_ctx_and_mem(env, |gles, mem| unsafe {
+        // The same rule as in upload_pointer(), for the other direction.
+        let pixels = if has_pixel_buffer(gles, gles3::PIXEL_PACK_BUFFER_BINDING) {
+            pixels.to_bits() as usize as *mut GLvoid
+        } else {
             let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
             let size = image_size_estimate(pixel_count, format, type_);
             mem.ptr_at_mut(pixels.cast::<u8>(), size).cast::<GLvoid>()
         };
-        unsafe { gles.ReadPixels(x, y, width, height, format, type_, pixels) }
+        gles.ReadPixels(x, y, width, height, format, type_, pixels)
     })
 }
 fn glGenTextures(env: &mut Environment, n: GLsizei, textures: MutPtr<GLuint>) {
@@ -3997,24 +3995,77 @@ fn glTexParameterxv(
         gles.TexParameterxv(target, pname, params_ptr)
     })
 }
+/// The size of one pixel in the app's memory, for the combinations of
+/// OpenGL ES 3.0 tables 3.2 and 3.3 and the ES 1.1/2.0 extensions.
+/// <https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf>
+fn client_bytes_per_pixel(format: GLenum, type_: GLenum) -> Option<GuestUSize> {
+    let components = match format {
+        gles11::ALPHA
+        | gles11::LUMINANCE
+        | gles3::RED
+        | gles3::RED_INTEGER
+        | gles3::DEPTH_COMPONENT => 1,
+        gles11::LUMINANCE_ALPHA | gles3::RG | gles3::RG_INTEGER => 2,
+        gles11::RGB | gles3::RGB_INTEGER => 3,
+        gles11::RGBA | gles11::BGRA_EXT | gles3::RGBA_INTEGER => 4,
+        // Always packed, see below.
+        gles3::DEPTH_STENCIL => 0,
+        _ => return None,
+    };
+    let bytes = match type_ {
+        gles11::UNSIGNED_BYTE | gles3::BYTE => components,
+        // 0x8D61 is GL_HALF_FLOAT_OES
+        gles3::SHORT | gles3::UNSIGNED_SHORT | gles3::HALF_FLOAT | 0x8D61 => components * 2,
+        gles3::INT | gles3::UNSIGNED_INT | gles3::FLOAT => components * 4,
+        // The last two are GL_UNSIGNED_SHORT_4_4_4_4_REV_EXT and 1_5_5_5_REV.
+        gles11::UNSIGNED_SHORT_5_6_5
+        | gles11::UNSIGNED_SHORT_4_4_4_4
+        | gles11::UNSIGNED_SHORT_5_5_5_1
+        | 0x8365
+        | 0x8366 => 2,
+        gles3::UNSIGNED_INT_2_10_10_10_REV
+        | gles3::UNSIGNED_INT_10F_11F_11F_REV
+        | gles3::UNSIGNED_INT_5_9_9_9_REV
+        | gles3::UNSIGNED_INT_24_8 => 4,
+        gles3::FLOAT_32_UNSIGNED_INT_24_8_REV => 8,
+        _ => 0,
+    };
+    (bytes != 0).then_some(bytes)
+}
+
+/// Resolve the data argument of a texture upload. With a buffer bound to
+/// `GL_PIXEL_UNPACK_BUFFER` it is an offset into that buffer, not an address,
+/// and must reach the driver as it is (OpenGL ES 3.0 §3.7.1).
+unsafe fn upload_pointer(
+    gles: &mut dyn GLES,
+    mem: &Mem,
+    data: ConstVoidPtr,
+    size: GuestUSize,
+) -> *const GLvoid {
+    if has_pixel_buffer(gles, gles3::PIXEL_UNPACK_BUFFER_BINDING) {
+        data.to_bits() as usize as *const GLvoid
+    } else if data.is_null() {
+        std::ptr::null()
+    } else {
+        mem.ptr_at(data.cast::<u8>(), size).cast()
+    }
+}
+
+unsafe fn has_pixel_buffer(gles: &mut dyn GLES, binding: GLenum) -> bool {
+    if !gles.is_es3() {
+        return false;
+    }
+    let mut buffer: GLint = 0;
+    gles.GetIntegerv(binding, &mut buffer);
+    buffer != 0
+}
+
 fn image_size_estimate(pixel_count: GuestUSize, format: GLenum, type_: GLenum) -> GuestUSize {
     // This is only an upper-bound estimate used for memory tracking, not
     // anything OpenGL actually needs. Unknown combos should yield a
     // conservative "don't try to copy guest pixels" sentinel (0) and log,
     // not crash the host. The driver will catch real format issues.
-    let bytes_per_pixel: Option<GuestUSize> = match type_ {
-        gles11::UNSIGNED_BYTE => match format {
-            gles11::ALPHA | gles11::LUMINANCE => Some(1),
-            gles11::LUMINANCE_ALPHA => Some(2),
-            gles11::RGB => Some(3),
-            gles11::RGBA | gles11::BGRA_EXT => Some(4),
-            _ => None,
-        },
-        gles11::UNSIGNED_SHORT_5_6_5
-        | gles11::UNSIGNED_SHORT_4_4_4_4
-        | gles11::UNSIGNED_SHORT_5_5_5_1 => Some(2),
-        _ => None,
-    };
+    let bytes_per_pixel = client_bytes_per_pixel(format, type_);
     let Some(bpp) = bytes_per_pixel else {
         log!(
             "Warning: image_size_estimate(): unsupported format/type combination (format={:#x}, type={:#x}); treating as 0 bytes.",
@@ -4036,23 +4087,11 @@ fn texture_level_bytes(width: GLsizei, height: GLsizei, format: GLenum, type_: G
     if width <= 0 || height <= 0 {
         return 0;
     }
-    let bytes_per_pixel = match type_ {
-        gles11::UNSIGNED_BYTE => match format {
-            gles11::ALPHA | gles11::LUMINANCE => Some(1),
-            gles11::LUMINANCE_ALPHA => Some(2),
-            gles11::RGB => Some(3),
-            gles11::RGBA | gles11::BGRA_EXT => Some(4),
-            _ => None,
-        },
-        gles11::UNSIGNED_SHORT_5_6_5
-        | gles11::UNSIGNED_SHORT_4_4_4_4
-        | gles11::UNSIGNED_SHORT_5_5_5_1 => Some(2),
-        _ => None,
-    };
+    let bytes_per_pixel = client_bytes_per_pixel(format, type_);
     bytes_per_pixel.map_or(0, |bytes_per_pixel| {
         (width as u64)
             .saturating_mul(height as u64)
-            .saturating_mul(bytes_per_pixel)
+            .saturating_mul(bytes_per_pixel.into())
     })
 }
 
@@ -4169,13 +4208,9 @@ fn glTexImage2D(
         }
         let bound_texture = current_bound_texture(gles, target);
         let storage_size = texture_level_bytes(width, height, format, type_);
-        let pixels = if pixels.is_null() {
-            std::ptr::null()
-        } else {
-            let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
-            let size = image_size_estimate(pixel_count, format, type_);
-            mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>()
-        };
+        let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
+        let size = image_size_estimate(pixel_count, format, type_);
+        let pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexImage2D(
             target,
             level,
@@ -4257,7 +4292,7 @@ fn glTexSubImage2D(
     with_ctx_and_mem(env, |gles, mem| unsafe {
         let pixel_count: GuestUSize = width.checked_mul(height).unwrap().try_into().unwrap();
         let size = image_size_estimate(pixel_count, format, type_);
-        let pixels = mem.ptr_at(pixels.cast::<u8>(), size).cast::<GLvoid>();
+        let pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexSubImage2D(
             target, level, xoffset, yoffset, width, height, format, type_, pixels,
         )
@@ -4340,12 +4375,7 @@ fn glCompressedTexImage2D(
         // lazy-commit handler can't satisfy, crashing the process. (Minecraft
         // Story Mode allocates its 1024x1024 PVRTC atlases exactly this way.)
         let data_was_null = data.is_null();
-        let data: *const GLvoid = if data_was_null {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size_usize as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size_usize as GuestUSize);
         let emulate_pvrtc = crate::gles::util::pvrtc_format_properties(internalformat).is_some()
             && !gles.pvrtc_native();
         // PVRTC storage allocated with no data: desktop GL can't honour the
@@ -8517,14 +8547,9 @@ fn glTexImage3D(
 ) {
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         let bound_texture = current_bound_texture(gles, target);
-        let mut buf: GLint = 0;
-        gles.GetIntegerv(0x88EF, &mut buf);
-        let host_pixels: *const GLvoid = if buf != 0 || pixels.is_null() {
-            pixels.cast::<u8>().to_bits() as usize as *const GLvoid
-        } else {
-            let total = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize) * 4;
-            mem.bytes_at(pixels.cast(), total).as_ptr().cast()
-        };
+        let pixel_count = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize);
+        let size = image_size_estimate(pixel_count, format, type_);
+        let host_pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexImage3D(
             target,
             level,
@@ -8569,15 +8594,9 @@ fn glTexSubImage3D(
     pixels: ConstVoidPtr,
 ) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
-        let mut buf: GLint = 0;
-        // See `glTexImage3D` above for the rationale for the literal.
-        gles.GetIntegerv(0x88EF, &mut buf);
-        let host_pixels: *const GLvoid = if buf != 0 || pixels.is_null() {
-            pixels.cast::<u8>().to_bits() as usize as *const GLvoid
-        } else {
-            let total = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize) * 4;
-            mem.bytes_at(pixels.cast(), total).as_ptr().cast()
-        };
+        let pixel_count = (width as GuestUSize) * (height as GuestUSize) * (depth as GuestUSize);
+        let size = image_size_estimate(pixel_count, format, type_);
+        let host_pixels = upload_pointer(gles, mem, pixels, size);
         gles.TexSubImage3D(
             target,
             level,
@@ -8976,12 +8995,7 @@ fn glCompressedTexImage3D(
 ) {
     with_ctx_mem_and_shadow(env, |gles, mem, shadow| unsafe {
         let bound_texture = current_bound_texture(gles, target);
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size.max(0) as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size.max(0) as GuestUSize);
         gles.CompressedTexImage3D(
             target,
             level,
@@ -9022,12 +9036,7 @@ fn glCompressedTexSubImage3D(
     data: ConstVoidPtr,
 ) {
     with_ctx_and_mem(env, |gles, mem| unsafe {
-        let data = if data.is_null() {
-            std::ptr::null()
-        } else {
-            mem.ptr_at(data.cast::<u8>(), image_size.max(0) as GuestUSize)
-                .cast()
-        };
+        let data = upload_pointer(gles, mem, data, image_size.max(0) as GuestUSize);
         gles.CompressedTexSubImage3D(
             target, level, xoffset, yoffset, zoffset, width, height, depth, format, image_size,
             data,
@@ -11168,6 +11177,21 @@ mod native_client_array_tests {
     }
 
     // https://registry.khronos.org/OpenGL-Refpages/es1.1/xhtml/glEnableClientState.xml
+    #[test]
+    fn client_pixel_sizes() {
+        let size = client_bytes_per_pixel;
+        assert_eq!(size(gles11::RGBA, gles11::UNSIGNED_BYTE), Some(4));
+        assert_eq!(size(gles11::RGB, gles11::UNSIGNED_SHORT_5_6_5), Some(2));
+        assert_eq!(size(gles3::RED, gles11::UNSIGNED_BYTE), Some(1));
+        assert_eq!(size(gles3::RG, gles3::HALF_FLOAT), Some(4));
+        assert_eq!(size(gles11::RGBA, gles3::FLOAT), Some(16));
+        assert_eq!(size(gles3::RGBA_INTEGER, gles3::INT), Some(16));
+        assert_eq!(size(gles11::RGB, 0x8C3B), Some(4));
+        assert_eq!(size(gles3::DEPTH_STENCIL, 0x84FA), Some(4));
+        assert_eq!(size(gles3::DEPTH_STENCIL, gles11::UNSIGNED_BYTE), None);
+        assert_eq!(size(0x1234, gles11::UNSIGNED_BYTE), None);
+    }
+
     #[test]
     fn es1_client_arrays_work_on_shader_hosts_but_not_es2_contexts() {
         struct ShaderHost {

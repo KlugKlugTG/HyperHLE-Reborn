@@ -368,6 +368,17 @@ fn choose_orientation(
         }
     }
     let mut mask = app_mask(env, window);
+    // The app turned the status bar to a side that it doesn't support, so it
+    // draws its picture sideways (cocos2d's `setDeviceOrientation:` does).
+    // The player still has to hold the device like that. Going back would
+    // also tell the controller about a rotation that doesn't happen.
+    if reason == Reason::Attach
+        && env.framework_state.uikit.orientation.manually_set
+        && !env.options.interface_oriented_screen
+        && mask & mask_for(previous) == 0
+    {
+        return None;
+    }
     if controller != nil {
         let controller_mask: NSUInteger = msg![env; controller supportedInterfaceOrientations];
         mask &= controller_mask;
@@ -426,10 +437,24 @@ pub(super) fn set_status_bar(
             return;
         }
     }
+    if env.options.interface_oriented_screen
+        && default_app_mask(env) & mask_for(target) == 0
+    {
+        // The screen's coordinates turn with the interface, and that can't
+        // turn to an orientation the app doesn't support. Such an app draws
+        // its picture sideways in upright coordinates. Only the status bar,
+        // and the way the player holds the device, change.
+        // https://developer.apple.com/documentation/bundleresources/information-property-list/uisupportedinterfaceorientations
+        env.options.interface_oriented_screen = false;
+        if let Some(window) = &mut env.window {
+            window.set_interface_oriented_screen(false);
+        }
+    }
     env.framework_state.uikit.orientation.manually_set = true;
     env.framework_state.uikit.orientation.changing = true;
     transition(env, window, nil, target, animated);
     env.framework_state.uikit.orientation.changing = false;
+    super::legacy::update_status(env, window);
 }
 
 fn transition(

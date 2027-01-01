@@ -620,6 +620,8 @@ pub(crate) fn run_activation(
             handle_audio_queue(env, audio_queue);
         }
 
+        crate::frameworks::openal::refresh_static_buffers(env);
+
         // TODO: not clear if audio units should be processed in the run loop
         assert!(audio_units_tmp.is_empty());
         audio_units_tmp

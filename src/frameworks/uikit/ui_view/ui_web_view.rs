@@ -11,6 +11,7 @@ use crate::frameworks::core_animation::ca_layer::CALayerHostObject;
 use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_error::NSURLErrorDomain;
 use crate::frameworks::foundation::ns_string::{self, to_rust_string};
+use crate::frameworks::foundation::url_loading::{self, HttpRequest};
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
 use crate::frameworks::uikit::ui_view::UIViewHostObject;
 use crate::image::Image;
@@ -281,7 +282,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     {
         let width = frame.size.width.max(1.0) as u32;
         let height = frame.size.height.max(1.0) as u32;
-        let task = move || snapshot_url_with_chromium(&url_string, width, height);
+        let network_access = env.options.network_access;
+        let task = move || {
+            // A browser also draws a page about an error, so find out here
+            // whether the server can be reached.
+            let request = HttpRequest::get(url_string.clone());
+            if let Err(error) = url_loading::send(Ok(request), network_access) {
+                log!("UIWebView: page not loaded: {}", error.description);
+                return Err(error.code);
+            }
+            Ok(snapshot_url_with_chromium(&url_string, width, height))
+        };
         if let Some(snapshot) = Snapshot::start(task) {
             env.objc.borrow_mut::<UIWebViewHostObject>(this).snapshot = Some(snapshot);
             schedule_snapshot_poll(env, this);
@@ -649,10 +660,18 @@ pub const CLASSES: ClassExports = objc_classes! {
     if let Some(snapshot) = host.snapshot.as_ref() {
         if let Some(result) = snapshot.poll() {
             host.snapshot = None;
-            if let Some(png) = result {
-                install_snapshot(env, this, &png);
+            match result {
+                Ok(png) => {
+                    if let Some(png) = png {
+                        install_snapshot(env, this, &png);
+                    }
+                    finish_load(env, this);
+                }
+                Err(code) => {
+                    host.loading = false;
+                    fire_did_fail_load(env, this, NSURLErrorDomain, code);
+                }
             }
-            finish_load(env, this);
         } else {
             schedule_snapshot_poll(env, this);
         }
@@ -1713,13 +1732,17 @@ fn unwrap_js_result(result: &str) -> String {
 
 // Never wait for a remote page on the guest thread. The worker owns only
 // host data. Dropping its receiver discards a superseded or cancelled load.
+/// The picture of a page, if there is a browser to draw it, or why the page
+/// couldn't be loaded.
+type SnapshotResult = Result<Option<Vec<u8>>, NSInteger>;
+
 struct Snapshot {
-    rx: std::sync::mpsc::Receiver<Option<Vec<u8>>>,
+    rx: std::sync::mpsc::Receiver<SnapshotResult>,
     _active: std::sync::Arc<()>,
 }
 
 impl Snapshot {
-    fn start(task: impl FnOnce() -> Option<Vec<u8>> + Send + 'static) -> Option<Self> {
+    fn start(task: impl FnOnce() -> SnapshotResult + Send + 'static) -> Option<Self> {
         use std::sync::{mpsc, Arc, OnceLock};
         type Job = Box<dyn FnOnce() + Send>;
         // Serialize Chromium launches, as on the old synchronous path.
@@ -1754,12 +1777,12 @@ impl Snapshot {
         })
     }
 
-    fn poll(&self) -> Option<Option<Vec<u8>>> {
+    fn poll(&self) -> Option<SnapshotResult> {
         use std::sync::mpsc::TryRecvError;
         match self.rx.try_recv() {
             Ok(result) => Some(result),
             Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(None),
+            Err(TryRecvError::Disconnected) => Some(Ok(None)),
         }
     }
 }
@@ -1786,14 +1809,14 @@ fn schedule_snapshot_poll(env: &mut Environment, this: id) {
 #[test]
 fn web_snapshot_poll_does_not_wait_for_the_page() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let snapshot = Snapshot::start(move || rx.recv().ok()).unwrap();
+    let snapshot = Snapshot::start(move || Ok(rx.recv().ok())).unwrap();
     assert_eq!(snapshot.poll(), None);
     let cancelled = Snapshot::start(|| panic!("cancelled snapshot executed")).unwrap();
     drop(cancelled);
     tx.send(vec![42]).unwrap();
     let result = snapshot.rx.recv_timeout(std::time::Duration::from_secs(5));
-    assert_eq!(result.unwrap(), Some(vec![42]));
-    let next = Snapshot::start(|| Some(vec![7])).unwrap();
+    assert_eq!(result.unwrap(), Ok(Some(vec![42])));
+    let next = Snapshot::start(|| Err(-1003)).unwrap();
     let result = next.rx.recv_timeout(std::time::Duration::from_secs(5));
-    assert_eq!(result.unwrap(), Some(vec![7]));
+    assert_eq!(result.unwrap(), Err(-1003));
 }

@@ -1087,6 +1087,8 @@ pub(super) fn UIApplicationMain(
         let notif_name = get_static_str(env, UIApplicationDidFinishLaunchingNotification);
         () = msg![env; center postNotificationName:notif_name object:ui_application userInfo:nil];
 
+        super::ui_view::ui_window::show_nib_window_after_launch(env);
+
         let _: () = msg![env; pool drain];
     }
 

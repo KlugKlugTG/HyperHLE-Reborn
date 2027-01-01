@@ -121,6 +121,12 @@ fn content_size_changed(env: &mut crate::Environment, label: id) {
     }
 }
 
+/// A label lays its text out again for a new size, instead of stretching it.
+fn redraw_when_resized(env: &mut crate::Environment, label: id) {
+    let layer: id = msg![env; label layer];
+    () = msg![env; layer setNeedsDisplayOnBoundsChange:true];
+}
+
 pub const CLASSES: ClassExports = objc_classes! {
 
 (env, this, _cmd);
@@ -134,6 +140,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)initWithCoder:(id)coder {
     let this: id = msg_super![env; this initWithCoder:coder];
+    redraw_when_resized(env, this);
 
     let key_text = get_static_str(env, "UIText");
     if msg![env; coder containsValueForKey:key_text] {
@@ -214,6 +221,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Like UIKit, labels don't take touches by default, so that a label drawn
     // over a button doesn't block it.
     () = msg![env; this setUserInteractionEnabled:false];
+    redraw_when_resized(env, this);
     this
 }
 

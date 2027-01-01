@@ -30,6 +30,32 @@ pub(super) fn CFNotificationCenterGetLocalCenter(env: &mut Environment) -> CFNot
     msg_class![env; NSNotificationCenter defaultCenter]
 }
 
+/// The center for notifications of the whole system. Nothing else runs next
+/// to the app, so it only ever carries what the app itself posts. It is not
+/// the local center: observers of the one don't hear the other.
+/// <https://developer.apple.com/documentation/corefoundation/cfnotificationcentergetdarwinnotifycenter()>
+fn CFNotificationCenterGetDarwinNotifyCenter(env: &mut Environment) -> CFNotificationCenterRef {
+    let existing = env
+        .framework_state
+        .foundation
+        .ns_notification_center
+        .darwin_center;
+    if let Some(center) = existing {
+        return center;
+    }
+    let center: id = msg_class![env; NSNotificationCenter new];
+    env.framework_state
+        .foundation
+        .ns_notification_center
+        .darwin_center = Some(center);
+    center
+}
+
+fn is_darwin_center(env: &Environment, center: CFNotificationCenterRef) -> bool {
+    let state = &env.framework_state.foundation.ns_notification_center;
+    state.darwin_center == Some(center)
+}
+
 /// `name == nil` means "any name", both when observing and when removing.
 fn cf_name_to_option(env: &mut Environment, name: CFStringRef) -> Option<Cow<'static, str>> {
     if name == nil {
@@ -56,6 +82,12 @@ pub(super) fn CFNotificationCenterAddObserver(
         log!("Warning: CFNotificationCenterAddObserver with NULL callback ignored");
         return;
     }
+    // The Darwin center knows neither objects nor user info.
+    let object = if is_darwin_center(env, center) {
+        nil
+    } else {
+        object
+    };
     // Per CF semantics neither the observer nor the object is retained
     // (and hence nothing is released on removal either).
     let name = cf_name_to_option(env, name);
@@ -162,6 +194,11 @@ fn post_notification(
         object,
         user_info
     );
+    let (object, user_info) = if is_darwin_center(env, center) {
+        (nil, nil)
+    } else {
+        (object, user_info)
+    };
     // Wrap the payload in an NSNotification and post it through the
     // shared center, so selector-, block- and CF-callback observers all
     // get it.
@@ -175,6 +212,7 @@ fn post_notification(
 
 pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(CFNotificationCenterGetLocalCenter()),
+    export_c_func!(CFNotificationCenterGetDarwinNotifyCenter()),
     export_c_func!(CFNotificationCenterAddObserver(_, _, _, _, _, _)),
     export_c_func!(CFNotificationCenterRemoveObserver(_, _, _, _)),
     export_c_func!(CFNotificationCenterRemoveEveryObserver(_, _)),

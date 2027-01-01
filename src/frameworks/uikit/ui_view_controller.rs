@@ -454,10 +454,22 @@ pub const CLASSES: ClassExports = objc_classes! {
     // "If the view controller does not have an associated nib file, this method
     // creates a plain UIView object instead."
     let screen = msg_class![env; UIScreen mainScreen];
-    let bounds: CGRect = msg![env; screen bounds];
+    let mut bounds: CGRect = msg![env; screen bounds];
+    // The view gets the size that the interface has now, and follows its
+    // superview from then on. Zenonia 4 puts such a view, for its touches, in
+    // one that is already on its side.
+    if ui_orientation::display_pose(env).is_landscape() && bounds.size.width < bounds.size.height {
+        bounds.size = CGSize {
+            width: bounds.size.height,
+            height: bounds.size.width,
+        };
+    }
 
     let view = msg_class![env; UIView alloc];
     let view: id = msg![env; view initWithFrame:bounds];
+    // UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight
+    let mask: NSUInteger = (1 << 1) | (1 << 4);
+    () = msg![env; view setAutoresizingMask:mask];
     () = msg![env; this setView:view];
     release(env, view); // setView сделает retain
 }
@@ -509,8 +521,10 @@ pub const CLASSES: ClassExports = objc_classes! {
         let container = env.objc.borrow::<UIViewControllerHostObject>(parent).view;
         if container != nil {
             let old_superview: id = msg![env; old_view superview];
-            if old_view != nil && old_superview == container {
-                () = msg![env; container insertSubview:new_view aboveSubview:old_view];
+            // A navigation controller has one more view around the page.
+            let shown: bool = msg![env; old_superview isDescendantOfView:container];
+            if old_superview != nil && shown {
+                () = msg![env; old_superview insertSubview:new_view aboveSubview:old_view];
                 () = msg![env; old_view removeFromSuperview];
             }
             () = msg![env; container setNeedsLayout];

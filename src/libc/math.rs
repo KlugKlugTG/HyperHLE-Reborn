@@ -96,6 +96,37 @@ fn current_rounding_direction(env: &Environment) -> FERoundingDirection {
 fn abs(_env: &mut Environment, arg: i32) -> i32 {
     arg.abs()
 }
+// Position of the first (least significant) or last (most significant) set
+// bit, counting from 1; 0 if there is none.
+// https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/ffs.3.html
+fn ffs(_env: &mut Environment, value: i32) -> i32 {
+    first_set_bit(value as u32 as u64)
+}
+fn ffsl(_env: &mut Environment, value: i32) -> i32 {
+    first_set_bit(value as u32 as u64)
+}
+fn ffsll(_env: &mut Environment, value: i64) -> i32 {
+    first_set_bit(value as u64)
+}
+fn fls(_env: &mut Environment, value: i32) -> i32 {
+    last_set_bit(value as u32 as u64)
+}
+fn flsl(_env: &mut Environment, value: i32) -> i32 {
+    last_set_bit(value as u32 as u64)
+}
+fn flsll(_env: &mut Environment, value: i64) -> i32 {
+    last_set_bit(value as u64)
+}
+fn first_set_bit(value: u64) -> i32 {
+    if value == 0 {
+        0
+    } else {
+        value.trailing_zeros() as i32 + 1
+    }
+}
+fn last_set_bit(value: u64) -> i32 {
+    (u64::BITS - value.leading_zeros()) as i32
+}
 fn fabs(_env: &mut Environment, arg: f64) -> f64 {
     arg.abs()
 }
@@ -1851,6 +1882,12 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(__muldc3(_, _, _, _)),
     export_c_func!(__divdc3(_, _, _, _)),
     export_c_func!(abs(_)),
+    export_c_func!(ffs(_)),
+    export_c_func!(ffsl(_)),
+    export_c_func!(ffsll(_)),
+    export_c_func!(fls(_)),
+    export_c_func!(flsl(_)),
+    export_c_func!(flsll(_)),
     export_c_func!(fabs(_)),
     // Trigonometric functions
     export_c_func!(sin(_)),
@@ -2080,3 +2117,19 @@ pub const CONSTANTS: ConstantExports = &[(
         crate::mem::Ptr::from_bits(p.to_bits())
     }),
 )];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_bit_positions() {
+        assert_eq!(first_set_bit(0), 0);
+        assert_eq!(first_set_bit(0x18), 4);
+        assert_eq!(first_set_bit(1 << 63), 64);
+        assert_eq!(last_set_bit(0), 0);
+        assert_eq!(last_set_bit(1), 1);
+        assert_eq!(last_set_bit(-1i32 as u32 as u64), 32);
+        assert_eq!(last_set_bit(0x1_0000_0000), 33);
+    }
+}

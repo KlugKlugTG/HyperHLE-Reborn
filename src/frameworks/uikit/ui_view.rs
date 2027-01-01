@@ -10,6 +10,7 @@
 //! Useful resources:
 //! - Apple's [View Programming Guide for iOS](https://developer.apple.com/library/archive/documentation/WindowsViews/Conceptual/ViewPG_iPhoneOS/Introduction/Introduction.html)
 
+mod transition;
 pub mod ui_alert_panel;
 pub mod ui_alert_view;
 pub mod ui_collection_view;
@@ -100,6 +101,7 @@ pub(super) struct AnimationBlockState {
     pub(super) delegate: id,
     pub(super) did_stop_selector: SelectorSetting,
     pub(super) will_start_selector: SelectorSetting,
+    transitions: Vec<transition::Transition>,
 }
 impl Default for AnimationBlockState {
     fn default() -> AnimationBlockState {
@@ -111,6 +113,7 @@ impl Default for AnimationBlockState {
             delegate: nil,
             did_stop_selector: SelectorSetting::Unset,
             will_start_selector: SelectorSetting::Unset,
+            transitions: Vec::new(),
         }
     }
 }
@@ -950,9 +953,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 + (())commitAnimations {
-    let Some(block) = env.framework_state.uikit.ui_view.animation_blocks.pop() else {
+    let Some(mut block) = env.framework_state.uikit.ui_view.animation_blocks.pop() else {
         return;
     };
+    for transition in std::mem::take(&mut block.transitions) {
+        transition::commit(env, transition, block.duration, block.delay);
+    }
 
     // Per UIKit docs, if a delegate is set without calling
     // `setAnimationWillStartSelector:` or `setAnimationDidStopSelector:`,
@@ -1128,7 +1134,18 @@ pub const CLASSES: ClassExports = objc_classes! {
 + (())setAnimationsEnabled:(bool)enabled {
     env.framework_state.uikit.ui_view.animations_enabled = enabled;
 }
-+ (())setAnimationTransition:(NSInteger)_transition forView:(id)_view cache:(bool)_cache { }
++ (())setAnimationTransition:(NSInteger)transition forView:(id)view cache:(bool)_cache {
+    if env.framework_state.uikit.ui_view.animation_blocks.is_empty() {
+        return;
+    }
+    let kind = transition::Kind::from_transition(transition);
+    let Some(transition) = transition::begin(env, view, kind) else { return };
+    // The guest's drawing code ran meanwhile.
+    match env.framework_state.uikit.ui_view.animation_blocks.last_mut() {
+        Some(block) => block.transitions.push(transition),
+        None => transition::cancel(env, transition),
+    }
+}
 + (())setAnimationStartDate:(id)_date { }
 + (())setAnimationPosition:(CGPoint)_position { }
 + (bool)areAnimationsEnabled {
@@ -1246,17 +1263,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // `+transitionWithView:duration:options:animations:completion:` and
 // `+transitionFromView:toView:duration:options:completion:` ship in
-// iOS 4 too. Real iOS swaps the view hierarchy with a flip / cross-
-// fade transition; touchHLE has no animator, so we do the swap
-// instantaneously and still fire the completion block — that keeps
-// games whose state machine waits on the completion (e.g. Bubble
-// Witch's level transition) from deadlocking.
+// iOS 4 too. See [transition]. The completion block is called after the
+// duration also if the transition can't be shown, because the state machine
+// of some games waits for it (e.g. Bubble Witch's level transition).
 
-+ (())transitionWithView:(id)_view
++ (())transitionWithView:(id)view
                 duration:(f64)duration
                  options:(u32)options
               animations:(MutPtr<()>)animations
               completion:(MutPtr<()>)completion {
+    let kind = transition::Kind::from_options(options);
+    let transition = transition::begin(env, view, kind);
     () = msg![env; this
         animateWithDuration:duration
                       delay:(0.0_f64)
@@ -1264,6 +1281,9 @@ pub const CLASSES: ClassExports = objc_classes! {
                  animations:animations
                  completion:completion
     ];
+    if let Some(transition) = transition {
+        transition::commit(env, transition, duration, 0.0);
+    }
 }
 
 + (())transitionFromView:(id)from_view
@@ -1277,6 +1297,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     // which case both views remain in their hierarchy and only their
     // hidden state is toggled).
     const SHOW_HIDE_OPTION: u32 = 1 << 19;
+    let container: id = msg![env; from_view superview];
+    let kind = transition::Kind::from_options(options);
+    let transition = transition::begin(env, container, kind);
     if options & SHOW_HIDE_OPTION != 0 {
         if from_view != nil { let _: () = msg![env; from_view setHidden:true]; }
         if to_view != nil { let _: () = msg![env; to_view setHidden:false]; }
@@ -1295,6 +1318,9 @@ pub const CLASSES: ClassExports = objc_classes! {
                  animations:zero_animations
                  completion:completion
     ];
+    if let Some(transition) = transition {
+        transition::commit(env, transition, duration, 0.0);
+    }
 }
 
 - (())setIsUncontrolled:(bool)uncontrolled {
@@ -1510,6 +1536,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     let gravity = get_static_str(env, gravity);
     let layer = env.objc.borrow::<UIViewHostObject>(this).layer;
     () = msg![env; layer setContentsGravity:gravity];
+    if content_mode == 3 { // Redraw
+        () = msg![env; layer setNeedsDisplayOnBoundsChange:true];
+    }
 }
 
 - (NSUInteger)autoresizingMask { env.objc.borrow::<UIViewHostObject>(this).autoresizing_mask }

@@ -1279,10 +1279,15 @@ int test_UINavigationController_replaced_view(void) {
     result = -1;
   [root setView:new_view];
   [[nav view] layoutIfNeeded];
-  if (!result && ([old superview] == [nav view] || [new_view superview] != [nav view]))
+  // The view is in a container below the bar, not directly in that of the
+  // navigation controller.
+  UIView *container = [new_view superview];
+  if (!result && ([old superview] != nil || [container superview] != [nav view]))
     result = -2;
   if (!result && [new_view frame].size.width != 320)
     result = -3;
+  if (!result && ([new_view frame].origin.y != 0 || [container frame].origin.y != 44))
+    result = -4;
   [new_view release];
   [nav release];
   [root release];
@@ -1315,7 +1320,8 @@ int test_UINavigationController_modal_layout(void) {
   UINavigationBar *bar = [navigation navigationBar];
   UIView *doneView = (UIView *)done;
   CGRect navigationFrame = [[navigation view] frame];
-  CGRect childFrame = [[root view] frame];
+  CGRect childFrame = [[root view] convertRect:[[root view] bounds]
+                                        toView:[navigation view]];
   CGRect buttonFrame = [doneView frame];
   int result = 0;
   if (navigationFrame.size.width != 480 || navigationFrame.size.height != 320)
@@ -1349,7 +1355,7 @@ int test_UINavigationController_modal_layout(void) {
     result = -8;
   [navigation setNavigationBarHidden:NO animated:NO];
   [[navigation view] setFrame:CGRectMake(0, 0, 320, 480)];
-  childFrame = [[root view] frame];
+  childFrame = [[root view] convertRect:[[root view] bounds] toView:[navigation view]];
   if (!result && (childFrame.origin.y != 44 || childFrame.size.width != 320 ||
                   childFrame.size.height != 436))
     result = -9;
@@ -2189,6 +2195,227 @@ int test_NSManagedObject_attribute_accessors(void) {
   return 0;
 }
 
+@interface NSObject (TestFetch)
++ (id)entityForName:(NSString *)name inManagedObjectContext:(id)context;
++ (id)predicateWithFormat:(NSString *)format, ...;
++ (id)sortDescriptorWithKey:(NSString *)key
+                  ascending:(BOOL)ascending
+                 comparator:(id)comparator;
+- (id)initWithKey:(NSString *)key ascending:(BOOL)ascending;
+- (id)initWithConcurrencyType:(NSUInteger)type;
+- (NSString *)name;
+- (void)setEntity:(id)entity;
+- (void)setPredicate:(id)predicate;
+- (void)setSortDescriptors:(NSArray *)descriptors;
+- (void)setFetchLimit:(NSUInteger)limit;
+- (NSArray *)executeFetchRequest:(id)request error:(id *)error;
+- (void)performBlockAndWait:(id)block;
+- (NSArray *)sortedArrayUsingDescriptors:(NSArray *)descriptors;
+@end
+struct TestCountingBlock {
+  void *isa;
+  int flags, reserved;
+  void (*invoke)(struct TestCountingBlock *);
+  void *descriptor;
+  int calls;
+};
+static void count_call(struct TestCountingBlock *block) { block->calls++; }
+struct TestComparatorBlock {
+  void *isa;
+  int flags, reserved;
+  NSInteger (*invoke)(struct TestComparatorBlock *, id, id);
+  void *descriptor;
+};
+static NSInteger compare_lengths(struct TestComparatorBlock *block, id a,
+                                 id b) {
+  return (NSInteger)[(NSString *)a length] - (NSInteger)[(NSString *)b length];
+}
+// The old SDK doesn't have this class.
+static void *global_block_class(void) {
+  return dlsym(RTLD_DEFAULT, "_NSConcreteGlobalBlock");
+}
+
+// A fetch request selects, sorts and limits. An entity looked up by its name
+// can be used for one.
+// https://developer.apple.com/documentation/coredata/nsfetchrequest
+// https://developer.apple.com/documentation/coredata/nsentitydescription/entity(forname:in:)
+int test_NSFetchRequest_predicate_sort_and_limit(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  id model = [NSManagedObjectModel mergedModelFromBundles:nil];
+  id coordinator = [[NSPersistentStoreCoordinator alloc]
+      initWithManagedObjectModel:model];
+  id context = [[NSManagedObjectContext alloc] initWithConcurrencyType:1];
+  [context setPersistentStoreCoordinator:coordinator];
+  NSString *skills[] = {@"2", @"3", @"1", @"2"};
+  int i;
+  for (i = 0; i < 4; i++) {
+    id object = [NSEntityDescription
+        insertNewObjectForEntityForName:@"SaveData"
+                 inManagedObjectContext:context];
+    [object setValue:skills[i] forKey:@"guitarSkill"];
+    [object setValue:(i == 3 ? @"b" : @"a") forKey:@"bassSkill"];
+  }
+  id entity = [NSEntityDescription entityForName:@"SaveData"
+                          inManagedObjectContext:context];
+  if (![[entity name] isEqual:@"SaveData"])
+    return -1;
+  id request = [[NSFetchRequest new] autorelease];
+  [request setEntity:entity];
+  if ([[context executeFetchRequest:request error:NULL] count] != 4)
+    return -2;
+  Class predicate = NSClassFromString(@"NSPredicate");
+  [request setPredicate:[predicate
+                            predicateWithFormat:@"bassSkill == %@", @"a"]];
+  id descriptor =
+      [[NSClassFromString(@"NSSortDescriptor") alloc] initWithKey:@"guitarSkill"
+                                                        ascending:NO];
+  [request setSortDescriptors:[NSArray arrayWithObjects:descriptor, nil]];
+  NSArray *found = [context executeFetchRequest:request error:NULL];
+  if ([found count] != 3)
+    return -3;
+  for (i = 0; i < 3; i++) {
+    NSString *expected = [NSString stringWithFormat:@"%d", 3 - i];
+    id value = [[found objectAtIndex:i] valueForKey:@"guitarSkill"];
+    if (![value isEqual:expected])
+      return -4;
+  }
+  [request setFetchLimit:1];
+  found = [context executeFetchRequest:request error:NULL];
+  if ([found count] != 1 ||
+      ![[[found objectAtIndex:0] guitarSkill] isEqual:@"3"])
+    return -5;
+  struct TestCountingBlock block = {global_block_class(), 1 << 28, 0,
+                                    count_call};
+  [context performBlockAndWait:(id)&block];
+  if (block.calls != 1)
+    return -6;
+  [descriptor release];
+  [context release];
+  [coordinator release];
+  [pool drain];
+  return 0;
+}
+
+// Equal objects keep their order, and a comparator block decides if there is
+// one.
+// https://developer.apple.com/documentation/foundation/nssortdescriptor
+int test_NSSortDescriptor_comparator(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  struct TestComparatorBlock block = {global_block_class(), 1 << 28, 0,
+                                      compare_lengths};
+  Class class = NSClassFromString(@"NSSortDescriptor");
+  id descriptor = [class sortDescriptorWithKey:nil
+                                     ascending:YES
+                                    comparator:(id)&block];
+  NSArray *words = [NSArray arrayWithObjects:@"ccc", @"b", @"aa", @"a", nil];
+  NSArray *sorted = [words
+      sortedArrayUsingDescriptors:[NSArray arrayWithObjects:descriptor, nil]];
+  NSArray *expected = [NSArray arrayWithObjects:@"b", @"a", @"aa", @"ccc", nil];
+  int result = [sorted isEqual:expected] ? 0 : -1;
+  [pool drain];
+  return result;
+}
+
+@interface UIView (TestCells)
+- (UIView *)contentView;
+- (UIView *)accessoryView;
+- (void)setAccessoryView:(UIView *)view;
+- (int)accessoryType;
+- (void)setAccessoryType:(int)type;
+- (void)setDataSource:(id)source;
+- (void)reloadData;
+- (CGSize)contentSize;
+- (id)initWithFrame:(CGRect)frame style:(int)style;
+@end
+@interface AccessoryTestTable : NSObject {
+@public
+  UIView *cell;
+}
+@end
+@implementation AccessoryTestTable
+- (NSInteger)tableView:(id)table numberOfRowsInSection:(NSInteger)section {
+  return 1;
+}
+- (id)tableView:(id)table cellForRowAtIndexPath:(id)path {
+  cell = [[NSClassFromString(@"UITableViewCell") new] autorelease];
+  return cell;
+}
+- (int)tableView:(id)table accessoryTypeForRowWithIndexPath:(id)path {
+  return 1;
+}
+@end
+
+// A new cell has the size of a row. The accessory is at its right, and the
+// content view ends before it. Rows are as wide as the table.
+// https://developer.apple.com/documentation/uikit/uitableviewcell/accessorytype
+// https://developer.apple.com/documentation/uikit/uitableviewdelegate/tableview(_:accessorytypeforrowwith:)
+int test_UITableViewCell_accessories(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIView *cell = [[NSClassFromString(@"UITableViewCell") new] autorelease];
+  CGSize size = [cell bounds].size;
+  if (size.width != 320 || size.height != 44)
+    return -1;
+  if ([cell accessoryType] != 0 || [[cell contentView] bounds].size.width != 320)
+    return -2;
+  [cell setAccessoryType:3];
+  if ([cell accessoryType] != 3 ||
+      [[cell contentView] bounds].size.width >= 310)
+    return -3;
+  UIView *custom =
+      [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 50, 20)] autorelease];
+  [cell setAccessoryView:custom];
+  CGRect frame = [custom frame];
+  if ([cell accessoryView] != custom || [custom superview] != cell ||
+      frame.size.width != 50 || frame.size.height != 20 ||
+      frame.origin.y != 12 || frame.origin.x < 250 || frame.origin.x > 270 ||
+      [[cell contentView] bounds].size.width != frame.origin.x)
+    return -4;
+  [cell setAccessoryView:nil];
+  [cell setAccessoryType:0];
+  if ([custom superview] != nil || [[cell contentView] bounds].size.width != 320)
+    return -5;
+
+  AccessoryTestTable *source = [[AccessoryTestTable new] autorelease];
+  UIView *table = [[[NSClassFromString(@"UITableView") alloc]
+      initWithFrame:CGRectMake(0, 0, 300, 200)
+              style:0] autorelease];
+  [(id)table setDelegate:source];
+  [table setDataSource:source];
+  [table reloadData];
+  if ([source->cell accessoryType] != 1 ||
+      [source->cell frame].size.width != 300)
+    return -6;
+  [table setFrame:CGRectMake(0, 0, 200, 200)];
+  if ([source->cell frame].size.width != 200 ||
+      [[source->cell contentView] bounds].size.width >= 190)
+    return -7;
+  [table setDataSource:nil];
+  [(id)table setDelegate:nil];
+  [pool drain];
+  return 0;
+}
+
+// A text view scrolls its text, which is as high as it needs to be, and breaks
+// its lines again when the width changes.
+// https://developer.apple.com/documentation/uikit/uitextview
+int test_UITextView_content_size(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIView *view = [[[NSClassFromString(@"UITextView") alloc]
+      initWithFrame:CGRectMake(0, 0, 200, 50)] autorelease];
+  [(id)view setText:@"One two three four five six seven eight nine ten eleven "
+                    @"twelve thirteen fourteen fifteen sixteen seventeen"];
+  CGSize narrow = [view contentSize];
+  [view setFrame:CGRectMake(0, 0, 400, 50)];
+  CGSize wide = [view contentSize];
+  int result = 0;
+  if (narrow.width != 200 || narrow.height <= 50)
+    result = -1;
+  else if (wide.width != 400 || wide.height >= narrow.height)
+    result = -2;
+  [pool drain];
+  return result;
+}
+
 // +[UIImage imageNamed:] answers nil for a name the bundle does not contain.
 // Guests use that nil as a loop terminator when walking numbered animation
 // frames, so returning a placeholder image made them allocate forever.
@@ -2215,6 +2442,21 @@ int test_UIImage_imageNamed_missing_returns_nil(void) {
 @interface NSData (ImageLoadingTests)
 + (instancetype)dataWithContentsOfFile:(NSString *)path;
 @end
+
+// An app that releases an image it doesn't own gets a new one the next time,
+// not the deleted one. Fly Kiwi Fly! showed white squares.
+int test_UIImage_imageNamed_after_overrelease(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIImage *image = [UIImage imageNamed:@"test_1x1_black_pixel.jpg"];
+  [pool drain];
+  while ([image retainCount] > 1)
+    [image release];
+  [image release];
+  image = [UIImage imageNamed:@"test_1x1_black_pixel.jpg"];
+  if (image == nil || [image size].width != 1 || [image CGImage] == NULL)
+    return -1;
+  return 0;
+}
 
 int test_UIImage_failedInitialization(void) {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -3156,6 +3398,28 @@ int int_compar(const void *a, const void *b) { return *(int *)a - *(int *)b; }
 int sort_and_check(int nel, int *arr, int *expected_arr) {
   qsort(arr, nel, sizeof(int), &int_compar);
   return memcmp(arr, expected_arr, nel * sizeof(int));
+}
+
+int context_compar(void *context, const void *a, const void *b) {
+  return *(int *)context * int_compar(a, b);
+}
+
+// The context comes before the comparator, as in BSD.
+int test_qsort_r(void) {
+  int descending = -1;
+  int sorted[] = {3, 2, 1};
+  int a[] = {2, 3, 1};
+  qsort_r(a, 3, sizeof(int), &descending, context_compar);
+  if (memcmp(a, sorted, sizeof(a)))
+    return -1;
+  int b[] = {2, 1, 3}, c[] = {3, 1, 2}, ascending[] = {1, 2, 3};
+  if (heapsort(b, 3, sizeof(int), int_compar) ||
+      memcmp(b, ascending, sizeof(b)))
+    return -2;
+  if (mergesort(c, 3, sizeof(int), int_compar) ||
+      memcmp(c, ascending, sizeof(c)))
+    return -3;
+  return 0;
 }
 
 int test_qsort() {
@@ -11487,6 +11751,10 @@ int test_cStringUsingEncoding_padding(void);
 int test_OpenAL_source_bank_and_stream(void);
 #endif
 int test_NSManagedObject_attribute_accessors(void);
+int test_NSFetchRequest_predicate_sort_and_limit(void);
+int test_NSSortDescriptor_comparator(void);
+int test_UITableViewCell_accessories(void);
+int test_UITextView_content_size(void);
 // clang-format on
 
 int test_munmap_partial_mapping(void) {
@@ -11967,6 +12235,7 @@ struct {
     FUNC_DEF(test_cpp_string_this_return),
 #endif
     FUNC_DEF(test_qsort),
+    FUNC_DEF(test_qsort_r),
     XFUNC_DEF(test_vsnprintf),
     XFUNC_DEF(test_sscanf),
     FUNC_DEF(test_swscanf),
@@ -12183,8 +12452,13 @@ struct {
     FUNC_DEF(test_achievement_library_screens),
     FUNC_DEF(test_view_backing_layer),
     FUNC_DEF(test_UIImage_imageNamed_missing_returns_nil),
+    FUNC_DEF(test_UIImage_imageNamed_after_overrelease),
     FUNC_DEF(test_UIImage_failedInitialization),
     FUNC_DEF(test_NSManagedObject_attribute_accessors),
+    FUNC_DEF(test_NSFetchRequest_predicate_sort_and_limit),
+    FUNC_DEF(test_NSSortDescriptor_comparator),
+    FUNC_DEF(test_UITableViewCell_accessories),
+    FUNC_DEF(test_UITextView_content_size),
     FUNC_DEF(test_objc_dynamic_class_pair),
     FUNC_DEF(test_UIViewController_nib_name_selection),
     FUNC_DEF(test_UIView_flexible_margins),

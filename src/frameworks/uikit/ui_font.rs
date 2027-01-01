@@ -29,6 +29,8 @@ pub(super) struct State {
     sans_bold_ja: Option<Font>,
     sans_regular_zh: Option<Font>,
     sans_bold_zh: Option<Font>,
+    sans_regular_ko: Option<Font>,
+    sans_bold_ko: Option<Font>,
     sans_regular_ar: Option<Font>,
     sans_bold_ar: Option<Font>,
 }
@@ -680,6 +682,16 @@ pub(crate) fn is_cjk_char(c: u32) -> bool {
         || (0x30000..=0x323AF).contains(&c)
 }
 
+/// Returns `true` if the codepoint is a Korean letter or syllable. The fonts
+/// for Chinese and Japanese don't have those, but the Korean one also has the
+/// Chinese characters that Korean uses.
+pub(crate) fn is_korean_char(c: u32) -> bool {
+    (0x1100..=0x11FF).contains(&c) // Hangul Jamo
+        || (0x3130..=0x318F).contains(&c) // Hangul Compatibility Jamo
+        || (0xA960..=0xA97F).contains(&c) // Hangul Jamo Extended-A
+        || (0xAC00..=0xD7FF).contains(&c) // Hangul Syllables, Jamo Extended-B
+}
+
 /// Returns `true` if the codepoint belongs to one of the Arabic Unicode blocks.
 /// The Latin/serif/CJK fonts have no Arabic glyphs, so such text needs the
 /// Noto Sans Arabic fallback.
@@ -724,6 +736,13 @@ fn get_font(env: &mut Environment, kind: FontKind, text: &str) -> Font {
         FontKind::SerifBold | FontKind::SerifBoldItalic
     );
 
+    if text.chars().any(|c| is_korean_char(c as u32)) {
+        let state = &mut env.framework_state.uikit.ui_font;
+        if is_bold {
+            return state.sans_bold_ko.get_or_insert_with(Font::sans_bold_ko).clone();
+        }
+        return state.sans_regular_ko.get_or_insert_with(Font::sans_regular_ko).clone();
+    }
     if needs_cjk {
         let state = &mut env.framework_state.uikit.ui_font;
         if is_bold {

@@ -122,6 +122,28 @@ fn window_frame_before_autorotation(frame: CGRect, screen: CGRect) -> CGRect {
     }
 }
 
+/// Show the window of the main nib if the app is launched and showed none.
+///
+/// Apple doesn't document this. Real Football 2010 for iPad shipped without
+/// a `makeKeyAndVisible` or any other call that shows its window, and its nib
+/// doesn't list the window as visible either.
+pub(in crate::frameworks::uikit) fn show_nib_window_after_launch(env: &mut Environment) {
+    let windows = app_windows(env);
+    for &window in &windows {
+        if !msg![env; window isHidden] {
+            return;
+        }
+    }
+    let state = &env.framework_state.uikit.ui_view.ui_window;
+    let window = windows
+        .into_iter()
+        .find(|window| state.decoded_windows.contains(window));
+    if let Some(window) = window {
+        log!("The app is launched but shows no window, showing {window:?} of its nib");
+        () = msg![env; window makeKeyAndVisible];
+    }
+}
+
 pub(crate) fn key_or_visible_window(env: &mut Environment) -> id {
     let state = &env.framework_state.uikit.ui_view.ui_window;
     if let Some(window) = state.key_window {

@@ -244,6 +244,15 @@ pub const CLASSES: ClassExports = objc_classes! {
     gk_leaderboard::set_default_leaderboard(env, identifier, handler);
 }
 
+// MARK: - Event listeners
+
+// The events are challenges, invitations and turns from other players. The
+// emulated Game Center never sends any, so there is nobody to keep a list for.
+// https://developer.apple.com/documentation/gamekit/gklocalplayer/register(_:)
+- (())registerListener:(id)_listener {} // id<GKLocalPlayerListener>
+- (())unregisterListener:(id)_listener {}
+- (())unregisterAllListeners {}
+
 // MARK: - Init / dealloc
 
 - (id)init {

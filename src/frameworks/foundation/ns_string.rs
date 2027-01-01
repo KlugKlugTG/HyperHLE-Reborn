@@ -28,6 +28,7 @@ use crate::frameworks::uikit::ui_font::{
 };
 use crate::fs::GuestPath;
 use crate::mach_o::MachO;
+use crate::libc::stdlib::float_prefix;
 use crate::mem::{
     guest_size_of, ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeRead,
 };
@@ -1635,14 +1636,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 - (id)componentsSeparatedByString:(id)separator {
     if separator == nil {
-        let res = ns_array::from_vec(env, vec![this]);
+        let whole: id = msg![env; this copy];
+        let res = ns_array::from_vec(env, vec![whole]);
         return autorelease(env, res);
     }
 
     let mut main_iter = env.objc.borrow::<StringHostObject>(this).iter_code_units();
     let sep_iter = env.objc.borrow::<StringHostObject>(separator).iter_code_units();
     if sep_iter.clone().next().is_none() {
-        let res = ns_array::from_vec(env, vec![this]);
+        let whole: id = msg![env; this copy];
+        let res = ns_array::from_vec(env, vec![whole]);
         return autorelease(env, res);
     }
 
@@ -1665,7 +1668,11 @@ pub const CLASSES: ClassExports = objc_classes! {
         let host_object = Box::new(StringHostObject::Utf16(utf16));
         env.objc.alloc_object(class, host_object, &mut env.mem)
     }).collect();
-    let array = ns_array::from_vec(env, component_ns_strings);
+    // The array is mutable, and some apps depend on that, for example Blosics
+    // when it reads a level.
+    // https://github.com/apple-oss-distributions/CF/blob/CF-1153.18/CFString.c
+    // (CFStringCreateArrayBySeparatingStrings)
+    let array = ns_array::mutable_from_vec(env, component_ns_strings);
     autorelease(env, array)
 }
 
@@ -2339,7 +2346,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     success
 }
 
-- (f32)floatValue { float_value_common(env, this) }
+- (f32)floatValue { float_value_common(env, this) as f32 }
 
 - (f64)doubleValue { float_value_common(env, this) }
 
@@ -3130,7 +3137,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     };
     let substrings: Vec<&[u16]> = { string.split(|&c| msg![env; cset characterIsMember:c]).collect() };
     let substrings: Vec<id> = substrings.into_iter().map(|substr| from_u16_vec(env, substr.to_vec())).collect();
-    let res = ns_array::from_vec(env, substrings);
+    let res = ns_array::mutable_from_vec(env, substrings);
     autorelease(env, res)
 }
 
@@ -3709,17 +3716,10 @@ fn decimal_prefix_value(s: &str) -> i64 {
     value
 }
 
-fn float_value_common<F: std::str::FromStr + Default>(env: &mut Environment, string: id) -> F {
-    let st = to_rust_string(env, string);
-    let st = st.trim_start();
-    let mut cutoff = st.len();
-    for (i, c) in st.char_indices() {
-        if !c.is_ascii_digit() && c != '.' && c != '+' && c != '-' {
-            cutoff = i;
-            break;
-        }
-    }
-    st[..cutoff].parse().unwrap_or(Default::default())
+/// <https://github.com/apple-oss-distributions/CF/blob/main/CFStringScanner.c>
+fn float_value_common(env: &mut Environment, string: id) -> f64 {
+    let string = to_rust_string(env, string);
+    float_prefix(string.trim_start()).map_or(0.0, |(value, _)| value)
 }
 
 fn line_range_helper(
@@ -3819,6 +3819,20 @@ mod ns_string_tests {
         assert_eq!(decimal_prefix_value("-9223372036854775808"), i64::MIN);
         assert_eq!(decimal_prefix_value("99999999999999999999"), i64::MAX);
         assert_eq!(decimal_prefix_value("-99999999999999999999"), i64::MIN);
+    }
+    #[test]
+    fn number_at_the_start_of_a_string() {
+        assert_eq!(float_prefix("10.0.0"), Some((10.0, 4)));
+        assert_eq!(float_prefix("4.3.1"), Some((4.3, 3)));
+        assert_eq!(float_prefix("-.5x"), Some((-0.5, 3)));
+        assert_eq!(float_prefix("7."), Some((7.0, 2)));
+        assert_eq!(float_prefix("1e3 "), Some((1000.0, 3)));
+        assert_eq!(float_prefix("12em"), Some((12.0, 2)));
+        assert_eq!(float_prefix("2e+"), Some((2.0, 1)));
+        assert_eq!(float_prefix("1-2"), Some((1.0, 1)));
+        assert_eq!(float_prefix("é1"), None);
+        assert_eq!(float_prefix("."), None);
+        assert_eq!(float_prefix(""), None);
     }
     #[test]
     fn linerange_tests() {

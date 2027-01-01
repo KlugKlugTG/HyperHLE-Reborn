@@ -10,6 +10,7 @@ use super::{UIControlState, UIControlStateNormal};
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{from_rust_string, get_static_str, to_rust_string};
 use crate::frameworks::foundation::{NSInteger, NSUInteger};
+use crate::frameworks::uikit::legacy::{self, Symbol};
 use crate::frameworks::uikit::ui_font::{
     UITextAlignmentCenter, UITextAlignmentLeft, UITextAlignmentRight,
 };
@@ -277,6 +278,18 @@ fn init_common(env: &mut Environment, this: id) -> id {
     this
 }
 
+/// Gives a system button its picture, and the size of it, so that it can
+/// receive taps.
+fn set_symbol(env: &mut Environment, button: id, symbol: Symbol) {
+    let image = legacy::symbol(env, symbol);
+    let bounds = CGRect {
+        origin: CGPoint { x: 0.0, y: 0.0 },
+        size: msg![env; image size],
+    };
+    () = msg![env; button setBounds:bounds];
+    () = msg![env; button setImage:image forState:UIControlStateNormal];
+}
+
 fn set_type(env: &mut Environment, button: id, type_: UIButtonType) {
     match type_ {
         UIButtonTypeCustom => (),
@@ -290,31 +303,15 @@ fn set_type(env: &mut Environment, button: id, type_: UIButtonType) {
         }
         UIButtonTypeDetailDisclosure | UIButtonTypeInfoLight | UIButtonTypeInfoDark => {
             // System "info" buttons (types 2, 3, 4).
-            // Set the canonical iOS size (18×19) so the button exists on
-            // screen and can receive taps.
-            let bounds = CGRect {
-                origin: CGPoint { x: 0.0, y: 0.0 },
-                size: CGSize {
-                    width: 18.0,
-                    height: 19.0,
-                },
+            let symbol = match type_ {
+                UIButtonTypeDetailDisclosure => Symbol::Disclosure,
+                _ => Symbol::Info { dark: type_ == UIButtonTypeInfoDark },
             };
-            () = msg![env; button setBounds:bounds];
-            let title = get_static_str(env, "i");
-            () = msg![env; button setTitle:title forState:UIControlStateNormal];
+            set_symbol(env, button, symbol);
         }
         UIButtonTypeContactAdd => {
-            // System "+" button (type 5). Canonical iOS size is 29×29.
-            let bounds = CGRect {
-                origin: CGPoint { x: 0.0, y: 0.0 },
-                size: CGSize {
-                    width: 29.0,
-                    height: 29.0,
-                },
-            };
-            () = msg![env; button setBounds:bounds];
-            let title = get_static_str(env, "+");
-            () = msg![env; button setTitle:title forState:UIControlStateNormal];
+            // System "+" button (type 5).
+            set_symbol(env, button, Symbol::Add);
         }
         _ => {
             log!(

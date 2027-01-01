@@ -566,6 +566,10 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Memory Management
 
 - (())dealloc {
+    // Some apps release what they got from `imageNamed:`. Like UIKit, which
+    // marks these images as `named`, give out a new one after that.
+    // https://github.com/liufan321/iOSLearning/blob/master/Headers/iPhoneOS7.1.sdk/Library/UIKit/UIImage.h
+    State::get_mut(env).cached_images.retain(|_, &mut image| image != this);
     let &UIImageHostObject { cg_image, .. } = env.objc.borrow(this);
     CGImageRelease(env, cg_image);
     env.objc.dealloc_object(this, &mut env.mem)

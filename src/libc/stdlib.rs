@@ -1958,6 +1958,35 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(ldiv(_, _)),
 ];
 
+/// The number at the start of a string, like `strtod` reads it, and its
+/// length. Whatever follows is ignored: "10.0.2" is 10 and "12em" is 12.
+pub fn float_prefix(string: &str) -> Option<(f64, usize)> {
+    let bytes = string.as_bytes();
+    let digits = |from: usize| {
+        let rest = bytes.get(from..).unwrap_or_default();
+        from + rest.iter().take_while(|byte| byte.is_ascii_digit()).count()
+    };
+    let start = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
+    let mut end = digits(start);
+    let mut has_digits = end > start;
+    if bytes.get(end) == Some(&b'.') {
+        let fraction = digits(end + 1);
+        has_digits |= fraction > end + 1;
+        end = fraction;
+    }
+    if !has_digits {
+        return None;
+    }
+    if matches!(bytes.get(end), Some(b'e' | b'E')) {
+        let sign = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
+        let exponent = digits(end + 1 + sign);
+        if exponent > end + 1 + sign {
+            end = exponent;
+        }
+    }
+    string[..end].parse().ok().map(|value| (value, end))
+}
+
 pub fn atof_inner(
     env: &mut Environment,
     s: ConstPtr<u8>,
@@ -2045,7 +2074,10 @@ where
 
     let s = std::str::from_utf8(&chars).unwrap();
     log_dbg!("atof_inner_generic('{}')", s);
-    s.parse().map(|result| (result, whitespace_len + len))
+    match float_prefix(s) {
+        Some((result, read)) => Ok((result, whitespace_len + read as u32)),
+        None => s.parse().map(|result| (result, whitespace_len + len)),
+    }
 }
 
 fn strtol_inner(env: &mut Environment, str: ConstPtr<u8>, base: u32) -> Result<(i32, u32), ()> {

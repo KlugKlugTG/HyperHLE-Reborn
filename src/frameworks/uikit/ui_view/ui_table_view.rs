@@ -5,7 +5,8 @@
  */
 //! `UITableView`, `UITableViewCell`.
 
-use crate::frameworks::uikit::legacy::{self, Surface};
+use crate::frameworks::uikit::legacy::{self, Surface, Symbol};
+use crate::frameworks::uikit::ui_view::ui_control::UIControlEventTouchUpInside;
 use crate::frameworks::core_graphics::{CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string;
 use crate::frameworks::foundation::ns_string::get_static_str;
@@ -43,8 +44,20 @@ pub struct UITableViewCellHostObject {
     text_label: id,
     detail_text_label: id,
     image_view: id,
+    /// `UITableViewCellAccessoryType`
+    accessory_type: i32,
+    /// The app's own view, which replaces the one of the type. Retained.
+    accessory_view: id,
+    /// Shows the accessory type: a `UIImageView` or `UIButton`. Retained.
+    accessory_symbol: id,
 }
 impl_HostObject_with_superclass!(UITableViewCellHostObject);
+
+// UITableViewCellAccessoryType
+const UITableViewCellAccessoryDisclosureIndicator: i32 = 1;
+const UITableViewCellAccessoryDetailDisclosureButton: i32 = 2;
+const UITableViewCellAccessoryCheckmark: i32 = 3;
+const UITableViewCellAccessoryDetailButton: i32 = 4;
 impl Default for UITableViewCellHostObject {
     fn default() -> Self {
         UITableViewCellHostObject {
@@ -59,6 +72,9 @@ impl Default for UITableViewCellHostObject {
             text_label: nil,
             detail_text_label: nil,
             image_view: nil,
+            accessory_type: 0,
+            accessory_view: nil,
+            accessory_symbol: nil,
         }
     }
 }
@@ -275,6 +291,7 @@ fn layout_cell_contents(env: &mut crate::Environment, this: id) {
         )
     };
 
+    let w = layout_accessory(env, this, w, h);
     if content_view != nil {
         () = msg![env; content_view setFrame:(make_rect(0.0, 0.0, w, h))];
     }
@@ -283,8 +300,13 @@ fn layout_cell_contents(env: &mut crate::Environment, this: id) {
     if image_view != nil {
         let image: id = msg![env; image_view image];
         if image != nil && h > 0.0 {
-            () = msg![env; image_view setFrame:(make_rect(0.0, 0.0, h, h))];
-            text_x = h + 10.0;
+            // The image keeps its size, unless it's too high for the row.
+            let size: CGSize = msg![env; image size];
+            let scale = (h / size.height.max(1.0)).min(1.0);
+            let (image_w, image_h) = (size.width * scale, size.height * scale);
+            let y = ((h - image_h) / 2.0).floor();
+            () = msg![env; image_view setFrame:(make_rect(10.0, y, image_w, image_h))];
+            text_x = image_w + 20.0;
         } else {
             () = msg![env; image_view setFrame:(make_rect(0.0, 0.0, 0.0, 0.0))];
         }
@@ -309,6 +331,125 @@ fn layout_cell_contents(env: &mut crate::Environment, this: id) {
     }
 }
 
+/// Puts the accessory at the right of a cell, and returns the width that is
+/// left for the content.
+/// <https://developer.apple.com/documentation/uikit/uitableviewcell/accessoryview>
+fn layout_accessory(env: &mut crate::Environment, this: id, w: f32, h: f32) -> f32 {
+    let &UITableViewCellHostObject {
+        accessory_view,
+        accessory_symbol,
+        accessory_type,
+        ..
+    } = env.objc.borrow(this);
+    let view = if accessory_view != nil {
+        accessory_view
+    } else {
+        accessory_symbol
+    };
+    if view == nil {
+        return w;
+    }
+    let CGSize { width, height } = {
+        let frame: CGRect = msg![env; view frame];
+        frame.size
+    };
+    let margin = match accessory_type {
+        UITableViewCellAccessoryDetailDisclosureButton if accessory_view == nil => 4.0,
+        _ => 10.0,
+    };
+    let x = w - width - margin;
+    let y = ((h - height) / 2.0).floor();
+    () = msg![env; view setFrame:(make_rect(x, y, width, height))];
+    x.max(0.0)
+}
+
+/// Shows the chevron, checkmark or button of the accessory type.
+fn update_accessory_symbol(env: &mut crate::Environment, this: id) {
+    let &UITableViewCellHostObject {
+        accessory_type,
+        accessory_symbol: old,
+        accessory_view,
+        selected,
+        group,
+        selection_style,
+        ..
+    } = env.objc.borrow(this);
+    () = msg![env; old removeFromSuperview];
+    release(env, old);
+    let selected = selected && group.is_some() && selection_style != 0;
+    let type_ = if accessory_view != nil { 0 } else { accessory_type };
+    let view: id = match type_ {
+        UITableViewCellAccessoryDisclosureIndicator | UITableViewCellAccessoryCheckmark => {
+            let symbol = if type_ == UITableViewCellAccessoryCheckmark {
+                Symbol::Checkmark { selected }
+            } else {
+                Symbol::Chevron { selected }
+            };
+            let image = legacy::symbol(env, symbol);
+            let view: id = msg_class![env; UIImageView alloc];
+            msg![env; view initWithImage:image]
+        }
+        UITableViewCellAccessoryDetailDisclosureButton | UITableViewCellAccessoryDetailButton => {
+            // UIButtonTypeDetailDisclosure
+            let button: id = msg_class![env; UIButton buttonWithType:2i32];
+            let action = env.objc.register_host_selector(
+                "_touchHLE_accessoryButtonTapped".to_string(),
+                &mut env.mem,
+            );
+            () = msg![env; button addTarget:this
+                                     action:action
+                           forControlEvents:UIControlEventTouchUpInside];
+            retain(env, button)
+        }
+        _ => nil,
+    };
+    env.objc
+        .borrow_mut::<UITableViewCellHostObject>(this)
+        .accessory_symbol = view;
+    if view != nil {
+        () = msg![env; this addSubview:view];
+    }
+}
+
+/// Repaints the background of a cell in a grouped table.
+fn paint_row(env: &mut crate::Environment, cell: id) {
+    let host = env.objc.borrow::<UITableViewCellHostObject>(cell);
+    let selected = host.selected && host.selection_style != 0;
+    if let Some((first, last, separator)) = host.group {
+        let surface = Surface::Row {
+            first,
+            last,
+            selected,
+            separator,
+        };
+        legacy::paint(env, cell, surface);
+    }
+}
+
+/// Rows and titles are as wide as the table, also when that changes later.
+fn update_width(env: &mut crate::Environment, this: id, old_width: f32) {
+    let bounds: CGRect = msg![env; this bounds];
+    let width = bounds.size.width;
+    let host = env.objc.borrow::<UITableViewHostObject>(this);
+    if width == old_width || width <= 0.0 || host.cells.is_empty() {
+        return;
+    }
+    let mut views = host.cells.clone();
+    views.extend(&host.headers);
+    views.extend([host.table_header_view, host.table_footer_view]);
+    for view in views {
+        if view == nil {
+            continue;
+        }
+        let mut frame: CGRect = msg![env; view frame];
+        frame.size.width = (frame.size.width + width - old_width).max(0.0);
+        () = msg![env; view setFrame:frame];
+    }
+    let mut size: CGSize = msg![env; this contentSize];
+    size.width = width;
+    () = msg![env; this setContentSize:size];
+}
+
 /// Lazily create one of the cell's default subviews (a `UILabel` or
 /// `UIImageView`) with a transparent background so the cell shows through,
 /// add it to the content view, and store it in `slot`.
@@ -331,7 +472,7 @@ fn ensure_cell_subview(env: &mut crate::Environment, this: id, class_name: &str)
 fn set_table_style(env: &mut crate::Environment, table: id, style: i32) {
     env.objc.borrow_mut::<UITableViewHostObject>(table).style = style;
     if style == 1 {
-        let color: id = msg_class![env; UIColor colorWithRed:0.81f32 green:0.84f32 blue:0.88f32 alpha:1.0f32];
+        let color: id = msg_class![env; UIColor groupTableViewBackgroundColor];
         () = msg![env; table setBackgroundColor:color];
     }
 }
@@ -407,12 +548,20 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (id)initWithFrame:(CGRect)frame {
+    // A cell without a size has the one of a row, so that an app can place its
+    // views in it before the table does. Chameleon does the same:
+    // https://github.com/BigZaphod/Chameleon/blob/master/UIKit/Classes/UITableViewCell.m
+    let mut frame = frame;
+    if frame.size.width == 0.0 && frame.size.height == 0.0 {
+        frame.size = CGSize { width: 320.0, height: 44.0 };
+    }
     let this: id = msg_super![env; this initWithFrame:frame];
 
     // Честно создаем внутренний content_view.
     // Передаем имя класса напрямую в макрос msg_class!
     let content_view: id = msg_class![env; UITableViewCellContentView alloc];
-    let content_view: id = msg![env; content_view initWithFrame:frame];
+    let content_frame = make_rect(0.0, 0.0, frame.size.width, frame.size.height);
+    let content_view: id = msg![env; content_view initWithFrame:content_frame];
 
     // Добавляем его как subview (как в iOS)
     () = msg![env; this addSubview:content_view];
@@ -498,6 +647,10 @@ pub const CLASSES: ClassExports = objc_classes! {
     if text_label != nil { release(env, text_label); }
     if detail_label != nil { release(env, detail_label); }
     if image_view != nil { release(env, image_view); }
+    let host = env.objc.borrow::<UITableViewCellHostObject>(this);
+    let (accessory_view, accessory_symbol) = (host.accessory_view, host.accessory_symbol);
+    release(env, accessory_view);
+    release(env, accessory_symbol);
     msg_super![env; this dealloc]
 }
 
@@ -644,7 +797,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setFrame:(CGRect)frame {
+    let old: CGRect = msg![env; this bounds];
     () = msg_super![env; this setFrame:frame];
+    if old.size != frame.size {
+        paint_row(env, this);
+    }
     layout_cell_contents(env, this);
 }
 
@@ -658,10 +815,49 @@ pub const CLASSES: ClassExports = objc_classes! {
     env.objc.borrow::<UITableViewCellHostObject>(this).content_view
 }
 
-- (id)accessoryView { nil }
-- (())setAccessoryView:(id)_view {}
-- (i32)accessoryType { 0 }
-- (())setAccessoryType:(i32)_type {}
+- (id)accessoryView {
+    env.objc.borrow::<UITableViewCellHostObject>(this).accessory_view
+}
+- (())setAccessoryView:(id)view {
+    retain(env, view);
+    let host = env.objc.borrow_mut::<UITableViewCellHostObject>(this);
+    let old = std::mem::replace(&mut host.accessory_view, view);
+    if old != view {
+        () = msg![env; old removeFromSuperview];
+    }
+    release(env, old);
+    update_accessory_symbol(env, this);
+    if view != nil {
+        () = msg![env; this addSubview:view];
+    }
+    layout_cell_contents(env, this);
+}
+- (i32)accessoryType {
+    env.objc.borrow::<UITableViewCellHostObject>(this).accessory_type
+}
+- (())setAccessoryType:(i32)type_ {
+    let host = env.objc.borrow_mut::<UITableViewCellHostObject>(this);
+    if host.accessory_type == type_ { return; }
+    host.accessory_type = type_;
+    update_accessory_symbol(env, this);
+    layout_cell_contents(env, this);
+}
+// https://developer.apple.com/documentation/uikit/uitableviewdelegate/tableview(_:accessorybuttontappedforrowwith:)
+- (())_touchHLE_accessoryButtonTapped {
+    let class: Class = msg_class![env; UITableView class];
+    let mut table: id = msg![env; this superview];
+    while table != nil && !msg![env; table isKindOfClass:class] {
+        table = msg![env; table superview];
+    }
+    let path: id = msg![env; table indexPathForCell:this];
+    let delegate: id = msg![env; table delegate];
+    let name = "tableView:accessoryButtonTappedForRowWithIndexPath:";
+    if path != nil && delegate != nil
+        && env.objc.object_has_method_named(&env.mem, delegate, name)
+    {
+        () = msg![env; delegate tableView:table accessoryButtonTappedForRowWithIndexPath:path];
+    }
+}
 - (i32)selectionStyle { env.objc.borrow::<UITableViewCellHostObject>(this).selection_style }
 - (())setSelectionStyle:(i32)style {
     env.objc.borrow_mut::<UITableViewCellHostObject>(this).selection_style = style;
@@ -692,6 +888,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             }
         }
         legacy::paint(env, this, Surface::Row { first, last, selected, separator });
+        update_accessory_symbol(env, this);
+        layout_cell_contents(env, this);
         return;
     }
     if selected {
@@ -833,7 +1031,12 @@ pub const CLASSES: ClassExports = objc_classes! {
     let this: id = msg_super![env; this initWithCoder:coder];
     let key = get_static_str(env, "UIStyle");
     let style: i32 = msg![env; coder decodeIntForKey:key];
-    set_table_style(env, this, style);
+    let key = get_static_str(env, "UIBackgroundColor");
+    if msg![env; coder containsValueForKey:key] {
+        env.objc.borrow_mut::<UITableViewHostObject>(this).style = style;
+    } else {
+        set_table_style(env, this, style);
+    }
     let row_height_key = get_static_str(env, "UIRowHeight");
     let has_row_height: bool = msg![env; coder containsValueForKey:row_height_key];
     if has_row_height {
@@ -906,12 +1109,16 @@ pub const CLASSES: ClassExports = objc_classes! {
 }
 
 - (())setFrame:(CGRect)frame {
+    let old: CGRect = msg![env; this bounds];
     () = msg_super![env; this setFrame:frame];
+    update_width(env, this, old.size.width);
     maybe_auto_reload(env, this);
 }
 
 - (())setBounds:(CGRect)bounds {
+    let old: CGRect = msg![env; this bounds];
     () = msg_super![env; this setBounds:bounds];
+    update_width(env, this, old.size.width);
     maybe_auto_reload(env, this);
 }
 
@@ -964,6 +1171,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
     };
 
+    // How iOS 2 apps chose the accessories.
+    // https://developer.apple.com/documentation/uikit/uitableviewdelegate/tableview(_:accessorytypeforrowwith:)
+    let delegate_has_accessory_types = delegate != nil && env.objc.object_has_method_named(
+        &env.mem, delegate, "tableView:accessoryTypeForRowWithIndexPath:",
+    );
+
     let host = env.objc.borrow::<UITableViewHostObject>(this);
     let grouped = host.style == 1;
     let separator = host.separator_style != 0;
@@ -979,7 +1192,8 @@ pub const CLASSES: ClassExports = objc_classes! {
             msg![env; data_source tableView:this titleForHeaderInSection:section]
         } else { nil };
         if title != nil && header_height > 0.0 {
-            if classic { y += 9.0; }
+            // Ten points of these are the footer of the previous section.
+            if classic { y += if section == 0 { 9.0 } else { -1.0 }; }
             let label_width = (width - 2.0 * inset - 16.0).max(0.0);
             let frame = make_rect(inset + 8.0, y, label_width, header_height);
             let label: id = msg_class![env; UILabel alloc];
@@ -1030,6 +1244,11 @@ pub const CLASSES: ClassExports = objc_classes! {
                 () = msg![env; cell setBackgroundColor:white];
             }
             () = msg![env; cell setFrame:frame];
+            if delegate_has_accessory_types {
+                let type_: i32 = msg![env; delegate tableView:this
+                            accessoryTypeForRowWithIndexPath:index_path];
+                () = msg![env; cell setAccessoryType:type_];
+            }
             if classic {
                 let first = row == 0;
                 let last = row + 1 == row_count;

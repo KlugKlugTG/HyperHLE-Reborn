@@ -17,6 +17,21 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- An image from `+[UIImage imageNamed:]` that an app released too often is loaded again the next time. Fly Kiwi Fly! showed white squares instead of its pictures. (#707)
+- Classic tables, bars and buttons look like they do on a device with iOS 6 or earlier: striped backgrounds, blue "Done" buttons, chevrons, checkmarks and detail buttons of table cells, system info and add buttons, rows that follow the width of the table, pictures in their own size. The status bar is at the top of a landscape interface in an upright window. The menu of Bike or Die uses all of it.
+- Views flip and cross-fade when an app asks for a transition. New content appeared at once. Page curls still do.
+- The view of a navigation controller's page is in a container below the bar, as on a device. Apps that place it themselves had it behind the bar.
+- Text views scroll long texts, and have a margin. Labels draw their text again when their size changes, instead of stretching it. Text is as wide as on a device, so it is no longer cut off in labels that just fit it.
+- Core Data: fetch requests filter, sort and limit their results, entities can be looked up by name, and `performBlock:` runs its block. Zombie Safari loaded a drive for minutes, because its statistics never found out that there was nothing left to delete.
+- Sorting with many elements and `NSSortDescriptor` comparator blocks works, and `qsort_r`, `heapsort` and `mergesort` are there.
+- Reading an audio file to its end is no error. Music stopped instead of starting again in Asphalt 4 and The Settlers HD.
+- `floatValue`, `doubleValue`, `atof` and `NSScanner` read the number at the start of a text such as "10.0.0", and `systemVersion` has no superfluous zero. Zenonia 4 used its iPhone layout on an iPad, and its settings couldn't be tapped.
+- Render callbacks of audio units can replace the buffers they get. Burnout Crash! had no sound.
+- Static OpenAL buffers that an app goes on filling play what it writes. (#703)
+- Korean text has its characters instead of boxes. Cookie Run for Kakao showed none of its messages.
+- Web pages that can't be reached tell the app so. NOM 5 and Cookie Run waited forever for their servers.
+- The screen stays upright if an app only turns the status bar to an orientation it doesn't support, and a window from the main nib is shown after the launch if the app doesn't do that. Real Football 2010 was black on an iPad.
+- Layers show the part of their picture that `contentsRect` chooses, OpenGL ES uploads and reads pixels with the offsets of a bound buffer, and sockets keep their timeouts. (#704, #705, #706)
 - Audio unit callbacks are never asked for more than one I/O buffer, even if they come late. Games size their own buffers from that. Tetris overwrote its memory: its pictures were missing and it crashed. (#702)
 - `-[NSMutableArray sortUsingDescriptors:]` and `-[NSArray sortedArrayUsingDescriptors:]` no longer release objects that only the array owns. Tetris stored a damaged file because of that. (#702)
 - Apps start if the name of an added library is longer than its load command says, as on a device. (#702)

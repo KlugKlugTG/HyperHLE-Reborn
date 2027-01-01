@@ -20,6 +20,7 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub struct State {
     default_center: Option<id>,
+    pub darwin_center: Option<id>,
 }
 
 /// A registered observer.

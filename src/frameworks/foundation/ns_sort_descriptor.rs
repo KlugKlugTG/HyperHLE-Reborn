@@ -6,7 +6,9 @@
 //! `NSSortDescriptor`.
 
 use super::ns_string;
+use crate::abi::{CallFromHost, GuestFunction};
 use crate::frameworks::foundation::NSComparisonResult;
+use crate::libc::stdlib::qsort::qsort_generic;
 use crate::objc::{
     autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr, SEL,
@@ -139,9 +141,9 @@ pub const CLASSES: ClassExports = objc_classes! {
     // Use comparator block if present, otherwise use selector.
     let raw_result: NSComparisonResult = if comparator != nil {
         // NSComparator is `NSComparisonResult (^)(id obj1, id obj2)`.
-        // We can't invoke blocks directly; fall back to selector.
-        log!("NSSortDescriptor compareObject:toObject: comparator blocks not supported, falling back to selector");
-        msg![env; val1 performSelector:selector withObject:val2]
+        let invoke: u32 = env.mem.read(comparator.cast::<u32>() + 3u32);
+        let invoke = GuestFunction::from_addr_with_thumb_bit(invoke);
+        invoke.call_from_host(env, (comparator, val1, val2))
     } else {
         if val1 == nil && val2 == nil { return  0; }
         if val1 == nil               { return  1; } // nil sorts last
@@ -160,9 +162,14 @@ pub const CLASSES: ClassExports = objc_classes! {
     let key       = host.key;
     let ascending = host.ascending;
     let selector  = host.selector;
+    let comparator = host.comparator;
 
     let new: id = msg_class![env; NSSortDescriptor alloc];
-    let new: id = msg![env; new initWithKey:key ascending:(!ascending) selector:selector];
+    let new: id = if comparator != nil {
+        msg![env; new initWithKey:key ascending:(!ascending) comparator:comparator]
+    } else {
+        msg![env; new initWithKey:key ascending:(!ascending) selector:selector]
+    };
     autorelease(env, new)
 }
 
@@ -265,11 +272,9 @@ pub const CLASSES: ClassExports = objc_classes! {
 /// `NSMutableArray sortUsingDescriptors:`.
 pub fn sort_with_descriptors(
     env: &mut crate::Environment,
-    objects: crate::objc::id,
-    descriptors: crate::objc::id,
+    objects: id,
+    descriptors: id,
 ) {
-    use crate::objc::msg;
-
     let count: u32 = msg![env; objects count];
     let desc_count: u32 = msg![env; descriptors count];
 
@@ -279,42 +284,35 @@ pub fn sort_with_descriptors(
 
     // Collect into a Rust vec, sort, write back. Often only the array owns the
     // objects, and it releases one with every replacement.
-    let mut items: Vec<crate::objc::id> = (0..count)
+    let mut items: Vec<id> = (0..count)
         .map(|i| {
             let object = msg![env; objects objectAtIndex:i];
-            crate::objc::retain(env, object)
+            retain(env, object)
         })
         .collect();
 
-    // Insertion sort — stable and avoids complex borrow patterns.
-    let n = items.len();
-    for i in 1..n {
-        let mut j = i;
-        while j > 0 {
-            let a = items[j - 1];
-            let b = items[j];
-            let mut result: crate::frameworks::foundation::NSComparisonResult = 0;
-
-            for d in 0..desc_count {
-                let desc: crate::objc::id = msg![env; descriptors objectAtIndex:d];
-                result = msg![env; desc compareObject:a toObject:b];
+    let mut user_data = (&mut *env, &mut items);
+    qsort_generic(
+        &mut user_data,
+        count,
+        &mut |(env, items), a, b| {
+            let (a, b) = (items[a as usize], items[b as usize]);
+            for i in 0..desc_count {
+                let descriptor: id = msg![env; descriptors objectAtIndex:i];
+                let result: NSComparisonResult = msg![env; descriptor compareObject:a toObject:b];
                 if result != 0 {
-                    break;
+                    return result;
                 }
             }
-            if result > 0 {
-                items.swap(j - 1, j);
-                j -= 1;
-            } else {
-                break;
-            }
-        }
-    }
+            0
+        },
+        &mut |(_, items), a, b| items.swap(a as usize, b as usize),
+    );
 
     for (i, val) in items.iter().enumerate() {
         () = msg![env; objects replaceObjectAtIndex:(i as u32) withObject:(*val)];
     }
     for object in items {
-        crate::objc::release(env, object);
+        release(env, object);
     }
 }

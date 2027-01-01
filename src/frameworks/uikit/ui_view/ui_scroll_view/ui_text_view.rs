@@ -6,14 +6,12 @@
 //! `UITextView`.
 
 use crate::frameworks::core_graphics::cg_context::CGContextSetRGBFillColor;
-use crate::frameworks::core_graphics::cg_geometry::CGPointZero;
 use crate::frameworks::core_graphics::{CGFloat, CGPoint, CGRect, CGSize};
 use crate::frameworks::foundation::ns_string::{get_static_str, to_rust_string};
 use crate::frameworks::foundation::{NSInteger, NSRange, NSUInteger};
-use crate::frameworks::uikit::ui_color;
+use crate::frameworks::uikit::{legacy, ui_color};
 use crate::frameworks::uikit::ui_font::{
-    break_lines_with_font, UILineBreakModeTailTruncation, UILineBreakModeWordWrap, UITextAlignment,
-    UITextAlignmentLeft,
+    break_lines_with_font, UILineBreakModeWordWrap, UITextAlignment, UITextAlignmentLeft,
 };
 use crate::frameworks::uikit::ui_graphics::UIGraphicsGetCurrentContext;
 use crate::frameworks::uikit::ui_nib::{set_archived_properties, Archived};
@@ -87,23 +85,52 @@ impl Default for UITextViewHostObject {
     }
 }
 
+/// The space around the text: all sides were the same until iOS 7, which has
+/// the 8 points of `textContainerInset` above and below, and the 5 of
+/// `lineFragmentPadding` at the sides.
+/// <https://developer.apple.com/documentation/uikit/uitextview/textcontainerinset>
+/// <https://developer.apple.com/documentation/uikit/nstextcontainer/linefragmentpadding>
+fn text_inset(env: &Environment) -> CGPoint {
+    let x = if legacy::enabled(env) { 8.0 } else { 5.0 };
+    CGPoint { x, y: 8.0 }
+}
+
+/// The text is as wide as the view, and as high as it needs to be.
 fn update_scroll(env: &mut Environment, this: id) {
     let bounds: CGRect = msg![env; this bounds];
-    let bound_size = bounds.size;
     let font: id = msg![env; this font];
     let text: id = msg![env; this text];
     if text == nil || font == nil {
         return;
     }
 
-    let calculated_size: CGSize = msg![env; text sizeWithFont:font constrainedToSize:bound_size];
-    () = msg![env; this setContentSize:calculated_size];
+    let inset = text_inset(env);
+    let available = CGSize {
+        width: (bounds.size.width - 2.0 * inset.x).max(0.0),
+        height: MAX_TEXT_HEIGHT,
+    };
+    let text_size: CGSize = msg![env; text sizeWithFont:font constrainedToSize:available];
+    let content_size = CGSize {
+        width: bounds.size.width,
+        height: text_size.height + 2.0 * inset.y,
+    };
+    () = msg![env; this setContentSize:content_size];
 
     let current_content_offset: CGPoint = msg![env; this contentOffset];
-    if current_content_offset.x > calculated_size.width - bounds.size.width
-        || current_content_offset.y > calculated_size.height - bounds.size.height
-    {
+    let largest_offset = (content_size.height - bounds.size.height).max(0.0);
+    if current_content_offset.x > 0.0 || current_content_offset.y > largest_offset {
         () = msg![env; this setContentOffset:(CGPoint { x: 0.0, y: 0.0 })];
+    }
+}
+
+const MAX_TEXT_HEIGHT: CGFloat = 100_000.0;
+
+/// The lines are broken again when the width changes.
+fn size_did_change(env: &mut Environment, this: id, old: CGSize) {
+    let bounds: CGRect = msg![env; this bounds];
+    if bounds.size != old {
+        update_scroll(env, this);
+        () = msg![env; this setNeedsDisplay];
     }
 }
 
@@ -170,6 +197,17 @@ pub const CLASSES: ClassExports = objc_classes! {
     release(env, text_color);
     release(env, text);
     msg_super![env; this dealloc]
+}
+
+- (())setFrame:(CGRect)frame {
+    let old: CGRect = msg![env; this bounds];
+    () = msg_super![env; this setFrame:frame];
+    size_did_change(env, this, old.size);
+}
+- (())setBounds:(CGRect)bounds {
+    let old: CGRect = msg![env; this bounds];
+    () = msg_super![env; this setBounds:bounds];
+    size_did_change(env, this, old.size);
 }
 
 - (id)text { env.objc.borrow::<UITextViewHostObject>(this).text }
@@ -465,17 +503,17 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     CGContextSetRGBFillColor(env, context, r, g, b, a);
 
-    let content_offset: CGPoint = msg![env; this contentOffset];
+    let inset = text_inset(env);
     let rect = CGRect {
-        origin: CGPointZero,
+        origin: inset,
         size: CGSize {
-            width: bounds.size.width + content_offset.x,
-            height: bounds.size.height + content_offset.y,
+            width: (bounds.size.width - 2.0 * inset.x).max(0.0),
+            height: MAX_TEXT_HEIGHT,
         }
     };
     let _size: CGSize = msg![env; text drawInRect:rect
                                          withFont:font
-                                    lineBreakMode:UILineBreakModeTailTruncation
+                                    lineBreakMode:UILineBreakModeWordWrap
                                         alignment:text_alignment];
 }
 

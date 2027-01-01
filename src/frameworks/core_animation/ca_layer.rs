@@ -913,6 +913,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 - (())setBounds:(CGRect)bounds {
     let host_object = env.objc.borrow_mut::<CALayerHostObject>(this);
     let old_bounds = std::mem::replace(&mut host_object.bounds, bounds);
+    let changed = old_bounds != bounds;
     if host_object.display_when_sized
         && bounds.size.width.round() > 0.0 && bounds.size.height.round() > 0.0
     {
@@ -924,7 +925,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         let bounds: id = msg_class![env; NSValue valueWithCGRect:bounds];
         add_default_implied_basic_animation(env, this, "bounds", old_bounds, bounds);
     }
-    if env.objc.borrow::<CALayerHostObject>(this).needs_display_on_bounds_change {
+    if changed && env.objc.borrow::<CALayerHostObject>(this).needs_display_on_bounds_change {
         () = msg![env; this setNeedsDisplay];
     }
 }

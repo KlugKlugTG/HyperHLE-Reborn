@@ -170,6 +170,7 @@ pub mod al_defines {
 
     pub const AL_INITIAL: ALenum = 0x1011;
     pub const AL_PLAYING: ALenum = 0x1012;
+    pub const AL_BYTE_OFFSET: ALenum = 0x1026;
     pub const AL_PAUSED: ALenum = 0x1013;
     pub const AL_STOPPED: ALenum = 0x1014;
 
@@ -281,6 +282,22 @@ extern "C" {
     pub fn alGenBuffers(n: ALsizei, buffers: *mut ALuint);
     pub fn alDeleteBuffers(n: ALsizei, buffers: *const ALuint);
 
+    // AL_SOFTX_map_buffer, see alc/inprogext.h
+    pub fn alBufferStorageSOFT(
+        buffer: ALuint,
+        format: ALenum,
+        data: *const ALvoid,
+        size: ALsizei,
+        freq: ALsizei,
+        flags: u32,
+    );
+    pub fn alMapBufferSOFT(
+        buffer: ALuint,
+        offset: ALsizei,
+        length: ALsizei,
+        access: u32,
+    ) -> *mut ALvoid;
+    pub fn alUnmapBufferSOFT(buffer: ALuint);
     pub fn alBufferData(
         buffer: ALuint,
         format: ALenum,

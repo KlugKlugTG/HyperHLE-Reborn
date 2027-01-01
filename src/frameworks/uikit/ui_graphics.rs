@@ -76,7 +76,7 @@ pub fn UIGraphicsGetCurrentContext(env: &mut Environment) -> CGContextRef {
 // MARK: - Image context
 
 /// https://developer.apple.com/documentation/uikit/uigraphicsbeginimagecontextwithoptions(_:_:_:)
-fn UIGraphicsBeginImageContextWithOptions(
+pub fn UIGraphicsBeginImageContextWithOptions(
     env: &mut Environment,
     size: CGSize,
     opaque: bool,
@@ -122,7 +122,7 @@ fn UIGraphicsBeginImageContext(env: &mut Environment, size: CGSize) {
 }
 
 /// Snapshot the current image context as a UIImage.
-fn UIGraphicsGetImageFromCurrentImageContext(env: &mut Environment) -> id {
+pub fn UIGraphicsGetImageFromCurrentImageContext(env: &mut Environment) -> id {
     let Some((context, Some(scale))) = current_context(env) else {
         return nil;
     };
@@ -136,7 +136,7 @@ fn UIGraphicsGetImageFromCurrentImageContext(env: &mut Environment) -> id {
     ui_image
 }
 
-fn UIGraphicsEndImageContext(env: &mut Environment) {
+pub fn UIGraphicsEndImageContext(env: &mut Environment) {
     if matches!(current_context(env), Some((_, Some(_)))) {
         UIGraphicsPopContext(env);
     }

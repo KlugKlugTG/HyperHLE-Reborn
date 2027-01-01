@@ -6,6 +6,7 @@
  */
 //! `AudioUnit.h` (Audio Unit Services)
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use crate::audio::openal::al_types::{ALsizei, ALuint, ALvoid};
@@ -37,7 +38,7 @@ use crate::frameworks::core_foundation::cf_run_loop::CFRunLoopGetMain;
 use crate::frameworks::foundation::ns_dictionary::dict_from_keys_and_objects;
 use crate::frameworks::foundation::ns_run_loop;
 use crate::frameworks::foundation::ns_string;
-use crate::mem::{guest_size_of, ConstVoidPtr, MutPtr, MutVoidPtr, SafeRead};
+use crate::mem::{guest_size_of, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, SafeRead};
 use crate::objc::{autorelease, id, msg, msg_class};
 
 use super::audio_components::{AURenderCallback, AURenderCallbackStruct, AudioComponentInstance};
@@ -61,6 +62,32 @@ fn interleave_planar_pcm(planes: &[&[u8]], bytes_per_sample: usize) -> Option<Ve
         }
     }
     Some(interleaved)
+}
+
+/// What a render callback left in one buffer of its list. It may point a buffer
+/// to memory of its own instead of filling ours, for example EA's sound engine
+/// in Burnout Crash does that.
+/// <https://developer.apple.com/documentation/audiotoolbox/aurendercallback>
+fn rendered_bytes(
+    mem: &Mem,
+    list: MutVoidPtr,
+    index: GuestUSize,
+    ours: MutVoidPtr,
+    size: GuestUSize,
+) -> Cow<'_, [u8]> {
+    let buffers: MutPtr<AudioBuffer> = (list.cast::<u32>() + 1).cast();
+    let AudioBuffer {
+        data_byte_size,
+        data,
+        ..
+    } = mem.read(buffers + index);
+    if data == ours {
+        return Cow::Borrowed(mem.bytes_at(ours.cast(), size));
+    }
+    if data.is_null() || data_byte_size == 0 {
+        return Cow::Owned(vec![0; size as usize]);
+    }
+    Cow::Borrowed(mem.bytes_at(data.cast(), data_byte_size.min(size)))
 }
 
 fn interleaved_format_for_planar_pcm(
@@ -2455,16 +2482,15 @@ fn render_audio_unit_buses(
                     &[],
                 )
             } else if let Some(right) = second_buffer_data {
-                let planes = [
-                    env.mem.bytes_at(buffer_data.cast(), buffer_size),
-                    env.mem.bytes_at(right.cast(), buffer_size),
-                ];
-                let interleaved =
-                    interleave_planar_pcm(&planes, bytes_per_sample as usize).unwrap_or_default();
+                let left = rendered_bytes(&env.mem, abl, 0, buffer_data, buffer_size);
+                let right = rendered_bytes(&env.mem, abl, 1, right, buffer_size);
+                let interleaved = interleave_planar_pcm(&[&left, &right], bytes_per_sample as usize)
+                    .unwrap_or_default();
                 let interleaved_format = interleaved_format_for_planar_pcm(fmt);
                 decode_buffer_from_bytes(&interleaved_format, &interleaved, &[])
             } else {
-                decode_buffer(&env.mem, &fmt, buffer_data.cast(), buffer_size, &[])
+                let bytes = rendered_bytes(&env.mem, abl, 0, buffer_data, buffer_size);
+                decode_buffer_from_bytes(&fmt, &bytes, &[])
             };
             if processed.is_empty() {
                 log_once!(
@@ -3096,12 +3122,12 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
         } else if planar_stereo_buffers {
             match buffer2_data {
                 Some(buffer2_data) => {
-                    let planes = [
-                        env.mem.bytes_at(buffer1_data.cast(), buffer_size),
-                        env.mem.bytes_at(buffer2_data.cast(), buffer_size),
-                    ];
-                    let interleaved = interleave_planar_pcm(&planes, bytes_per_sample as usize)
-                        .unwrap_or_default();
+                    let list = audio_buffer_list;
+                    let left = rendered_bytes(&env.mem, list, 0, buffer1_data, buffer_size);
+                    let right = rendered_bytes(&env.mem, list, 1, buffer2_data, buffer_size);
+                    let interleaved =
+                        interleave_planar_pcm(&[&left, &right], bytes_per_sample as usize)
+                            .unwrap_or_default();
                     let interleaved_format = interleaved_format_for_planar_pcm(stream_format);
                     decode_buffer_from_bytes(&interleaved_format, &interleaved, &[])
                 }
@@ -3114,13 +3140,9 @@ fn render_output(env: &mut Environment, audio_unit: AudioUnit, schedule: RenderS
                 ),
             }
         } else {
-            decode_buffer(
-                &env.mem,
-                &stream_format,
-                buffer1_data.cast(),
-                buffer_size,
-                &[],
-            )
+            let bytes =
+                rendered_bytes(&env.mem, audio_buffer_list, 0, buffer1_data, buffer_size);
+            decode_buffer_from_bytes(&stream_format, &bytes, &[])
         };
         let output_sample_rate = if decoded_sample_rate > 0 {
             decoded_sample_rate
@@ -3235,7 +3257,7 @@ pub const FUNCTIONS: FunctionExports = &[
 mod tests {
     use super::{
         audio_unit_render_sample_rate, interleave_planar_pcm, interleaved_format_for_planar_pcm,
-        uses_planar_stereo_buffers,
+        rendered_bytes, uses_planar_stereo_buffers, AudioBuffer,
     };
     use crate::audio::openal::AL_FORMAT_STEREO16;
     use crate::frameworks::audio_toolbox::audio_queue::decode_buffer_from_bytes;
@@ -3243,6 +3265,32 @@ mod tests {
         kAudioFormatFlagIsFloat, kAudioFormatFlagIsNonInterleaved, kAudioFormatFlagIsPacked,
         kAudioFormatFlagIsSignedInteger, kAudioFormatLinearPCM, AudioStreamBasicDescription,
     };
+
+    #[test]
+    fn render_callback_can_replace_the_buffer() {
+        let mut mem = crate::mem::Mem::new();
+        // The first allocation can be at address zero here.
+        mem.alloc(16);
+        let ours = mem.alloc(4);
+        mem.bytes_at_mut(ours.cast(), 4).fill(1);
+        let app = mem.alloc(4);
+        mem.bytes_at_mut(app.cast(), 4).fill(2);
+        let list = mem.alloc(16);
+        mem.write(list.cast(), 1u32);
+        let mut left_by_callback = |data, data_byte_size| {
+            let buffer = AudioBuffer {
+                number_channels: 1,
+                data_byte_size,
+                data,
+            };
+            mem.write((list.cast::<u32>() + 1).cast(), buffer);
+            rendered_bytes(&mem, list, 0, ours, 4).into_owned()
+        };
+        assert_eq!(left_by_callback(ours, 4), [1; 4]);
+        assert_eq!(left_by_callback(app, 4), [2; 4]);
+        assert_eq!(left_by_callback(app, 2), [2; 2]);
+        assert_eq!(left_by_callback(crate::mem::Ptr::null(), 4), [0; 4]);
+    }
 
     fn pcm_format(flags: u32, bits: u32, channels: u32) -> AudioStreamBasicDescription {
         AudioStreamBasicDescription {

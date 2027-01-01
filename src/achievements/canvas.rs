@@ -290,11 +290,20 @@ impl Canvas {
 
 /// Loading a font takes longer than drawing with it.
 pub(super) fn font_for(text: &str, bold: bool) -> Rc<Font> {
-    use crate::frameworks::uikit::ui_font::{is_arabic_char, is_cjk_char};
+    use crate::frameworks::uikit::ui_font::{is_arabic_char, is_cjk_char, is_korean_char};
     thread_local! {
         static FONTS: RefCell<HashMap<(u8, bool), Rc<Font>>> = RefCell::default();
     }
-    let (script, load): (u8, fn() -> Font) = if text.chars().any(|c| is_cjk_char(c as u32)) {
+    let (script, load): (u8, fn() -> Font) = if text.chars().any(|c| is_korean_char(c as u32)) {
+        (
+            3,
+            if bold {
+                Font::sans_bold_ko
+            } else {
+                Font::sans_regular_ko
+            },
+        )
+    } else if text.chars().any(|c| is_cjk_char(c as u32)) {
         (
             0,
             if bold {

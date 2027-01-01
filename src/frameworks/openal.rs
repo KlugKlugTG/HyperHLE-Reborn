@@ -19,10 +19,11 @@ use crate::audio::openal::{
 };
 use crate::dyld::{export_c_func, FunctionExports, HostDylib};
 use crate::libc::string::strcmp;
-use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, MutPtr, MutVoidPtr, Ptr, SafeWrite};
+use crate::mem::{ConstPtr, ConstVoidPtr, GuestUSize, Mem, MutPtr, MutVoidPtr, Ptr, SafeWrite};
 use crate::Environment;
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
+use std::time::{Duration, Instant};
 
 pub const DYLIB: HostDylib = HostDylib {
     path: "/System/Library/Frameworks/OpenAL.framework/OpenAL",
@@ -71,6 +72,46 @@ pub struct State {
     /// Set when a call cannot reach a valid context, e.g. after context
     /// destruction; `alcGetError` returns and clears it.
     last_alc_error: Option<ALCint>,
+    /// Buffers from `alBufferDataStatic`, whose samples stay in the app's
+    /// memory.
+    static_buffers: HashMap<ALuint, StaticBuffer>,
+    /// Which static buffer the sources of each context play.
+    static_sources: HashMap<(MutPtr<GuestALCcontext>, ALuint), ALuint>,
+    static_buffers_refreshed: Option<Instant>,
+}
+
+/// Apple: with `alBufferDataStatic`, "the application's buffer is used
+/// directly", so an app can keep writing into a buffer that plays in a loop.
+/// OpenAL Soft wants its own copy, which [refresh_static_buffers] keeps up to
+/// date.
+/// <https://developer.apple.com/library/archive/technotes/tn2199/_index.html>
+#[derive(Clone, Copy)]
+struct StaticBuffer {
+    device: MutPtr<GuestALCdevice>,
+    data: ConstPtr<u8>,
+    size: GuestUSize,
+    /// OpenAL Soft's memory, valid until the buffer or its device is gone.
+    mapped: *mut u8,
+    bytes_per_second: GuestUSize,
+}
+impl StaticBuffer {
+    /// The parts, as offset and size, that will play soon after `position`.
+    fn upcoming(&self, position: GuestUSize) -> [(GuestUSize, GuestUSize); 2] {
+        let length = (self.bytes_per_second / 4).max(0x4000);
+        if length >= self.size || position >= self.size {
+            return [(0, self.size), (0, 0)];
+        }
+        let first = length.min(self.size - position);
+        [(position, first), (0, length - first)]
+    }
+    /// # Safety
+    /// `mapped` must still be valid.
+    unsafe fn copy(&self, mem: &Mem, (offset, size): (GuestUSize, GuestUSize)) {
+        if size != 0 {
+            let source = mem.bytes_at(self.data + offset, size).as_ptr();
+            self.mapped.add(offset as usize).copy_from(source, size as usize);
+        }
+    }
 }
 impl State {
     #[cfg(target_os = "android")]
@@ -100,6 +141,77 @@ impl State {
         }
         None
     }
+}
+
+/// Pass on what the app has written to its playing static buffers. The run
+/// loop calls this, as do the functions apps use to find the position to
+/// write to.
+pub fn refresh_static_buffers(env: &mut Environment) {
+    let state = &mut env.framework_state.openal;
+    if state.static_sources.is_empty() {
+        return;
+    }
+    let now = Instant::now();
+    if state
+        .static_buffers_refreshed
+        .is_some_and(|last| now.duration_since(last) < Duration::from_millis(2))
+    {
+        return;
+    }
+    state.static_buffers_refreshed = Some(now);
+    let playing: Vec<(ALuint, StaticBuffer)> = state
+        .static_sources
+        .iter()
+        .filter(|((context, _), _)| *context == state.current_ctx)
+        .filter_map(|((_, source), buffer)| Some((*source, *state.static_buffers.get(buffer)?)))
+        .collect();
+    let Some(context) = state
+        .contexts
+        .get_mut(&state.current_ctx)
+        .map(|ctx| ctx.make_current(&mut env.openal_manager))
+    else {
+        return;
+    };
+    for (source, buffer) in playing {
+        let (mut play_state, mut position): (ALint, ALint) = (0, 0);
+        unsafe {
+            if context.IsSource(source) == 0 {
+                continue;
+            }
+            context.GetSourcei(source, al::AL_SOURCE_STATE, &mut play_state);
+            if play_state != al::AL_PLAYING {
+                continue;
+            }
+            context.GetSourcei(source, al::AL_BYTE_OFFSET, &mut position);
+            for part in buffer.upcoming(position.max(0) as GuestUSize) {
+                buffer.copy(&env.mem, part);
+            }
+        }
+    }
+}
+
+/// Remember which static buffer a source got and bring it up to date.
+fn set_static_source(env: &mut Environment, source: ALuint, buffer: ALuint) {
+    let state = State::get(env);
+    let key = (state.current_ctx, source);
+    if state.static_buffers.contains_key(&buffer) {
+        state.static_sources.insert(key, buffer);
+        refresh_static_source(env, source);
+    } else if !state.static_sources.is_empty() {
+        state.static_sources.remove(&key);
+    }
+}
+
+fn refresh_static_source(env: &mut Environment, source: ALuint) {
+    let state = &env.framework_state.openal;
+    let Some(buffer) = state
+        .static_sources
+        .get(&(state.current_ctx, source))
+        .and_then(|buffer| state.static_buffers.get(buffer))
+    else {
+        return;
+    };
+    unsafe { buffer.copy(&env.mem, (0, buffer.size)) };
 }
 
 /// Непрозрачный тип в гостевой памяти, представляющий [ALCdevice] из памяти
@@ -200,6 +312,11 @@ fn alcCloseDevice(env: &mut Environment, device: MutPtr<GuestALCdevice>) -> bool
     // Drop the zombie context (if any) before closing the device,
     // otherwise OpenAL Soft may complain about dangling contexts.
     State::get(env).zombie_context = None;
+
+    // Closing the device frees all of its buffers.
+    State::get(env)
+        .static_buffers
+        .retain(|_, buffer| buffer.device != device);
 
     // Clean up destroyed_context_devices entries referencing this device.
     State::get(env)
@@ -425,6 +542,9 @@ fn alcCreateContext(
     guest_res
 }
 fn alcDestroyContext(env: &mut Environment, context: MutPtr<GuestALCcontext>) {
+    State::get(env)
+        .static_sources
+        .retain(|(ctx, _), _| *ctx != context);
     if context.is_null() {
         log!("alcDestroyContext() вызван с контекстом NULL, игнорируем");
         return;
@@ -937,6 +1057,10 @@ fn alSourcei(env: &mut Environment, source: ALuint, param: ALenum, value: ALint)
         param,
         value
     );
+    refresh_static_buffers(env);
+    if param == al::AL_BUFFER {
+        set_static_source(env, source, value as ALuint);
+    }
     try_get_context!(env, context);
     unsafe { context.Sourcei(source, param, value) };
 }
@@ -958,6 +1082,7 @@ fn alSourceiv(env: &mut Environment, source: ALuint, param: ALenum, values: Cons
 }
 
 fn alGetSourcef(env: &mut Environment, source: ALuint, param: ALenum, value: MutPtr<ALfloat>) {
+    refresh_static_buffers(env);
     let value = env.mem.ptr_at_mut(value, 1);
     try_get_context!(env, context);
     unsafe { context.GetSourcef(source, param, value) };
@@ -986,11 +1111,13 @@ fn alGetSource3f(
     env.mem.write(value3, values[2]);
 }
 fn alGetSourcefv(env: &mut Environment, source: ALuint, param: ALenum, values: MutPtr<ALfloat>) {
+    refresh_static_buffers(env);
     let values = env.mem.ptr_at_mut(values, 3); // верхняя граница
     try_get_context!(env, context);
     unsafe { context.GetSourcefv(source, param, values) };
 }
 fn alGetSourcei(env: &mut Environment, source: ALuint, param: ALenum, value: MutPtr<ALint>) {
+    refresh_static_buffers(env);
     let value = env.mem.ptr_at_mut(value, 1);
     try_get_context!(env, context);
     unsafe { context.GetSourcei(source, param, value) };
@@ -1019,6 +1146,7 @@ fn alGetSource3i(
     env.mem.write(value3, values[2]);
 }
 fn alGetSourceiv(env: &mut Environment, source: ALuint, param: ALenum, values: MutPtr<ALint>) {
+    refresh_static_buffers(env);
     let values = env.mem.ptr_at_mut(values, 3); // верхняя граница
     try_get_context!(env, context);
     unsafe { context.GetSourceiv(source, param, values) };
@@ -1031,6 +1159,7 @@ fn trace_openal_enabled() -> bool {
 }
 
 fn alSourcePlay(env: &mut Environment, source: ALuint) {
+    refresh_static_source(env, source);
     try_get_context!(env, context);
     unsafe { context.SourcePlay(source) };
     log_once!("Guest OpenAL: first alSourcePlay(source={})", source);
@@ -1083,6 +1212,10 @@ fn alSourceRewind(env: &mut Environment, source: ALuint) {
 
 fn alSourcePlayv(env: &mut Environment, nsources: ALsizei, sources: ConstPtr<ALuint>) {
     let nsources_usize: GuestUSize = nsources.try_into().unwrap();
+    for i in 0..nsources_usize {
+        let source = env.mem.read(sources + i);
+        refresh_static_source(env, source);
+    }
     let sources = env.mem.ptr_at(sources, nsources_usize);
     try_get_context!(env, context);
     unsafe { context.SourcePlayv(nsources, sources) };
@@ -1129,6 +1262,12 @@ fn alSourceQueueBuffers(
             nb,
             env.mem.read(buffers)
         );
+    }
+    for i in 0..nb_usize {
+        let buffer = env.mem.read(buffers + i);
+        if State::get(env).static_buffers.contains_key(&buffer) {
+            set_static_source(env, source, buffer);
+        }
     }
     let buffers = env.mem.ptr_at(buffers, nb_usize);
     try_get_context!(env, context);
@@ -1228,6 +1367,16 @@ fn alDeleteBuffers(env: &mut Environment, n: ALsizei, buffers: ConstPtr<ALuint>)
         return;
     };
     unsafe { context.DeleteBuffers(n, buffers) };
+    // A buffer that is still in use is not deleted.
+    let deleted: Vec<ALuint> = (0..n_usize as usize)
+        .map(|i| unsafe { buffers.add(i).read_unaligned() })
+        .filter(|&buffer| unsafe { context.IsBuffer(buffer) } == 0)
+        .collect();
+    let state = State::get(env);
+    for buffer in deleted {
+        state.static_buffers.remove(&buffer);
+        state.static_sources.retain(|_, playing| *playing != buffer);
+    }
 }
 
 fn alBufferData(
@@ -1275,8 +1424,14 @@ fn alBufferData(
     }
     log_once!("Audio: first alBufferData(buffer={}, format={:#x}, size={}, rate={})",
         buffer, format, size, samplerate);
+    let was_static = State::get(env).static_buffers.remove(&buffer).is_some();
     try_get_context!(env, context);
-    unsafe { context.BufferData(buffer, format, data_ptr, size, samplerate) };
+    unsafe {
+        if was_static {
+            context.unmap_buffer(buffer);
+        }
+        context.BufferData(buffer, format, data_ptr, size, samplerate)
+    };
 }
 
 /// Это расширение Apple, которое рассматривает переданные данные как
@@ -1294,7 +1449,40 @@ fn alBufferDataStatic(
     size: ALsizei,
     samplerate: ALsizei,
 ) {
-    alBufferData(env, buffer, format, data, size, samplerate);
+    let bytes_per_frame = match format {
+        al::AL_FORMAT_MONO8 => 1,
+        al::AL_FORMAT_MONO16 | al::AL_FORMAT_STEREO8 => 2,
+        al::AL_FORMAT_STEREO16 => 4,
+        _ => 0,
+    };
+    let valid = bytes_per_frame != 0 && size > 0 && samplerate > 0 && !data.is_null();
+    if !valid || State::get(env).static_buffers.contains_key(&buffer) {
+        // Also ends the previous use of the buffer.
+        alBufferData(env, buffer, format, data, size, samplerate);
+    }
+    if !valid {
+        return;
+    }
+    let host_data = env.mem.bytes_at(data.cast(), size as GuestUSize).as_ptr();
+    let current_ctx = State::get(env).current_ctx;
+    let device = alcGetContextsDevice(env, current_ctx);
+    try_get_context!(env, context);
+    let mapped =
+        unsafe { context.writable_buffer(buffer, format, host_data.cast(), size, samplerate) };
+    let Some(mapped) = mapped else {
+        log!("Warning: alBufferDataStatic({}): changes to it won't be heard", buffer);
+        return;
+    };
+    State::get(env).static_buffers.insert(
+        buffer,
+        StaticBuffer {
+            device,
+            data: data.cast(),
+            size: size as GuestUSize,
+            mapped,
+            bytes_per_second: (samplerate as GuestUSize).saturating_mul(bytes_per_frame),
+        },
+    );
 }
 
 // Специфичное расширение Apple для OpenAL
@@ -1797,3 +1985,24 @@ pub const FUNCTIONS: FunctionExports = &[
     export_c_func!(alcMacOSXRenderingQuality(_)),
     export_c_func!(alcMacOSXGetRenderingQuality()),
 ];
+
+#[cfg(test)]
+mod static_buffer_tests {
+    use super::*;
+
+    #[test]
+    fn upcoming_parts_wrap_around() {
+        let mut buffer = StaticBuffer {
+            device: Ptr::null(),
+            data: Ptr::null(),
+            size: 100_000,
+            mapped: std::ptr::null_mut(),
+            bytes_per_second: 80_000,
+        };
+        assert_eq!(buffer.upcoming(1000), [(1000, 20_000), (0, 0)]);
+        assert_eq!(buffer.upcoming(90_000), [(90_000, 10_000), (0, 10_000)]);
+        // Short loops are passed on as a whole.
+        buffer.size = 11_264;
+        assert_eq!(buffer.upcoming(1000), [(0, 11_264), (0, 0)]);
+    }
+}

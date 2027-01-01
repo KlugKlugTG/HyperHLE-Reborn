@@ -1618,6 +1618,8 @@ unsafe fn composite_layer_recursive(
             .unwrap();
 
         let mut cropped_tex_coords = None;
+        // Must outlive the draw call, which reads it.
+        let partial_tex_coords;
         // Apply gravity in local points before applying the layer transform.
         // Video and EAGL frames use the same geometry as assigned images.
         if (host_obj.contents != nil || host_obj.presented_pixels.is_some())
@@ -1625,9 +1627,10 @@ unsafe fn composite_layer_recursive(
         {
             let (width, height) = dimensions;
             let scale = host_obj.contents_scale;
+            let part = host_obj.contents_rect.size;
             let size = CGSize {
-                width: width as CGFloat / scale,
-                height: height as CGFloat / scale,
+                width: width as CGFloat * part.width / scale,
+                height: height as CGFloat * part.height / scale,
             };
             let mut rect = contents_rect_for_gravity(
                 &host_obj.contents_gravity,
@@ -1676,13 +1679,20 @@ unsafe fn composite_layer_recursive(
                 && host_obj.cg_context.is_some_and(|ctx| {
                     cg_bitmap_context::layer_rows_top_down(&env.objc, ctx)
                 });
-            let tex_coord_buffer = if host_obj.contents != nil || top_down_backing {
-                misc.basic_square_buffer
+            let top_down = host_obj.contents != nil || top_down_backing;
+            partial_tex_coords = contents_rect_tex_coords(host_obj.contents_rect, top_down);
+            if let Some(coords) = &partial_tex_coords {
+                gles.BindBuffer(gles11::ARRAY_BUFFER, 0);
+                gles.TexCoordPointer(2, gles11::FLOAT, 0, coords.as_ptr().cast());
             } else {
-                misc.flipped_square_buffer
-            };
-            gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
-            gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+                let tex_coord_buffer = if top_down {
+                    misc.basic_square_buffer
+                } else {
+                    misc.flipped_square_buffer
+                };
+                gles.BindBuffer(gles11::ARRAY_BUFFER, tex_coord_buffer);
+                gles.TexCoordPointer(2, gles11::FLOAT, 0, 0 as *const GLvoid);
+            }
         }
         gles.Enable(gles11::TEXTURE_2D);
         gles.DrawElements(
@@ -1737,6 +1747,28 @@ const FLOATS_PER_POINT: usize = 2;
 const BASIC_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
 const SQUARE_INDICES: [u8; 6] = [0, 1, 2, 2, 1, 3];
 const FLIPPED_SQUARE_POINTS: [f32; 4 * FLOATS_PER_POINT] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+/// Texture coordinates for showing only a part of the contents, or `None` if
+/// all of it is shown. `contentsRect` is in units of the contents' size, with
+/// the origin in its top left corner. Apps switch between the pictures of a
+/// sprite sheet with it.
+/// <https://developer.apple.com/documentation/quartzcore/calayer/1410866-contentsrect>
+fn contents_rect_tex_coords(rect: CGRect, top_down: bool) -> Option<[f32; 8]> {
+    let CGRect { origin, size } = rect;
+    let (left, top, width, height) = (origin.x, origin.y, size.width, size.height);
+    if (left, top, width, height) == (0.0, 0.0, 1.0, 1.0) {
+        return None;
+    }
+    let mut coords = BASIC_SQUARE_POINTS;
+    for point in coords.chunks_exact_mut(FLOATS_PER_POINT) {
+        point[0] = left + point[0] * width;
+        point[1] = top + point[1] * height;
+        if !top_down {
+            point[1] = 1.0 - point[1];
+        }
+    }
+    Some(coords)
+}
+
 /// Clip an oversized frame in layer coordinates and sample the same region
 /// of the texture. Descendants and hit testing keep the real layer bounds.
 fn clip_presented_contents(rect: CGRect, bounds: CGRect) -> (CGRect, Option<[f32; 8]>) {
@@ -1784,6 +1816,29 @@ mod presented_contents_tests {
         kCAGravityResizeAspect, kCAGravityResizeAspectFill,
     };
     use crate::frameworks::core_graphics::CGPoint;
+
+    #[test]
+    fn contents_rect_selects_part_of_the_image() {
+        let rect = |x, y, width, height| CGRect {
+            origin: CGPoint { x, y },
+            size: CGSize { width, height },
+        };
+        assert_eq!(contents_rect_tex_coords(rect(0.0, 0.0, 1.0, 1.0), true), None);
+        // The second of four pictures stacked on top of each other.
+        let second = rect(0.0, 0.25, 1.0, 0.25);
+        assert_eq!(
+            contents_rect_tex_coords(second, true),
+            Some([0.0, 0.5, 0.0, 0.25, 1.0, 0.5, 1.0, 0.25])
+        );
+        assert_eq!(
+            contents_rect_tex_coords(second, false),
+            Some([0.0, 0.5, 0.0, 0.75, 1.0, 0.5, 1.0, 0.75])
+        );
+        assert_eq!(
+            contents_rect_tex_coords(rect(0.0, 0.0, 1.0, 1.0 + 1.0), false),
+            Some([0.0, -1.0, 0.0, 1.0, 1.0, -1.0, 1.0, 1.0])
+        );
+    }
 
     #[test]
     fn opaque_pixels_ignore_padding_and_refresh_after_direct_writes() {

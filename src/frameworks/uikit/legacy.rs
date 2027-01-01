@@ -6,11 +6,18 @@
 //! Appearance of UIKit controls before the iOS 7 redesign.
 //! https://developer.apple.com/library/archive/documentation/UserExperience/Conceptual/TransitionGuide/Bars.html
 
-use crate::frameworks::core_graphics::{cg_image, CGRect, CGSize};
+use super::ui_application::{
+    UIInterfaceOrientation, UIInterfaceOrientationLandscapeLeft,
+    UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown,
+};
+use crate::frameworks::core_graphics::cg_affine_transform::CGAffineTransform;
+use crate::frameworks::core_graphics::{cg_image, CGPoint, CGRect, CGSize};
 use crate::image::Image;
 use crate::libc::time::current_minute;
 use crate::objc::{id, msg, msg_class, nil};
 use crate::Environment;
+
+const STATUS_HEIGHT: f32 = 20.0;
 
 pub(super) fn enabled(env: &Environment) -> bool {
     env.options.ios_version.is_some_and(|(major, _, _)| major < 7)
@@ -24,7 +31,9 @@ pub(super) fn enabled(env: &Environment) -> bool {
 #[derive(Clone, Copy)]
 pub(super) enum Surface {
     Bar,
-    Button(bool),
+    /// A bar at the bottom has its dark line above, not below.
+    Toolbar,
+    Button { back: bool, done: bool },
     Row { first: bool, last: bool, selected: bool, separator: bool },
     Progress(bool),
     Status { dark: bool, wifi: Option<i32>, battery: i32 },
@@ -38,6 +47,9 @@ pub(super) enum Surface {
     /// A button of an alert since iOS 7.
     Flat { pressed: bool },
 }
+
+// Measured on an iPod touch with iOS 3.
+const BAR_COLORS: [u32; 4] = [0xb3bfcf, 0x8ea0b6, 0x8195af, 0x7288a5];
 
 /// Premultiplied alpha.
 fn translucent(rgba: [u8; 4], alpha: f32) -> [u8; 4] {
@@ -63,30 +75,39 @@ impl Surface {
         let mut dy = y.min(bottom);
         let (radius, border, colors) = match self {
             Self::Bar => {
-                if y == 0 { return [202, 213, 225, 255]; }
-                if bottom == 0 { return [45, 64, 87, 255]; }
-                (0, 0, [0xb1c2d6, 0x859bb5, 0x7a93b0, 0x587495])
+                if y == 0 { return [197, 206, 218, 255]; }
+                if bottom == 0 { return [54, 65, 90, 255]; }
+                (0, 0, BAR_COLORS)
             }
-            Self::Button(back) => {
+            Self::Toolbar => {
+                if y == 0 { return [45, 48, 51, 255]; }
+                if y == 1 { return [216, 222, 230, 255]; }
+                (0, 0, BAR_COLORS)
+            }
+            Self::Button { back, done } => {
                 if back {
                     let inset = ((y * 2 - h + 1).abs() * 3 + 4) / 8;
                     dx = (x - inset).min(w - 1 - x);
                     if dx < 0 { return [0; 4]; }
                 }
-                (5, 0x344e70, [0x99aec6, 0x6e88a9, 0x547196, 0x426185])
+                if done {
+                    (5, 0x1846b2, [0x7a9dea, 0x4175e2, 0x215fdd, 0x2463de])
+                } else {
+                    (5, 0x375073, [0x8da3c0, 0x5e7da6, 0x456898, 0x4a6c9b])
+                }
             }
             Self::Row { first, last, selected, separator } => {
                 if !first && y < 10 { dy = bottom; }
                 if !last && bottom < 10 {
                     dy = y;
-                    if separator && bottom == 0 { return [185, 188, 193, 255]; }
+                    if separator && bottom == 0 { return [168, 171, 173, 255]; }
                 }
                 let colors = if selected {
                     [0x0586fa, 0x0263f0, 0x0263f0, 0x0145e0]
                 } else {
                     [0xffffff; 4]
                 };
-                (10, 0xadb1b7, colors)
+                (10, 0xa8abad, colors)
             }
             Self::Progress(true) => (h / 2, 0x1b56af, [0x91caff, 0x69aafb, 0x1475ef, 0x0461e6]),
             Self::Progress(false) => (h / 2, 0x999999, [0xbcbcbc, 0xeaeaea, 0xeaeaea, 0xffffff]),
@@ -95,7 +116,8 @@ impl Surface {
                     return rgb;
                 }
                 if dark { return [0, 0, 0, 255]; }
-                (0, 0, [0xf9fafc, 0xe6eaf0, 0xdce2e9, 0xc1cad5])
+                if bottom == 0 { return [92, 99, 104, 255]; }
+                (0, 0, [0xeff6f9, 0xd5dde0, 0xd3dcdf, 0xbdc5c9])
             }
             Self::PickerFrame => (0, 0, [0x8b8c97, 0x4b4c5b, 0x33343f, 0x282936]),
             Self::PickerWheel => {
@@ -194,6 +216,166 @@ fn status_symbol(
     None
 }
 
+/// What a table cell shows at its right, and what `+[UIButton
+/// buttonWithType:]` draws.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Symbol {
+    Chevron { selected: bool },
+    Checkmark { selected: bool },
+    /// A white chevron in a blue button.
+    Disclosure,
+    Info { dark: bool },
+    Add,
+}
+
+type Point = (f32, f32);
+
+fn distance_to_lines(point: Point, lines: &[(Point, Point)]) -> f32 {
+    let distance = |&((x1, y1), (x2, y2)): &(Point, Point)| {
+        let (dx, dy) = (x2 - x1, y2 - y1);
+        let (px, py) = (point.0 - x1, point.1 - y1);
+        let length = dx * dx + dy * dy;
+        let t = if length == 0.0 {
+            0.0
+        } else {
+            ((px * dx + py * dy) / length).clamp(0.0, 1.0)
+        };
+        (px - t * dx).hypot(py - t * dy)
+    };
+    lines.iter().map(distance).fold(f32::INFINITY, f32::min)
+}
+
+impl Symbol {
+    /// In points.
+    fn size(self, classic: bool) -> (u32, u32) {
+        match self {
+            Self::Chevron { .. } if classic => (10, 13),
+            Self::Chevron { .. } => (8, 13),
+            Self::Checkmark { .. } => (14, 14),
+            Self::Disclosure | Self::Add if classic => (29, 29),
+            Self::Info { .. } if classic => (18, 19),
+            _ => (22, 22),
+        }
+    }
+
+    /// Straight alpha. `x` and `y` are in points.
+    fn color(self, classic: bool, x: f32, y: f32) -> (u32, f32) {
+        let cover = |distance: f32, width: f32| (width / 2.0 - distance + 0.5).clamp(0.0, 1.0);
+        let (w, h) = self.size(classic);
+        let middle = (w as f32 / 2.0, h as f32 / 2.0);
+        let from_middle = (x - middle.0).hypot(y - middle.1);
+        let tint = 0x007aff;
+        match self {
+            Self::Chevron { selected } => {
+                let (right, width, color) = if classic {
+                    (7.5, 3.0, 0x808080)
+                } else {
+                    (7.0, 2.0, 0xc7c7cc)
+                };
+                let lines = [
+                    ((right - 5.0, 1.5), (right, 6.5)),
+                    ((right, 6.5), (right - 5.0, 11.5)),
+                ];
+                let color = if selected && classic { 0xffffff } else { color };
+                (color, cover(distance_to_lines((x, y), &lines), width))
+            }
+            Self::Checkmark { selected } => {
+                let lines = [((1.5, 7.5), (5.0, 11.5)), ((5.0, 11.5), (12.5, 2.0))];
+                let (color, width) = match (classic, selected) {
+                    (true, true) => (0xffffff, 2.5),
+                    (true, false) => (0x385487, 2.5),
+                    (false, _) => (tint, 2.0),
+                };
+                (color, cover(distance_to_lines((x, y), &lines), width))
+            }
+            Self::Info { dark } if classic => {
+                // The dot, then the slanted letter with its two serifs.
+                let (cx, cy) = (x - middle.0, y - middle.1);
+                let dot = cover((cx - 1.6).hypot(cy + 4.7), 3.4);
+                let stem = [((0.6, -1.9), (-0.9, 5.4))];
+                let serifs = [((-2.2, -1.6), (0.6, -2.2)), ((-0.9, 5.4), (1.9, 4.4))];
+                let letter = cover(distance_to_lines((cx, cy), &stem), 2.8)
+                    .max(cover(distance_to_lines((cx, cy), &serifs), 1.2))
+                    .max(dot);
+                let disc = cover(from_middle, 17.5) * (1.0 - letter);
+                (if dark { 0x3c3c3c } else { 0xffffff }, disc * 0.87)
+            }
+            Self::Disclosure | Self::Add if classic => {
+                let green = self == Self::Add;
+                let t = (y / h as f32).clamp(0.0, 1.0);
+                let rgb = |[r, g, b, _]: [u8; 4]| u32::from_be_bytes([0, r, g, b]);
+                let fill = match (green, t < 0.5) {
+                    (false, true) => blend(0x8fb8f2, 0x4a86e8, 2.0 * t),
+                    (false, false) => blend(0x1f66dd, 0x3c8bf0, 2.0 * t - 1.0),
+                    (true, true) => blend(0x9ce08a, 0x52b83c, 2.0 * t),
+                    (true, false) => blend(0x2f9a1c, 0x4fc038, 2.0 * t - 1.0),
+                };
+                let (cx, cy) = (x - middle.0, y - middle.1);
+                let lines = if green {
+                    [((-5.0, 0.0), (5.0, 0.0)), ((0.0, -5.0), (0.0, 5.0))]
+                } else {
+                    [((-1.5, -4.5), (3.0, 0.0)), ((3.0, 0.0), (-1.5, 4.5))]
+                };
+                let sign = cover(distance_to_lines((cx, cy), &lines), 3.0);
+                let ring = cover((from_middle - 11.0).abs(), 2.0);
+                let white = sign.max(ring);
+                let [r, g, b, _] = blend(rgb(fill), 0xffffff, white);
+                (rgb([r, g, b, 255]), cover(from_middle, 24.0))
+            }
+            Self::Info { .. } | Self::Disclosure => {
+                let (cx, cy) = (x - middle.0, y - middle.1);
+                let ring = cover((from_middle - 10.0).abs(), 1.0);
+                let dot = cover(cx.hypot(cy + 5.0), 2.4);
+                let stem = cover(distance_to_lines((cx, cy), &[((0.0, -1.8), (0.0, 5.0))]), 1.4);
+                (tint, ring.max(dot).max(stem))
+            }
+            Self::Add => {
+                let (cx, cy) = (x - middle.0, y - middle.1);
+                let ring = cover((from_middle - 10.0).abs(), 1.0);
+                let lines = [((-5.0, 0.0), (5.0, 0.0)), ((0.0, -5.0), (0.0, 5.0))];
+                (tint, ring.max(cover(distance_to_lines((cx, cy), &lines), 1.2)))
+            }
+        }
+    }
+}
+
+/// An autoreleased `UIImage*`, drawn for the scale of the screen.
+pub(super) fn symbol(env: &mut Environment, symbol: Symbol) -> id {
+    let classic = enabled(env);
+    let screen: id = msg_class![env; UIScreen mainScreen];
+    let scale: f32 = msg![env; screen scale];
+    let (w, h) = symbol.size(classic);
+    let (w, h) = ((w as f32 * scale) as u32, (h as f32 * scale) as u32);
+    let mut pixels = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let at = |position: u32| (position as f32 + 0.5) / scale;
+            let (color, alpha) = symbol.color(classic, at(x), at(y));
+            let [_, r, g, b] = color.to_be_bytes();
+            pixels.extend_from_slice(&translucent([r, g, b, 255], alpha));
+        }
+    }
+    let cg = cg_image::from_image(env, Image::from_pixels(w, h, pixels));
+    let image: id = msg_class![env; UIImage imageWithCGImage:cg scale:scale orientation:0i32];
+    cg_image::CGImageRelease(env, cg);
+    image
+}
+
+/// The striped `+[UIColor groupTableViewBackgroundColor]`, autoreleased.
+pub(super) fn stripes(env: &mut Environment) -> id {
+    let pixels = (0..7)
+        .flat_map(|x| match x {
+            0..=3 => [197, 204, 212, 255],
+            4 => [197, 204, 210, 255],
+            _ => [203, 210, 216, 255],
+        })
+        .collect();
+    let cg = cg_image::from_image(env, Image::from_pixels(7, 1, pixels));
+    let image: id = msg_class![env; UIImage imageWithCGImage:cg];
+    cg_image::CGImageRelease(env, cg);
+    msg_class![env; UIColor colorWithPatternImage:image]
+}
+
 /// Returns a `CGImage` that the caller owns, or null.
 fn render(env: &mut Environment, size: CGSize, surface: Surface) -> cg_image::CGImageRef {
     let w = size.width.round() as i32;
@@ -256,14 +438,37 @@ pub(super) fn status_height(env: &mut Environment, window: id) -> f32 {
     let parent: id = msg![env; layer superlayer];
     let target: id = msg![env; window layer];
     if parent != target { return 0.0; }
+    // In a landscape interface it can be along a side of an upright window.
     let frame: CGRect = msg![env; bar frame];
-    frame.size.height
+    if frame.size.width < frame.size.height { 0.0 } else { frame.size.height }
+}
+
+/// The length, center and angle of the status bar. It follows the orientation
+/// of the interface, also in a window that stays upright while the app turns
+/// its own views.
+/// <https://developer.apple.com/documentation/uikit/uiapplication/statusbarorientation>
+fn status_placement(window: CGSize, interface: UIInterfaceOrientation) -> (f32, CGPoint, f32) {
+    use std::f32::consts::{FRAC_PI_2, PI};
+    let CGSize { width, height } = window;
+    let half = STATUS_HEIGHT / 2.0;
+    let (length, x, y, angle) = match interface {
+        UIInterfaceOrientationLandscapeRight if width < height => {
+            (height, width - half, height / 2.0, FRAC_PI_2)
+        }
+        UIInterfaceOrientationLandscapeLeft if width < height => {
+            (height, half, height / 2.0, -FRAC_PI_2)
+        }
+        UIInterfaceOrientationPortraitUpsideDown if width < height => {
+            (width, width / 2.0, height - half, PI)
+        }
+        _ => (width, width / 2.0, half, 0.0),
+    };
+    (length, CGPoint { x, y }, angle)
 }
 
 /// UIStatusBar is independent of the app's controller hierarchy. Keep one
 /// non-interactive overlay on the active window, above presented controllers.
 pub(super) fn update_status(env: &mut Environment, window: id) {
-    use crate::frameworks::core_graphics::CGPoint;
     use crate::frameworks::foundation::ns_string::from_rust_string;
     use crate::objc::release;
     if !enabled(env) || window == nil { return; }
@@ -282,14 +487,17 @@ pub(super) fn update_status(env: &mut Environment, window: id) {
     let app: id = msg_class![env; UIApplication sharedApplication];
     let style: i32 = msg![env; app statusBarStyle];
     let dark = style != 0;
-    let width = bounds.size.width;
+    let interface = super::ui_orientation::current(env);
+    let (width, center, angle) = status_placement(bounds.size, interface);
     let rect = |x, width| CGRect {
         origin: CGPoint { x, y: 0.0 },
-        size: CGSize { width, height: 20.0 },
+        size: CGSize { width, height: STATUS_HEIGHT },
     };
     let bar: id = msg_class![env; UIView alloc];
     let bar: id = msg![env; bar initWithFrame:(rect(0.0, width))];
     () = msg![env; bar setUserInteractionEnabled:false];
+    () = msg![env; bar setCenter:center];
+    () = msg![env; bar setTransform:(CGAffineTransform::make_rotation(angle))];
 
     let minutes = current_minute(env);
     env.framework_state.uikit.ui_view.ui_window.status_minute = minutes;
@@ -339,4 +547,53 @@ pub(super) fn update_status(env: &mut Environment, window: id) {
     let parent: id = msg![env; window layer];
     let layer: id = msg![env; bar layer];
     () = msg![env; parent addSublayer:layer];
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_bar_follows_the_interface_in_an_upright_window() {
+        let upright = CGSize {
+            width: 320.0,
+            height: 480.0,
+        };
+        let (length, center, angle) =
+            status_placement(upright, UIInterfaceOrientationLandscapeRight);
+        assert_eq!((length, center.x, center.y), (480.0, 310.0, 240.0));
+        assert!(angle > 1.0);
+        // A window that turned with the interface has it along its top.
+        let turned = CGSize {
+            width: 480.0,
+            height: 320.0,
+        };
+        let (length, center, angle) =
+            status_placement(turned, UIInterfaceOrientationLandscapeRight);
+        assert_eq!((length, center.x, center.y), (480.0, 240.0, 10.0));
+        assert_eq!(angle, 0.0);
+    }
+
+    #[test]
+    fn symbols_are_inside_their_image() {
+        let symbols = [
+            Symbol::Chevron { selected: false },
+            Symbol::Checkmark { selected: true },
+            Symbol::Disclosure,
+            Symbol::Info { dark: false },
+            Symbol::Add,
+        ];
+        for symbol in symbols {
+            for classic in [false, true] {
+                let (w, h) = symbol.size(classic);
+                let alpha = |x: u32, y: u32| {
+                    let at = |position| position as f32 + 0.5;
+                    symbol.color(classic, at(x), at(y)).1
+                };
+                let pixels = (0..w).flat_map(|x| (0..h).map(move |y| (x, y)));
+                assert!(pixels.clone().any(|(x, y)| alpha(x, y) > 0.8));
+                assert!(alpha(0, 0) < 0.5 && alpha(w - 1, h - 1) < 0.5);
+            }
+        }
+    }
 }

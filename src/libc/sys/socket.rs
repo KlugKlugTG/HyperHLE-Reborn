@@ -25,8 +25,8 @@ mod local_pair;
 use crate::dyld::{export_c_func, export_c_func_aliased, FunctionExports};
 use crate::libc::errno::{
     get_errno, set_errno, EACCES, EADDRINUSE, EADDRNOTAVAIL, EAFNOSUPPORT, EAGAIN, EALREADY, EBADF,
-    ECONNABORTED, ECONNREFUSED, ECONNRESET, EFAULT, EHOSTUNREACH, EINPROGRESS, EINTR, EINVAL, EIO,
-    EISCONN, ENETUNREACH, ENOPROTOOPT, ENOTCONN, ENOTSUP, ENOTTY, EOPNOTSUPP, EPIPE,
+    ECONNABORTED, ECONNREFUSED, ECONNRESET, EDOM, EFAULT, EHOSTUNREACH, EINPROGRESS, EINTR, EINVAL,
+    EIO, EISCONN, ENETUNREACH, ENOPROTOOPT, ENOTCONN, ENOTSUP, ENOTTY, EOPNOTSUPP, EPIPE,
     EPROTONOSUPPORT,
     ESOCKTNOSUPPORT, ETIMEDOUT,
 };
@@ -42,7 +42,7 @@ use crate::Environment;
 
 use crate::abi::DotDotDot;
 use crate::libc::netdb::{socklen_t, IPPROTO_TCP, IPPROTO_UDP};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::io::{Read, Write};
@@ -50,6 +50,7 @@ use std::net::{
     Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6, TcpListener, TcpStream, UdpSocket,
 };
 use std::rc::{Rc, Weak};
+use std::time::{Duration, Instant};
 
 const AF_UNIX: i32 = 1;
 pub const AF_INET: i32 = 2;
@@ -71,6 +72,8 @@ const SO_LINGER: i32 = 0x80;
 const SO_SNDBUF: i32 = 0x1001;
 const SO_RCVBUF: i32 = 0x1002;
 const SO_NOSIGPIPE: i32 = 0x1022;
+const SO_SNDTIMEO: i32 = 0x1005;
+const SO_RCVTIMEO: i32 = 0x1006;
 // Darwin's sys/socket.h message flags.
 const MSG_OOB: i32 = 0x1;
 const MSG_PEEK: i32 = 0x2;
@@ -200,6 +203,34 @@ pub struct fd_set {
 }
 unsafe impl SafeRead for fd_set {}
 
+/// `SO_SNDTIMEO` and `SO_RCVTIMEO`: how long a blocking call waits before it
+/// fails with `EAGAIN`, or [None] for as long as it takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct IoTimeouts {
+    send: Option<Duration>,
+    receive: Option<Duration>,
+}
+
+fn duration_from_timeval(value: timeval) -> Result<Option<Duration>, i32> {
+    let (Ok(seconds), Ok(micros)) = (u64::try_from(value.tv_sec), u64::try_from(value.tv_usec))
+    else {
+        return Err(EDOM);
+    };
+    if micros >= 1_000_000 {
+        return Err(EDOM);
+    }
+    let duration = Duration::from_secs(seconds) + Duration::from_micros(micros);
+    Ok((!duration.is_zero()).then_some(duration))
+}
+
+fn timeval_from_duration(duration: Option<Duration>) -> timeval {
+    let duration = duration.unwrap_or_default();
+    timeval {
+        tv_sec: duration.as_secs() as _,
+        tv_usec: duration.subsec_micros() as _,
+    }
+}
+
 struct SocketHostObject {
     /// Type of the socket, [SOCK_STREAM] for TCP or [SOCK_DGRAM] for UDP
     type_: i32,
@@ -221,6 +252,8 @@ struct SocketHostObject {
     /// socket never gets a host socket: it can be bound and listened on, but
     /// no connection ever arrives (see [socket]).
     offline_address: Option<SocketAddr>,
+    /// Shared by all descriptors of the open socket, like its connection.
+    timeouts: Rc<Cell<IoTimeouts>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -298,6 +331,7 @@ impl SocketHostObject {
             local: None,
             domain,
             offline_address: None,
+            timeouts: Default::default(),
         }
     }
 
@@ -502,6 +536,23 @@ fn getsockopt(
     }
     let option_len_val = env.mem.read(option_len);
 
+    if level == SOL_SOCKET && matches!(option_name, SO_SNDTIMEO | SO_RCVTIMEO) {
+        if option_len_val < guest_size_of::<timeval>() {
+            set_errno(env, EINVAL);
+            return -1;
+        }
+        let timeouts = sock.timeouts.get();
+        let timeout = if option_name == SO_SNDTIMEO {
+            timeouts.send
+        } else {
+            timeouts.receive
+        };
+        env.mem
+            .write(option_value.cast(), timeval_from_duration(timeout));
+        env.mem.write(option_len, guest_size_of::<timeval>());
+        return 0;
+    }
+
     // Write the integer answer for the common 4-byte options.
     let int_answer: Option<i32> = match (level, option_name) {
         (SOL_SOCKET, SO_ERROR) => {
@@ -604,7 +655,33 @@ fn setsockopt(
             log_dbg!("setsockopt: ignoring SO_DEBUG on socket {}", socket);
             0
         }
-        (SOL_SOCKET, SO_REUSEADDR) | (SOL_SOCKET, SO_BROADCAST) | (SOL_SOCKET, SO_NOSIGPIPE) => {
+        (SOL_SOCKET, SO_SNDTIMEO) | (SOL_SOCKET, SO_RCVTIMEO) => {
+            // <https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/uipc_socket.c>
+            if option_len < guest_size_of::<timeval>() {
+                set_errno(env, EINVAL);
+                return -1;
+            }
+            let timeout = match duration_from_timeval(env.mem.read(option_value.cast())) {
+                Ok(timeout) => timeout,
+                Err(error) => {
+                    set_errno(env, error);
+                    return -1;
+                }
+            };
+            let cell = &State::get(env).sockets[&socket].timeouts;
+            let mut timeouts = cell.get();
+            if option_name == SO_SNDTIMEO {
+                timeouts.send = timeout;
+            } else {
+                timeouts.receive = timeout;
+            }
+            cell.set(timeouts);
+            0
+        }
+        (SOL_SOCKET, SO_REUSEADDR)
+        | (SOL_SOCKET, SO_BROADCAST)
+        | (SOL_SOCKET, SO_KEEPALIVE)
+        | (SOL_SOCKET, SO_NOSIGPIPE) => {
             // Guest-controlled option_len: report EINVAL instead of
             // asserting when an app passes a wrong size.
             if option_len < guest_size_of::<i32>() {
@@ -1072,6 +1149,7 @@ fn connect(
     }
 
     // A blocking guest connect waits without blocking the other guest threads.
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
     loop {
         env.sleep(BLOCKING_IO_POLL_INTERVAL);
         let Some(host) = State::get(env)
@@ -1086,7 +1164,12 @@ fn connect(
             let mut tcp = host.tcp.borrow_mut();
             match tcp.readiness() {
                 TcpConnectState::Connected => return 0,
-                TcpConnectState::InProgress => continue,
+                TcpConnectState::InProgress if Instant::now() < deadline => continue,
+                TcpConnectState::InProgress => {
+                    tcp.stream = None;
+                    tcp.state = TcpConnectState::Failed(0);
+                    ETIMEDOUT
+                }
                 TcpConnectState::Failed(error) if error != 0 => tcp.take_error(),
                 _ => ENOTCONN,
             }
@@ -1594,6 +1677,7 @@ fn accept(
             local: None,
             domain,
             offline_address: None,
+            timeouts: Default::default(),
         };
         State::get_mut(env).sockets.insert(new_fd, host_object);
         if !address.is_null() {
@@ -1643,6 +1727,7 @@ fn accept(
                 local: None,
                 domain,
                 offline_address: None,
+                timeouts: Default::default(),
             };
             State::get_mut(env).sockets.insert(new_fd, host_object);
             if !address.is_null() {
@@ -1820,6 +1905,8 @@ fn recvfrom(
     // RakNet's RecvFromLoop uses a blocking UDP socket and immediately retries
     // after a negative recvfrom result. Returning EAGAIN while idle makes that
     // guest thread spin instead of waiting for a packet.
+    let timeout = State::get(env).sockets[&socket].timeouts.get().receive;
+    let deadline = timeout.map(|timeout| Instant::now() + timeout);
     loop {
         match try_recvfrom(env, socket, type_, buffer, length, peek) {
             Ok((num_bytes_read, addr)) => {
@@ -1853,7 +1940,8 @@ fn recvfrom(
                                     _ => false,
                                 }
                         });
-                if blocking_recvfrom_should_wait(nonblocking, flags, has_host_socket) {
+                let expired = deadline.is_some_and(|deadline| Instant::now() >= deadline);
+                if !expired && blocking_recvfrom_should_wait(nonblocking, flags, has_host_socket) {
                     env.sleep(BLOCKING_IO_POLL_INTERVAL);
                 } else {
                     set_errno(env, EAGAIN);
@@ -2755,6 +2843,7 @@ pub fn duplicate_socket(env: &mut Environment, old_fd: i32, new_fd: i32) -> bool
         local: socket.local.clone(),
         domain: socket.domain,
         offline_address: socket.offline_address,
+        timeouts: socket.timeouts.clone(),
     };
     State::get_mut(env).sockets.insert(new_fd, duplicated);
     log_dbg!("duplicate_socket({}, {})", old_fd, new_fd);
@@ -2765,7 +2854,11 @@ pub fn duplicate_socket(env: &mut Environment, old_fd: i32, new_fd: i32) -> bool
 /// gives up. Host sockets are always non-blocking, so a blocking guest call is
 /// emulated by polling (the same approach `select()` uses); the bound exists so
 /// that a peer which never sends (or never drains) cannot wedge the emulator.
-const BLOCKING_IO_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+const BLOCKING_IO_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// `TCPTV_KEEP_INIT`: how long the kernel tries to open a connection.
+/// <https://github.com/apple-oss-distributions/xnu/blob/main/bsd/netinet/tcp_timer.h>
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(75);
 /// How long the guest thread sleeps between polls while waiting for a socket.
 /// [Environment::sleep] yields the thread, so the window and other threads keep
 /// running while we wait.
@@ -2803,7 +2896,10 @@ pub fn read_socket(
         return recv(env, socket, buffer, length, 0);
     }
     let nonblocking = is_nonblocking(env, socket);
-    let deadline = std::time::Instant::now() + BLOCKING_IO_TIMEOUT;
+    let timeouts = State::get(env).sockets.get(&socket);
+    let timeout = timeouts.and_then(|socket| socket.timeouts.get().receive);
+    let timeout = timeout.unwrap_or(BLOCKING_IO_TIMEOUT);
+    let deadline = Instant::now() + timeout;
 
     loop {
         let res = recv(env, socket, buffer, length, MSG_DONTWAIT);
@@ -2821,7 +2917,7 @@ pub fn read_socket(
             log!(
                 "Warning: read on socket {} timed out after {:?}, returning -1 (EAGAIN)",
                 socket,
-                BLOCKING_IO_TIMEOUT
+                timeout
             );
             return -1;
         }
@@ -2860,7 +2956,10 @@ pub fn write_socket(
     // Byte-wise base pointer, so partial writes can advance it.
     let base: ConstPtr<u8> = buffer.cast();
     let nonblocking = is_nonblocking(env, socket);
-    let deadline = std::time::Instant::now() + BLOCKING_IO_TIMEOUT;
+    let timeouts = State::get(env).sockets.get(&socket);
+    let timeout = timeouts.and_then(|socket| socket.timeouts.get().send);
+    let timeout = timeout.unwrap_or(BLOCKING_IO_TIMEOUT);
+    let deadline = Instant::now() + timeout;
     let mut written: GuestUSize = 0;
 
     loop {
@@ -2906,7 +3005,7 @@ pub fn write_socket(
             log!(
                 "Warning: write on socket {} timed out after {:?}, returning -1 (EAGAIN)",
                 socket,
-                BLOCKING_IO_TIMEOUT
+                timeout
             );
             return -1;
         }
@@ -3084,6 +3183,19 @@ mod socket_tests {
                 assert_eq!(connection.take_error(), 0);
             }
         }
+    }
+
+    #[test]
+    fn socket_timeouts_convert_from_and_to_timeval() {
+        let value = |tv_sec, tv_usec| timeval { tv_sec, tv_usec };
+        let timeout = Some(Duration::from_millis(2500));
+        assert_eq!(duration_from_timeval(value(2, 500_000)), Ok(timeout));
+        let back = timeval_from_duration(timeout);
+        assert_eq!((back.tv_sec, back.tv_usec), (2, 500_000));
+        // Zero means that a call waits for as long as it takes.
+        assert_eq!(duration_from_timeval(value(0, 0)), Ok(None));
+        assert_eq!(duration_from_timeval(value(-1, 0)), Err(EDOM));
+        assert_eq!(duration_from_timeval(value(0, 1_000_000)), Err(EDOM));
     }
 
     #[test]

@@ -96,6 +96,27 @@ impl Font {
              (likely a phantom-fallback host object)",
         )
     }
+
+    /// As [displayed_line], with the characters this font has in place of
+    /// some it lacks. Helvetica had the arrowheads that are common on buttons.
+    fn displayed_line<'a>(&self, line: &'a str) -> std::borrow::Cow<'a, str> {
+        let line = displayed_line(line);
+        let replacement = |c| match c {
+            '\u{25c0}' | '\u{25c2}' => Some('\u{25c4}'),
+            '\u{25b6}' | '\u{25b8}' => Some('\u{25ba}'),
+            _ => None,
+        };
+        if !line.contains(|c| replacement(c).is_some()) {
+            return line;
+        }
+        let has_glyph = |c| self.glyph_id_for_unicode(c).0 != 0;
+        line.chars()
+            .map(|c| match replacement(c) {
+                Some(other) if !has_glyph(c) && has_glyph(other) => other,
+                _ => c,
+            })
+            .collect()
+    }
 }
 
 pub enum TextAlignment {
@@ -111,10 +132,10 @@ pub enum WrapMode {
 }
 
 fn scale(font_size: f32) -> Scale {
-    // iPhone OS's interpretation of font size is slightly different, reason
-    // unknown. This is not the same as the Windows pt vs Mac pt issue.
-    // This scale factor has been eyeball'd, it's not exact.
-    Scale::uniform(font_size * 1.125)
+    // A font size is the size of the em square, but rusttype's scale is the
+    // distance from the ascent to the descent. That's 2288 of the 2048 units
+    // of an em in Liberation Sans, which has the widths of Helvetica.
+    Scale::uniform(font_size * (2288.0 / 2048.0))
 }
 
 /// Helper for [Font::draw], used for the `draw_glyph` callback.
@@ -281,7 +302,7 @@ impl Font {
 
     /// The scale used for glyph metrics. `em_metrics` follows Core Text,
     /// where a font size is a number of points per em (the `--fix-text`
-    /// behavior); otherwise the historical 1.125x fudge factor is kept so
+    /// behavior); otherwise the factor for Liberation Sans is used for all fonts, so
     /// apps that were laid out against it do not move or disappear.
     fn metrics_scale(&self, font_size: f32, em_metrics: bool) -> Scale {
         if em_metrics {
@@ -356,7 +377,7 @@ impl Font {
     /// With `em_metrics` it measures the way Core Text does; otherwise the
     /// historical scale is used (see [Self::metrics_scale]).
     pub(crate) fn text_advance_at_size(&self, font_size: f32, text: &str, em_metrics: bool) -> f32 {
-        let glyphs: Vec<_> = displayed_line(text)
+        let glyphs: Vec<_> = self.displayed_line(text)
             .chars()
             .map(|ch| self.glyph_id_for_unicode(ch))
             .collect();
@@ -529,6 +550,12 @@ impl Font {
     pub fn sans_bold_zh() -> Font {
         Self::from_resource_file("NotoSansSC-Bold.otf")
     }
+    pub fn sans_regular_ko() -> Font {
+        Self::from_resource_file("NotoSansKR-Regular.ttf")
+    }
+    pub fn sans_bold_ko() -> Font {
+        Self::from_resource_file("NotoSansKR-Bold.ttf")
+    }
 
     pub fn ascent(&self, font_size: f32) -> f32 {
         let v_metrics = self.rt().v_metrics(scale(font_size));
@@ -556,7 +583,7 @@ impl Font {
 
         // Apply Arabic shaping/reordering so the measured width matches what
         // will actually be drawn (see [displayed_line]).
-        let line = displayed_line(line);
+        let line = self.displayed_line(line);
 
         for glyph in self
             .rt()
@@ -799,7 +826,7 @@ impl Font {
                 + layout_ascent;
 
             // Reshape/reorder Arabic text into visual order before layout.
-            let shaped_line = displayed_line(line_text);
+            let shaped_line = self.displayed_line(line_text);
 
             for glyph in self.rt().layout(
                 &shaped_line,
@@ -1634,6 +1661,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn korean_text_has_glyphs() {
+        // From a message of Cookie Run for Kakao, with a Chinese character.
+        for font in [Font::sans_regular_ko(), Font::sans_bold_ko()] {
+            for c in "정말로 게스트 로그인을 하시겠습니까? 大 ㅋ ABC".chars() {
+                assert_ne!(font.glyph_id_for_unicode(c).0, 0, "{c}");
+            }
+        }
+    }
+
+    #[test]
+    fn arrowheads_of_buttons_are_not_boxes() {
+        for font in [Font::sans_regular(), Font::sans_bold()] {
+            let line = font.displayed_line("\u{25c0} Previous Next \u{25b6}");
+            assert!(line.chars().all(|c| font.glyph_id_for_unicode(c).0 != 0));
+        }
+        // This font has them.
+        let text = "\u{25b6}";
+        assert_eq!(Font::sans_regular_ko().displayed_line(text), text);
+    }
+
+    #[test]
     fn fonts_of_a_size_that_makes_no_sense_draw_nothing() {
         let font = Font::sans_regular();
         for size in [-35.0, 0.0, 1e9, f32::NAN] {
@@ -1777,8 +1825,8 @@ mod tests {
         assert_eq!(positions[0], 0.0);
         assert!(kerning < 0.0);
         assert!((positions[1] - (first_advance + kerning)).abs() < 0.001);
-        // The legacy metric uses the historical 1.125x scale instead.
-        assert!((legacy_positions[1] - positions[1]).abs() > 0.001);
+        // Text without these metrics has Helvetica's em too.
+        assert!((legacy_positions[1] - positions[1]).abs() < 0.01);
     }
 }
 

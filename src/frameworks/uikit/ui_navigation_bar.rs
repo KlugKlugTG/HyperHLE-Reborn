@@ -541,7 +541,12 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; label setText:title];
         let attrs = env.objc.borrow::<UINavigationBarHostObject>(this).title_text_attributes;
         let (font, color) = super::ui_appearance::title_font_and_color(env, attrs);
-        let default_size = if legacy::enabled(env) { 20.0f32 } else { 17.0f32 };
+        // The bar is lower in a landscape interface, and so is its title.
+        let default_size = match legacy::enabled(env) {
+            true if bounds.size.height < 40.0 => 16.0f32,
+            true => 20.0,
+            false => 17.0,
+        };
         let font = if font == nil { msg_class![env; UIFont boldSystemFontOfSize:default_size] } else { font };
         let color = if color == nil { msg_class![env; UIColor whiteColor] } else { color };
         () = msg![env; label setFont:font];

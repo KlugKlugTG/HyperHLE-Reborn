@@ -253,6 +253,8 @@ const SYSTEM_FONT_FILES: &[&str] = &[
     "NotoSansJP-Bold.otf",
     "NotoSansSC-Regular.otf",
     "NotoSansSC-Bold.otf",
+    "NotoSansKR-Regular.ttf",
+    "NotoSansKR-Bold.ttf",
 ];
 
 /// Like [Path] but for the virtual filesystem.

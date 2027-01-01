@@ -138,10 +138,6 @@ const kAudioFilePositionError: OSStatus = -40;
 #[allow(dead_code)]
 const kAudioFileFileNotFoundError: OSStatus = -43;
 
-fn audiofile_soft_eof_enabled() -> bool {
-    std::env::var_os("TOUCHHLE_AUDIOFILE_SOFT_EOF").is_some()
-}
-
 /// When set, restores the legacy behaviour of substituting a two-second
 /// silent dummy `AudioFile` when the data handed to us cannot be decoded,
 /// instead of reporting a genuine error to the guest.
@@ -918,15 +914,16 @@ pub fn AudioFileReadPackets(
     )
 }
 
-// AudioFileReadPacketData clients read until the returned packet count
-// reaches zero. Keep the older AudioFileReadPackets EOF convention separate.
-// https://developer.apple.com/documentation/audiotoolbox/encoding-and-decoding-audio
-fn packet_read_status(byte_capacity: Option<u32>, short_read: bool) -> OSStatus {
-    if short_read && byte_capacity.is_none() {
-        eofErr
-    } else {
-        kAudioFileSuccess
-    }
+/// The whole packets in what was read, and their size in bytes. The count
+/// tells the app that the file has ended: neither function that reads packets
+/// reports an error there. Apple's SoundEngine sample, which many games use
+/// for their music, starts the file again when it gets no packets and gives
+/// up on an error.
+/// <https://github.com/thehtb/AppleCoreAudioUtilityClasses/blob/master/CoreAudio/AudioFile/AFPublic/AudioFileObject.cpp>
+/// <https://developer.apple.com/documentation/audiotoolbox/encoding-and-decoding-audio>
+fn whole_packets(bytes_read: u32, packet_size: u32) -> (u32, u32) {
+    let packets = bytes_read / packet_size;
+    (packets, packets * packet_size)
 }
 
 fn fixed_packet_bytes(count: u32, size: u32, capacity: Option<u32>) -> Option<u32> {
@@ -1119,40 +1116,12 @@ fn read_packets(
         }
     };
 
-    let short_read = (bytes_read as u32) < bytes_to_read;
-    let packets_read = (bytes_read as u32) / packet_size;
-
-    if short_read && byte_capacity.is_none() && audiofile_soft_eof_enabled() {
-        // Do NOT pretend EOF produced a full buffer. That can make games loop
-        // forever because they think audio data still exists.
-        //
-        // Compatibility mode: report the actual amount read and return success.
-        // At true EOF this means 0 bytes / 0 packets / noErr, which lets many
-        // CoreAudio clients stop cleanly without printing eofErr forever.
-        if !out_num_bytes.is_null() {
-            env.mem
-                .write(out_num_bytes, bytes_read.try_into().unwrap_or(0));
-        }
-        env.mem.write(io_num_packets, packets_read);
-
-        log!(
-            "AudioFileReadPackets: TOUCHHLE_AUDIOFILE_SOFT_EOF=1,              softened EOF short read ({} < {} bytes), reporting {} packet(s) without eofErr",
-            bytes_read,
-            bytes_to_read,
-            packets_read
-        );
-
-        return kAudioFileSuccess;
-    }
-
+    let (packets_read, bytes_read) = whole_packets(bytes_read as u32, packet_size);
     if !out_num_bytes.is_null() {
-        env.mem
-            .write(out_num_bytes, bytes_read.try_into().unwrap_or(0));
+        env.mem.write(out_num_bytes, bytes_read);
     }
-
     env.mem.write(io_num_packets, packets_read);
-
-    packet_read_status(byte_capacity, short_read)
+    kAudioFileSuccess
 }
 
 pub fn AudioFileWritePackets(
@@ -2401,14 +2370,10 @@ mod packet_read_tests {
     use super::*;
 
     #[test]
-    fn packet_data_finishes_with_a_short_buffer_then_zero_packets() {
-        let capacity = Some(4096);
-        let request = fixed_packet_bytes(2048, 2, capacity).unwrap();
-        for available in [4096, 1438, 0] {
-            assert_eq!(packet_read_status(capacity, available < request), 0);
-        }
-        assert_eq!(packet_read_status(None, true), eofErr);
-        assert_eq!(packet_read_status(None, false), 0);
+    fn packets_finish_with_a_short_buffer_then_zero_packets() {
+        assert_eq!(whole_packets(4096, 4), (1024, 4096));
+        assert_eq!(whole_packets(1438, 4), (359, 1436));
+        assert_eq!(whole_packets(0, 4), (0, 0));
     }
 
     #[test]

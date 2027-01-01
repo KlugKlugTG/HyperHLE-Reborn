@@ -328,7 +328,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let classic = legacy::enabled(env);
     let inset = if classic { 6.0 } else { 0.0 };
     if classic && host.bar_style == UIBarStyle::UIBarStyleDefault {
-        legacy::paint(env, this, Surface::Bar);
+        legacy::paint(env, this, Surface::Toolbar);
     }
 
     if items.is_empty() {
@@ -400,10 +400,21 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     for (i, &bv) in views.iter().enumerate() {
         let w = widths[i];
-        let frame = CGRect {
+        let mut frame = CGRect {
             origin: CGPoint { x, y },
             size:   CGSize  { width: w, height: h },
         };
+        // A custom view keeps its own size, in the middle of its slot.
+        if bv != items[i] {
+            let own: CGRect = msg![env; bv frame];
+            let CGSize { width, height } = own.size;
+            if width > 0.0 && height > 0.0 {
+                frame.size.width = width.min(w);
+                frame.size.height = height.min(bounds.size.height);
+                frame.origin.x += ((w - frame.size.width) / 2.0).round();
+                frame.origin.y = ((bounds.size.height - frame.size.height) / 2.0).round();
+            }
+        }
         () = msg![env; bv setFrame:frame];
         // Let the item position its own label or custom view.
         () = msg![env; bv layoutSubviews];

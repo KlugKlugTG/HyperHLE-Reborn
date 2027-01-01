@@ -1,0 +1,313 @@
+{
+  "schema": 1,
+  "game": "com.hungry-game.Kiwi",
+  "name": "Fly Kiwi Fly!",
+  "services": {
+    "openfeint": {
+      "achievements": [
+        {
+          "id": "256084",
+          "title": "Ouch!",
+          "locked_text": "Let kiwi fall without hesitation",
+          "unlocked_text": "Let kiwi fall without hesitation",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256094",
+          "title": "High Flight!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256104",
+          "title": "Estratosphere",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256114",
+          "title": "Space Ace",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256124",
+          "title": "Penguin",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256134",
+          "title": "Chicken",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256154",
+          "title": "Gull",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256164",
+          "title": "Spine-Tailed Swift",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256184",
+          "title": "Canvasback duck",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256194",
+          "title": "Bungee Jumper",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256204",
+          "title": "Suicidal Kiwi!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256214",
+          "title": "Geronimo!!!!!!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256224",
+          "title": "Dapping Apprentice",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256234",
+          "title": "Dapping Scholar",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256244",
+          "title": "Dapping Master",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256254",
+          "title": "Nice And Steady",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256264",
+          "title": "Got It Right!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256274",
+          "title": "Adoctrinated",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256284",
+          "title": "Air Surfer",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256294",
+          "title": "Wave Master!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256304",
+          "title": "Snail",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256314",
+          "title": "Persistent Snail",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256324",
+          "title": "Master Snail",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256334",
+          "title": "Sushi",
+          "locked_text": "Visit Japan",
+          "unlocked_text": "Visit Japan",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256344",
+          "title": "Vodka",
+          "locked_text": "Visit the motherland!",
+          "unlocked_text": "Visit the motherland!",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256354",
+          "title": "Chaw Fan",
+          "locked_text": "Visit China",
+          "unlocked_text": "Visit China",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256364",
+          "title": "Curry",
+          "locked_text": "Visit India",
+          "unlocked_text": "Visit India",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256374",
+          "title": "Kebab",
+          "locked_text": "Visit Egypt",
+          "unlocked_text": "Visit Egypt",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256384",
+          "title": "Baguette",
+          "locked_text": "Visit France",
+          "unlocked_text": "Visit France",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256394",
+          "title": "Spaguetti",
+          "locked_text": "Visit Italy",
+          "unlocked_text": "Visit Italy",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256404",
+          "title": "Dulce de Leche",
+          "locked_text": "Visit Argentina",
+          "unlocked_text": "Visit Argentina",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256414",
+          "title": "Broaster Chicken",
+          "locked_text": "Visit Peru",
+          "unlocked_text": "Visit Peru",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256424",
+          "title": "Traveler",
+          "locked_text": "Arrive to USA",
+          "unlocked_text": "Arrive to USA",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256444",
+          "title": "Good Gliding",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        },
+        {
+          "id": "256454",
+          "title": "Kamikaze",
+          "provenance": {
+            "status": "verified",
+            "source": "The achievements in version 1.25 of the game, which have these numbers for OpenFeint"
+          }
+        }
+      ]
+    }
+  }
+}

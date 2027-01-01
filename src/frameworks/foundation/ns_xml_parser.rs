@@ -232,6 +232,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         () = msg![env; delegate parserDidStartDocument:this];
     }
 
+    let mut scopes: Vec<Vec<(String, String)>> = Vec::new();
     let mut delivery_aborted = false;
     for event in &events {
         if env.objc.borrow::<NSXMLParserHostObject>(this).aborted {
@@ -240,33 +241,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         }
         match event {
             Event::Empty(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
-                let name_id: id = from_rust_string(env, name);
-                let name_id = autorelease(env, name_id);
-
-                let sel_start: SEL = env.objc.register_host_selector(
-                    "parser:didStartElement:namespaceURI:qualifiedName:attributes:".to_string(),
-                    &mut env.mem,
-                );
-                if delegate != nil && msg![env; delegate respondsToSelector:sel_start] {
-                    let dict = build_attributes_dict(env, e);
-                    () = msg![env; delegate parser:this
-                                   didStartElement:name_id
-                                      namespaceURI:nil
-                                     qualifiedName:name_id
-                                        attributes:dict];
-                }
-
-                let sel_end: SEL = env.objc.register_host_selector(
-                    "parser:didEndElement:namespaceURI:qualifiedName:".to_string(),
-                    &mut env.mem,
-                );
-                if delegate != nil && msg![env; delegate respondsToSelector:sel_end] {
-                    () = msg![env; delegate parser:this
-                                     didEndElement:name_id
-                                      namespaceURI:nil
-                                     qualifiedName:name_id];
-                }
+                start_element(env, this, delegate, e, &mut scopes);
+                end_element(env, this, delegate, e.name().as_ref(), &mut scopes);
             }
             Event::Text(e) => {
                 if let Some(text) = safe_decode_text(e) {
@@ -284,38 +260,10 @@ pub const CLASSES: ClassExports = objc_classes! {
                 }
             }
             Event::Start(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
-                let name_id: id = from_rust_string(env, name);
-                let name_id = autorelease(env, name_id);
-
-                let sel_start: SEL = env.objc.register_host_selector(
-                    "parser:didStartElement:namespaceURI:qualifiedName:attributes:".to_string(),
-                    &mut env.mem,
-                );
-                if delegate != nil && msg![env; delegate respondsToSelector:sel_start] {
-                    let dict = build_attributes_dict(env, e);
-                    () = msg![env; delegate parser:this
-                                   didStartElement:name_id
-                                      namespaceURI:nil
-                                     qualifiedName:name_id
-                                        attributes:dict];
-                }
+                start_element(env, this, delegate, e, &mut scopes);
             }
             Event::End(e) => {
-                let name = safe_local_name(e.local_name().as_ref());
-                let name_id: id = from_rust_string(env, name);
-                let name_id = autorelease(env, name_id);
-
-                let sel_end: SEL = env.objc.register_host_selector(
-                    "parser:didEndElement:namespaceURI:qualifiedName:".to_string(),
-                    &mut env.mem,
-                );
-                if delegate != nil && msg![env; delegate respondsToSelector:sel_end] {
-                    () = msg![env; delegate parser:this
-                                     didEndElement:name_id
-                                      namespaceURI:nil
-                                     qualifiedName:name_id];
-                }
+                end_element(env, this, delegate, e.name().as_ref(), &mut scopes);
             }
             Event::CData(e) => {
                 if let Ok(text) = e.decode() {
@@ -426,10 +374,164 @@ pub const CLASSES: ClassExports = objc_classes! {
 // MARK: - Helper functions
 // =========================================================================
 
-/// Safely extract the local name from a BytesStart/BytesEnd event,
-/// using lossy UTF-8 conversion (replaces invalid bytes with '').
-fn safe_local_name(name_bytes: &[u8]) -> String {
-    String::from_utf8_lossy(name_bytes).into_owned()
+/// What the delegate is told about an element's name. Without
+/// `shouldProcessNamespaces` a name keeps its prefix, and there is neither a
+/// namespace nor a qualified name.
+/// <https://github.com/swiftlang/swift-corelibs-foundation/blob/main/Sources/FoundationXML/XMLParser.swift>
+#[derive(Debug, PartialEq, Eq)]
+struct ElementName {
+    element: String,
+    namespace: Option<String>,
+    qualified: Option<String>,
+}
+
+fn element_name(
+    qualified: &str,
+    process_namespaces: bool,
+    scopes: &[Vec<(String, String)>],
+) -> ElementName {
+    if !process_namespaces {
+        return ElementName {
+            element: qualified.to_string(),
+            namespace: None,
+            qualified: None,
+        };
+    }
+    let (prefix, local) = qualified.split_once(':').unwrap_or(("", qualified));
+    let uri = scopes
+        .iter()
+        .rev()
+        .flat_map(|scope| scope.iter().rev())
+        .find(|(known, _)| known == prefix)
+        .map(|(_, uri)| uri.clone());
+    ElementName {
+        element: local.to_string(),
+        namespace: Some(uri.unwrap_or_default()),
+        qualified: Some(qualified.to_string()),
+    }
+}
+
+/// The prefix that an attribute declares: `Some("")` for `xmlns`.
+fn declared_prefix(attribute: &str) -> Option<&str> {
+    match attribute.strip_prefix("xmlns") {
+        Some("") => Some(""),
+        Some(rest) => rest.strip_prefix(':'),
+        None => None,
+    }
+}
+
+fn optional_string(env: &mut Environment, string: Option<String>) -> id {
+    match string {
+        Some(string) => {
+            let string = from_rust_string(env, string);
+            autorelease(env, string)
+        }
+        None => nil,
+    }
+}
+
+fn start_element(
+    env: &mut Environment,
+    parser: id,
+    delegate: id,
+    event: &BytesStart,
+    scopes: &mut Vec<Vec<(String, String)>>,
+) {
+    let host = env.objc.borrow::<NSXMLParserHostObject>(parser);
+    let process = host.should_process_namespaces;
+    let report = host.should_report_namespace_prefixes;
+
+    let (declared, attributes): (Vec<_>, Vec<_>) = read_attributes(event)
+        .into_iter()
+        .partition(|(name, _)| declared_prefix(name).is_some());
+    let scope: Vec<(String, String)> = declared
+        .iter()
+        .map(|(name, uri)| (declared_prefix(name).unwrap().to_string(), uri.clone()))
+        .collect();
+    if report {
+        let sel: SEL = env.objc.register_host_selector(
+            "parser:didStartMappingPrefix:toURI:".to_string(),
+            &mut env.mem,
+        );
+        if delegate != nil && msg![env; delegate respondsToSelector:sel] {
+            for (prefix, uri) in &scope {
+                let prefix = optional_string(env, Some(prefix.clone()));
+                let uri = optional_string(env, Some(uri.clone()));
+                () = msg![env; delegate parser:parser didStartMappingPrefix:prefix toURI:uri];
+            }
+        }
+    }
+    scopes.push(scope);
+
+    let sel: SEL = env.objc.register_host_selector(
+        "parser:didStartElement:namespaceURI:qualifiedName:attributes:".to_string(),
+        &mut env.mem,
+    );
+    if delegate == nil || !msg![env; delegate respondsToSelector:sel] {
+        return;
+    }
+    let qualified = String::from_utf8_lossy(event.name().as_ref()).into_owned();
+    let name = element_name(&qualified, process, scopes);
+    let element = optional_string(env, Some(name.element));
+    let namespace = optional_string(env, name.namespace);
+    let qualified = optional_string(env, name.qualified);
+
+    let dict: id = msg_class![env; NSMutableDictionary dictionary];
+    let declared = if process { Vec::new() } else { declared };
+    for (key, value) in declared.into_iter().chain(attributes) {
+        let key = from_rust_string(env, key);
+        let value = from_rust_string(env, value);
+        () = msg![env; dict setObject:value forKey:key];
+        release(env, key);
+        release(env, value);
+    }
+    () = msg![env; delegate parser:parser
+                   didStartElement:element
+                      namespaceURI:namespace
+                     qualifiedName:qualified
+                        attributes:dict];
+}
+
+fn end_element(
+    env: &mut Environment,
+    parser: id,
+    delegate: id,
+    name: &[u8],
+    scopes: &mut Vec<Vec<(String, String)>>,
+) {
+    let host = env.objc.borrow::<NSXMLParserHostObject>(parser);
+    let process = host.should_process_namespaces;
+    let report = host.should_report_namespace_prefixes;
+
+    let sel: SEL = env.objc.register_host_selector(
+        "parser:didEndElement:namespaceURI:qualifiedName:".to_string(),
+        &mut env.mem,
+    );
+    if delegate != nil && msg![env; delegate respondsToSelector:sel] {
+        let name = element_name(&String::from_utf8_lossy(name), process, scopes);
+        let element = optional_string(env, Some(name.element));
+        let namespace = optional_string(env, name.namespace);
+        let qualified = optional_string(env, name.qualified);
+        () = msg![env; delegate parser:parser
+                         didEndElement:element
+                          namespaceURI:namespace
+                         qualifiedName:qualified];
+    }
+
+    let scope = scopes.pop().unwrap_or_default();
+    if !report {
+        return;
+    }
+    let sel: SEL = env.objc.register_host_selector(
+        "parser:didEndMappingPrefix:".to_string(),
+        &mut env.mem,
+    );
+    if delegate != nil && msg![env; delegate respondsToSelector:sel] {
+        for (prefix, _) in scope {
+            let prefix = optional_string(env, Some(prefix));
+            () = msg![env; delegate parser:parser didEndMappingPrefix:prefix];
+        }
+    }
 }
 
 /// Safely decode text from a Text event, returning None on failure.
@@ -437,37 +539,23 @@ fn safe_decode_text(e: &quick_xml::events::BytesText<'_>) -> Option<String> {
     e.decode().ok().map(|cow| cow.to_string())
 }
 
-/// Build an NSDictionary from XML element attributes, gracefully skipping
-/// any attributes that fail to parse (bad UTF-8, unescape errors, etc.).
-fn build_attributes_dict(env: &mut Environment, e: &BytesStart) -> id {
-    let dict: id = msg_class![env; NSMutableDictionary new];
-
-    for attr_result in e.attributes() {
-        let attr = match attr_result {
-            Ok(a) => a,
-            Err(_) => {
-                log_dbg!("XML: skipping malformed attribute");
-                continue;
-            }
+/// An element's attributes by their full names, without any that cannot be
+/// read.
+fn read_attributes(event: &BytesStart) -> Vec<(String, String)> {
+    let mut attributes = Vec::new();
+    for attribute in event.attributes() {
+        let Ok(attribute) = attribute else {
+            log_dbg!("XML: skipping malformed attribute");
+            continue;
         };
-
-        let key_str = String::from_utf8_lossy(attr.key.local_name().as_ref()).into_owned();
-        let val_str = match attr.unescape_value() {
-            Ok(v) => v.to_string(),
-            Err(_) => {
-                // Fallback: use raw bytes with lossy conversion
-                String::from_utf8_lossy(attr.value.as_ref()).into_owned()
-            }
+        let name = String::from_utf8_lossy(attribute.key.as_ref()).into_owned();
+        let value = match attribute.unescape_value() {
+            Ok(value) => value.into_owned(),
+            Err(_) => String::from_utf8_lossy(attribute.value.as_ref()).into_owned(),
         };
-
-        let key = from_rust_string(env, key_str);
-        let val = from_rust_string(env, val_str);
-        () = msg![env; dict setObject:val forKey:key];
-        release(env, key);
-        release(env, val);
+        attributes.push((name, value));
     }
-
-    autorelease(env, dict)
+    attributes
 }
 
 /// `NSXMLParserDelegateAborted` is one of NSXMLParserError's documented
@@ -495,4 +583,41 @@ fn make_parse_error(env: &mut Environment, code: i32, message: String) -> id {
                                                     userInfo:user_info];
     retain(env, error);
     error
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_keep_their_prefix_unless_namespaces_are_processed() {
+        let Ok(Event::Empty(event)) =
+            Reader::from_str(r##"<use xlink:href="#Block" xmlns:a="b" x="1"/>"##).read_event()
+        else {
+            panic!();
+        };
+        let attributes = read_attributes(&event);
+        assert_eq!(attributes[0], ("xlink:href".into(), "#Block".into()));
+        assert_eq!(attributes[2], ("x".into(), "1".into()));
+        assert_eq!(declared_prefix(&attributes[1].0), Some("a"));
+        assert_eq!(declared_prefix("xmlns"), Some(""));
+        assert_eq!(declared_prefix("xmlnsa"), None);
+        assert_eq!(declared_prefix("xlink:href"), None);
+
+        let scopes = vec![
+            vec![(String::new(), "outer".into()), ("a".into(), "one".into())],
+            vec![("a".into(), "two".into())],
+        ];
+        let plain = element_name("a:item", false, &scopes);
+        assert_eq!(plain.element, "a:item");
+        assert_eq!((plain.namespace, plain.qualified), (None, None));
+        let split = element_name("a:item", true, &scopes);
+        assert_eq!(split.element, "item");
+        assert_eq!(split.namespace.as_deref(), Some("two"));
+        assert_eq!(split.qualified.as_deref(), Some("a:item"));
+        let default = element_name("item", true, &scopes);
+        assert_eq!(default.namespace.as_deref(), Some("outer"));
+        let unknown = element_name("b:item", true, &scopes);
+        assert_eq!(unknown.namespace.as_deref(), Some(""));
+    }
 }
