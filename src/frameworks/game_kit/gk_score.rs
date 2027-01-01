@@ -11,11 +11,12 @@
 //! Reference: <https://developer.apple.com/documentation/gamekit/gkscore>
 
 use super::callbacks::{self, call_later};
-use super::gk_leaderboard;
-use crate::achievements::{self, store::ScoreEntry, Provider, Score};
+use super::{gk_leaderboard, gk_player};
+use crate::achievements::{self, players::Place, Provider, Score};
 use crate::frameworks::foundation::{ns_string, NSInteger, NSUInteger};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject, NSZonePtr,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
+    NSZonePtr,
 };
 use crate::Environment;
 use std::borrow::Cow;
@@ -190,7 +191,8 @@ withCompletionHandler:(id)handler { // NSError*
 }
 
 - (id)player {
-    msg_class![env; GKLocalPlayer localPlayer]
+    let player_id = env.objc.borrow::<GKScoreHostObject>(this).player_id;
+    gk_player::known(env, player_id)
 }
 
 - (id)date {
@@ -296,19 +298,23 @@ fn report(env: &mut Environment, score: id) -> id {
     nil
 }
 
-/// A `GKScore*` for a score from a leaderboard. The caller owns it.
-pub fn make(env: &mut Environment, category: &str, entry: &ScoreEntry, rank: NSInteger) -> id {
+/// A `GKScore*` for a place on a leaderboard. The caller owns it.
+pub fn make(env: &mut Environment, category: &str, place: &Place) -> id {
     let category = ns_string::from_rust_string(env, category.to_string());
     let score: id = msg_class![env; GKScore alloc];
     let score: id = msg![env; score initWithCategory:category];
     release(env, category);
-    () = msg![env; score setValue:(entry.value.as_i64())];
-    () = msg![env; score setContext:(entry.context as u64)];
+    () = msg![env; score setValue:(place.value)];
     let date: id = msg_class![env; NSDate alloc];
-    let date: id = msg![env; date initWithTimeIntervalSince1970:(entry.at as f64)];
+    let date: id = msg![env; date initWithTimeIntervalSince1970:(place.at as f64)];
+    let player = gk_player::object(env, &place.player);
+    let player_id: id = msg![env; player playerID];
+    retain(env, player_id);
     let host = env.objc.borrow_mut::<GKScoreHostObject>(score);
-    host.rank = rank;
-    let old = std::mem::replace(&mut host.date, date);
-    release(env, old);
+    host.rank = place.rank as NSInteger;
+    let old_date = std::mem::replace(&mut host.date, date);
+    let old_player = std::mem::replace(&mut host.player_id, player_id);
+    release(env, old_date);
+    release(env, old_player);
     score
 }

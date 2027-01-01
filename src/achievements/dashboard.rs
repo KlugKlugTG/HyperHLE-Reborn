@@ -46,6 +46,19 @@ use std::time::{Duration, Instant};
 use texts::T;
 
 pub(super) use online::notification_page;
+pub(super) use pages::{escape, leaderboard_path};
+
+/// A square picture of a player. It may have to come from the server, so this
+/// can take a while.
+pub(super) fn portrait(name: &str, avatar: Option<&str>, side: u32) -> Picture {
+    let size = side as f32;
+    let mut canvas = Canvas::new((size, size), 1.0);
+    match avatar.and_then(pictures::load) {
+        Some(picture) => canvas.image(&picture, (0.0, 0.0), (size, size), 0.0),
+        None => items::draw_letter(&mut canvas, name, (0.0, 0.0), size, 0.0),
+    }
+    canvas.picture()
+}
 
 const SLIDE: Duration = Duration::from_millis(350);
 /// In points, as in iOS.

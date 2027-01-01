@@ -104,7 +104,8 @@ fn work() {
     }
 }
 
-fn load(id: &str) -> Option<Picture> {
+/// Gets one from the disk or the server, which can take a while.
+pub(super) fn load(id: &str) -> Option<Picture> {
     // It becomes the name of a file.
     if !id
         .bytes()

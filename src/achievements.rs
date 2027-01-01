@@ -11,6 +11,7 @@
 //! - `crate::frameworks::game_kit` is Game Center.
 //! - [banner] shows what was unlocked, on top of the game.
 //! - [dashboard] shows everything, in place of the services' own screens.
+//! - [players] are the others, whom games can show on their own screens.
 //! - [sync] exchanges data with a server, if the player has an account.
 //!
 //! Achievements are only unlocked by what a game reports. Nothing here
@@ -20,8 +21,10 @@ pub mod banner;
 mod canvas;
 pub mod dashboard;
 pub mod gameloft;
+pub mod kiloo;
 pub mod metadata;
 mod password;
+pub mod players;
 pub mod sdk;
 pub mod store;
 pub mod sync;
@@ -249,6 +252,7 @@ pub fn tick(env: &mut crate::Environment) {
         crate::frameworks::audio_toolbox::audio_services::play_achievement_sound(env);
     }
     dashboard::tick(env);
+    crate::frameworks::game_kit::callbacks::tick(env);
     for owner in dashboard::take_finished() {
         match owner {
             dashboard::Owner::ViewController(controller) => {

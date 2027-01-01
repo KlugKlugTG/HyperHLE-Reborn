@@ -272,7 +272,7 @@ impl Cell {
 }
 
 /// Makes a text a part of a path.
-pub(super) fn escape(text: &str) -> String {
+pub(in super::super) fn escape(text: &str) -> String {
     text.bytes()
         .map(|byte| match byte {
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' => {
@@ -864,6 +864,20 @@ pub(super) fn percent(part: f64) -> String {
     format!("{:.digits$}%", part * 100.0)
 }
 
+pub(in super::super) fn leaderboard_path(
+    game: &str,
+    provider: Provider,
+    id: &str,
+    period: &str,
+) -> String {
+    format!(
+        "/v1/games/{}/leaderboards/{}/{}?period={period}",
+        escape(game),
+        provider.key(),
+        escape(id)
+    )
+}
+
 fn board_path(page: &Page, filters: &Filters) -> String {
     let Page::Board {
         game,
@@ -881,12 +895,7 @@ fn board_path(page: &Page, filters: &Filters) -> String {
         Period::Season => "season",
         Period::AllTime => "all",
     };
-    let mut path = format!(
-        "/v1/games/{}/leaderboards/{}/{}?period={period}",
-        escape(game),
-        provider.key(),
-        escape(id)
-    );
+    let mut path = leaderboard_path(game, *provider, id, period);
     if filters.board_followed {
         path.push_str("&following=1");
     }

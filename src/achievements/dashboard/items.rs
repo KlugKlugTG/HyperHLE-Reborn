@@ -1350,6 +1350,29 @@ fn draw_group(
     );
 }
 
+/// For players without a picture.
+pub(super) fn draw_letter(canvas: &mut Canvas, name: &str, at: (f32, f32), size: f32, radius: f32) {
+    let (from, to) = ([0.65, 0.7, 0.77], [0.39, 0.45, 0.54]);
+    let panel = Panel {
+        radius,
+        line: (BLACK, 0.5),
+        colors: [from, mix(from, to, 0.5), mix(from, to, 0.5), to],
+        opacity: 1.0,
+    };
+    draw_panel(canvas, (at.0, at.1, size, size), &panel);
+    let letter: String = name
+        .chars()
+        .next()
+        .map(|letter| letter.to_uppercase().collect())
+        .unwrap_or_default();
+    let text = size * 0.5;
+    let wide = text_width(&letter, text, true);
+    let x = at.0 + (size - wide) / 2.0;
+    let y = at.1 + size / 2.0 - text * 0.58;
+    canvas.text(&letter, (x, y - 1.0), text, size, [0.2, 0.24, 0.3]);
+    canvas.text(&letter, (x, y), text, size, WHITE);
+}
+
 fn draw_face(canvas: &mut Canvas, face: &Face, at: (f32, f32), size: f32) {
     let radius = size / 6.0;
     let area = (at.0, at.1, size, size);
@@ -1364,26 +1387,7 @@ fn draw_face(canvas: &mut Canvas, face: &Face, at: (f32, f32), size: f32) {
             |_, _| (BLACK, 0.45),
         );
     } else {
-        let (from, to) = ([0.65, 0.7, 0.77], [0.39, 0.45, 0.54]);
-        let panel = Panel {
-            radius,
-            line: (BLACK, 0.5),
-            colors: [from, mix(from, to, 0.5), mix(from, to, 0.5), to],
-            opacity: 1.0,
-        };
-        draw_panel(canvas, area, &panel);
-        let letter: String = face
-            .name
-            .chars()
-            .next()
-            .map(|letter| letter.to_uppercase().collect())
-            .unwrap_or_default();
-        let text = size * 0.5;
-        let wide = text_width(&letter, text, true);
-        let x = at.0 + (size - wide) / 2.0;
-        let y = at.1 + size / 2.0 - text * 0.58;
-        canvas.text(&letter, (x, y - 1.0), text, size, [0.2, 0.24, 0.3]);
-        canvas.text(&letter, (x, y), text, size, WHITE);
+        draw_letter(canvas, &face.name, at, size, radius);
     }
     if face.online {
         let radius = (size * 0.18).clamp(4.0, 8.5);

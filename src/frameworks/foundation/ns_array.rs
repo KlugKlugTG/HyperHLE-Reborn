@@ -1517,6 +1517,21 @@ pub fn from_vec(env: &mut Environment, objects: Vec<id>) -> id {
     array
 }
 
+/// The objects of an `NSArray*`, which still belong to it.
+pub fn to_vec(env: &mut Environment, array: id) -> Vec<id> {
+    if array == nil {
+        return Vec::new();
+    }
+    let count: NSUInteger = msg![env; array count];
+    (0..count)
+        .map(|i| {
+            let object: id = msg![env; array objectAtIndex:i];
+            retain(env, object);
+            autorelease(env, object)
+        })
+        .collect()
+}
+
 /// Shortcut for host code, roughly equivalent to
 /// `[[NSMutableArray alloc] initWithObjects:count]` but without copying.
 /// The elements should already be "retained by" the `Vec`.

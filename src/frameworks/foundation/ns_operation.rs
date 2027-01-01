@@ -15,7 +15,7 @@
 //! the adding thread, before `addOperation:` returns.
 
 use super::ns_string::{get_static_str, to_rust_string};
-use super::NSUInteger;
+use super::{ns_array, NSUInteger};
 use crate::environment::ThreadId;
 use crate::objc::{
     autorelease, id, msg, msg_class, msg_super, nil, objc_classes, release, retain, ClassExports,
@@ -93,27 +93,12 @@ impl State {
     }
 }
 
-/// Snapshot an NSArray, or nil, as retained and autoreleased objects.
-fn array_objects(env: &mut Environment, array: id) -> Vec<id> {
-    if array == nil {
-        return Vec::new();
-    }
-    let count: NSUInteger = msg![env; array count];
-    (0..count)
-        .map(|i| {
-            let object: id = msg![env; array objectAtIndex:i];
-            retain(env, object);
-            autorelease(env, object)
-        })
-        .collect()
-}
-
 fn pending_operations(env: &mut Environment, queue: id) -> Vec<id> {
     let operations = env
         .objc
         .borrow::<NSOperationQueueHostObject>(queue)
         .operations;
-    array_objects(env, operations)
+    ns_array::to_vec(env, operations)
 }
 
 /// `operations` and `operationCount` are documented to be KVO-compliant. Apps
@@ -823,7 +808,7 @@ pub const CLASSES: ClassExports = objc_classes! {
         return;
     }
 
-    let ops = array_objects(env, ops);
+    let ops = ns_array::to_vec(env, ops);
     for &op in &ops {
         () = msg![env; this addOperation:op];
     }

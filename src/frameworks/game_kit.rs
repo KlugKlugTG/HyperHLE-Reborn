@@ -7,7 +7,8 @@
 //! GameKit framework.
 //!
 //! Game Center's achievements and leaderboards are stored on this device, by
-//! [crate::achievements]. Apple's servers aren't used.
+//! [crate::achievements]. Apple's servers aren't used. The other players are
+//! those of the achievement server, if the player has an account there.
 //!
 //! Some features of this framework are only in iOS 4.1+, but some games (like
 //! "Cut the Rope") may use it to check for game center availability with
@@ -18,10 +19,11 @@ pub mod callbacks;
 pub mod fb_session;
 pub mod gk_achievement;
 pub mod gk_challenge_event_handler;
-mod gk_leaderboard;
+pub mod gk_leaderboard;
 pub mod gk_leaderboard_view_controller;
 pub mod gk_local_player;
 pub mod gk_matchmaker;
+pub mod gk_player;
 mod gk_score;
 mod gk_session;
 mod gk_turn_based_event_handler;
@@ -50,6 +52,8 @@ pub const CONSTANTS: ConstantExports = &[
 #[derive(Default)]
 pub struct State {
     callbacks: std::collections::VecDeque<callbacks::Pending>,
+    online: callbacks::Requests,
+    players: gk_player::State,
     pub local_player: gk_local_player::State,
     pub matchmaker: gk_matchmaker::State,
     pub challenge_event_handler: gk_challenge_event_handler::State,
@@ -70,6 +74,7 @@ pub const DYLIB: crate::dyld::HostDylib = crate::dyld::HostDylib {
         gk_leaderboard_view_controller::CLASSES,
         gk_local_player::CLASSES,
         gk_matchmaker::CLASSES,
+        gk_player::CLASSES,
         gk_score::CLASSES,
         gk_session::CLASSES,
     ],

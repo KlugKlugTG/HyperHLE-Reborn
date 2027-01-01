@@ -5,13 +5,14 @@
  */
 //! `GKLocalPlayer`.
 
-use super::{callbacks, gk_leaderboard};
+use super::{callbacks, gk_leaderboard, gk_player};
 use crate::abi::{CallFromHost, GuestFunction};
+use crate::achievements::{players, sync, Provider};
 use crate::dyld::{ConstantExports, HostConstant};
-use crate::frameworks::foundation::ns_string;
+use crate::frameworks::foundation::{ns_array, ns_string};
 use crate::mem::{ConstVoidPtr, MutPtr, Ptr};
 use crate::objc::{
-    autorelease, id, msg, msg_class, nil, objc_classes, release, ClassExports, HostObject,
+    autorelease, id, msg, msg_class, nil, objc_classes, release, retain, ClassExports, HostObject,
     NSZonePtr,
 };
 use crate::Environment;
@@ -92,11 +93,11 @@ fn block_invoke(env: &mut Environment, block: id) -> Option<GuestFunction> {
 
 /// `Block_copy`/`Block_release` for the stored handlers. Blocks don't respond
 /// to `copy`/`release` messages in touchHLE.
-fn copy_block(env: &mut Environment, block: id) -> id {
+pub(super) fn copy_block(env: &mut Environment, block: id) -> id {
     let copy = crate::libc::blocks::_Block_copy(env, Ptr::from_bits(block.to_bits()));
     Ptr::from_bits(copy.to_bits())
 }
-fn release_block(env: &mut Environment, block: id) {
+pub(super) fn release_block(env: &mut Environment, block: id) {
     crate::libc::blocks::_Block_release(env, Ptr::from_bits(block.to_bits()));
 }
 
@@ -129,12 +130,17 @@ fn invoke_vc_error_block(env: &mut Environment, block: id, vc: id, error: id) {
     );
 }
 
+/// The `playerID` of the local player. Games save it.
+pub(super) const IDENTIFIER: &str = "GKLocalPlayer:touchHLE";
+
 // MARK: - Per-process state
 
 /// Singleton cache for `[GKLocalPlayer localPlayer]`.
 #[derive(Default)]
 pub struct State {
     local_player: Option<id>,
+    /// Whether the app has signed the player in since it was started.
+    is_authenticated: bool,
 }
 
 impl State {
@@ -195,7 +201,7 @@ pub const CLASSES: ClassExports = objc_classes! {
 
     let player_id = ns_string::from_rust_string(
         env,
-        "GKLocalPlayer:touchHLE".to_string(),
+        IDENTIFIER.to_string(),
     );
     let name = crate::achievements::with_store(|store| store.profile())
         .map_or_else(|| "Player".to_string(), |profile| profile.name);
@@ -299,8 +305,12 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 // MARK: - Authentication state
 
+// It's NO until the app has signed the player in, also if the player did that
+// the last time. Apps only ask for it when this is NO, and Unity loads the
+// player's photo when it's done.
+// https://developer.apple.com/documentation/gamekit/gklocalplayer/isauthenticated
 - (bool)isAuthenticated {
-    env.options.game_center_authenticated
+    env.options.game_center_authenticated && State::get(env).is_authenticated
 }
 
 - (bool)isUnderage {
@@ -460,26 +470,51 @@ pub const CLASSES: ClassExports = objc_classes! {
 //
 // The completion block signature is
 //   void (^)(NSArray *friends, NSError *error)
-// We have no remote service, but we *do* have a deterministic local
-// friends array (always empty) — so we report success with an empty
-// array, matching what a real device returns when the local player
-// is authenticated but has no friends.
-- (())loadFriendsWithCompletionHandler:(id)completion_handler {
-    let Some(invoke) = block_invoke(env, completion_handler) else {
+//
+// The friends are all others who play this game and have an account on the
+// achievement server. It has no friendships: players follow each other, and
+// its community is small. So games that only compare friends show everyone.
+// Nobody is made up: without an account the list is empty, as for a player
+// who has no friends yet.
+- (())loadFriendsWithCompletionHandler:(id)handler {
+    let error = callbacks::authentication_error(env);
+    if error != nil {
+        callbacks::call_later(env, handler, [nil, error, nil]);
         return;
-    };
-    let block_arg: ConstVoidPtr =
-        Ptr::from_bits(completion_handler.to_bits()).cast_const();
-
-    // Hand back the cached empty friends array; do NOT autorelease, the
-    // contract is that the block borrows the reference for the call.
-    let friends: id = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
-    let error: id = nil;
-    <GuestFunction as CallFromHost<(), (ConstVoidPtr, id, id)>>::call_from_host(
-        &invoke, env, (block_arg, friends, error),
+    }
+    if !sync::is_signed_in() {
+        let friends = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
+        callbacks::call_later(env, handler, [friends, nil, nil]);
+        return;
+    }
+    let handler = copy_block(env, handler);
+    callbacks::in_background(
+        env,
+        || players::all(Provider::GameCenter),
+        move |env, result| {
+            match result {
+                Some(Ok(players)) => {
+                    let mut friends = Vec::new();
+                    for player in players {
+                        let player = gk_player::object(env, &Some(player));
+                        let player_id: id = msg![env; player playerID];
+                        retain(env, player_id);
+                        friends.push(player_id);
+                    }
+                    let friends = ns_array::from_vec(env, friends);
+                    let host = env.objc.borrow_mut::<GKLocalPlayerHostObject>(this);
+                    let old = std::mem::replace(&mut host.friends, friends);
+                    autorelease(env, old);
+                }
+                Some(Err(error)) => log!("Game Center: the friends aren't known: {error}"),
+                None => (),
+            }
+            let friends = env.objc.borrow::<GKLocalPlayerHostObject>(this).friends;
+            callbacks::call_later(env, handler, [friends, nil, nil]);
+            release_block(env, handler);
+        },
     );
 }
-
 // Saved games require iCloud Drive. Never report an empty successful
 // list when no cloud container is available (which could erase saves).
 - (())fetchSavedGamesWithCompletionHandler:(id)handler {
@@ -522,10 +557,13 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 };
 
+/// The sign-in has ended, whatever its result.
+///
 /// Post `GKPlayerAuthenticationDidChangeNotificationName` so registered
 /// observers see the local authentication state, matching the
 /// ordering GameKit uses before invoking authentication callbacks.
 fn post_auth_change_notification(env: &mut Environment) {
+    State::get(env).is_authenticated = true;
     let notif_center: id = msg_class![env; NSNotificationCenter defaultCenter];
     let name = ns_string::from_rust_string(
         env,

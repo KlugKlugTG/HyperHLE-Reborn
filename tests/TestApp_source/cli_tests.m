@@ -3307,7 +3307,10 @@ static int gk_run(int kind) {
   gk_clear_in_handler = kind == GK_CLEAR_IN_HANDLER;
   stack.captured = [[GKTestProbe alloc] init];
   GKLocalPlayer *player = [GKLocalPlayer localPlayer];
-  BOOL authenticated = [player isAuthenticated];
+  // Nobody is signed in before the app asks for it the first time.
+  static BOOL asked;
+  BOOL too_early = !asked && [player isAuthenticated];
+  asked = YES;
   if (kind == GK_COMPLETION)
     [player authenticateWithCompletionHandler:(id)&stack];
   else
@@ -3319,6 +3322,7 @@ static int gk_run(int kind) {
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:0.05];
     [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode beforeDate:deadline];
   }
+  BOOL authenticated = [player isAuthenticated];
   // Once GameKit drops the handler, the captured object goes too.
   [player setAuthenticateHandler:nil];
   [pool drain];
@@ -3332,6 +3336,8 @@ static int gk_run(int kind) {
     return -4;
   if (!authenticated)
     return -5;
+  if (too_early)
+    return -6;
   return 0;
 }
 
