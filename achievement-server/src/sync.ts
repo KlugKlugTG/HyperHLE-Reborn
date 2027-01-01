@@ -105,6 +105,11 @@ route("POST", "/v1/sync", async (c) => {
     };
 });
 
+/** The events of this request (?1), as they are in the database. In this order,
+ * SQLite doesn't read all others of the player (?2), too. */
+const SENT = `json_each(?1) j CROSS JOIN events e
+    ON e.user_id = ?2 AND e.uuid = j.value ->> 'uuid'`;
+
 const subjectOf = (row: Row) => `${row.game}\0${row.provider}\0${row.subject ?? row.id}`;
 
 async function store(c: Context, me: Player, all: Event[], time: number): Promise<void> {
@@ -242,17 +247,15 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
         c.db.query(
             `INSERT OR IGNORE INTO scores (user_id, uuid, game, provider, leaderboard, value, at,
                  assisted, status, suspicion)
-             SELECT user_id, uuid, game, provider, subject, value, at, assisted, status, suspicion
-             FROM events WHERE user_id = ?2 AND kind = 'score'
-                 AND uuid IN (SELECT value ->> 'uuid' FROM json_each(?1)) ORDER BY seq`,
+             SELECT user_id, uuid, game, provider, subject, e.value, at, assisted, status, suspicion
+             FROM ${SENT} WHERE e.kind = 'score' ORDER BY seq`,
             events,
             me.id,
         ),
         c.db.query(
             `INSERT OR IGNORE INTO plays (user_id, uuid, game, version, at, seconds)
-             SELECT user_id, uuid, game, version, at, value FROM events
-             WHERE user_id = ?2 AND kind = 'session'
-                 AND uuid IN (SELECT value ->> 'uuid' FROM json_each(?1)) ORDER BY seq`,
+             SELECT user_id, uuid, game, version, at, e.value FROM ${SENT}
+             WHERE e.kind = 'session' ORDER BY seq`,
             events,
             me.id,
         ),
@@ -278,13 +281,20 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
         c.db.query(
             `INSERT INTO progress
              WITH s AS (${from("game", "provider", "subject", "kind")}),
-                  e AS (SELECT * FROM events WHERE user_id = ?2 AND kind = 'progress'
-                        AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = events.user_id
-                            AND r.game = events.game AND r.provider = events.provider), 0)
-                        AND ((game, provider, subject) IN (
-                                 SELECT game, provider, subject FROM s WHERE kind = 'progress')
-                             OR (game, provider) IN (
-                                 SELECT game, provider FROM s WHERE kind = 'reset'))),
+                  -- Two parts, because each can use the index then.
+                  found AS (
+                      SELECT x.* FROM (SELECT DISTINCT game, provider, subject FROM s
+                                       WHERE kind = 'progress') s
+                      CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                          AND x.provider = s.provider AND x.subject = s.subject
+                      UNION
+                      SELECT x.* FROM (SELECT DISTINCT game, provider FROM s
+                                       WHERE kind = 'reset') s
+                      CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                          AND x.provider = s.provider),
+                  e AS (SELECT * FROM found WHERE kind = 'progress'
+                        AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = found.user_id
+                            AND r.game = found.game AND r.provider = found.provider), 0)),
                   -- The event that unlocked it, or else the first one.
                   f AS (SELECT *, row_number() OVER (PARTITION BY game, provider, subject
                             ORDER BY value >= 100 DESC, at, seq) AS place FROM e)

@@ -438,3 +438,15 @@ test("asking for news reads only the news", async () => {
     assert.match(plan.map((row) => row.detail).join(), /events_user \(user_id=\? AND seq>\?\)/);
     assert.equal(plan.length, 1);
 });
+
+test("events are found without reading all others", async () => {
+    const plan = await server.sql(
+        `EXPLAIN QUERY PLAN SELECT e.seq FROM json_each('[]') j CROSS JOIN events e
+             ON e.user_id = 'x' AND e.uuid = j.value ->> 'uuid'`,
+    );
+    assert.match(plan.map((row) => row.detail).join(), /user_id=\? AND uuid=\?/);
+    const odd = await server.sql(
+        "EXPLAIN QUERY PLAN SELECT count(*) FROM scores WHERE suspicion <> '' AND NOT removed",
+    );
+    assert.match(odd[0].detail, /scores_odd/);
+});
