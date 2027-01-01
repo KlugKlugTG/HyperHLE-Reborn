@@ -17,6 +17,7 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- The game speed is no longer in the settings, because it's a cheat. It's only in the panel of the cheat engine now. A speed that was chosen in the settings before has no effect anymore.
 - Text that is made smaller to fit its label stays in the middle. It was moved up, and in the settings with a long language such as Russian its upper half was cut off. `lineHeight` of `UIFont` was twice as large as it should be.
 - Scores that are made while the cheat engine is on don't get on the leaderboards, also if nothing was changed with it. A record made with cheats doesn't count either when the game reports it again later. Scores made without it stay.
 - Leaderboards inside games show all players with their scores and avatars, not only the player of this device. They are those who have an account on the achievement server and a score in the game; they are also the Game Center friends that games ask for. Without an account or a connection, only the own score is there, as before.

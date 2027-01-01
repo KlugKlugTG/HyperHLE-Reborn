@@ -537,9 +537,9 @@ Other options:
         days. "default" is the date of this computer or device.
 
     --game-speed=0.25x|0.5x|1x|1.5x|2x|4x
-        Choose Game speed in Settings > Display. Default keeps per-app
-        settings, while 1x explicitly selects normal time. The FPS limiter
-        uses guest time, so a limit of 15 at 2x caps output at 30 FPS.
+        Another speed than 1x counts as a cheat: scores don't get on the
+        leaderboards then. The FPS limiter uses guest time, so a limit of 15
+        at 2x caps output at 30 FPS.
         Start at the chosen trainer clock speed (default 1x). For an app
         that waits 50 ms between frames, 1.5x reduces the wait to 33 ms of
         real time if the host can keep up. This also speeds up game timers
