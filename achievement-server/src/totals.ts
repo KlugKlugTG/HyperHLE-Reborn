@@ -47,11 +47,6 @@ export function recount(
     return [...(played.length ? [players] : []), ...(games.length ? counts : [])];
 }
 
-/** After a session, when nothing was unlocked. "updateTotals" adds up all. */
-export async function addPlayTime(db: Database, user: string, seconds: number): Promise<void> {
-    await db.run("UPDATE users SET seconds = seconds + ? WHERE id = ?", Math.trunc(seconds), user);
-}
-
 export async function updateTotals(db: Database, user: string): Promise<void> {
     const games = await db.all(
         // A game is complete with all achievements of one service: it may have

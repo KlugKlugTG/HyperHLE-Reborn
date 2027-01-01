@@ -482,3 +482,42 @@ test("sums stay right when unchanged results are skipped", async () => {
     await one.sync([event("reset", { game, subject: "", value: null, at: now() + 1 })]);
     assert.deepEqual((await sums())[0], { ...expected[0], unlocked: "[0,0]", one: "0 60" });
 });
+
+test("adding a step gives the same as the whole history", async () => {
+    const game = "org.example.steps";
+    const time = now();
+    const values = [
+        { value: 10.5 }, { value: 30 }, { value: 20 }, { value: 30, assisted: true },
+        { value: 100 }, { value: 100 }, { value: 55 }, { value: 100, assisted: true },
+    ];
+    // Different orders and groups. Later than all before, older, and the same.
+    for (let round = 0; round < 12; round++) {
+        const person = await server.person();
+        const events = values.slice(round % 3).map((value, n) =>
+            event("progress", {
+                game,
+                subject: n % 4 === 3 ? "b" : "a",
+                at: time - 400 + ((n * (round + 1)) % 9) * 40,
+                ...value,
+            }),
+        );
+        if (round % 4 === 3) events.splice(4, 0, event("reset", { game, at: time - 300 }));
+        const size = (round % 3) + 1;
+        for (let n = 0; n < events.length; n += size) await person.sync(events.slice(n, n + size));
+        const state = () =>
+            server.sql(
+                `SELECT achievement, percent, unlocked_at, updated_at, assisted, suspicion
+                 FROM progress WHERE user_id = ? ORDER BY achievement`,
+                person.id,
+            );
+        const stepwise = await state();
+        // An old event without meaning makes the server look at everything.
+        await server.sql("DELETE FROM progress WHERE user_id = ?", person.id);
+        for (const subject of ["a", "b"]) {
+            await person.sync([event("progress", { game, subject, value: 0, at: time - 9000 })]);
+        }
+        const all = await state();
+        const has = new Set(stepwise.map((row) => row.achievement));
+        assert.deepEqual(all.filter((row) => has.has(row.achievement)), stepwise, `round ${round}`);
+    }
+});

@@ -19,7 +19,7 @@ import {
     text,
 } from "./http";
 import { unread } from "./social";
-import { addPlayTime, recount, updateTotals } from "./totals";
+import { recount, updateTotals } from "./totals";
 import { stage } from "./usage";
 import { BURST, PACE_TIME, type Event, oddScore, refusal, status } from "./validation";
 
@@ -81,7 +81,12 @@ route("POST", "/v1/sync", async (c) => {
         if (reason) rejected.push({ uuid: event.uuid, reason });
         else events.push(event);
     }
-    if (events.length) await store(c, me, events, time);
+    if (events.length) {
+        // It has to be finished, even if nobody waits for the answer anymore.
+        const work = store(c, me, events, time);
+        c.execution.waitUntil(work.catch(() => {}));
+        await work;
+    }
     const rows = await c.db.all(
         `SELECT seq, uuid, kind, game, version, provider, subject, ${EXACT} AS value, at, assisted
          FROM events WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?`,
@@ -111,6 +116,87 @@ const SENT = `json_each(?1) j CROSS JOIN events e
     ON e.user_id = ?2 AND e.uuid = j.value ->> 'uuid'`;
 
 const subjectOf = (row: Row) => `${row.game}\0${row.provider}\0${row.subject ?? row.id}`;
+
+/** Computes progress from all events (of the subjects in ?1), so their order
+ * doesn't matter: devices that were offline send old ones after new ones. */
+const FROM_HISTORY = `INSERT INTO progress
+         WITH s AS (${from("game", "provider", "subject", "kind")}),
+              -- Two parts, because each can use the index then.
+              found AS (
+                  SELECT x.* FROM (SELECT DISTINCT game, provider, subject FROM s
+                                   WHERE kind = 'progress') s
+                  CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                      AND x.provider = s.provider AND x.subject = s.subject
+                  UNION
+                  SELECT x.* FROM (SELECT DISTINCT game, provider FROM s
+                                   WHERE kind = 'reset') s
+                  CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
+                      AND x.provider = s.provider),
+              e AS (SELECT * FROM found WHERE kind = 'progress'
+                    AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = found.user_id
+                        AND r.game = found.game AND r.provider = found.provider), 0)),
+              -- The event that unlocked it, or else the first one.
+              f AS (SELECT *, row_number() OVER (PARTITION BY game, provider, subject
+                        ORDER BY value >= 100 DESC, at, seq) AS place FROM e)
+         SELECT ?2, game, provider, subject, max(value), min(CASE WHEN value >= 100 THEN at END),
+                max(at), max(assisted), max(CASE place WHEN 1 THEN status END),
+                max(CASE place WHEN 1 THEN suspicion END), 0
+         FROM f WHERE true GROUP BY game, provider, subject
+         ON CONFLICT DO UPDATE SET percent = excluded.percent,
+             unlocked_at = excluded.unlocked_at, updated_at = excluded.updated_at,
+             assisted = excluded.assisted,
+             suspicion = CASE status WHEN 'reviewed' THEN suspicion ELSE excluded.suspicion END,
+             status = CASE status WHEN 'reviewed' THEN status ELSE excluded.status END`;
+
+/** Writes what `nextSteps` has computed, if nothing has changed since then. */
+const NEXT_STEP = `UPDATE progress SET percent = s.value ->> 'percent',
+        unlocked_at = s.value ->> 'unlocked_at', updated_at = s.value ->> 'updated_at',
+        assisted = s.value ->> 'assisted', status = s.value ->> 'status',
+        suspicion = s.value ->> 'suspicion'
+    FROM json_each(?1) s
+    WHERE progress.user_id = ?2 AND progress.game = s.value ->> 'game'
+        AND progress.provider = s.value ->> 'provider'
+        AND progress.achievement = s.value ->> 'subject'
+        AND progress.updated_at = s.value ->> 'old' AND progress.percent = s.value ->> 'was'`;
+
+/** Some games report each small step. Reading the whole history every time
+ * would be a waste: what is later than all before only has to be added to it.
+ * It gives the same as FROM_HISTORY. The rest is "slow". */
+function nextSteps(events: Event[], reached: Map<string, Row>): { steps: Row[]; slow: Event[] } {
+    const resets = new Set(
+        events.filter(({ kind }) => kind === "reset").map((event) => `${event.game}\0${event.provider}`),
+    );
+    const steps = new Map<string, Row>();
+    const left = new Set<string>();
+    for (const event of events) {
+        if (event.kind !== "progress") continue;
+        const key = subjectOf(event);
+        const before = reached.get(key);
+        const row = steps.get(key) ?? { ...before, old: before?.updated_at, was: before?.percent };
+        if (!before || event.at < row.updated_at || resets.has(`${event.game}\0${event.provider}`)) {
+            left.add(key);
+            continue;
+        }
+        const value = Number(event.value);
+        if (value >= 100 && row.unlocked_at === null) {
+            row.unlocked_at = event.at;
+            // The event that unlocked it says how much it is trusted.
+            if (row.status !== "reviewed") {
+                row.status = event.status;
+                row.suspicion = event.suspicion;
+            }
+        }
+        row.percent = Math.max(row.percent, value);
+        row.updated_at = event.at;
+        row.assisted = Math.max(row.assisted, Number(event.assisted));
+        steps.set(key, row);
+    }
+    for (const key of left) steps.delete(key);
+    const slow = events.filter(
+        (event) => event.kind === "reset" || (event.kind === "progress" && left.has(subjectOf(event))),
+    );
+    return { steps: [...steps.values()], slow };
+}
 
 async function store(c: Context, me: Player, all: Event[], time: number): Promise<void> {
     const before = await c.db.batch([
@@ -164,26 +250,27 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             me.id,
         ),
         c.db.query(
-            `SELECT game, provider, achievement AS subject FROM progress
-             WHERE user_id = ? AND unlocked_at IS NOT NULL`,
+            `SELECT game, provider, achievement AS subject, percent, updated_at, unlocked_at,
+                    assisted, status, suspicion FROM progress WHERE user_id = ?`,
             me.id,
         ),
     ]);
-    const [uuids, definitions, boards, running, played, moments, unlocked] = before.map(
+    const [uuids, definitions, boards, running, played, moments, progress] = before.map(
         (result) => result.results,
     ) as Row[][];
     const old = new Set(uuids!.map((row) => row.uuid));
     // The answer to an earlier request got lost: nothing counts twice.
+    const index = (rows: Row[]) => new Map(rows.map((row) => [subjectOf(row), row]));
+    const reached = index(progress!);
     const events = all.filter((event) => !old.has(event.uuid) && old.add(event.uuid));
     if (!events.length) return;
-    const index = (rows: Row[]) => new Map(rows.map((row) => [subjectOf(row), row]));
     const known = { progress: index(definitions!), score: index(boards!) } as Record<
         string,
         Map<string, Row>
     >;
     const since = new Map(running!.map((row) => [row.game, row.since]));
     const seconds = new Map(played!.map((row) => [row.game, row.n]));
-    const had = new Set(unlocked!.map(subjectOf));
+    const had = new Set(progress!.filter((row) => row.unlocked_at !== null).map(subjectOf));
     const counts = new Map(moments!.map((row) => [`${row.game}\0${row.unlocked_at}`, row.n]));
     const seen = new Set(had);
     for (const { kind, game, value } of events) {
@@ -214,7 +301,8 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
     }
 
     const has = (...kinds: string[]) => events.some(({ kind }) => kinds.includes(kind));
-    await c.db.batch([
+    const { steps, slow } = nextSteps(events, reached);
+    const results = await c.db.batch([
         c.db.query(
             `INSERT OR IGNORE INTO games (id, name)
              SELECT DISTINCT game, game FROM (${from("game")})`,
@@ -253,6 +341,21 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             events,
             me.id,
         ),
+        // Together with the sessions: when a game ends, the app is often gone
+        // before there is an answer. Only those that aren't there yet count.
+        ...(has("session")
+            ? [
+                  c.db.query(
+                      `UPDATE users SET seconds = seconds + (
+                           SELECT coalesce(sum(e.value), 0) FROM ${SENT} WHERE e.kind = 'session'
+                               AND NOT EXISTS (SELECT 1 FROM plays p
+                                   WHERE p.user_id = ?2 AND p.uuid = e.uuid))
+                       WHERE id = ?2`,
+                      events,
+                      me.id,
+                  ),
+              ]
+            : []),
         c.db.query(
             `INSERT OR IGNORE INTO plays (user_id, uuid, game, version, at, seconds)
              SELECT user_id, uuid, game, version, at, e.value FROM ${SENT}
@@ -282,67 +385,37 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
                 ),
               ]
             : []),
-        ...(has("progress", "reset")
-            ? [
-                // Computed from all events, so their order doesn't matter: devices
-                // that were offline send old ones after new ones.
-                c.db.query(
-                    `INSERT INTO progress
-                     WITH s AS (${from("game", "provider", "subject", "kind")}),
-                          -- Two parts, because each can use the index then.
-                          found AS (
-                              SELECT x.* FROM (SELECT DISTINCT game, provider, subject FROM s
-                                               WHERE kind = 'progress') s
-                              CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
-                                  AND x.provider = s.provider AND x.subject = s.subject
-                              UNION
-                              SELECT x.* FROM (SELECT DISTINCT game, provider FROM s
-                                               WHERE kind = 'reset') s
-                              CROSS JOIN events x ON x.user_id = ?2 AND x.game = s.game
-                                  AND x.provider = s.provider),
-                          e AS (SELECT * FROM found WHERE kind = 'progress'
-                                AND at > coalesce((SELECT at FROM resets r WHERE r.user_id = found.user_id
-                                    AND r.game = found.game AND r.provider = found.provider), 0)),
-                          -- The event that unlocked it, or else the first one.
-                          f AS (SELECT *, row_number() OVER (PARTITION BY game, provider, subject
-                                    ORDER BY value >= 100 DESC, at, seq) AS place FROM e)
-                     SELECT ?2, game, provider, subject, max(value), min(CASE WHEN value >= 100 THEN at END),
-                            max(at), max(assisted), max(CASE place WHEN 1 THEN status END),
-                            max(CASE place WHEN 1 THEN suspicion END), 0
-                     FROM f WHERE true GROUP BY game, provider, subject
-                     ON CONFLICT DO UPDATE SET percent = excluded.percent,
-                         unlocked_at = excluded.unlocked_at, updated_at = excluded.updated_at,
-                         assisted = excluded.assisted,
-                         suspicion = CASE status WHEN 'reviewed' THEN suspicion ELSE excluded.suspicion END,
-                         status = CASE status WHEN 'reviewed' THEN status ELSE excluded.status END`,
-                    events,
-                    me.id,
-                ),
-              ]
-            : []),
+        ...(slow.length ? [c.db.query(FROM_HISTORY, slow, me.id)] : []),
+        ...(steps.length ? [c.db.query(NEXT_STEP, steps, me.id)] : []),
     ]);
+    // Another device was faster: then only the history has everything.
+    if (steps.length && results.at(-1)!.meta.changes < steps.length) {
+        const again = events.filter(({ kind }) => kind === "progress");
+        await c.db.run(FROM_HISTORY, again, me.id);
+    }
     const games = (...kinds: string[]) => [
         ...new Set(events.filter(({ kind }) => kinds.includes(kind)).map(({ game }) => game)),
     ];
-    // Many games report an achievement again and again. That changes no sum,
-    // unless it is an old event, which can change what came after it.
-    const changes = (event: Event) =>
-        event.kind === "reset" ||
-        (event.kind === "progress" &&
-            (event.assisted ||
-                event.suspicion !== "" ||
-                time - event.at > 600 ||
-                (Number(event.value) >= 100 && !had.has(subjectOf(event)))));
-    const changed = [...new Set(events.filter(changes).map(({ game }) => game))];
+    // Small steps, and what is made with cheats, change no sum.
+    const counts = (row: Row) => row.unlocked_at !== null && !row.assisted && !row.suspicion;
+    const changed = [
+        ...new Set(
+            [
+                ...steps.filter((row) => counts(row) !== counts(reached.get(subjectOf(row))!)),
+                ...slow.filter(
+                    (event) =>
+                        event.kind === "reset" ||
+                        Number(event.value) >= 100 ||
+                        had.has(subjectOf(event)),
+                ),
+            ].map(({ game }) => game as string),
+        ),
+    ];
     // Who has played a game before is counted already.
     const counted = new Set(played!.map((row) => row.game));
     const first = games("progress", "reset", "session").filter((game) => !counted.has(game));
     await c.db.batch(recount(c.db, changed, first));
-    const added = events
-        .filter(({ kind }) => kind === "session")
-        .reduce((sum, { value }) => sum + Number(value), 0);
     if (changed.length) await updateTotals(c.db, me.id);
-    else if (added) await addPlayTime(c.db, me.id, added);
 }
 
 /** After how many seconds clients ask again, for each stage of saving. */
