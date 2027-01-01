@@ -397,7 +397,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     let single_line = number_of_lines == 1;
 
     if single_line {
-        let font = fitting_font_for_width(
+        let fitting_font = fitting_font_for_width(
             env,
             text,
             font,
@@ -405,8 +405,10 @@ pub const CLASSES: ClassExports = objc_classes! {
             adjusts_font_size_to_fit_width,
             (minimum_font_size, minimum_scale_factor),
         );
-        let text_size: CGSize = msg![env; text sizeWithFont:font];
-        text_size
+        let fitting: CGSize = msg![env; text sizeWithFont:fitting_font];
+        // A smaller text stays on the baseline, so its line isn't lower.
+        let full: CGSize = msg![env; text sizeWithFont:font];
+        CGSize { width: fitting.width, height: full.height }
     } else {
         // Constrain to the proposed width (or infinite if unconstrained),
         // with effectively unlimited height for multi-line labels.
@@ -483,8 +485,8 @@ pub const CLASSES: ClassExports = objc_classes! {
         // The text is smaller than its font wants, but stays where the top or
         // the baseline of the full-size text would be.
         // https://developer.apple.com/documentation/uikit/uibaselineadjustment
-        let full_height: CGFloat = msg![env; full_size_font lineHeight];
-        let top = (bounds.size.height - full_height) / 2.0;
+        let full_size: CGSize = msg![env; text sizeWithFont:full_size_font];
+        let top = (bounds.size.height - full_size.height) / 2.0;
         if baseline_adjustment == UIBaselineAdjustmentNone {
             top
         } else {

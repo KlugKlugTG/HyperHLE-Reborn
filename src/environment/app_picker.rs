@@ -37,6 +37,7 @@ use crate::frameworks::uikit::ui_font::{
 use crate::frameworks::uikit::ui_gesture_recognizer::{
     UISwipeGestureRecognizerDirectionLeft, UISwipeGestureRecognizerDirectionRight,
 };
+use crate::frameworks::uikit::ui_geometry::UIEdgeInsets;
 use crate::frameworks::uikit::ui_graphics::{UIGraphicsPopContext, UIGraphicsPushContext};
 use crate::frameworks::uikit::ui_view::ui_control::ui_button::UIButtonTypeCustom;
 use crate::frameworks::uikit::ui_view::ui_control::{
@@ -4693,7 +4694,7 @@ fn make_dock(
 
     let plus_image = make_icon_from_text(env, "+", 50.0, -6.0, (0.25, 0.25, 0.25, 1.0));
     let settings_image = make_settings_app_icon(env);
-    let recent_placeholder = make_icon_from_text(env, "↻", 34.0, 0.0, (0.25, 0.25, 0.25, 1.0));
+    let recent_placeholder = make_icon_from_text(env, "▶", 34.0, 0.0, (0.25, 0.25, 0.25, 1.0));
     let browse_image = make_browse_app_icon(env);
     let step = DOCK_ICON_SIZE + gap;
     let add_label = make_dock_item(env, delegate, dock, first_x, plus_image, "", "addIpa", true);
@@ -5755,17 +5756,16 @@ fn make_segment_buttons(
     buttons: &[(Text, &'static str)],
     localized: &mut LocalizedViews,
 ) -> Vec<id> {
-    let gap: CGFloat = 0.0;
-    let count = buttons.len() as CGFloat;
-    let button_width = (frame.size.width - gap * (count - 1.0)) / count;
+    // "Default" is a long word in many languages, and next to it there are
+    // only numbers and symbols.
+    let share = |title| if matches!(title, Text::Default) { 1.6 } else { 1.0 };
+    let shares: CGFloat = buttons.iter().map(|&(title, _)| share(title)).sum();
+    let mut x = frame.origin.x;
     let mut result = Vec::new();
-    for (i, &(title, selector)) in buttons.iter().enumerate() {
-        let button_frame = rect(
-            frame.origin.x + (i as CGFloat) * (button_width + gap),
-            frame.origin.y,
-            button_width,
-            frame.size.height,
-        );
+    for &(title, selector) in buttons {
+        let button_width = frame.size.width * share(title) / shares;
+        let button_frame = rect(x, frame.origin.y, button_width, frame.size.height);
+        x += button_width;
         let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
         () = msg![env; button setFrame:button_frame];
         localized.button(button, title);
@@ -5774,6 +5774,8 @@ fn make_segment_buttons(
         let label: id = msg![env; button titleLabel];
         let font: id = msg_class![env; UIFont systemFontOfSize:(13.0 as CGFloat)];
         () = msg![env; label setFont:font];
+        let sides = UIEdgeInsets { top: 0.0, left: 3.0, bottom: 0.0, right: 3.0 };
+        () = msg![env; button setContentEdgeInsets:sides];
         classic::button(env, button, classic::Finish::Silver, 4.0);
         let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
         () = msg![env; button addTarget:delegate
@@ -6457,6 +6459,7 @@ fn setup_settings(
                         true,
                         black,
                     );
+                    () = msg![env; label_view setNumberOfLines:2];
                     () = msg![env; group addSubview:label_view];
                     *dropdown = Some(make_settings_dropdown(
                         env,

@@ -429,8 +429,7 @@ pub const CLASSES: ClassExports = objc_classes! {
     }
 
     let line_height: CGFloat = msg![env; font lineHeight];
-    let leading: CGFloat = msg![env; font leading];
-    let height_to_range_start = (line_count + 1) as f32 * line_height - leading;
+    let height_to_range_start = (line_count + 1) as f32 * line_height;
     let content_offset: CGPoint = msg![env; this contentOffset];
 
     if height_to_range_start - line_height < content_offset.y {

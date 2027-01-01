@@ -518,11 +518,11 @@ pub const CLASSES: ClassExports = objc_classes! {
     (font.ascent(size) - font.descent(size) + font.line_gap(size) + 1.575).round()
 }
 
+// Before iOS 4, `leading` was the distance between baselines, as it is above.
+// That became `lineHeight`.
+// https://developer.apple.com/documentation/uikit/uifont/lineheight
 - (CGFloat)lineHeight {
-    let ascender: CGFloat = msg![env; this ascender];
-    let descender: CGFloat = msg![env; this descender];
-    let leading: CGFloat = msg![env; this leading];
-    ascender + leading - descender
+    msg![env; this leading]
 }
 
 - (id)fontWithSize:(CGFloat)size {

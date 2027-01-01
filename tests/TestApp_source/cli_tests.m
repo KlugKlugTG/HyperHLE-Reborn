@@ -11422,7 +11422,20 @@ typedef struct {
 } ButtonTestInsets;
 @interface UIFont : NSObject
 + (instancetype)systemFontOfSize:(CGFloat)size;
+- (CGFloat)lineHeight;
 @end
+
+// https://developer.apple.com/documentation/uikit/uifont/lineheight
+static int test_UIFont_lineHeight(void) {
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+  UIFont *font = [UIFont systemFontOfSize:17];
+  CGFloat height = [font lineHeight];
+  // It was twice as much once.
+  BOOL ok = height >= 17 && height <= 17 * 1.5;
+  [pool drain];
+  return ok ? 0 : -1;
+}
+
 @interface UILabel (ButtonLayoutTest)
 - (void)setFont:(UIFont *)font;
 @end
@@ -12388,6 +12401,7 @@ struct {
     FUNC_DEF(test_NSKeyedArchiver_NSDictionary_of_NSArray_of_NSStrings),
     FUNC_DEF(test_AutoreleasePool),
     FUNC_DEF(test_UIColor_equality),
+    FUNC_DEF(test_UIFont_lineHeight),
     FUNC_DEF(test_NSNumber_shares_small_integers),
     FUNC_DEF(test_AVAudioPlayer_end_and_position),
     FUNC_DEF(test_NSNumber_stringValue),

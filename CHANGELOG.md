@@ -17,6 +17,8 @@ Changes are categorised as follows:
 
 Compatibility:
 
+- Text that is made smaller to fit its label stays in the middle. It was moved up, and in the settings with a long language such as Russian its upper half was cut off. `lineHeight` of `UIFont` was twice as large as it should be.
+- Scores that are made while the cheat engine is on don't get on the leaderboards, also if nothing was changed with it. A record made with cheats doesn't count either when the game reports it again later. Scores made without it stay.
 - Leaderboards inside games show all players with their scores and avatars, not only the player of this device. They are those who have an account on the achievement server and a score in the game; they are also the Game Center friends that games ask for. Without an account or a connection, only the own score is there, as before.
 - The high score list of Subway Surfers shows everyone who plays it, and they are overtaken during a run. The game asked a server for that which doesn't know these players, so HyperHLE answers in its place. A record from before is handed in at the next start.
 - The Game Center player is signed in when a game asks for it, not before. Games skipped their own steps, and Unity games showed a black square instead of the player's avatar.
