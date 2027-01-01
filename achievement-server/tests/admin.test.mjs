@@ -351,7 +351,7 @@ test("scores that are too high for the play time are held back", async () => {
     };
     const held = async () =>
         (await server.sql(
-            "SELECT user_id, CAST(value AS TEXT) AS value, suspicion FROM scores WHERE leaderboard = 'fast' AND suspicion <> ''",
+            "SELECT user_id, CAST(value AS TEXT) AS value, suspicion FROM scores WHERE leaderboard = 'fast' AND suspicion <> '' ORDER BY id",
         )).map((row) => [row.user_id, row.value, row.suspicion]);
     // The first one: there is nobody to compare it with yet.
     const first = await play(1_000_000, 300);

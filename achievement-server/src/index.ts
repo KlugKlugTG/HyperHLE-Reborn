@@ -149,7 +149,11 @@ export default {
             await guard.look(db);
             return warn(env);
         }
-        if (turn === 2) return metadata.update(env);
+        if (turn === 2) {
+            // Otherwise a workflow at GitHub asks for it: see /v1/refresh.
+            if (!backup.isConfigured(env)) await metadata.update(env);
+            return;
+        }
         await backup.step(env);
     },
 } satisfies ExportedHandler<Env>;

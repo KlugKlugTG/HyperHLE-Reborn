@@ -99,13 +99,13 @@ export async function install(
 }
 
 /** Looks for changes in the repository. A few files at a time, because of the
- * limits of the free plan: the rest follows a few minutes later. */
-export async function update(env: Env): Promise<void> {
+ * limits of the free plan: the rest follows later. Returns how many are left. */
+export async function update(env: Env, token = ""): Promise<number> {
     const db = new Database(env.DB);
     const headers: Record<string, string> = { "User-Agent": "hyperhle-achievement" };
     const list = await fetch(
         `https://api.github.com/repos/${REPOSITORY}/contents/${DIRECTORY}`,
-        { headers },
+        { headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers },
     );
     if (!list.ok) throw new Error(`The achievement database can't be read: ${list.status}`);
     const files = (await list.json<Row[]>()).filter((file) => file.name.endsWith(".json"));
@@ -139,6 +139,7 @@ export async function update(env: Env): Promise<void> {
             ]);
         }
     }
+    return Math.max(0, fresh.length - 5);
 }
 
 /** What the achievements of one game in one service are worth at most. Apple

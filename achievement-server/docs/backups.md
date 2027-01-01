@@ -82,3 +82,10 @@ address. HyperHLE then sends everything that it has to the new server.
 
 Every member can also save all of their own data: "Achievements", "More",
 "Account", "Save My Data".
+
+## What else the private repository does
+
+Its workflow `watch.yml` asks the server every hour whether it is well, and
+opens an issue if not. It also calls `POST /v1/refresh` with its token, so that
+the server can read new files of the achievement database: without a token,
+GitHub refuses most requests from Cloudflare.

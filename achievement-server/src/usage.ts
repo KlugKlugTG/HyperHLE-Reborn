@@ -105,7 +105,7 @@ export const stage = async (db: Database): Promise<number> => (await refresh(db)
 export const economy = async (c: Context): Promise<boolean> => (await refresh(c.db)).economy;
 
 /** What works until the end, see STAGES. */
-const IMPORTANT = /^\/v1\/(server|health|backup|sync|presence|(auth|account|admin)(\/|$))/;
+const IMPORTANT = /^\/v1\/(server|health|backup|refresh|sync|presence|(auth|account|admin)(\/|$))/;
 
 export async function refuseUnimportant(c: Context): Promise<void> {
     if (IMPORTANT.test(c.url.pathname) || (await stage(c.db)) < 3) return;

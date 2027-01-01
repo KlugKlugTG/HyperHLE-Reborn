@@ -281,14 +281,23 @@ test("the achievement database follows its repository", async () => {
         file("org.example.bad.json", "b1", { schema: 9 }),
         file("README.md", "r1", {}),
     ];
+    const refresh = (token, status = 200) =>
+        server.call("POST", "/refresh", undefined, {
+            headers: { Authorization: `Bearer ${token}` },
+            status,
+        });
+    // The server leaves it to the workflow, and believes only that.
     await server.cron(2);
+    await server.call("GET", "/metadata/org.example.a", undefined, { status: 404 });
+    await refresh("somebody-else-with-a-token", 403);
+    assert.deepEqual(await refresh(TOKEN), { left: 0 });
     assert.equal((await server.call("GET", "/metadata/org.example.a")).name, "First");
     github.files[0] = file("org.example.a.json", "a2", game("org.example.a", "Second"));
     github.asked.length = 0;
-    await server.cron(2);
+    await refresh(TOKEN);
     assert.equal((await server.call("GET", "/metadata/org.example.a")).name, "Second");
     // Neither the same nor the broken one is loaded again.
-    assert.equal(github.asked.length, 2);
+    assert.equal(github.asked.length, 3);
     const [error] = await server.sql("SELECT * FROM errors");
     assert.match(error.request, /org\.example\.bad\.json/);
 });

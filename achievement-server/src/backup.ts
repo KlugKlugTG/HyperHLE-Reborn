@@ -7,11 +7,12 @@
  *
  * scripts/restore.mjs makes a usual SQLite file and pictures from it. */
 
-import type { Env } from "./context";
+import type { Context, Env } from "./context";
 import { fromBase64, seal, toBase64, toHex } from "./crypto";
 import { Database, type Row, now } from "./db";
 import { Refused, route } from "./http";
 import { getImage } from "./images";
+import { update } from "./metadata";
 import { tellAdministrators } from "./usage";
 
 const DAY = 24 * 3600;
@@ -252,12 +253,11 @@ async function finish(env: Env, db: Database, backup: Row): Promise<void> {
     ]);
 }
 
-/** Makes the next part of a backup. A workflow in the private repository calls
- * this with the token that GitHub gives it, which ends with its run. So
- * nobody has to make, keep and renew one. The token is the proof: the backup
- * only goes to the repository from the configuration, and only with a token
- * that can write there. See docs/backups.md. */
-route("POST", "/v1/backup", async (c) => {
+/** A workflow in the private repository calls with the token that GitHub gives
+ * it, which ends with its run. So nobody has to make, keep and renew one. The
+ * token is the proof: only those of the repository from the configuration can
+ * see that one. Returns it. */
+async function workflow(c: Context): Promise<string> {
     await c.limit("backup", c.address, 400, 3600);
     const token = /^Bearer ([\w.-]{20,2000})$/.exec(c.request.headers.get("Authorization") ?? "")?.[1];
     if (!token || !isConfigured(c.env)) throw new Refused(403, "forbidden", "This isn't allowed");
@@ -266,10 +266,25 @@ route("POST", "/v1/backup", async (c) => {
     if (!repository.ok || ((await repository.json()) as Row).private !== true) {
         throw new Refused(403, "forbidden", "This isn't allowed");
     }
+    return token;
+}
+
+/** Makes the next part of a backup. It only goes to the repository from the
+ * configuration, and only with a token that can write there. See
+ * docs/backups.md. */
+route("POST", "/v1/backup", async (c) => {
+    const env = { ...c.env, BACKUP_TOKEN: await workflow(c) };
     // Workflows don't begin on time, and can be started again after a failure.
     await step(env, DAY - 6 * 3600, 600);
     const last = await c.db.one("SELECT * FROM backups ORDER BY id DESC LIMIT 1");
     return { done: !!last?.finished_at, error: last?.error ?? "", commit: last?.result ?? "" };
+});
+
+/** Looks for changes in the achievement database. GitHub only allows a few
+ * requests without a token, for all servers at Cloudflare together, so the
+ * server alone is refused nearly always. */
+route("POST", "/v1/refresh", async (c) => {
+    return { left: await update(c.env, await workflow(c)) };
 });
 
 const README = `# Backups of HyperHLE Achievement
