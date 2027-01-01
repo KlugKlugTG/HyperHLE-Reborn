@@ -397,11 +397,11 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
         ...new Set(events.filter(({ kind }) => kinds.includes(kind)).map(({ game }) => game)),
     ];
     // Small steps, and what is made with cheats, change no sum.
-    const counts = (row: Row) => row.unlocked_at !== null && !row.assisted && !row.suspicion;
+    const isCounted = (row: Row) => row.unlocked_at !== null && !row.assisted && !row.suspicion;
     const changed = [
         ...new Set(
             [
-                ...steps.filter((row) => counts(row) !== counts(reached.get(subjectOf(row))!)),
+                ...steps.filter((row) => isCounted(row) !== isCounted(reached.get(subjectOf(row))!)),
                 ...slow.filter(
                     (event) =>
                         event.kind === "reset" ||
