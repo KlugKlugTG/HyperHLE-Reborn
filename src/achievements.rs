@@ -85,6 +85,10 @@ static GAME: Mutex<String> = Mutex::new(String::new());
 /// Whether a cheat was used since the game was started.
 static ASSISTED: AtomicBool = AtomicBool::new(false);
 
+/// Whether the cheat engine was on since the game was started, used or not.
+/// Scores don't get on leaderboards then.
+static CHEAT_ENGINE: AtomicBool = AtomicBool::new(false);
+
 fn state() -> std::sync::MutexGuard<'static, State> {
     // A panic elsewhere mustn't take the player's progress with it.
     STATE
@@ -189,6 +193,7 @@ pub fn start(env: &mut crate::Environment) {
     };
     let is_changed = env.options.game_speed != Default::default();
     ASSISTED.store(env.options.a8_money || is_changed, Ordering::Relaxed);
+    CHEAT_ENGINE.store(!env.options.trainer_disabled, Ordering::Relaxed);
     dashboard::reset();
     set_server_option(env);
 
@@ -295,6 +300,11 @@ pub fn note_cheat() {
     ASSISTED.store(true, Ordering::Relaxed);
 }
 
+/// Called when the cheat engine is switched on in a running game.
+pub fn note_cheat_engine() {
+    CHEAT_ENGINE.store(true, Ordering::Relaxed);
+}
+
 fn current_context(state: &State) -> Context {
     Context {
         assisted: ASSISTED.load(Ordering::Relaxed),
@@ -353,7 +363,8 @@ pub fn report_score(
         }
     }
     state.last_score = Some((provider, leaderboard.id.clone(), value, Instant::now()));
-    let context = current_context(&state);
+    let mut context = current_context(&state);
+    context.assisted |= CHEAT_ENGINE.load(Ordering::Relaxed);
     let stored = state.with_store(|store| {
         store.report_score(
             &context,

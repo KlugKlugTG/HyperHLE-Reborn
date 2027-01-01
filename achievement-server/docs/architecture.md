@@ -69,7 +69,9 @@ that an achievement is authentic. It shows how it came there:
   above everybody else's, an achievement after less play time than it needs,
   and very many at the same moment.
 - What was done with cheats or a changed speed is marked as assisted, and
-  doesn't count for rankings either.
+  doesn't count for rankings either. Scores are also marked when the cheat
+  engine was only switched on. The app of the player decides that, so a
+  changed app can get around it.
 
 `src/validation.ts` has the rules.
 

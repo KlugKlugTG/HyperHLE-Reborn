@@ -2070,6 +2070,9 @@ impl Environment {
         };
         self.mem.set_memory_limit(Some(cap));
         self.trainer.set_enabled(applied.trainer);
+        if applied.trainer {
+            crate::achievements::note_cheat_engine();
+        }
         log!(
             "Quick menu applied: performance display {}, FPS limit {}, RAM limit {} MiB, trainer {}.",
             if applied.perf_display { "on" } else { "off" },

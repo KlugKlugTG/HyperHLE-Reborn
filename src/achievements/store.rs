@@ -777,6 +777,16 @@ impl Store {
         if leaderboard.id.is_empty() || matches!(value, Score::Real(value) if !value.is_finite()) {
             return Ok(());
         }
+        // Games report a saved record again. It doesn't become an honest one
+        // because the cheats are off by then.
+        let best = self.scores(&context.game, provider, &leaderboard.id, 0, 1)?;
+        let is_old_cheat = best
+            .first()
+            .is_some_and(|best| best.assisted && best.value == value);
+        let context = &Context {
+            assisted: context.assisted || is_old_cheat,
+            ..context.clone()
+        };
         let at = now();
         let uuid = new_uuid();
         let transaction = self.db.transaction()?;
@@ -1599,6 +1609,34 @@ mod tests {
             .scores(&game, provider, "high", now() + 60, 5)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn a_cheated_record_stays_one() {
+        let mut store = Store::in_memory().unwrap();
+        let provider = Provider::GameCenter;
+        for (value, assisted) in [(50, false), (900, true), (900, false), (60, false)] {
+            let context = Context {
+                assisted,
+                ..context()
+            };
+            let high = board("high", false);
+            store
+                .report_score(&context, provider, &high, Score::Int(value), "", 0)
+                .unwrap();
+        }
+        let scores = store.scores(&context().game, provider, "high", 0, 9);
+        let scores = scores.unwrap().into_iter();
+        let scores: Vec<_> = scores.map(|one| (one.value, one.assisted)).collect();
+        assert_eq!(
+            scores,
+            [
+                (Score::Int(900), true),
+                (Score::Int(900), true),
+                (Score::Int(60), false),
+                (Score::Int(50), false),
+            ]
+        );
     }
 
     #[test]
