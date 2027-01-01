@@ -564,7 +564,8 @@ pub fn take_finished() -> Vec<Owner> {
 
 /// Does what needs the emulator. Called regularly.
 pub(super) fn tick(env: &mut Environment) {
-    if !VISIBLE.load(Ordering::Relaxed) {
+    // All of this is for the window, and headless there is none.
+    if env.window.is_none() || !VISIBLE.load(Ordering::Relaxed) {
         return;
     }
     let errands = {
@@ -1646,6 +1647,8 @@ mod tests {
     /// The dashboard is there once, so there is one test for its behavior.
     #[test]
     fn it_opens_scrolls_and_closes() {
+        // Apps of other tests would take its requests.
+        let _lock = crate::environment::ENVIRONMENT_TEST_LOCK.lock().unwrap();
         super::super::with_store(|store| {
             for number in 0..30 {
                 let context = super::super::Context {
@@ -1660,6 +1663,18 @@ mod tests {
         assert!(!touch_down((20.0, 20.0), VIEWPORT));
         let owner = Owner::ViewController(7);
         open(Page::Games, Some(owner));
+        {
+            // Without a window there is no keyboard.
+            dashboard().requests.push(Errand::Keyboard(true));
+            let options = crate::options::Options {
+                headless: true,
+                popup_errors: false,
+                ..Default::default()
+            };
+            let icon = crate::image::Image::from_pixels(1, 1, vec![0; 4]);
+            tick(&mut Environment::new_without_app(options, icon).unwrap());
+            dashboard().requests.clear();
+        }
         dashboard().update(VIEWPORT);
         assert_eq!(dashboard().size, (320.0, 480.0));
         assert_eq!(dashboard().rows.len(), 31);
