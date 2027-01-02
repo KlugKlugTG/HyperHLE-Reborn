@@ -74,7 +74,7 @@ arabic! {
     TiltControls = "التحكم بالإمالة بعصي التحكم",
     General = "عام",
     SoftwareUpdate = "تحديث البرنامج",
-    CheckUpdates = "›  التحقق",
+    CheckUpdates = "التحقق",
     CheckingForUpdate = "جار التحقق من التحديثات…",
     LearnMore = "معرفة المزيد",
     UpdateNote = "ينزل هذا التحديث أحدث إصدار من الفرع الرئيسي لأندرويد.",

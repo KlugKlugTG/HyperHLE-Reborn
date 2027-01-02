@@ -84,7 +84,7 @@ english! {
     General = "General",
     SelectLog = "Select log",
     SoftwareUpdate = "Software Update",
-    CheckUpdates = "Check  ›",
+    CheckUpdates = "Check",
     CheckingForUpdate = "Checking for Update...",
     LearnMore = "Learn More",
     UpdateNote = "This update downloads the latest trunk build for Android.",

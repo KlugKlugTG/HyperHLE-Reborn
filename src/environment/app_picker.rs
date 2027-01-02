@@ -7,6 +7,7 @@ mod arrangement;
 mod classic;
 mod home_screen;
 pub(crate) mod localization;
+mod settings_list;
 mod shortcut;
 mod software_update;
 
@@ -2608,7 +2609,7 @@ fn app_picker_inner(
                 echo!("Couldn't open IPA picker: {}", e);
             }
         } else if std::mem::take(&mut host_obj.settings_show) {
-            settings.select_page(env, 0);
+            settings.select_page(env, 0, None);
             if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:false]; }
             show_settings_screen(env, main_run_loop, delegate, &settings);
         } else if std::mem::take(&mut host_obj.settings_hide) {
@@ -2657,7 +2658,7 @@ fn app_picker_inner(
             if let Some(bar) = status_bar { () = msg![env; bar setUserInteractionEnabled:true]; }
         } else if let Some(page) = host_obj.settings_page.take() {
             if !msg![env; (settings.main_view) isHidden] {
-                settings.select_page(env, page);
+                settings.select_page(env, page, Some((main_run_loop, delegate)));
             }
         } else if std::mem::take(&mut host_obj.software_update_show) {
             software_update::run_software_update(
@@ -5843,7 +5844,6 @@ enum SettingsRow {
 }
 
 const SETTINGS_NAV_BAR_HEIGHT: CGFloat = 44.0;
-const SETTINGS_TOP_PADDING: CGFloat = 13.0;
 const SETTINGS_GROUP_INSET: CGFloat = 10.0;
 const SETTINGS_ROW_SIDE_INSET: CGFloat = 10.0;
 const SETTINGS_ROW_HEIGHT: CGFloat = 44.0;
@@ -5875,6 +5875,7 @@ struct SettingsStuff {
     scroll_view: id,
     pages: Vec<SettingsPage>,
     active_page: usize,
+    landing_offset: CGFloat,
     back_button: id,
     /// Total height of `main_view`, including the status bar strip.
     full_height: CGFloat,
@@ -5896,31 +5897,69 @@ struct SettingsStuff {
     memory_limit_dropdown: SettingsDropdown,
 }
 
+impl SettingsPage {
+    fn set_hidden(&self, env: &mut Environment, hidden: bool) {
+        () = msg![env; (self.title) setHidden:hidden];
+        for &(view, _, _) in &self.items {
+            () = msg![env; view setHidden:hidden];
+        }
+    }
+
+    fn slide(&self, env: &mut Environment, x: CGFloat, y: CGFloat, visibility: CGFloat) {
+        let transform = CGAffineTransform::make_translation(x, y);
+        for &(view, _, _) in &self.items {
+            () = msg![env; view setTransform:transform];
+        }
+        let title_shift = CGAffineTransform::make_translation(x * 0.18, 0.0);
+        () = msg![env; (self.title) setTransform:title_shift];
+        () = msg![env; (self.title) setAlpha:visibility];
+    }
+}
+
 impl SettingsStuff {
-    fn select_page(&mut self, env: &mut Environment, index: usize) {
+    fn select_page(&mut self, env: &mut Environment, index: usize, animation: Option<(id, id)>) {
         let Some(page) = self.pages.get(index) else {
             return;
         };
         let old_page = &self.pages[self.active_page];
-        () = msg![env; (old_page.title) setHidden:true];
-        for &(view, _, _) in &old_page.items {
-            () = msg![env; view setHidden:true];
-        }
-
         let scroll = self.scroll_view;
         let bounds: CGRect = msg![env; scroll bounds];
+        let previous: CGPoint = msg![env; scroll contentOffset];
+        if animation.is_none() {
+            self.landing_offset = 0.0;
+        } else if self.active_page == 0 {
+            self.landing_offset = previous.y.clamp(
+                0.0,
+                (old_page.content_height - bounds.size.height).max(0.0),
+            );
+        }
         let size = CGSize {
             width: bounds.size.width,
             height: page.content_height,
         };
+        let y = if index == 0 { self.landing_offset } else { 0.0 };
         () = msg![env; scroll setContentSize:size];
-        () = msg![env; scroll setContentOffset:(CGPoint { x: 0.0, y: 0.0 })];
-        for &(view, _, _) in &page.items {
-            () = msg![env; view setHidden:false];
-        }
-        () = msg![env; (page.title) setHidden:false];
+        () = msg![env; scroll setContentOffset:(CGPoint { x: 0.0, y })];
         () = msg![env; (self.back_button) setHidden:(index == 0)];
-        self.active_page = index;
+
+        if index != self.active_page {
+            page.set_hidden(env, false);
+            if let Some((run_loop, delegate)) = animation {
+                // Both pages share one scroll view. Compensate for its new
+                // offset so returning from a scrolled page doesn't jump.
+                let dx = if index == 0 { -size.width } else { size.width };
+                () = msg![env; scroll setUserInteractionEnabled:false];
+                animate_for(env, run_loop, delegate, Duration::from_millis(280), |env, t| {
+                    let p = ease_out_cubic(t) as CGFloat;
+                    old_page.slide(env, -dx * p, y - previous.y, 1.0 - p);
+                    page.slide(env, dx * (1.0 - p), 0.0, p);
+                });
+                () = msg![env; scroll setUserInteractionEnabled:true];
+                old_page.slide(env, 0.0, 0.0, 1.0);
+            }
+            old_page.set_hidden(env, true);
+            self.active_page = index;
+        }
     }
 }
 
@@ -5985,13 +6024,7 @@ fn refresh_dropdown(
         state.scroll,
         dropdown.list_width,
     );
-    // A leading chevron in an RTL line is drawn on the right of the label.
-    let title = if localization::contains_arabic(label) {
-        format!("›  {label}")
-    } else {
-        format!("{label}  ›")
-    };
-    set_picker_button_title(env, dropdown.button, &title);
+    set_picker_button_title(env, dropdown.button, label);
 }
 
 fn refresh_ui_language_dropdown(
@@ -6124,7 +6157,8 @@ fn setup_settings(
     let black: id = msg_class![env; UIColor blackColor];
     let white: id = msg_class![env; UIColor whiteColor];
     let gray_text = classic::rgb(env, classic::HEADER);
-    let cell_fill = classic::rgb(env, classic::CELL);
+    let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
+    let art = settings_list::SettingsArt::new(env, inner_width);
     let switch_images = classic::SwitchImages::new(env);
     let status_color = classic::rgb(env, [70, 97, 131]);
     let nav_bar = new_view(env, rect(0.0, 0.0, width, status_offset + SETTINGS_NAV_BAR_HEIGHT), status_color);
@@ -6138,7 +6172,7 @@ fn setup_settings(
     () = msg![env; done layoutSubviews];
     () = msg![env; done setTitleColor:white forState:UIControlStateNormal];
     let done_label: id = msg![env; done titleLabel];
-    let done_font: id = msg_class![env; UIFont boldSystemFontOfSize:(12.0 as CGFloat)];
+    let done_font: id = msg_class![env; UIFont boldSystemFontOfSize:(13.0 as CGFloat)];
     classic::button(env, done, classic::Finish::Selected, 5.0);
     classic::etch(env, done_label, false);
     () = msg![env; done_label setFont:done_font];
@@ -6150,11 +6184,18 @@ fn setup_settings(
 
     let back: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
     () = msg![env; back setFrame:(rect(5.0, status_offset + 7.0, 76.0, 30.0))];
-    localized.button(back, Text::DashboardBack);
+    localized.button(back, Text::Settings);
+    let insets = UIEdgeInsets {
+        top: 0.0,
+        left: 11.0,
+        bottom: 0.0,
+        right: 3.0,
+    };
+    () = msg![env; back setContentEdgeInsets:insets];
     () = msg![env; back layoutSubviews];
     () = msg![env; back setTitleColor:white forState:UIControlStateNormal];
     let back_label: id = msg![env; back titleLabel];
-    classic::button(env, back, classic::Finish::Navigation, 5.0);
+    classic::back_button(env, back, classic::Finish::BarButton, 5.0);
     classic::etch(env, back_label, false);
     () = msg![env; back_label setFont:done_font];
     let back_selector = env.objc.lookup_selector_or_register("settingsBack", &mut env.mem);
@@ -6177,6 +6218,14 @@ fn setup_settings(
     // over the navigation bar.
     () = msg![env; scroll setClipsToBounds:true];
     () = msg![env; settings_view addSubview:scroll];
+    // A fixed hairline shadow separates the bar from scrolling cells.
+    for (dy, opacity) in [(0.0, 0.15), (1.0, 0.06)] {
+        let color = ui_color(env, 0.0, 0.0, 0.0, opacity);
+        let y = status_offset + SETTINGS_NAV_BAR_HEIGHT + dy;
+        let shadow = new_view(env, rect(0.0, y, width, 1.0), color);
+        () = msg![env; shadow setUserInteractionEnabled:false];
+        () = msg![env; settings_view addSubview:shadow];
+    }
     // The navigation bar must stay on top of the scrolled content.
     () = msg![env; settings_view bringSubviewToFront:nav_bar];
     () = msg![env; settings_view bringSubviewToFront:back];
@@ -6423,15 +6472,23 @@ fn setup_settings(
             )
         })
         .collect();
-    landing_rows.push(SettingsRow::Navigation(
-        Text::Achievements,
-        Text::OpenAchievements,
-        "achievementsShow",
-        None,
-    ));
+    // Keep game-related shortcuts together. Navigation tags still point
+    // to the original page indices when General is present on Android.
+    let before_general = landing_rows
+        .iter()
+        .position(|row| matches!(row, SettingsRow::Navigation(Text::General, ..)))
+        .unwrap_or(landing_rows.len());
+    landing_rows.insert(
+        before_general,
+        SettingsRow::Navigation(
+            Text::Achievements,
+            Text::OpenAchievements,
+            "achievementsShow",
+            None,
+        ),
+    );
     sections.insert(0, (Text::Settings, landing_rows));
 
-    let inner_width = width - 2.0 * SETTINGS_GROUP_INSET;
     let side = SETTINGS_ROW_SIDE_INSET;
     let mut scale_hack_buttons: Vec<id> = Vec::new();
     let mut orientation_buttons: Vec<id> = Vec::new();
@@ -6452,7 +6509,6 @@ fn setup_settings(
     };
 
     for (index, (header, rows)) in sections.into_iter().enumerate() {
-        let y = SETTINGS_TOP_PADDING;
         let title = localized.label(
             env,
             rect(85.0, status_offset, width - 170.0, SETTINGS_NAV_BAR_HEIGHT),
@@ -6466,204 +6522,161 @@ fn setup_settings(
         () = msg![env; title setHidden:(index != 0)];
         () = msg![env; settings_view addSubview:title];
 
-        let group_height: CGFloat = rows.iter().map(settings_row_height).sum();
-        let outline_color = classic::rgb(env, classic::RULE);
-        let outline = new_view(env, rect(SETTINGS_GROUP_INSET - 1.0, y - 1.0, inner_width + 2.0, group_height + 2.0), outline_color);
-        let outline_layer: id = msg![env; outline layer];
-        () = msg![env; outline_layer setCornerRadius:(11.0 as CGFloat)];
-        () = msg![env; scroll addSubview:outline];
-        () = msg![env; outline setHidden:(index != 0)];
-        let group = new_view(
-            env,
-            rect(SETTINGS_GROUP_INSET, y, inner_width, group_height),
-            cell_fill,
-        );
-        let group_layer: id = msg![env; group layer];
-        () = msg![env; group_layer setCornerRadius:(10.0 as CGFloat)];
-        () = msg![env; scroll addSubview:group];
-        () = msg![env; group setHidden:(index != 0)];
-        let mut items = vec![
-            (outline, y - 1.0, y + group_height + 1.0),
-            (group, y, y + group_height),
-        ];
+        let mut items = Vec::new();
+        let mut content_height = 0.0;
+        for (y, group_height, rows) in settings_list::groups(&rows) {
+            let (rim, group) = art.group(env, scroll, y, inner_width, group_height, index != 0);
+            items.push((rim, y - 1.0, y + group_height + 1.0));
+            content_height = y + group_height + 18.0;
 
-        let row_count = rows.len();
-        let mut row_y: CGFloat = 0.0;
-        for (index, row) in rows.iter().enumerate() {
-            match *row {
-                SettingsRow::Segmented(label, buttons) => {
-                    let label_view = localized.label(
-                        env,
-                        rect(side, row_y + 4.0, inner_width - 2.0 * side, 24.0),
-                        label,
-                        17.0,
-                        true,
-                        black,
-                    );
-                    () = msg![env; group addSubview:label_view];
-                    let seg_buttons = make_segment_buttons(
-                        env,
-                        delegate,
-                        group,
-                        rect(side, row_y + 32.0, inner_width - 2.0 * side, 30.0),
-                        buttons,
-                        localized,
-                    );
-                    match buttons[0].1 {
-                        "scaleHackDefault" => scale_hack_buttons = seg_buttons,
-                        "orientationDefault" => orientation_buttons = seg_buttons,
-                        "fpsLimitDefault" => fps_limit_buttons = seg_buttons,
-                        "overlayModeFull" => overlay_mode_buttons = seg_buttons,
-                        "overlayCornerTopLeft" => overlay_corner_buttons = seg_buttons,
-                        _ => unreachable!(),
+            let row_count = rows.len();
+            let mut row_y: CGFloat = 0.0;
+            for (index, row) in rows.iter().enumerate() {
+                match *row {
+                    SettingsRow::Segmented(label, buttons) => {
+                        let label_view = localized.label(
+                            env,
+                            rect(side, row_y + 4.0, inner_width - 2.0 * side, 24.0),
+                            label,
+                            17.0,
+                            true,
+                            black,
+                        );
+                        () = msg![env; group addSubview:label_view];
+                        let seg_buttons = make_segment_buttons(
+                            env,
+                            delegate,
+                            group,
+                            rect(side, row_y + 32.0, inner_width - 2.0 * side, 30.0),
+                            buttons,
+                            localized,
+                        );
+                        match buttons[0].1 {
+                            "scaleHackDefault" => scale_hack_buttons = seg_buttons,
+                            "orientationDefault" => orientation_buttons = seg_buttons,
+                            "fpsLimitDefault" => fps_limit_buttons = seg_buttons,
+                            "overlayModeFull" => overlay_mode_buttons = seg_buttons,
+                            "overlayCornerTopLeft" => overlay_corner_buttons = seg_buttons,
+                            _ => unreachable!(),
+                        }
                     }
-                }
-                SettingsRow::DeviceDropdown
-                | SettingsRow::LanguageDropdown
-                | SettingsRow::MemoryLimitDropdown
-                | SettingsRow::UiLanguageDropdown
-                | SettingsRow::DateDropdown
-                | SettingsRow::LogFilterDropdown => {
-                    let (key, spec, dropdown) = match *row {
-                        SettingsRow::DeviceDropdown => (
-                            Text::DeviceModel,
-                            device_model_dropdown_spec(language),
-                            &mut device_dropdown,
-                        ),
-                        SettingsRow::LanguageDropdown => (
-                            if cfg!(target_os = "android") { Text::GuestLanguage } else { Text::Language },
-                            language_dropdown_spec(language),
-                            &mut language_dropdown,
-                        ),
-                        SettingsRow::MemoryLimitDropdown => (
-                            Text::RamLimiter,
-                            memory_limit_dropdown_spec(language),
-                            &mut memory_limit_dropdown,
-                        ),
-                        SettingsRow::DateDropdown => (
-                            Text::Date,
-                            date_dropdown_spec(language),
-                            &mut date_dropdown,
-                        ),
-                        SettingsRow::LogFilterDropdown => (
-                            Text::SelectLog,
-                            log_filter_dropdown_spec(language),
-                            &mut log_filter_dropdown,
-                        ),
-                        SettingsRow::UiLanguageDropdown => (
-                            Text::UiLanguage,
-                            ui_language_dropdown_spec(language),
-                            &mut ui_language_dropdown,
-                        ),
-                        _ => unreachable!(),
-                    };
-                    let label_view = localized.label(
-                        env,
-                        rect(side, row_y, inner_width * 0.43 - side, SETTINGS_ROW_HEIGHT),
-                        key,
-                        17.0,
-                        true,
-                        black,
-                    );
-                    () = msg![env; label_view setNumberOfLines:2];
-                    () = msg![env; group addSubview:label_view];
-                    *dropdown = Some(make_settings_dropdown(
-                        env,
-                        delegate,
-                        group,
-                        settings_view,
-                        rect(inner_width * 0.43, row_y, inner_width * 0.57 - side, SETTINGS_ROW_HEIGHT),
-                        menu_origin,
-                        spec,
-                    ));
-                }
-                SettingsRow::Toggle(label_text, selector, default_state, enabled) => {
-                    let switch_width = classic::SWITCH_WIDTH;
-                    let label_view = localized.label(
-                        env,
-                        rect(
-                            side,
+                    SettingsRow::DeviceDropdown
+                    | SettingsRow::LanguageDropdown
+                    | SettingsRow::MemoryLimitDropdown
+                    | SettingsRow::UiLanguageDropdown
+                    | SettingsRow::DateDropdown
+                    | SettingsRow::LogFilterDropdown => {
+                        let (key, spec, dropdown) = match *row {
+                            SettingsRow::DeviceDropdown => (
+                                Text::DeviceModel,
+                                device_model_dropdown_spec(language),
+                                &mut device_dropdown,
+                            ),
+                            SettingsRow::LanguageDropdown => (
+                                if cfg!(target_os = "android") {
+                                    Text::GuestLanguage
+                                } else {
+                                    Text::Language
+                                },
+                                language_dropdown_spec(language),
+                                &mut language_dropdown,
+                            ),
+                            SettingsRow::MemoryLimitDropdown => (
+                                Text::RamLimiter,
+                                memory_limit_dropdown_spec(language),
+                                &mut memory_limit_dropdown,
+                            ),
+                            SettingsRow::DateDropdown => (
+                                Text::Date,
+                                date_dropdown_spec(language),
+                                &mut date_dropdown,
+                            ),
+                            SettingsRow::LogFilterDropdown => (
+                                Text::SelectLog,
+                                log_filter_dropdown_spec(language),
+                                &mut log_filter_dropdown,
+                            ),
+                            SettingsRow::UiLanguageDropdown => (
+                                Text::UiLanguage,
+                                ui_language_dropdown_spec(language),
+                                &mut ui_language_dropdown,
+                            ),
+                            _ => unreachable!(),
+                        };
+                        let label_view = localized.label(
+                            env,
+                            rect(side, row_y, inner_width * 0.43 - side, SETTINGS_ROW_HEIGHT),
+                            key,
+                            17.0,
+                            true,
+                            black,
+                        );
+                        () = msg![env; label_view setNumberOfLines:2];
+                        () = msg![env; group addSubview:label_view];
+                        let menu = make_settings_dropdown(
+                            env,
+                            delegate,
+                            group,
+                            settings_view,
+                            rect(0.0, row_y, inner_width, SETTINGS_ROW_HEIGHT),
+                            menu_origin,
+                            spec,
+                        );
+                        localized.accessibility_label(menu.button, key);
+                        art.pressed_tint(env, menu.button);
+                        art.disclosure(env, group, inner_width, row_y);
+                        *dropdown = Some(menu);
+                    }
+                    SettingsRow::Toggle(label_text, selector, default_state, enabled) => {
+                        let switch_width = classic::SWITCH_WIDTH;
+                        let label_view = localized.label(
+                            env,
+                            rect(
+                                side,
+                                row_y,
+                                inner_width - 2.0 * side - switch_width - 8.0,
+                                SETTINGS_ROW_HEIGHT,
+                            ),
+                            label_text,
+                            17.0,
+                            true,
+                            black,
+                        );
+                        () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
+                        // Allow two lines for longer translations.
+                        () = msg![env; label_view setNumberOfLines:2];
+                        () = msg![env; group addSubview:label_view];
+
+                        let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
+                        let frame = rect(
+                            inner_width - side - switch_width,
                             row_y,
-                            inner_width - 2.0 * side - switch_width - 8.0,
+                            switch_width,
                             SETTINGS_ROW_HEIGHT,
-                        ),
-                        label_text,
-                        17.0,
-                        true,
-                        black,
-                    );
-                    () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
-                    // Long labels wrap onto a second line, as in iOS Settings.
-                    () = msg![env; label_view setNumberOfLines:2];
-                    () = msg![env; group addSubview:label_view];
-
-                    let selector = env.objc.lookup_selector_or_register(selector, &mut env.mem);
-                    let switch = classic::make_switch(
-                        env, delegate, rect(inner_width - side - switch_width, row_y, switch_width, SETTINGS_ROW_HEIGHT),
-                        &switch_images, localized, selector, default_state, enabled,
-                    );
-                    localized.accessibility_label(switch, label_text);
-                    () = msg![env; group addSubview:switch];
-                }
-                SettingsRow::Navigation(label_text, detail_text, selector, page) => {
-                    // Independent label frames leave a gap even for long
-                    // translations. A transparent full-row button handles
-                    // taps without letting its title overlap the left label.
-                    let split = inner_width * 0.55;
-                    let gap = 8.0;
-                    let label_view = localized.label(
-                        env,
-                        rect(side, row_y, split - side - gap, SETTINGS_ROW_HEIGHT),
-                        label_text,
-                        17.0,
-                        true,
-                        black,
-                    );
-                    () = msg![env; label_view setTextAlignment:UITextAlignmentLeft];
-                    () = msg![env; label_view setNumberOfLines:2];
-                    () = msg![env; label_view setClipsToBounds:true];
-                    () = msg![env; group addSubview:label_view];
-
-                    let blue = classic::rgb(env, classic::VALUE);
-                    let detail_view = localized.label(
-                        env,
-                        rect(split, row_y, inner_width - split - side, SETTINGS_ROW_HEIGHT),
-                        detail_text,
-                        16.0,
-                        false,
-                        blue,
-                    );
-                    () = msg![env; detail_view setTextAlignment:UITextAlignmentRight];
-                    () = msg![env; detail_view setNumberOfLines:1];
-                    () = msg![env; detail_view setClipsToBounds:true];
-                    () = msg![env; group addSubview:detail_view];
-
-                    let button: id = msg_class![env; UIButton buttonWithType:UIButtonTypeCustom];
-                    () = msg![env; button setFrame:(rect(0.0, row_y, inner_width, SETTINGS_ROW_HEIGHT))];
-                    localized.accessibility_label(button, label_text);
-                    if let Some(index) = page {
-                        () = msg![env; button setTag:(index as NSInteger)];
+                        );
+                        let switch = classic::make_switch(
+                            env,
+                            delegate,
+                            frame,
+                            &switch_images,
+                            localized,
+                            selector,
+                            default_state,
+                            enabled,
+                        );
+                        localized.accessibility_label(switch, label_text);
+                        () = msg![env; group addSubview:switch];
                     }
-                    let action_sel = env.objc.lookup_selector_or_register(selector, &mut env.mem);
-                    () = msg![env; button addTarget:delegate
-                                             action:action_sel
-                                   forControlEvents:UIControlEventTouchUpInside];
-                    () = msg![env; group addSubview:button];
+                    SettingsRow::Navigation(..) => {
+                        art.navigation(env, delegate, localized, group, inner_width, row_y, *row);
+                    }
                 }
-            }
-            row_y += settings_row_height(row);
-            // Hairline separator between rows, inset from the left like iOS.
-            if index + 1 < row_count {
-                let separator_color = classic::rgb(env, [183, 183, 183]);
-                let separator = new_view(
-                    env,
-                    rect(0.0, row_y - 1.0, inner_width, 1.0),
-                    separator_color,
-                );
-                () = msg![env; group addSubview:separator];
+                row_y += settings_row_height(row);
+                if index + 1 < row_count {
+                    art.rule(env, group, inner_width, row_y);
+                }
             }
         }
-        let mut content_height = y + group_height + 18.0;
         if index == 0 {
             let footer = new_label(
                 env,
@@ -6673,6 +6686,7 @@ fn setup_settings(
                 false,
                 gray_text,
             );
+            classic::etch(env, footer, true);
             () = msg![env; footer setTextAlignment:UITextAlignmentCenter];
             () = msg![env; scroll addSubview:footer];
             items.push((footer, content_height, content_height + 18.0));
@@ -6693,6 +6707,7 @@ fn setup_settings(
         scroll_view: scroll,
         pages,
         active_page: 0,
+        landing_offset: 0.0,
         back_button: back,
         full_height,
         scroll_origin_y: SETTINGS_NAV_BAR_HEIGHT + status_offset,
@@ -7000,10 +7015,17 @@ fn make_settings_dropdown(
     let blue = classic::rgb(env, classic::VALUE);
     () = msg![env; button setContentHorizontalAlignment:2i32];
     () = msg![env; button setTitleColor:blue forState:UIControlStateNormal];
+    // The full row opens the list. Only the value column holds the title.
+    let insets = UIEdgeInsets {
+        top: 0.0,
+        left: button_frame.size.width * 0.43,
+        bottom: 0.0,
+        right: settings_list::DETAIL_INSET,
+    };
     () = msg![env; button setFrame:button_frame];
-    () = msg![env; button layoutSubviews];
+    () = msg![env; button setContentEdgeInsets:insets];
     let button_label: id = msg![env; button titleLabel];
-    let button_font: id = msg_class![env; UIFont systemFontOfSize:(16.0 as CGFloat)];
+    let button_font: id = msg_class![env; UIFont systemFontOfSize:(17.0 as CGFloat)];
     () = msg![env; button_label setFont:button_font];
     () = msg![env; button addTarget:delegate
                              action:toggle_action
