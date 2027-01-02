@@ -627,6 +627,10 @@ Other options:
         Prevent Granny from capturing the player in Granny 1.0 (ARMv7).
         Off by default. Also available in Settings > Hacks.
 
+    --fruit-ninja-invincible / --no-fruit-ninja-invincible
+        Prevent bombs and missed fruit from ending a round in Fruit Ninja
+        1.0 (ARMv6). Off by default. Also available in Settings > Hacks.
+
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
         runs ("Quick menu" in the graphical settings screen's Emulation

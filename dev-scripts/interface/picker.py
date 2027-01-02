@@ -150,7 +150,11 @@ with (out / "picker.log").open("w") as log:
         hacks = capture("settings-hacks")
         switches = [
             (label_center(hacks, label)[1], key)
-            for label, key in [("Asphalt", "a8_money"), ("Granny", "granny_invincible")]
+            for label, key in [
+                ("Asphalt", "a8_money"),
+                ("Granny", "granny_invincible"),
+                ("Fruit", "fruit_ninja_invincible"),
+            ]
         ]
         for y, key in switches:
             click(260, y)

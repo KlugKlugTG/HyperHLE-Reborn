@@ -9,6 +9,7 @@
 //! via the re-exports one level up.
 
 mod a8_money;
+mod fruit_ninja_invincible;
 mod granny_invincible;
 pub mod app_picker;
 mod mutex;
@@ -733,6 +734,13 @@ impl Environment {
                     Ok(()) => log!("Granny: protection from Granny's attacks enabled."),
                     Err(reason) => log!("Ignoring --granny-invincible: {reason}"),
                 }
+            }
+        }
+        if options.fruit_ninja_invincible {
+            match fruit_ninja_invincible::install(&bundle, &executable, &mut mem) {
+                Ok(true) => log!("Fruit Ninja: protection from bombs and missed fruit enabled."),
+                Ok(false) => (),
+                Err(reason) => log!("Ignoring --fruit-ninja-invincible: {reason}"),
             }
         }
         let asphalt8_workarounds = bundle
