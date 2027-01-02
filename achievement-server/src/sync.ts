@@ -117,6 +117,23 @@ const SENT = `json_each(?1) j CROSS JOIN events e
 
 const subjectOf = (row: Row) => `${row.game}\0${row.provider}\0${row.subject ?? row.id}`;
 
+/** Some games report 41%, 42%, 43% and so on. When a later event in the same
+ * request has at least as much, the earlier ones say nothing anymore, also not
+ * after a reset. What unlocks something or was made with cheats is kept. */
+function withoutSmallSteps(events: Event[]): Event[] {
+    const last = new Map<string, Event>();
+    for (const event of events) {
+        if (event.kind !== "progress") continue;
+        const other = last.get(subjectOf(event));
+        if (!other || event.at >= other.at) last.set(subjectOf(event), event);
+    }
+    return events.filter((event) => {
+        if (event.kind !== "progress" || event.assisted || Number(event.value) >= 100) return true;
+        const later = last.get(subjectOf(event))!;
+        return later === event || Number(later.value) < Number(event.value);
+    });
+}
+
 /** Computes progress from all events (of the subjects in ?1), so their order
  * doesn't matter: devices that were offline send old ones after new ones. */
 const FROM_HISTORY = `INSERT INTO progress
@@ -243,16 +260,26 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
             me.id,
             time - 900,
         ),
-        c.db.query("SELECT game, sum(seconds) AS n FROM plays WHERE user_id = ? GROUP BY game", me.id),
+        // Only the games that this is about.
+        c.db.query(
+            `SELECT game, sum(seconds) AS n FROM plays
+             WHERE user_id = ? AND game IN (SELECT value ->> 'game' FROM json_each(?)) GROUP BY game`,
+            me.id,
+            all,
+        ),
         c.db.query(
             `SELECT game, unlocked_at, count(*) AS n FROM progress
-             WHERE user_id = ? AND unlocked_at IS NOT NULL GROUP BY game, unlocked_at`,
+             WHERE user_id = ? AND game IN (SELECT value ->> 'game' FROM json_each(?))
+                 AND unlocked_at IS NOT NULL GROUP BY game, unlocked_at`,
             me.id,
+            all,
         ),
         c.db.query(
             `SELECT game, provider, achievement AS subject, percent, updated_at, unlocked_at,
-                    assisted, status, suspicion FROM progress WHERE user_id = ?`,
+                    assisted, status, suspicion FROM progress
+             WHERE user_id = ? AND game IN (SELECT value ->> 'game' FROM json_each(?))`,
             me.id,
+            all,
         ),
     ]);
     const [uuids, definitions, boards, running, played, moments, progress] = before.map(
@@ -262,7 +289,8 @@ async function store(c: Context, me: Player, all: Event[], time: number): Promis
     // The answer to an earlier request got lost: nothing counts twice.
     const index = (rows: Row[]) => new Map(rows.map((row) => [subjectOf(row), row]));
     const reached = index(progress!);
-    const events = all.filter((event) => !old.has(event.uuid) && old.add(event.uuid));
+    const fresh = all.filter((event) => !old.has(event.uuid) && old.add(event.uuid));
+    const events = withoutSmallSteps(fresh);
     if (!events.length) return;
     const known = { progress: index(definitions!), score: index(boards!) } as Record<
         string,

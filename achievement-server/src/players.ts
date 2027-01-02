@@ -147,6 +147,13 @@ async function playSummary(c: Context, user: Row): Promise<Row> {
 /** The games of a player. Without the full list of achievements from the
  * database, there is no percentage: it would be a guess. */
 async function library(c: Context, user: Row): Promise<Row[]> {
+    // These numbers change whenever something is played or unlocked.
+    const { id, seconds, achievements, points } = user;
+    const key = `library ${id} ${seconds} ${achievements} ${points}`;
+    return remember(c.db, key, 600, () => findLibrary(c, user));
+}
+
+async function findLibrary(c: Context, user: Row): Promise<Row[]> {
     return c.db.all(
         `WITH s AS (SELECT game, count(*) AS launches, sum(seconds) AS seconds, min(at) AS first_at,
                            max(at) AS last_at FROM plays WHERE user_id = ?1 GROUP BY game),
@@ -269,8 +276,7 @@ route("GET", "/v1/games", async (c) => {
             wanted,
             page * SIZE,
         );
-    // Searches are too different from each other.
-    return wanted === "%%" ? remember(c.db, `games ${page}`, 300, find) : find();
+    return remember(c.db, `games ${page} ${wanted}`, 900, find);
 });
 route("GET", "/v1/games/:", async (c, game) => {
     const me = await c.me();

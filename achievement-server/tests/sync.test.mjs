@@ -521,3 +521,45 @@ test("adding a step gives the same as the whole history", async () => {
         assert.deepEqual(all.filter((row) => has.has(row.achievement)), stepwise, `round ${round}`);
     }
 });
+
+test("small steps in one request are kept as one", async () => {
+    const game = "org.example.small";
+    const [one, two] = [await server.person(), await server.person()];
+    const time = now() - 100;
+    const step = (value, at, more = {}) =>
+        event("progress", { game, subject: "a", value, at: time + at, ...more });
+    const sent = [step(10, 0), step(20, 1), step(15, 2), step(30, 3), step(100, 4), step(100, 5)];
+    sent.push(step(5, 0, { subject: "b" }), step(4, 1, { subject: "b" }));
+    const answer = await one.sync(sent);
+    assert.deepEqual(answer.accepted.sort(), sent.map(({ uuid }) => uuid).sort());
+    const kept = async (person) =>
+        (
+            await server.sql(
+                "SELECT subject, value FROM events WHERE user_id = ? ORDER BY subject, at",
+                person.id,
+            )
+        ).map((row) => `${row.subject}${Number(row.value)}`);
+    assert.deepEqual(await kept(one), ["a100", "a100", "b5", "b4"]);
+    const state = (person) =>
+        server.sql(
+            `SELECT achievement, percent, unlocked_at, updated_at FROM progress
+             WHERE user_id = ? ORDER BY achievement`,
+            person.id,
+        );
+    // One by one, and again because an answer got lost: the same result.
+    for (const each of sent) await two.sync([{ ...each, uuid: randomUUID() }]);
+    assert.deepEqual(await state(one), await state(two));
+    await one.sync(sent);
+    assert.deepEqual(await state(one), await state(two));
+});
+
+test("the remembered list of games follows what is played", async () => {
+    const game = "org.example.remembered";
+    const person = await server.person();
+    const mine = async () =>
+        (await person.get(`/players/${person.id}/games`)).find((row) => row.id === game);
+    await person.sync([event("session", { game, value: 50 })]);
+    assert.deepEqual([(await mine()).seconds, (await mine()).unlocked], [50, 0]);
+    await person.sync([event("progress", { game, subject: "a" }), event("session", { game, value: 7 })]);
+    assert.deepEqual([(await mine()).seconds, (await mine()).unlocked], [57, 1]);
+});
