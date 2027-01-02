@@ -76,6 +76,7 @@ english! {
     Asphalt8MoneyHack = "Asphalt 8: Money hack",
     GrannyInvincible = "Granny: God mode",
     FruitNinjaInvincible = "Fruit Ninja: God mode",
+    ShadowFightInvincible = "Shadow Fight 2: God mode",
     QuickMenu = "Quick menu",
     ImplementDladdr = "Implement dladdr",
     DebugLog = "Debug log",

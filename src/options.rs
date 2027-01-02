@@ -286,6 +286,7 @@ pub struct Options {
     pub a8_money: bool,
     pub granny_invincible: bool,
     pub fruit_ninja_invincible: bool,
+    pub shadow_fight_invincible: bool,
     /// `--achievement-server=`: which server the "Account" page of the
     /// achievements signs in to, unless the player chose another one there.
     pub achievement_server: Option<String>,
@@ -598,6 +599,7 @@ impl Default for Options {
             a8_money: false,
             granny_invincible: false,
             fruit_ninja_invincible: false,
+            shadow_fight_invincible: false,
             achievement_server: None,
             quick_menu: false,
             bind_buttons: false,
@@ -1149,6 +1151,10 @@ impl Options {
             self.fruit_ninja_invincible = true;
         } else if arg == "--no-fruit-ninja-invincible" {
             self.fruit_ninja_invincible = false;
+        } else if arg == "--shadow-fight-invincible" {
+            self.shadow_fight_invincible = true;
+        } else if arg == "--no-shadow-fight-invincible" {
+            self.shadow_fight_invincible = false;
         } else if arg == "--no-trainer" {
             self.trainer_disabled = true;
         } else if arg == "--trainer" {
@@ -1265,6 +1271,17 @@ fn parse_dump_options(options: &str) -> Result<DumpingOptions, String> {
 #[cfg(test)]
 mod option_parsing_tests {
     use super::*;
+
+    #[test]
+    fn shadow_fight_invincibility_requires_an_explicit_option() {
+        let mut options = Options::default();
+        assert!(!options.shadow_fight_invincible);
+        assert!(options.parse_argument("--shadow-fight-invincible").unwrap());
+        assert!(options.shadow_fight_invincible);
+        assert!(!options.fruit_ninja_invincible);
+        assert!(options.parse_argument("--no-shadow-fight-invincible").unwrap());
+        assert!(!options.shadow_fight_invincible);
+    }
 
     #[test]
     fn fruit_ninja_invincibility_requires_an_explicit_option() {

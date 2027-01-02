@@ -631,6 +631,11 @@ Other options:
         Prevent bombs and missed fruit from ending a round in Fruit Ninja
         1.0 (ARMv6). Off by default. Also available in Settings > Hacks.
 
+    --shadow-fight-invincible / --no-shadow-fight-invincible
+        Keep the player's HP in battle in Shadow Fight 2 1.0.0 (ARMv7).
+        Off by default. Also available in Settings > Hacks. Results from
+        modified sessions do not count for online leaderboards.
+
     --quick-menu
         Show a pause button in the top-left corner of the screen while an app
         runs ("Quick menu" in the graphical settings screen's Emulation

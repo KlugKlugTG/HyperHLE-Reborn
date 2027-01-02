@@ -619,6 +619,7 @@ struct AppPickerDelegateHostObject {
     cheat_engine: Option<bool>,
     granny_invincible: Option<bool>,
     fruit_ninja_invincible: Option<bool>,
+    shadow_fight_invincible: Option<bool>,
     a8_money: Option<bool>,
     quick_menu: Option<bool>,
     /// "Bind buttons" (Settings > Display): the BlueStacks-style overlay.
@@ -923,6 +924,7 @@ struct PickerSettings {
     cheat_engine: bool,
     granny_invincible: Option<bool>,
     fruit_ninja_invincible: Option<bool>,
+    shadow_fight_invincible: Option<bool>,
     a8_money: Option<bool>,
     /// Show the in-game quick menu (the pause button in the top-left corner).
     quick_menu: bool,
@@ -998,6 +1000,16 @@ impl PickerSettings {
                     "--fruit-ninja-invincible"
                 } else {
                     "--no-fruit-ninja-invincible"
+                }
+                .to_string(),
+            );
+        }
+        if let Some(enabled) = self.shadow_fight_invincible {
+            option_args.push(
+                if enabled {
+                    "--shadow-fight-invincible"
+                } else {
+                    "--no-shadow-fight-invincible"
                 }
                 .to_string(),
             );
@@ -1160,6 +1172,7 @@ impl PickerSettings {
             cheat_engine: quick_options_trainer_enabled(options),
             granny_invincible: options.granny_invincible.then_some(true),
             fruit_ninja_invincible: options.fruit_ninja_invincible.then_some(true),
+            shadow_fight_invincible: options.shadow_fight_invincible.then_some(true),
             a8_money: options.a8_money.then_some(true),
             quick_menu: options.quick_menu,
             bind_buttons: options.bind_buttons,
@@ -1238,6 +1251,9 @@ impl PickerSettings {
                 "fruit_ninja_invincible" => {
                     set_bool_override(value, &mut settings.fruit_ninja_invincible);
                 }
+                "shadow_fight_invincible" => {
+                    set_bool_override(value, &mut settings.shadow_fight_invincible);
+                }
                 "a8_money" => set_bool_override(value, &mut settings.a8_money),
                 "quick_menu" => set_bool(value, &mut settings.quick_menu),
                 "bind_buttons" => set_bool(value, &mut settings.bind_buttons),
@@ -1297,6 +1313,7 @@ impl PickerSettings {
              cheat_engine={}\n\
              granny_invincible={}\n\
              fruit_ninja_invincible={}\n\
+             shadow_fight_invincible={}\n\
              a8_money={}\n\
              quick_menu={}\n\
              bind_buttons={}\n\
@@ -1333,6 +1350,7 @@ impl PickerSettings {
             self.cheat_engine,
             optional_bool(self.granny_invincible),
             optional_bool(self.fruit_ninja_invincible),
+            optional_bool(self.shadow_fight_invincible),
             optional_bool(self.a8_money),
             self.quick_menu,
             self.bind_buttons,
@@ -1711,6 +1729,10 @@ const CLASSES: ClassExports = objc_classes! {
 - (())fruitNinjaInvincible:(id)switch {
     let enabled: bool = msg![env; switch isSelected];
     env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).fruit_ninja_invincible = Some(enabled);
+}
+- (())shadowFightInvincible:(id)switch {
+    let enabled: bool = msg![env; switch isSelected];
+    env.objc.borrow_mut::<AppPickerDelegateHostObject>(this).shadow_fight_invincible = Some(enabled);
 }
 - (())quickMenu:(id)switch {
     let switch_state: bool = msg![env; switch isSelected];
@@ -3008,6 +3030,8 @@ fn app_picker_inner(
             picker_settings.granny_invincible = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.fruit_ninja_invincible) {
             picker_settings.fruit_ninja_invincible = Some(enabled);
+        } else if let Some(enabled) = std::mem::take(&mut host_obj.shadow_fight_invincible) {
+            picker_settings.shadow_fight_invincible = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.a8_money) {
             picker_settings.a8_money = Some(enabled);
         } else if let Some(enabled) = std::mem::take(&mut host_obj.show_fps) {
@@ -6471,6 +6495,12 @@ fn setup_settings(
                 Text::FruitNinjaInvincible,
                 "fruitNinjaInvincible:",
                 picker_settings.fruit_ninja_invincible.unwrap_or(false),
+                true,
+            ),
+            SettingsRow::Toggle(
+                Text::ShadowFightInvincible,
+                "shadowFightInvincible:",
+                picker_settings.shadow_fight_invincible.unwrap_or(false),
                 true,
             ),
         ],

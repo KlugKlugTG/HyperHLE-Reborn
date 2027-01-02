@@ -807,6 +807,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Fruit Ninja: onkwetsbaar",
             "Fruit Ninja: ölümsüzlük",
         ],
+        Text::ShadowFightInvincible => [
+            "Shadow Fight 2: режим бога",
+            "Shadow Fight 2: безсмертя",
+            "Shadow Fight 2: nieśmiertelność",
+            "Shadow Fight 2: unverwundbar",
+            "Shadow Fight 2 : invincibilité",
+            "Shadow Fight 2: invencibilidad",
+            "Shadow Fight 2: invincibilità",
+            "Shadow Fight 2: invencibilidade",
+            "Shadow Fight 2: onkwetsbaar",
+            "Shadow Fight 2: ölümsüzlük",
+        ],
         Text::QuickMenu => [
             "Быстрое меню",
             "Швидке меню",
