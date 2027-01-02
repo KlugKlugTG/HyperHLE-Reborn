@@ -13,6 +13,12 @@ NODE=22.24.0
 HOME_DIR="${HOME_DIR:-/opt/hyperhle}"
 
 [ "$(id -u)" = 0 ] || { echo "Please run this as root."; exit 1; }
+# Before anything is changed. A phone with Termux and proot has none, too.
+if [ "${ONLY_FILES:-}" != 1 ] && ! [ -d /run/systemd/system ]; then
+    echo "This isn't the right place: no services can run here (there is no systemd)."
+    echo "If this is an app on a phone, log in to the server first."
+    exit 1
+fi
 case "$(uname -m)" in
     x86_64) ARCH=x64 ;;
     aarch64) ARCH=arm64 ;;
