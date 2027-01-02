@@ -419,34 +419,39 @@ route("GET", "/v1/rankings/:", async (c, kind) => {
 /** Only sums: nothing here is about one player. */
 route("GET", "/v1/statistics", async (c) => {
     await c.me();
-    return remember(c.db, "statistics", 600, () => statistics(c));
+    const sums = await remember(c.db, "statistics", 600, () => statistics(c));
+    // These read every session of the month, and change slowly.
+    return { ...sums, ...(await remember(c.db, "statistics games", 3600, () => topGames(c))) };
 });
 
 async function statistics(c: Context): Promise<Row> {
     const time = now();
-    const active = (parameter: string) => `(SELECT count(*) FROM (
-        SELECT user_id FROM plays WHERE at > ${parameter}
-        UNION SELECT id FROM users WHERE last_seen > ${parameter}))`;
+    // Whoever has sent a session was there, so "last_seen" is enough.
+    const active = (parameter: string) =>
+        `(SELECT count(*) FROM users WHERE last_seen > ${parameter})`;
     const day = 24 * 3600;
+    return (await c.db.one(
+        `SELECT (SELECT count(*) FROM users) AS players,
+             (SELECT count(DISTINCT user_id) FROM sessions WHERE seen_at > ?1) AS online,
+             ${active("?2")} AS active_day, ${active("?3")} AS active_week,
+             ${active("?4")} AS active_month,
+             (SELECT count(*) FROM games WHERE NOT hidden) AS games,
+             (SELECT coalesce(sum(achievements), 0) FROM users) AS unlocks,
+             (SELECT coalesce(sum(seconds), 0) FROM users) AS seconds`,
+        time - ONLINE,
+        time - day,
+        time - 7 * day,
+        time - 30 * day,
+    ))!;
+}
+
+async function topGames(c: Context): Promise<Row> {
     const results = await c.db.batch([
-        c.db.query(
-            `SELECT (SELECT count(*) FROM users) AS players,
-                 (SELECT count(DISTINCT user_id) FROM sessions WHERE seen_at > ?1) AS online,
-                 ${active("?2")} AS active_day, ${active("?3")} AS active_week,
-                 ${active("?4")} AS active_month,
-                 (SELECT count(*) FROM games WHERE NOT hidden) AS games,
-                 (SELECT coalesce(sum(achievements), 0) FROM users) AS unlocks,
-                 (SELECT coalesce(sum(seconds), 0) FROM users) AS seconds`,
-            time - ONLINE,
-            time - day,
-            time - 7 * day,
-            time - 30 * day,
-        ),
         c.db.query(
             `SELECT g.id, g.name, sum(p.seconds) AS seconds, count(DISTINCT p.user_id) AS players
              FROM plays p JOIN games g ON g.id = p.game
              WHERE NOT g.hidden AND p.at > ? GROUP BY g.id ORDER BY seconds DESC LIMIT 10`,
-            time - 30 * day,
+            now() - 30 * 24 * 3600,
         ),
         c.db.query(
             `SELECT d.game, g.name AS game_name, d.provider, d.id, d.title, ${RARITY} AS rarity
@@ -455,8 +460,8 @@ async function statistics(c: Context): Promise<Row> {
                  AND NOT d.hidden AND NOT g.hidden ORDER BY rarity LIMIT 10`,
         ),
     ]);
-    const [sums, most_played, rarest] = results.map((result) => result.results);
-    return { ...sums![0], most_played, rarest };
+    const [most_played, rarest] = results.map((result) => result.results);
+    return { most_played, rarest };
 }
 
 route("GET", "/v1/announcements", async (c) => {
