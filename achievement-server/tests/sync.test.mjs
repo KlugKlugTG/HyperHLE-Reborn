@@ -563,3 +563,30 @@ test("the remembered list of games follows what is played", async () => {
     await person.sync([event("progress", { game, subject: "a" }), event("session", { game, value: 7 })]);
     assert.deepEqual([(await mine()).seconds, (await mine()).unlocked], [57, 1]);
 });
+
+test("a step reads only its own achievement", async () => {
+    const game = "org.example.many";
+    const person = await server.person();
+    const all = (value, at) =>
+        Array.from({ length: 40 }, (_, n) =>
+            event("progress", { game, subject: `a${n}`, value, at: now() - at }),
+        );
+    await person.sync(all(10, 90));
+    await person.sync(all(20, 60));
+    await server.sql(
+        "UPDATE progress SET removed = 1, status = 'reviewed' WHERE user_id = ? AND achievement = 'a3'",
+        person.id,
+    );
+    await person.sync(all(100, 30));
+    const rows = await server.sql(
+        "SELECT achievement, percent, removed, status FROM progress WHERE user_id = ?",
+        person.id,
+    );
+    assert.equal(rows.length, 40);
+    assert.ok(rows.every((row) => row.percent === 100));
+    // What a moderator decided stays.
+    assert.deepEqual(
+        rows.filter((row) => row.removed).map((row) => [row.achievement, row.status]),
+        [["a3", "reviewed"]],
+    );
+});

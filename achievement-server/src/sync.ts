@@ -165,16 +165,20 @@ const FROM_HISTORY = `INSERT INTO progress
              suspicion = CASE status WHEN 'reviewed' THEN suspicion ELSE excluded.suspicion END,
              status = CASE status WHEN 'reviewed' THEN status ELSE excluded.status END`;
 
-/** Writes what `nextSteps` has computed, if nothing has changed since then. */
-const NEXT_STEP = `UPDATE progress SET percent = s.value ->> 'percent',
-        unlocked_at = s.value ->> 'unlocked_at', updated_at = s.value ->> 'updated_at',
-        assisted = s.value ->> 'assisted', status = s.value ->> 'status',
-        suspicion = s.value ->> 'suspicion'
-    FROM json_each(?1) s
-    WHERE progress.user_id = ?2 AND progress.game = s.value ->> 'game'
-        AND progress.provider = s.value ->> 'provider'
-        AND progress.achievement = s.value ->> 'subject'
-        AND progress.updated_at = s.value ->> 'old' AND progress.percent = s.value ->> 'was'`;
+/** Writes what `nextSteps` has computed, if nothing has changed since then.
+ * As an UPDATE ... FROM, the database compares each step with all progress of
+ * the player. This finds each one by its key. */
+const NEXT_STEP = `INSERT INTO progress
+    SELECT ?2, s.value ->> 'game', s.value ->> 'provider', s.value ->> 'subject',
+           s.value ->> 'percent', s.value ->> 'unlocked_at', s.value ->> 'updated_at',
+           s.value ->> 'assisted', s.value ->> 'status', s.value ->> 'suspicion', 0
+    FROM json_each(?1) s CROSS JOIN progress p
+    WHERE p.user_id = ?2 AND p.game = s.value ->> 'game'
+        AND p.provider = s.value ->> 'provider' AND p.achievement = s.value ->> 'subject'
+        AND p.updated_at = s.value ->> 'old' AND p.percent = s.value ->> 'was'
+    ON CONFLICT DO UPDATE SET percent = excluded.percent, unlocked_at = excluded.unlocked_at,
+        updated_at = excluded.updated_at, assisted = excluded.assisted,
+        status = excluded.status, suspicion = excluded.suspicion`;
 
 /** Some games report each small step. Reading the whole history every time
  * would be a waste: what is later than all before only has to be added to it.
