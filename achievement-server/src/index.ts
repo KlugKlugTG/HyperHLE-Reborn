@@ -18,7 +18,7 @@ import { Refused, notFound, route, routes } from "./http";
 import { removeImages } from "./images";
 import * as metadata from "./metadata";
 import * as names from "./names";
-import { record, setUp, refuseUnimportant, tellAdministrators, warn } from "./usage";
+import { record, refuseUnimportant, setUp, tellAdministrators, warn } from "./usage";
 
 /** What anybody may know before signing in. */
 route("GET", "/v1/server", async (c) => ({

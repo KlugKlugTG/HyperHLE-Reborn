@@ -52,10 +52,10 @@ export function copyDatabases(data, day = new Date().toISOString().slice(0, 10))
     if (existsSync(join(target, "complete"))) return false;
     rmSync(target, { recursive: true, force: true });
     mkdirSync(target, { recursive: true, mode: 0o700 });
-    const files = readdirSync(join(data, "d1"), { recursive: true })
+    const files = readdirSync(join(data, "storage"), { recursive: true })
         .filter((file) => file.endsWith(".sqlite") && !file.endsWith("metadata.sqlite"));
     for (const [n, file] of files.entries()) {
-        const db = new DatabaseSync(join(data, "d1", file), { readOnly: true });
+        const db = new DatabaseSync(join(data, "storage", file), { readOnly: true });
         try {
             db.prepare("VACUUM INTO ?").run(join(target, `${n}.sqlite`));
         } finally {
@@ -86,7 +86,7 @@ export async function start({ data, port, vars = {} }) {
         host: "127.0.0.1",
         port,
         d1Databases: ["DB", "IMAGES_DB"],
-        d1Persist: join(data, "d1"),
+        resourcePersistencePath: join(data, "storage"),
         bindings: { ...vars, SECRET_KEY: secretKey(data), SELF_HOSTED: "1" },
     }));
     await migrate(await mf.getD1Database("DB"), "migrations");
