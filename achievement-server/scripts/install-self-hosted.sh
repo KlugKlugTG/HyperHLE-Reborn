@@ -47,8 +47,8 @@ if [ -d "$HOME_DIR/source/.git" ]; then
     git -C "$HOME_DIR/source" checkout -q --detach FETCH_HEAD
 else
     git clone -q --depth 1 --filter=blob:none --sparse -b "$BRANCH" "$REPOSITORY" "$HOME_DIR/source"
-    git -C "$HOME_DIR/source" sparse-checkout set achievement-server
 fi
+git -C "$HOME_DIR/source" sparse-checkout set achievement-server achievement-database
 cd "$HOME_DIR/source/achievement-server"
 npm ci --no-audit --no-fund --loglevel=error
 
