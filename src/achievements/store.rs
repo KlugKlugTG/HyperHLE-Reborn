@@ -1640,6 +1640,34 @@ mod tests {
     }
 
     #[test]
+    fn fruit_ninja_openfeint_keeps_assistance_in_the_upload_queue() {
+        let mut store = Store::in_memory().unwrap();
+        let cheated = Context {
+            game: "com.Halfbrick.Fruit".to_string(),
+            version: "1.0".to_string(),
+            assisted: true,
+        };
+        let clean = Context { assisted: false, ..cheated.clone() };
+        let high = board("classic", false);
+        // A later clean launch can resubmit the game's saved high score.
+        // Its old assisted flag must survive into the server upload queue.
+        for context in [&cheated, &clean] {
+            store.report_score(context, Provider::OpenFeint, &high, Score::Int(900), "", 0)
+                .unwrap();
+        }
+        store.report_score(&clean, Provider::OpenFeint, &high, Score::Int(60), "", 0)
+            .unwrap();
+        let events = store.pending_events(10).unwrap();
+        assert_eq!(events.len(), 3);
+        assert!(events.iter().all(|event| event.provider == "openfeint"));
+        assert_eq!(
+            events.iter().map(|event| (event.value, event.assisted)).collect::<Vec<_>>(),
+            [(Some(Score::Int(900)), true), (Some(Score::Int(900)), true),
+             (Some(Score::Int(60)), false)],
+        );
+    }
+
+    #[test]
     fn merging_does_not_depend_on_the_order() {
         let mut reset = progress_event(0.0, 200);
         reset.kind = "reset".to_string();

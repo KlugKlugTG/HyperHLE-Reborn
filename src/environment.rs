@@ -724,6 +724,9 @@ impl Environment {
         .map_err(|e| format!("Could not load executable: {e}"))?;
         executable.loaded_path = executable_path.as_str().to_owned();
         drop(executable_bytes);
+        // Only a gameplay modification that was actually installed taints
+        // this launch. Global picker flags can also be on for other games.
+        let mut gameplay_hack_installed = false;
         if options.granny_invincible
             && bundle.bundle_identifier() == granny_invincible::BUNDLE_ID
         {
@@ -731,14 +734,20 @@ impl Environment {
                 log!("Ignoring --granny-invincible: this option requires Granny 1.0.");
             } else {
                 match granny_invincible::install(&executable, &mut mem) {
-                    Ok(()) => log!("Granny: protection from Granny's attacks enabled."),
+                    Ok(()) => {
+                        gameplay_hack_installed = true;
+                        log!("Granny: protection from Granny's attacks enabled.");
+                    }
                     Err(reason) => log!("Ignoring --granny-invincible: {reason}"),
                 }
             }
         }
         if options.fruit_ninja_invincible {
             match fruit_ninja_invincible::install(&bundle, &executable, &mut mem) {
-                Ok(true) => log!("Fruit Ninja: protection from bombs and missed fruit enabled."),
+                Ok(true) => {
+                    gameplay_hack_installed = true;
+                    log!("Fruit Ninja: protection from bombs and missed fruit enabled.");
+                }
                 Ok(false) => (),
                 Err(reason) => log!("Ignoring --fruit-ninja-invincible: {reason}"),
             }
@@ -751,6 +760,7 @@ impl Environment {
         {
             match a8_money::Hooks::install(&bundle, &executable, &mut mem) {
                 Ok(hooks) => {
+                    gameplay_hack_installed = true;
                     log!("Asphalt 8: free cars and upgrades enabled.");
                     hooks
                 }
@@ -1160,7 +1170,7 @@ impl Environment {
         env.guest_clock.set_speed(env.options.game_speed);
         env.trainer = crate::trainer::Trainer::new(!env.options.trainer_disabled);
         env.set_tpidruro_for_current_thread();
-        crate::achievements::start(&mut env);
+        crate::achievements::start(&mut env, gameplay_hack_installed);
         // Seed the in-game quick menu with what the app was actually launched
         // with, so its panel starts from the real state rather than defaults.
         crate::quick_menu::init(

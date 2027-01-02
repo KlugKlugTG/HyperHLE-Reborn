@@ -10,21 +10,25 @@ use crate::mem::{Mem, MutPtr};
 
 // Fruit Ninja 1.0, ARMv6. Sites were identified in the supplied executable
 // using its C++ symbols, then checked by executing its Thumb gameplay paths.
-// Each signature includes the unchanged instructions following the patch.
-const PATCHES: [(u32, [u8; 12], [u8; 2]); 2] = [
-    // HitBomb(Vector3): return before starting the fatal explosion sequence.
-    // The caller still consumes the bomb. Menu bombs use another path.
+// Both gameplay sites must match before either replacement is written.
+const PATCHES: [(u32, [u8; 12], &[u8]); 2] = [
+    // Bomb::CollisionResponse: mark a gameplay bomb for entity cleanup and
+    // jump to the normal return. The menu callback branches around this.
+    // Returning only from HitBomb leaves the bomb's explosion flag set,
+    // so Bomb::Update can still spawn the full-screen blast next frame.
     (
-        0x0003_9a26,
-        [0xf0, 0xb5, 0x5e, 0x46, 0x55, 0x46, 0x44, 0x46, 0x70, 0xb4, 0x06, 0xaf],
-        [0x70, 0x47], // bx lr
+        0x0002_e204,
+        [0x00, 0x9a, 0x0e, 0xa8, 0xd3, 0x68, 0x0e, 0x93, 0x13, 0x69, 0x0f, 0x93],
+        // Preserve entity flags while setting the normal deletion bit.
+        // strb r3,[r2,#8]; b 0x2e224
+        &[0x00, 0x9a, 0x13, 0x7a, 0x10, 0x21, 0x0b, 0x43, 0x13, 0x72, 0x09, 0xe0],
     ),
     // Fruit::KillFruit: fall through to normal entity cleanup instead of
     // creating a miss indicator, incrementing misses and ending at three.
     (
         0x0003_0850,
         [0x2b, 0xd0, 0x08, 0x9c, 0xdc, 0x23, 0xe3, 0x58, 0x00, 0x2b, 0x14, 0xd1],
-        [0xc0, 0x46], // mov r8, r8 (ARMv6-compatible Thumb NOP)
+        &[0xc0, 0x46], // mov r8, r8 (ARMv6-compatible Thumb NOP)
     ),
 ];
 
@@ -65,7 +69,7 @@ fn patch_text(text: &mut [u8], preferred: u32) -> Result<(), &'static str> {
         *offset = start;
     }
     for (offset, (_, _, replacement)) in offsets.into_iter().zip(PATCHES) {
-        text[offset..offset + replacement.len()].copy_from_slice(&replacement);
+        text[offset..offset + replacement.len()].copy_from_slice(replacement);
     }
     Ok(())
 }
@@ -74,10 +78,10 @@ fn patch_text(text: &mut [u8], preferred: u32) -> Result<(), &'static str> {
 mod tests {
     use super::*;
 
-    const TEXT: u32 = 0x0003_0000;
+    const TEXT: u32 = 0x0002_0000;
 
     fn fixture() -> Vec<u8> {
-        let mut bytes = vec![0xa5; 0xa000];
+        let mut bytes = vec![0xa5; 0x12000];
         for (address, expected, _) in PATCHES {
             let start = (address - TEXT) as usize;
             bytes[start..start + expected.len()].copy_from_slice(&expected);
@@ -86,12 +90,12 @@ mod tests {
     }
 
     #[test]
-    fn matching_text_changes_only_the_two_instructions() {
+    fn matching_text_changes_only_the_two_sites() {
         let original = fixture();
         let mut expected = original.clone();
         for (address, _, replacement) in PATCHES {
             let start = (address - TEXT) as usize;
-            expected[start..start + replacement.len()].copy_from_slice(&replacement);
+            expected[start..start + replacement.len()].copy_from_slice(replacement);
         }
         let mut bytes = original;
         assert_eq!(patch_text(&mut bytes, TEXT), Ok(()));
@@ -120,7 +124,8 @@ mod tests {
             assert_eq!(bytes, before);
         }
         let mut bytes = fixture();
-        bytes.truncate((PATCHES[0].0 - TEXT) as usize + PATCHES[0].1.len() - 1);
+        let (last, signature, _) = PATCHES.iter().max_by_key(|patch| patch.0).unwrap();
+        bytes.truncate((last - TEXT) as usize + signature.len() - 1);
         let before = bytes.clone();
         assert_eq!(patch_text(&mut bytes, TEXT), Err(MISMATCH));
         assert_eq!(bytes, before);

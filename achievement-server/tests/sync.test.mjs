@@ -317,6 +317,34 @@ test("leaderboards", async () => {
     assert.deepEqual(names.sort(), [alice.name, bob.name].sort());
 });
 
+test("Fruit Ninja god mode scores cannot enter OpenFeint leaderboards", async () => {
+    const game = "com.Halfbrick.Fruit";
+    const board = randomUUID();
+    const honest = await server.person();
+    const assisted = await server.person();
+    const score = (value, cheated = false) => event("score", {
+        game, provider: "openfeint", subject: board, value, assisted: cheated,
+    });
+    await honest.sync([score(10)]);
+    await server.sql(
+        "UPDATE leaderboards SET known = 1 WHERE game = ? AND provider = 'openfeint' AND id = ?",
+        game, board,
+    );
+    await honest.post("/presence", { game });
+    await assisted.post("/presence", { game });
+    await honest.sync([score(100)]);
+    await assisted.sync([score(999999, true)]);
+    const path = `/games/${game}/leaderboards/openfeint/${board}`;
+    for (const suffix of ["", "?verified=1"]) {
+        const page = await assisted.get(path + suffix);
+        assert.equal(page.mine, null);
+        assert.equal(page.total, 1);
+        assert.deepEqual(page.scores.map((entry) => [entry.player.id, entry.value]), [
+            [honest.id, "100"],
+        ]);
+    }
+});
+
 test("odd scores wait for a person", async () => {
     const board = randomUUID();
     const path = `/games/${GAME}/leaderboards/game_center/${board}`;

@@ -182,8 +182,9 @@ pub fn start_launcher(env: &mut crate::Environment) {
     sync::start();
 }
 
-/// Called when a game starts.
-pub fn start(env: &mut crate::Environment) {
+/// Called when a game starts. Applied gameplay hacks taint the whole launch,
+/// including reports from legacy SDKs such as Fruit Ninja's OpenFeint.
+pub fn start(env: &mut crate::Environment, gameplay_hack_installed: bool) {
     let bundle = &env.bundle;
     let game = bundle.bundle_identifier().to_string();
     let version = bundle.short_version().to_string();
@@ -192,7 +193,9 @@ pub fn start(env: &mut crate::Environment) {
         None => bundle.display_name().to_string(),
     };
     let is_changed = env.options.game_speed != Default::default();
-    ASSISTED.store(env.options.a8_money || is_changed, Ordering::Relaxed);
+    // This remains set until the next game starts. Turning a picker option
+    // off cannot relabel a result from the currently modified game.
+    ASSISTED.store(gameplay_hack_installed || is_changed, Ordering::Relaxed);
     CHEAT_ENGINE.store(!env.options.trainer_disabled, Ordering::Relaxed);
     dashboard::reset();
     set_server_option(env);
