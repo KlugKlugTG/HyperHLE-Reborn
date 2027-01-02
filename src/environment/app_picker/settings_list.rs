@@ -3,7 +3,8 @@
 
 use super::{
     cg_image, classic, id, msg, msg_class, new_view, rect, release, Environment, CGFloat, Image,
-    NSInteger, LocalizedViews, SettingsRow, Text, UIControlEventTouchUpInside, UITextAlignmentRight,
+    NSInteger, LocalizedViews, SettingsRow, Text, UIButtonTypeCustom, UIControlEventTouchUpInside,
+    UITextAlignmentRight,
     SETTINGS_GROUP_INSET, SETTINGS_ROW_HEIGHT, SETTINGS_ROW_SIDE_INSET,
 };
 
