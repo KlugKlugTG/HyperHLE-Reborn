@@ -10,6 +10,7 @@
 
 mod a8_money;
 mod fruit_ninja_invincible;
+mod shadow_fight_invincible;
 mod granny_invincible;
 pub mod app_picker;
 mod mutex;
@@ -269,6 +270,7 @@ pub struct Environment {
     host_to_guest_stack_frames: Vec<(usize, u32)>,
     trainer: crate::trainer::Trainer,
     a8_money: Option<a8_money::Hooks>,
+    shadow_fight_invincible: Option<shadow_fight_invincible::Hooks>,
     /// A panic raised by a host function inside the JIT, waiting to be
     /// resumed where unwinding is possible. See [Environment::try_leaf_call].
     leaf_call_panic: Option<Box<dyn std::any::Any + Send>>,
@@ -752,6 +754,22 @@ impl Environment {
                 Err(reason) => log!("Ignoring --fruit-ninja-invincible: {reason}"),
             }
         }
+        let shadow_fight_invincible = if options.shadow_fight_invincible {
+            match shadow_fight_invincible::Hooks::install(&bundle, &executable, &mut mem) {
+                Ok(Some(hooks)) => {
+                    gameplay_hack_installed = true;
+                    log!("Shadow Fight 2: player HP protection enabled.");
+                    Some(hooks)
+                }
+                Ok(None) => None,
+                Err(reason) => {
+                    log!("Ignoring --shadow-fight-invincible: {reason}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         let asphalt8_workarounds = bundle
             .bundle_identifier()
             .starts_with("com.gameloft.asphalt8");
@@ -1157,6 +1175,7 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money,
+            shadow_fight_invincible,
             leaf_call_panic: None,
             asphalt8_workarounds,
         };
@@ -1400,6 +1419,7 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money: None,
+            shadow_fight_invincible: None,
             leaf_call_panic: None,
             asphalt8_workarounds: false,
         };
@@ -1486,6 +1506,7 @@ impl Environment {
             host_to_guest_stack_frames: Vec::new(),
             trainer: crate::trainer::Trainer::new(false),
             a8_money: None,
+            shadow_fight_invincible: None,
             leaf_call_panic: None,
             asphalt8_workarounds: false,
         }
@@ -3898,6 +3919,11 @@ impl Environment {
                 ThreadNextAction::Continue
             }
             cpu::CpuState::Svc(svc) => {
+                if let Some(hooks) = self.shadow_fight_invincible {
+                    if hooks.handle_svc(svc, &mut self.cpu, &mut self.mem) {
+                        return ThreadNextAction::Continue;
+                    }
+                }
                 if let Some(hooks) = self.a8_money {
                     if hooks.handle_svc(svc, &mut self.cpu, &mut self.mem) {
                         return ThreadNextAction::Continue;
@@ -4037,6 +4063,7 @@ impl Environment {
     fn leaf_calls_enabled(&self) -> bool {
         self.gdb_server.is_none()
             && self.a8_money.is_none()
+            && self.shadow_fight_invincible.is_none()
             && self.options.zero_stack_after_guest_to_host_call.is_none()
             && dyld::TRACE_HOST_CALLS.load(std::sync::atomic::Ordering::Relaxed) == 0
     }

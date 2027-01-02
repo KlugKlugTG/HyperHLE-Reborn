@@ -154,6 +154,7 @@ with (out / "picker.log").open("w") as log:
                 ("Asphalt", "a8_money"),
                 ("Granny", "granny_invincible"),
                 ("Fruit", "fruit_ninja_invincible"),
+                ("Shadow", "shadow_fight_invincible"),
             ]
         ]
         for y, key in switches:
