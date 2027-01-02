@@ -284,6 +284,7 @@ pub struct Options {
     /// is off by default; opt in with `--trainer`.
     pub trainer_disabled: bool,
     pub a8_money: bool,
+    pub granny_invincible: bool,
     /// `--achievement-server=`: which server the "Account" page of the
     /// achievements signs in to, unless the player chose another one there.
     pub achievement_server: Option<String>,
@@ -594,6 +595,7 @@ impl Default for Options {
             preserve_aspect_ratio: true,
             trainer_disabled: true,
             a8_money: false,
+            granny_invincible: false,
             achievement_server: None,
             quick_menu: false,
             bind_buttons: false,
@@ -1135,6 +1137,12 @@ impl Options {
             self.achievement_server = Some(value.to_string());
         } else if arg == "--a8-money" {
             self.a8_money = true;
+        } else if arg == "--no-a8-money" {
+            self.a8_money = false;
+        } else if arg == "--granny-invincible" {
+            self.granny_invincible = true;
+        } else if arg == "--no-granny-invincible" {
+            self.granny_invincible = false;
         } else if arg == "--no-trainer" {
             self.trainer_disabled = true;
         } else if arg == "--trainer" {

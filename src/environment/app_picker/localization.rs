@@ -6,7 +6,6 @@
 //! Localization for the emulator's Android launcher.
 
 use super::{id, msg, new_label, ns_string, CGFloat, CGRect, Environment, UIControlStateNormal};
-use crate::frameworks::uikit::ui_font::is_arabic_char;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Language {
@@ -277,10 +276,6 @@ impl Language {
     }
 }
 
-pub(super) fn contains_arabic(text: &str) -> bool {
-    text.chars().any(|c| is_arabic_char(c as u32))
-}
-
 #[derive(Clone, Copy)]
 enum Property {
     Label,
@@ -423,6 +418,7 @@ mod tests {
     #[test]
     fn arabic_font_covers_mixed_labels_and_fits_launcher_buttons() {
         use crate::font::Font;
+        use crate::frameworks::uikit::ui_font::is_arabic_char;
 
         let regular = include_bytes!("fonts/NotoSansArabic-Regular.ttf").as_slice();
         let bold = include_bytes!("fonts/NotoSansArabic-Bold.ttf").as_slice();
@@ -430,7 +426,7 @@ mod tests {
             let font = Font::from_vec(bytes.to_vec()).unwrap();
             for &key in Text::ALL {
                 let value = Language::Arabic.text(key);
-                if contains_arabic(value) {
+                if value.chars().any(|c| is_arabic_char(c as u32)) {
                     for c in value.chars().filter(|c| !c.is_control()) {
                         assert_ne!(font.glyph_id_for_unicode(c).0, 0, "{key:?}: {c:?}");
                     }

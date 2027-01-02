@@ -80,10 +80,19 @@ def drag(x1, x2, y):
 def label_center(path, keyword):
     data = command("tesseract", path, "stdout", "--psm", "11", "tsv")
     for row in csv.DictReader(io.StringIO(data), delimiter="\t"):
-        if row["text"].lower() == keyword.lower():
+        if row["text"].rstrip(":").lower() == keyword.lower():
             return ((int(row["left"]) + int(row["width"]) / 2) * 320 / width,
                     (int(row["top"]) + int(row["height"]) / 2) * 480 / height)
     raise RuntimeError(f"{keyword} missing from {path}: {words(path)}")
+
+
+def open_section(key, contains):
+    # Wait for the push animation to finish before looking up row labels.
+    screen("settings", key)
+    time.sleep(0.35)
+    click(*label_center(capture("settings"), key))
+    time.sleep(0.4)
+    screen("settings-" + key.lower(), contains)
 
 
 def find_badge():
@@ -122,9 +131,8 @@ with (out / "picker.log").open("w") as log:
         time.sleep(0.8)
         label_x, label_y = label_center(capture("home"), "TestApp")
         click(120, 428)
-        screen("settings", "Orientation")
-        time.sleep(0.4)
-        _, row_y = label_center(capture("settings"), "Rotation")
+        open_section("Display", "Orientation")
+        _, row_y = label_center(capture("settings-display"), "Rotation")
         click(260, row_y)
         wait_for(lambda: settings_file.exists() and "rotation_fix=true" in settings_file.read_text(),
                  "rotation switch to persist")
@@ -132,9 +140,33 @@ with (out / "picker.log").open("w") as log:
         capture("settings-toggled")
         drag(284, 229, row_y)
         wait_for(lambda: "rotation_fix=false" in settings_file.read_text(), "drag switch off")
+        click(40, 43)
+        open_section("Graphics", "GLES")
         move(170, 340)
         command("xdotool", "click", "--repeat", "5", "--delay", "100", "5")
-        screen("settings-scrolled", "Graphics")
+        screen("settings-scrolled", "Movie")
+        click(40, 43)
+        open_section("Hacks", "Asphalt")
+        hacks = capture("settings-hacks")
+        switches = [
+            (label_center(hacks, label)[1], key)
+            for label, key in [("Asphalt", "a8_money"), ("Granny", "granny_invincible")]
+        ]
+        for y, key in switches:
+            click(260, y)
+            wait_for(lambda: f"{key}=true" in settings_file.read_text(), key)
+            time.sleep(0.35)
+        capture("settings-hacks-on")
+        click(288, 43)
+        screen("home", "Browse")
+        time.sleep(0.4)
+        click(120, 428)
+        open_section("Hacks", "Granny")
+        capture("settings-hacks-reopened")
+        for y, key in switches:
+            click(260, y)
+            wait_for(lambda: f"{key}=false" in settings_file.read_text(), key)
+            time.sleep(0.35)
         click(288, 43)
         screen("home", "Browse")
         time.sleep(0.5)

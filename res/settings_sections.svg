@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="29" height="232" viewBox="0 0 29 232">
+  <!-- One 29pt tile per row, in SettingsArt order. From res/ run
+       inkscape settings_sections.svg -w 87 -o settings_sections.png -->
+  <defs>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".73"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".13"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".82"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".18" y2="1">
+      <stop stop-color="white"/><stop offset=".38" stop-color="#dddfe6"/>
+      <stop offset=".53" stop-color="#999ca3"/><stop offset=".8" stop-color="#eaecef"/>
+      <stop offset="1" stop-color="#afb1b7"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".8" y2=".25">
+      <stop stop-color="#ffab18"/><stop offset=".32" stop-color="#fffdb7"/>
+      <stop offset=".65" stop-color="#ffdc39"/><stop offset="1" stop-color="#e77a06"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff9b7"/><stop offset=".39" stop-color="#ffbd19"/>
+      <stop offset="1" stop-color="#ff6800"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#8d939f"/><stop offset=".52" stop-color="#595e69"/>
+      <stop offset="1" stop-color="#969ca6"/>
+    </linearGradient>
+    <radialGradient id="blue" cx=".49" cy="1" r="1">
+      <stop stop-color="#639fed"/><stop offset=".65" stop-color="#2f5196"/>
+      <stop offset="1" stop-color="#0d245d"/>
+    </radialGradient>
+    <radialGradient id="purple" cx=".5" cy="1" r=".95">
+      <stop stop-color="#51418d"/><stop offset=".55" stop-color="#171044"/>
+      <stop offset="1" stop-color="#0e1856"/>
+    </radialGradient>
+    <linearGradient id="carbon" x2="0" y2="1">
+      <stop stop-color="#323236"/><stop offset=".55" stop-color="#08090b"/>
+      <stop offset="1" stop-color="#252526"/>
+    </linearGradient>
+    <linearGradient id="green" x2="0" y2="1">
+      <stop stop-color="#0b572d"/><stop offset=".58" stop-color="#0b6e33"/>
+      <stop offset="1" stop-color="#65b247"/>
+    </linearGradient>
+    <rect id="base" x=".3" y=".3" width="28.4" height="28.4" rx="4.3"
+          stroke="#000" stroke-opacity=".72" stroke-width=".6"/>
+    <g id="shine">
+      <path d="M.8 5 Q.8.8 5 .8 H24 Q28.2 .8 28.2 5 V11.5 Q14.5 17 .8 11.5Z"
+            fill="url(#glass)"/>
+      <rect x=".85" y=".85" width="27.3" height="27.3" rx="3.8"
+            fill="none" stroke="url(#edge)" stroke-width=".65"/>
+    </g>
+    <g id="rays" stroke="url(#sun)" stroke-width="1.8" stroke-linecap="round">
+      <path d="M14.5 4v3m0 15v3M4 14.5h3m15 0h3M7 7l2.2 2.2m10.6 10.6L22 22M7 22l2.2-2.2M19.8 9.2L22 7"/>
+    </g>
+    <path id="pins" d="M8.5 4v21m3-21v21m3-21v21m3-21v21m3-21v21" stroke="#fff" stroke-width="1.55"/>
+    <path id="star" d="M0-4Q.5-.5 3.5 0Q.5.5 0 4Q-.5.5-3.5 0Q-.5-.5 0-4" fill="white"/>
+    <path id="teeth" d="M0-10.5V10.5M-10.5 0H10.5" stroke-width="2.1"/>
+    <g id="gear">
+      <g stroke="url(#silver)">
+        <use xlink:href="#teeth"/><use xlink:href="#teeth" transform="rotate(22.5)"/>
+        <use xlink:href="#teeth" transform="rotate(45)"/><use xlink:href="#teeth" transform="rotate(67.5)"/>
+      </g>
+      <circle r="8.7" fill="url(#silver)" stroke="#333" stroke-width=".4"/>
+      <circle r="6.4" fill="#28292c" stroke="white" stroke-width=".55"/>
+      <path d="M0-7V7M-6 3.5L6-3.5M-6-3.5L6 3.5" stroke="url(#silver)" stroke-width="2.1"/>
+      <circle r="3.35" fill="url(#silver)"/><circle r="1.7" fill="#232427" stroke="white" stroke-width=".4"/>
+    </g>
+  </defs>
+  <g id="display">
+    <use xlink:href="#base" fill="url(#carbon)"/>
+    <use xlink:href="#shine"/>
+    <use xlink:href="#rays"/>
+    <circle cx="14.5" cy="14.5" r="5.6" fill="url(#sun)" stroke="#ffe276" stroke-width=".5"/>
+  </g>
+  <g id="graphics" transform="translate(0 29)">
+    <use xlink:href="#base" fill="url(#steel)"/>
+    <g stroke-linejoin="round" stroke-width=".8" stroke="#1b2536">
+      <path d="M4.6 9L14.5 3.5 24.4 9 14.5 14.7Z" fill="#ff5344"/>
+      <path d="M4.6 9L14.5 14.7V26L4.6 20.1Z" fill="#35b94b"/>
+      <path d="M24.4 9L14.5 14.7V26L24.4 20.1Z" fill="#177cea"/>
+    </g>
+    <path d="M4.8 9.2L14.5 14.7 24.2 9.2M14.5 14.7V25.3" stroke="#fff" stroke-width="1.05" fill="none"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="device" transform="translate(0 58)">
+    <use xlink:href="#base" fill="url(#steel)"/>
+    <rect x="7" y="2.2" width="15" height="24.6" rx="2.9" fill="#08090b" stroke="url(#silver)" stroke-width="1.1"/>
+    <rect x="8.5" y="5.8" width="12" height="16.3" fill="url(#blue)"/>
+    <path d="M13 4.2h3" stroke="#eee" stroke-linecap="round" stroke-width=".65"/>
+    <circle cx="14.5" cy="24.3" r="1.15" fill="#444" stroke="#fff" stroke-width=".45"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="emulation" transform="translate(0 87)">
+    <use xlink:href="#base" fill="url(#blue)"/>
+    <use xlink:href="#pins"/><use xlink:href="#pins" transform="rotate(90 14.5 14.5)"/>
+    <rect x="6.4" y="6.4" width="16.2" height="16.2" rx="1.5" fill="#11234a" stroke="url(#silver)" stroke-width="1.6"/>
+    <rect x="9.3" y="9.3" width="10.4" height="10.4" rx="1" fill="url(#blue)" stroke="#627da6"/>
+    <path d="M12.5 10.9v7.2l5.8-3.6Z" fill="white"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="hacks" transform="translate(0 116)">
+    <use xlink:href="#base" fill="url(#purple)"/>
+    <g transform="rotate(45 14.5 14.5)">
+      <rect x="13" y="9" width="3" height="18" rx=".7" fill="#161722" stroke="#eee" stroke-width=".9"/>
+      <rect x="13" y="9" width="3" height="4.5" fill="white"/>
+    </g>
+    <use xlink:href="#star" transform="translate(21 7.7) scale(1.23)"/>
+    <use xlink:href="#star" transform="translate(10 8.5) scale(.8)"/>
+    <use xlink:href="#star" transform="translate(21.3 18) scale(.75)"/>
+    <use xlink:href="#star" transform="translate(15.7 4) scale(.36)"/>
+    <use xlink:href="#star" transform="translate(5 13.5) scale(.4)"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="achievements" transform="translate(0 145)">
+    <use xlink:href="#base" fill="url(#green)"/>
+    <path d="M8.5 8H4.4Q4.4 16 12 16M20.5 8h4.1Q24.6 16 17 16" stroke="#ffdc55" fill="none" stroke-width="1.95"/>
+    <path d="M7.6 5H21.4C21 14 19 16 16 17V20Q16 22 20 22V24H9V22Q13 22 13 20V17C10 16 8 14 7.6 5Z"
+          fill="url(#gold)" stroke="#774006" stroke-width=".7"/>
+    <path d="M7.6 5H21.4M9 22H20" stroke="#fffeb5" stroke-linecap="round" stroke-width="1.3"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="general" transform="translate(0 174)">
+    <use xlink:href="#base" fill="url(#silver)"/>
+    <rect x="2" y="2" width="25" height="25" rx="3" fill="#39393a" stroke="#111" stroke-width=".55"/>
+    <use xlink:href="#gear" transform="translate(8 20) scale(.61)"/>
+    <use xlink:href="#gear" transform="translate(21 21) scale(.54) rotate(23)"/>
+    <use xlink:href="#gear" transform="translate(15.6 11.4) scale(.91) rotate(9)"/>
+    <use xlink:href="#shine"/>
+  </g>
+  <g id="disclosure" transform="translate(0 203)">
+    <path d="M11 8.7L16.8 14.5 11 20.3" fill="none" stroke="#7d7d7d" stroke-width="2.85"/>
+  </g>
+</svg>
