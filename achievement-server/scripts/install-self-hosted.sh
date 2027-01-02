@@ -48,13 +48,16 @@ fi
 export PATH="$HOME_DIR/node/bin:$PATH"
 
 echo "== The server"
-if [ -d "$HOME_DIR/source/.git" ]; then
-    git -C "$HOME_DIR/source" fetch -q --depth 1 origin "$BRANCH"
-    git -C "$HOME_DIR/source" checkout -q --detach FETCH_HEAD
-else
-    git clone -q --depth 1 --filter=blob:none --sparse -b "$BRANCH" "$REPOSITORY" "$HOME_DIR/source"
+# BRANCH can also be the full hash of a commit, to install exactly that one.
+SOURCE="$HOME_DIR/source"
+if ! [ -d "$SOURCE/.git" ]; then
+    git init -q "$SOURCE"
+    git -C "$SOURCE" remote add origin "$REPOSITORY"
 fi
-git -C "$HOME_DIR/source" sparse-checkout set achievement-server achievement-database
+git -C "$SOURCE" sparse-checkout set achievement-server achievement-database
+git -C "$SOURCE" fetch -q --depth 1 --filter=blob:none origin "$BRANCH"
+git -C "$SOURCE" checkout -q --detach FETCH_HEAD
+echo "Commit: $(git -C "$SOURCE" rev-parse HEAD)"
 cd "$HOME_DIR/source/achievement-server"
 npm ci --no-audit --no-fund --loglevel=error
 
