@@ -285,6 +285,7 @@ pub struct Options {
     pub trainer_disabled: bool,
     pub a8_money: bool,
     pub granny_invincible: bool,
+    pub fruit_ninja_invincible: bool,
     /// `--achievement-server=`: which server the "Account" page of the
     /// achievements signs in to, unless the player chose another one there.
     pub achievement_server: Option<String>,
@@ -596,6 +597,7 @@ impl Default for Options {
             trainer_disabled: true,
             a8_money: false,
             granny_invincible: false,
+            fruit_ninja_invincible: false,
             achievement_server: None,
             quick_menu: false,
             bind_buttons: false,
@@ -1143,6 +1145,10 @@ impl Options {
             self.granny_invincible = true;
         } else if arg == "--no-granny-invincible" {
             self.granny_invincible = false;
+        } else if arg == "--fruit-ninja-invincible" {
+            self.fruit_ninja_invincible = true;
+        } else if arg == "--no-fruit-ninja-invincible" {
+            self.fruit_ninja_invincible = false;
         } else if arg == "--no-trainer" {
             self.trainer_disabled = true;
         } else if arg == "--trainer" {
@@ -1259,6 +1265,18 @@ fn parse_dump_options(options: &str) -> Result<DumpingOptions, String> {
 #[cfg(test)]
 mod option_parsing_tests {
     use super::*;
+
+    #[test]
+    fn fruit_ninja_invincibility_requires_an_explicit_option() {
+        let mut options = Options::default();
+        assert!(!options.fruit_ninja_invincible);
+        assert!(options.parse_argument("--fruit-ninja-invincible").unwrap());
+        assert!(options.fruit_ninja_invincible);
+        assert!(!options.granny_invincible);
+        assert!(!options.a8_money);
+        assert!(options.parse_argument("--no-fruit-ninja-invincible").unwrap());
+        assert!(!options.fruit_ninja_invincible);
+    }
 
     #[test]
     fn fov_scale_defaults_to_one_and_rejects_invalid_values() {

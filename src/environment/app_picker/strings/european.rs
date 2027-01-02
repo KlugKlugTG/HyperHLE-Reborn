@@ -795,6 +795,18 @@ fn european_text(language: Language, key: Text) -> Option<&'static str> {
             "Granny: onkwetsbaar",
             "Granny: ölümsüzlük",
         ],
+        Text::FruitNinjaInvincible => [
+            "Fruit Ninja: режим бога",
+            "Fruit Ninja: безсмертя",
+            "Fruit Ninja: nieśmiertelność",
+            "Fruit Ninja: unverwundbar",
+            "Fruit Ninja : invincibilité",
+            "Fruit Ninja: invencibilidad",
+            "Fruit Ninja: invincibilità",
+            "Fruit Ninja: invencibilidade",
+            "Fruit Ninja: onkwetsbaar",
+            "Fruit Ninja: ölümsüzlük",
+        ],
         Text::QuickMenu => [
             "Быстрое меню",
             "Швидке меню",
