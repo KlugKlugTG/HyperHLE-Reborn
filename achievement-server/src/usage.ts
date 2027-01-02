@@ -34,6 +34,12 @@ const STAGES = [0.6, ECONOMY, 0.93];
 /** So much more than the part of the day that is over is too fast. */
 const AHEAD = 0.15;
 
+/** On a computer of one's own, nobody counts. */
+let unlimited = false;
+export function setUp(env: Env): void {
+    unlimited = !!env.SELF_HOSTED;
+}
+
 /** What the last look at the database showed. */
 let state = { stage: 0, economy: false, until: 0 };
 
@@ -86,7 +92,7 @@ export async function shares(db: Database): Promise<Row> {
 }
 
 async function refresh(db: Database): Promise<typeof state> {
-    if (now() < state.until) return state;
+    if (unlimited || now() < state.until) return state;
     const parts = (await shares(db)) as Record<string, number>;
     const highest = Math.max(...DAILY.map((name) => parts[name]!));
     const day = (now() % 86400) / 86400;
@@ -118,6 +124,7 @@ export async function refuseUnimportant(c: Context): Promise<void> {
 /** Tells the administrators once a day. Called every few minutes. */
 export async function warn(env: Env): Promise<void> {
     await record(env, true);
+    if (unlimited) return;
     const db = new Database(env.DB);
     const high = Object.fromEntries(
         Object.entries(await shares(db)).filter(([, share]) => (share as number) >= WARN),

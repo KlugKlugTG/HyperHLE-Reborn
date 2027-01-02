@@ -15,6 +15,8 @@ export interface Env {
     ADMIN_ACCOUNT_IDS?: string;
     GITHUB_CLIENT_ID?: string;
     BACKUP_REPOSITORY?: string;
+    /** Set by scripts/self-host.mjs: there are no limits for each day. */
+    SELF_HOSTED?: string;
     // Secrets: "wrangler secret put", never in a file.
     SECRET_KEY: string;
     BACKUP_KEY?: string;

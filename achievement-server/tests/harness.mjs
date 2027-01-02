@@ -80,7 +80,7 @@ export function totp(secret, step = Math.floor(Date.now() / 30000)) {
 
 let people = 0;
 
-class Server {
+export class Server {
     constructor(mf, db, images) {
         Object.assign(this, { mf, db, images });
     }

@@ -6,6 +6,7 @@
     "check": "tsc && node scripts/check-migrations.mjs",
     "test": "node --test --test-concurrency=4 tests/*.test.mjs",
     "dev": "node scripts/dev.mjs",
+    "self-host": "node scripts/self-host.mjs",
     "new-key": "node scripts/new-key.mjs",
     "check-config": "node scripts/check-config.mjs",
     "deploy": "node scripts/deploy.mjs"

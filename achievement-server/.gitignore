@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 .env
 /restored*/
+self-hosted-data/

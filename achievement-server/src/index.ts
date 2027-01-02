@@ -18,7 +18,7 @@ import { Refused, notFound, route, routes } from "./http";
 import { removeImages } from "./images";
 import * as metadata from "./metadata";
 import * as names from "./names";
-import { record, refuseUnimportant, tellAdministrators, warn } from "./usage";
+import { record, setUp, refuseUnimportant, tellAdministrators, warn } from "./usage";
 
 /** What anybody may know before signing in. */
 route("GET", "/v1/server", async (c) => ({
@@ -128,6 +128,7 @@ async function clean(env: Env): Promise<void> {
 export default {
     async fetch(request: Request, env: Env, execution: ExecutionContext): Promise<Response> {
         used.requests++;
+        setUp(env);
         const c = new Context(request, env, execution);
         const response = await answer(c).catch((error) => failure(c, error));
         execution.waitUntil(record(env).catch((error) => console.error("usage", error)));
@@ -142,6 +143,7 @@ export default {
     /** Every ten minutes. Only one thing at a time: the free plan has 10 ms
      * of computing time for each. */
     async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+        setUp(env);
         const db = new Database(env.DB);
         await guard.heartbeat(db);
         await applyRoles(background(env));
